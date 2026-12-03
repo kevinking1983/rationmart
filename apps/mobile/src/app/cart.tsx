@@ -27,7 +27,7 @@ import { InviteOnlyNotice } from "@/components/sections/Sections";
 import { Button, Screen, Sheet, Typography } from "@/components/ui";
 import { analytics } from "@/lib/analytics";
 import { addressesApi } from "@/lib/api/addresses";
-import { gstinValid, useBusinessProfile } from "@/lib/api/b2b";
+import { B2B_CANCEL_NOTE, b2bOrdersApi, businessDetailsComplete, deliveryTimeWords, gstinValid, receivingWords, useBusinessProfile } from "@/lib/api/b2b";
 import { catalogApi } from "@/lib/api/catalog";
 import { couponsApi } from "@/lib/api/coupons";
 import { codBlockedText, useMyDues } from "@/lib/api/door";
@@ -44,7 +44,7 @@ import { useAuth } from "@/stores/auth";
 import { useCart, useCartLines } from "@/stores/cart";
 import { useCatalogSource, useLocation } from "@/stores/location";
 import { OrderError, cartIssuesBlock, newOrderTry, openingSoonTitle, PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, formatSlot, honestPromise, openingSoonLine, priceChangedTotal, promiseLabel, ridersPaused, settlePayment, shopOrderPromise, slotLabel, walletSplit } from "@ration/api";
-import { computeB2bBill, computeBill, formatInr, isVanSlot, legacyFeeRules, smallCartFeeFor, type PaymentMethod } from "@ration/shared";
+import { computeB2bBill, computeBill, couponDiscount, formatInr, isVanSlot, legacyFeeRules, smallCartFeeFor, type Bill, type CouponRule, type PaymentMethod } from "@ration/shared";
 
 /** UPI first; cards and netbanking under "More ways to pay". The RationMart wallet is a switch on top (0089). */
 type PayChoice = "upi" | "card" | "netbanking" | "cod";
@@ -57,7 +57,10 @@ const newIdempotencyKey = () => `${Date.now().toString(36)}-${Math.random().toSt
  * replacement choices for sold-out ones, a dish one or two items away, "Don't forget", offers and
  * coupons, delivery instructions, what to do if something runs out, the tip, the bill, cancelling
  * in plain words; the sticky footer with where it goes, how to pay, the total and Place order.
- * B2B carts keep their rules: no coupon, tip or RationMart fees, and the business profile.
+ * B2B carts keep their rules: no tip or RationMart fees, and the business profile. b2border build (0151):
+ * B2B also has coupons (B2B as an audience), the wallet, a delivery time inside the receiving hours,
+ * Buy again from Business orders, "Pay online now" at a shop that accepts at once, and the
+ * Cancelling and refunds note.
  */
 export default function CartScreen() {
   const s = useStyles();
@@ -142,7 +145,7 @@ export default function CartScreen() {
   });
   const coupon = listed ?? typed.data ?? null;
 
-  // B2B: the shop's prices plus its delivery fee; no coupon, tip or RationMart fees.
+  // B2B: the shop's prices plus its delivery fee and the coupon (0151); no tip or RationMart fees.
   const b2b = section === "b2b";
   // pricing build (0141): the store's fees and minimum (Console > Pricing and margins); with the
   // saved address, the 2-day slots where a van already passes nearby (a lower minimum). Until they
@@ -162,10 +165,20 @@ export default function CartScreen() {
   const [carryBags, setCarryBags] = useState(true);
   const [slot, setSlot] = useState<string | null>(null);
   const bill = useMemo(
-    () => (b2b ? computeB2bBill(lines, rules) : computeBill(lines, rules, coupon, tip, { carryBags, slotStart: slot })),
+    () => (b2b ? b2bBillWith(computeB2bBill(lines, rules), coupon) : computeBill(lines, rules, coupon, tip, { carryBags, slotStart: slot })),
     [b2b, lines, rules, coupon, tip, carryBags, slot],
   );
   const business = useBusinessProfile(b2b);
+  // b2border (0151): the delivery time inside the receiving hours, and whether the shop accepts at once.
+  const [deliverFrom, setDeliverFrom] = useState<string | null>(null);
+  const b2bTimes = useQuery({
+    queryKey: ["b2b-times", store?.id ?? ""],
+    queryFn: () => b2bOrdersApi.deliveryTimes(store!.id),
+    enabled: b2b && !!store && !guest && businessDetailsComplete(business.data),
+    staleTime: 60_000,
+  });
+  const timeChosen = b2bTimes.data?.some((t) => t.start === deliverFrom) ? deliverFrom : null;
+  const acceptsAtOnce = b2b && store?.order_mode === "auto";
   // B2B orders need a business profile and the shop's minimum (computeB2bBill reports it as coupon_error).
   const b2bBlocked = b2b && ((!guest && !gstinValid(business.data?.gstin)) || !!bill.coupon_error);
   // Saved carts keep the price from when an item was added; bring them up to date at the store (or,
@@ -181,7 +194,7 @@ export default function CartScreen() {
     if (prices.data && source) priceAt(source, productIds.split(","), prices.data);
   }, [prices.data, priceAt, source, productIds]);
   // The total the server quoted after a PRICE_CHANGED refusal, valid until the customer edits the order.
-  const orderShape = `${lines.map((l) => `${l.productId}:${l.quantity}`).join(",")}|${tip}|${couponCode ?? ""}|${carryBags ? "bags" : "no-bags"}`;
+  const orderShape = `${lines.map((l) => `${l.productId}:${l.quantity}`).join(",")}|${tip}|${couponCode ?? ""}|${carryBags ? "bags" : "no-bags"}|${timeChosen ?? ""}`;
   const [quoted, setQuoted] = useState<{ total: number; shape: string } | null>(null);
   const payable = quoted?.shape === orderShape ? quoted.total : bill.total;
   // 2-day orders are delivered in a slot chosen here.
@@ -190,22 +203,24 @@ export default function CartScreen() {
 
   const walletBalance = profile?.wallet_balance ?? 0;
   // Console > Settings > Payment options (0087): which online methods and whether cash on delivery is offered.
-  const methodOn = (m: PayChoice) => (ONLINE.includes(m) ? onlineOk && (b2b || paymentOptions.methods.includes(m as "upi" | "card" | "netbanking")) : m === "cod" ? b2b || paymentOptions.cod : true);
+  // B2B (0151): UPI, card and netbanking now at a shop that accepts at once; elsewhere online after it confirms.
+  const methodOn = (m: PayChoice) => (ONLINE.includes(m) ? onlineOk && (b2b ? acceptsAtOnce || m === "upi" : paymentOptions.methods.includes(m as "upi" | "card" | "netbanking")) : m === "cod" ? b2b || paymentOptions.cod : true);
   const firstOnline: PayChoice = (paymentOptions.methods[0] as PayChoice | undefined) ?? "upi";
   // Nothing is offered or marked until the options are known (as the website's checkout, 0095): the
   // placeholder (cash only) would show cash as chosen and then redraw it to UPI.
   const optionsLoading = paymentOptions.loading;
   const otherwise: PayChoice | null = optionsLoading ? null : b2b ? (onlineOk ? "upi" : "cod") : onlineOk ? firstOnline : paymentOptions.cod ? "cod" : null;
-  const chosenPay: PayChoice | null = optionsLoading ? null : askedPay && methodOn(askedPay) && (!b2b || askedPay === "upi" || askedPay === "cod") ? askedPay : otherwise;
+  const chosenPay: PayChoice | null = optionsLoading ? null : askedPay && methodOn(askedPay) ? askedPay : otherwise;
   // Open dues turn cash on delivery off (0073): online instead, where it is offered.
   const dues = useMyDues();
   const codOff = !!dues.data?.cod_blocked;
   const pay: PayChoice | null = chosenPay === "cod" && codOff && onlineOk ? firstOnline : chosenPay;
-  // Wallet first (not for B2B orders, which are paid after the shop confirms them). Only while the Wallet switch is On (0114).
+  // Wallet first. Only while the Wallet switch is On (0114). B2B too (0151): at a shop that confirms
+  // stock first the wallet part is taken when it confirms; a B2B order keeps its own way to pay.
   const walletOn = useWalletOn();
-  const walletUsable = !b2b && !guest && walletOn && walletBalance > 0;
+  const walletUsable = !guest && walletOn && walletBalance > 0;
   const split = walletSplit(payable, walletBalance, walletUsable && !walletOff);
-  const method: PaymentMethod | null = split.covers ? "ration_wallet" : pay;
+  const method: PaymentMethod | null = split.covers && !b2b ? "ration_wallet" : pay;
   const addressId = location?.addressId ?? null;
   const deliverReady = !!addressId || !!oneTime;
   const serviceable = status === "ready" && !!store;
@@ -217,6 +232,7 @@ export default function CartScreen() {
     mutationFn: async (): Promise<{ orderId: string; paid: boolean; oneTime: boolean }> => {
       if (!store || !deliverReady) throw new Error("Choose a saved delivery address first.");
       if (twoDay && !slot) throw new Error("Choose a delivery slot.");
+      if (b2b && b2bTimes.data?.length && !timeChosen) throw new Error("Choose a delivery time.");
       if (!method) throw new Error("Choose how to pay.");
       // Place order pressed: the Usage report's "started checkout" step.
       analytics.track({ event: "checkout_started", section, store_id: store.id, quantity: lines.length });
@@ -242,14 +258,15 @@ export default function CartScreen() {
             address_id: address!,
             items: lines.map((l) => ({ product_id: l.productId, quantity: l.quantity })),
             payment_method: method,
-            coupon_code: b2b ? null : bill.coupon_code,
+            coupon_code: bill.coupon_code,
             tip: b2b ? 0 : tip,
             note: composeNote(w.tiles, w.note),
             expected_total: payable,
             slot_start: twoDay ? slot : null,
             section,
-            use_wallet: split.wallet > 0 && !split.covers,
+            use_wallet: split.wallet > 0 && (b2b || !split.covers),
             carry_bags: b2b ? undefined : carryBags,
+            deliver_from: b2b ? timeChosen : undefined,
           },
           idempotencyKey.current,
         );
@@ -346,6 +363,8 @@ export default function CartScreen() {
               ? "Cash on delivery is off until your dues are paid."
             : b2b && !guest && !gstinValid(business.data?.gstin)
               ? "Add your business name and GSTIN above."
+              : b2b && !!b2bTimes.data?.length && !timeChosen
+                ? "Choose a delivery time."
               : b2bBlocked
                 ? (bill.coupon_error ?? "This order cannot be sent yet.")
                 : null;
@@ -388,14 +407,16 @@ export default function CartScreen() {
             <Typography tone="muted" center>{soonInfo?.on ? `${openingSoonLine(soonInfo)}. Look around and add what you need.` : "Add fresh groceries and we will bring them to your door in minutes."}</Typography>
             <Button title="Start shopping" onPress={() => goBack()} />
           </View>
-          {guest || b2b ? null : <BuyAgainRail />}
+          {guest ? null : <BuyAgainRail business={b2b} />}
         </ScrollView>
       </Screen>
     );
   }
 
   const promise = !store ? "" : honestPromise(b2b ? null : soonInfo, twoDay ? "2-day delivery in your slot" : b2b ? deliveryPromise(section, store) : `Arrives in about ${promiseLabel(store)}`);
-  const payWords = b2b ? (pay === "cod" ? "On delivery" : pay ? "Online, after it's confirmed" : "Choose") : payLabel(pay, { covers: split.covers, part: split.wallet });
+  const payWords = b2b
+    ? (pay === "cod" ? "On delivery" : !pay ? "Choose" : acceptsAtOnce ? payLabel(pay, { covers: false, part: split.wallet }) : "Online, after it's confirmed")
+    : payLabel(pay, { covers: split.covers, part: split.wallet });
   const deliveringTo = location ? `Delivering to ${location.label.replace(/^For /, "")}` : "Where should we deliver?";
   const addressLine = !location ? "Set your delivery location" : deliverReady ? location.line1 : "Add your house or flat number";
   const changeAddress = () => (!location ? router.push("/location") : !deliverReady && !guest ? router.push("/location/form") : router.push("/location"));
@@ -426,6 +447,8 @@ export default function CartScreen() {
           ))}
         </View>
 
+        {/* b2border (0151): the business's own Buy again ("Kitchen basics, a tap away."). */}
+        {b2b && store && !guest && !easyMode ? <BuyAgainRail business /> : null}
         {/* Easy mode keeps what the customer came for: no discovery rows. */}
         {store && !guest && !b2b && !easyMode ? <DishNudge storeId={store.id} cartIds={lines.map((l) => l.productId)} /> : null}
         {store && !easyMode ? <BasketSuggestions storeId={store.id} cartIds={lines.map((l) => l.productId)} /> : null}
@@ -438,17 +461,32 @@ export default function CartScreen() {
               <BusinessProfileCard footer={shopOrderPromise(store)} />
             )}
           </View>
-        ) : (
-          <Offers
-            coupons={coupons.data ?? []}
-            applied={couponCode}
-            saving={bill.discount}
-            subtotal={bill.subtotal}
-            error={bill.coupon_error}
-            onApply={applyCoupon}
-            onRemove={() => setCoupon(null)}
-          />
-        )}
+        ) : null}
+        {/* b2border (0151): the delivery time inside the business's receiving hours. */}
+        {b2b && !guest && businessDetailsComplete(business.data) ? (
+          <View style={s.panel}>
+            <Typography variant="heading" weight="heavy" accessibilityRole="header">Delivery time</Typography>
+            <Typography variant="caption" tone="muted">
+              {b2bTimes.data && b2bTimes.data.length === 0
+                ? "No time inside your receiving hours in the next days. Change your hours to choose one."
+                : `Inside your receiving hours: ${receivingWords(business.data?.receiving_days, business.data?.receiving_times)}.`}
+            </Typography>
+            {b2bTimes.data?.slice(0, 8).map((t) => (
+              <OptionCard key={t.start} icon="time-outline" title={deliveryTimeWords(t)} selected={timeChosen === t.start} onPress={() => setDeliverFrom(t.start)} />
+            ))}
+            <Button title="Change hours" variant="ghost" size="sm" onPress={() => router.push("/account/business")} />
+          </View>
+        ) : null}
+        {/* Coupons: B2B too since 0151 (the same coupons, B2B as an audience). */}
+        <Offers
+          coupons={coupons.data ?? []}
+          applied={couponCode}
+          saving={bill.discount}
+          subtotal={bill.subtotal}
+          error={b2b ? (bill as B2bBill).b2b_coupon_error ?? null : bill.coupon_error}
+          onApply={applyCoupon}
+          onRemove={() => setCoupon(null)}
+        />
 
         {twoDay ? (
           <View style={s.panel}>
@@ -471,7 +509,13 @@ export default function CartScreen() {
           <BillSummary bill={bill} waivedDelivery={!b2b && rules.delivery_fee > 0 && bill.subtotal >= rules.free_delivery_from && rules.free_delivery_from > 0 ? rules.delivery_fee : undefined} />
         </View>
 
-        {b2b ? null : (
+        {b2b ? (
+          // b2border (0151): shown on Business too, in the shop's words.
+          <View style={s.panel}>
+            <Typography variant="label" weight="heavy">Cancelling and refunds</Typography>
+            <Typography variant="caption" tone="muted">{B2B_CANCEL_NOTE}</Typography>
+          </View>
+        ) : (
           <View style={s.panel}>
             <Typography variant="label" weight="heavy">Cancelling and refunds</Typography>
             <Typography variant="caption" tone="muted">
@@ -531,8 +575,30 @@ export default function CartScreen() {
             <Typography variant="caption" tone="muted">Checking ways to pay…</Typography>
           ) : b2b ? (
             <>
+              {/* b2border (0151): the wallet, paying online now where the shop accepts at once, or at delivery. Never on credit. */}
+              {walletUsable ? (
+                <OptionCard
+                  icon="wallet-outline"
+                  title="Use RationMart wallet"
+                  subtitle={walletOff ? `Balance ${formatInr(walletBalance)}` : `${formatInr(split.wallet)} from your balance of ${formatInr(walletBalance)}${split.covers ? "" : ` · pay the other ${formatInr(split.rest)} below`}`}
+                  selected={!walletOff}
+                  onPress={() => setWalletOff((v) => !v)}
+                  right={<Switch value={!walletOff} onValueChange={(on) => setWalletOff(!on)} accessibilityLabel="Use RationMart wallet" trackColor={{ true: c.primary, false: c.line }} thumbColor={c.onPrimary} />}
+                />
+              ) : null}
+              {acceptsAtOnce && onlineOk ? (
+                <>
+                  <Typography variant="micro" weight="heavy" tone="muted">PAY ONLINE NOW</Typography>
+                  <OptionCard icon="phone-portrait-outline" title="UPI" subtitle="Google Pay, PhonePe, Paytm, BHIM or any UPI app" selected={pay === "upi"} onPress={() => setPay("upi")} />
+                  <OptionCard icon="card-outline" title="Debit or credit card" subtitle="Visa, Mastercard, RuPay" selected={pay === "card"} onPress={() => setPay("card")} />
+                  <OptionCard icon="business-outline" title="Netbanking" subtitle="All major banks" selected={pay === "netbanking"} onPress={() => setPay("netbanking")} />
+                </>
+              ) : onlineOk ? (
+                <OptionCard icon="phone-portrait-outline" title="Pay online after the shop confirms" subtitle="We will ask you to pay once your order is confirmed" selected={pay === "upi"} onPress={() => setPay("upi")} />
+              ) : null}
               {codOff ? null : <OptionCard icon="cash-outline" title="Pay on delivery" subtitle="Cash or UPI when the order arrives" selected={pay === "cod"} onPress={() => setPay("cod")} />}
-              {onlineOk ? <OptionCard icon="phone-portrait-outline" title="Pay online after the shop confirms" subtitle="We will ask you to pay once your order is confirmed" selected={pay === "upi"} onPress={() => setPay("upi")} /> : null}
+              {acceptsAtOnce ? null : <Typography variant="caption" tone="muted">With a shop that confirms stock first, “Pay online” is asked once it confirms.</Typography>}
+              <Typography variant="caption" tone="muted">Never on credit.</Typography>
             </>
           ) : (
             <>
@@ -578,6 +644,16 @@ export default function CartScreen() {
     </Screen>
   );
 }
+
+/** b2border (0151): a B2B bill with the coupon (as b2b_place_order works it out); a coupon that does not fit says why. */
+type B2bBill = Bill & { b2b_coupon_error?: string | null };
+const b2bBillWith = (base: Bill, coupon: CouponRule | null): B2bBill => {
+  if (!coupon) return base;
+  const cd = couponDiscount(base.subtotal, base.delivery_fee, coupon);
+  if (cd.error) return { ...base, b2b_coupon_error: cd.error };
+  if (cd.freeDelivery) return { ...base, discount: base.delivery_fee, delivery_fee: 0, total: base.subtotal, coupon_code: coupon.code };
+  return { ...base, discount: cd.discount, total: Math.max(0, base.subtotal - cd.discount) + base.delivery_fee, coupon_code: coupon.code };
+};
 
 /** Which rules a section without its own answer falls back to. */
 const twoDaySection = (section: string): "ten_min" | "two_day" => (section === "two_day" ? "two_day" : "ten_min");

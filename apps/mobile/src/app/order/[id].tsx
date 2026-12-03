@@ -24,7 +24,7 @@ import { reorder } from "@/components/orders/reorder";
 import { isActive, STATUS_LABEL } from "@/components/orders/status";
 import { Timeline } from "@/components/orders/Timeline";
 import { Button, Screen, Tag, Typography } from "@/components/ui";
-import { b2bApi } from "@/lib/api/b2b";
+import { b2bApi, orderWindowWords } from "@/lib/api/b2b";
 import { browseApi } from "@/lib/api/browse";
 import { useMyDues } from "@/lib/api/door";
 import { coerceOrderError, ordersApi, type OrderItem } from "@/lib/api/orders";
@@ -316,6 +316,9 @@ export default function OrderScreen() {
             <Typography variant="caption" tone="muted">{[o.address_snapshot.line1, o.address_snapshot.line2, o.address_snapshot.landmark, o.address_snapshot.city, o.address_snapshot.pincode].filter(Boolean).join(", ")}</Typography>
             {forOther && isActive(o.status) ? <Typography variant="caption" tone="muted">The delivery partner calls {forWho ?? "them"} first, and you only if they don&apos;t pick up.</Typography> : null}
             {o.customer_note ? <Typography variant="caption" tone="muted" style={{ marginTop: 4 }}>Note: {o.customer_note}</Typography> : null}
+            {/* b2border (0151): a Business order's delivery time inside the receiving hours, and where it came from. */}
+            {orderWindowWords(o) ? <Typography variant="caption" weight="semibold" style={{ marginTop: 4 }}>Delivery time: {orderWindowWords(o)}</Typography> : null}
+            {o.standing_order_id ? <Typography variant="caption" tone="muted">From your standing order</Typography> : null}
           </View>
 
           <View style={s.card}>
@@ -337,7 +340,7 @@ export default function OrderScreen() {
 
           <OrderBill orderId={o.id} />
 
-          <Button title="Order these again" fullWidth onPress={() => reorder(o)} style={{ marginTop: 8 }} />
+          <Button title="Order these again" fullWidth onPress={() => void reorder(o)} style={{ marginTop: 8 }} />
           {openTickets.map((t) => (
             <Pressable key={t.id} onPress={() => router.push({ pathname: "/help/[id]", params: { id: t.id } })} style={s.ticket} accessibilityRole="button">
               <Ionicons name="chatbubbles-outline" size={22} color={c.primaryInk} />

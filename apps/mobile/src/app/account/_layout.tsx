@@ -39,6 +39,10 @@ export default function AccountLayout() {
         <Stack.Screen name="morning" />
         <Stack.Screen name="morning-book" />
         <Stack.Screen name="morning-calendar" />
+        {/* b2border build (0151): business details and standing orders. */}
+        <Stack.Screen name="business" />
+        <Stack.Screen name="standing" />
+        <Stack.Screen name="standing-setup" />
       </Stack.Protected>
     </Stack>
   );

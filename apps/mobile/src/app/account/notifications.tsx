@@ -5,6 +5,7 @@ import { ActivityIndicator, Alert, Linking, ScrollView, StyleSheet, Switch, View
 
 import { Group, SettingRow } from "@/components/account/SettingsList";
 import { Button, Screen, Segmented, Typography } from "@/components/ui";
+import { BUSINESS_MESSAGES_LINE, useBusinessProfile } from "@/lib/api/b2b";
 import { accountKeys, myAccountApi } from "@/lib/api/myAccount";
 import { registerForPush, usePushAllowed } from "@/lib/push";
 import { makeStyles, useTheme } from "@/lib/theme";
@@ -26,6 +27,7 @@ const useStyles = makeStyles((c, t) =>
  * or daily. Whether this phone allows notifications at all is shown first, with a way to turn them on.
  */
 export default function NotificationsScreen() {
+  const hasBusiness = !!useBusinessProfile().data;
   const s = useStyles();
   const { colors: c } = useTheme();
   const qc = useQueryClient();
@@ -85,6 +87,12 @@ export default function NotificationsScreen() {
                 right={<Switch value={p.order_updates} onValueChange={setOrderUpdates} disabled={save.isPending} trackColor={{ false: c.line, true: c.primary }} thumbColor={c.card} accessibilityLabel="Order updates" />}
               />
             </Group>
+            {/* b2border build (0151): Business messages. The standing order's evening message is the business's own order: always sent. */}
+            {hasBusiness ? (
+              <Group label="Business">
+                <SettingRow title="Business messages" subtitle={BUSINESS_MESSAGES_LINE} value="Always on" />
+              </Group>
+            ) : null}
             <Group label="Offers">
               <View style={s.offers}>
                 <Typography variant="body" weight="bold">Offers and new arrivals</Typography>

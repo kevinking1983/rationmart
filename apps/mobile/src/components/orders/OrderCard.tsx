@@ -60,7 +60,7 @@ export function OrderCard({ order }: { order: Order }) {
       <View style={s.bottom}>
         <Typography variant="label" weight="heavy">{formatInr(order.total)} <Typography variant="caption" tone="muted">· #{order.order_number}</Typography></Typography>
         {!active && items.length ? (
-          <Pressable onPress={() => reorder(order)} hitSlop={6} style={s.again} accessibilityRole="button" accessibilityLabel={`Order the items of order ${order.order_number} again`}>
+          <Pressable onPress={() => void reorder(order)} hitSlop={6} style={s.again} accessibilityRole="button" accessibilityLabel={`Order the items of order ${order.order_number} again`}>
             <Typography variant="caption" weight="heavy" tone="primary">Order again</Typography>
           </Pressable>
         ) : (

@@ -3,6 +3,7 @@ import { reopenLabel } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
+import { NotHereYet } from "@/components/b2b/NotHereYet";
 import { Button, Typography } from "@/components/ui";
 import { radius, spacing } from "@/constants/theme";
 import { b2bApi } from "@/lib/api/b2b";
@@ -26,6 +27,8 @@ export function RetailerPicker() {
   });
   if (retailers.isLoading) return <ActivityIndicator color={c.primaryInk} style={{ marginTop: spacing.xxxl }} />;
   const list = retailers.data ?? [];
+  // b2border (0151): none delivers here: Tell me when, on the area's business list.
+  if (retailers.isSuccess && list.length === 0) return <NotHereYet />;
   return (
     <ScrollView
       contentContainerStyle={styles.scroll}
@@ -33,7 +36,7 @@ export function RetailerPicker() {
       refreshControl={<RefreshControl refreshing={retailers.isFetching} onRefresh={() => { void retailers.refetch(); }} tintColor={c.primaryInk} />}
     >
       <Typography variant="title">Wholesale shops near you</Typography>
-      <Typography tone="muted">Order in bulk for your shop, office or kitchen. The shop confirms stock before your order is final, and you pay after it is confirmed.</Typography>
+      <Typography tone="muted">Order in bulk for your shop, office or kitchen. A shop with its stock on RationMart accepts your order at once; others confirm stock first, and you pay after they confirm.</Typography>
       {list.length === 0 ? (
         <View style={styles.empty}>
           <Ionicons name="storefront-outline" size={40} color={c.mintInk} />

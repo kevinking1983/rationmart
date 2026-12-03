@@ -2,7 +2,8 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type { ReactNode } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 
-import { BusinessProfileCard } from "@/components/checkout/BusinessProfileCard";
+import { BusinessDetailsForm } from "@/components/b2b/BusinessDetailsForm";
+import { NotHereYet, useBusinessDeliversHere } from "@/components/b2b/NotHereYet";
 import { Button, Typography } from "@/components/ui";
 import { spacing } from "@/constants/theme";
 import { B2B_LOGIN_TEXT, useB2bAccess } from "@/lib/api/b2b";
@@ -18,8 +19,11 @@ export function B2bGate({ children }: { children?: ReactNode }) {
   const styles = useStyles();
   const { colors: c } = useTheme();
   const access = useB2bAccess();
+  // b2border (0151): "No business delivery here yet" comes before the login and GSTIN gate.
+  const here = useBusinessDeliversHere();
+  if (here === false) return <NotHereYet />;
   if (access === "ok") return <>{children}</>;
-  if (access === "loading") return <ActivityIndicator color={c.primaryInk} style={{ marginTop: spacing.xxxl }} accessibilityLabel="Loading" />;
+  if (access === "loading" || here === "loading") return <ActivityIndicator color={c.primaryInk} style={{ marginTop: spacing.xxxl }} accessibilityLabel="Loading" />;
   if (access === "login") {
     return (
       <View style={styles.notice}>
@@ -32,8 +36,8 @@ export function B2bGate({ children }: { children?: ReactNode }) {
   return (
     <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
       <Typography variant="title">B2B for your business</Typography>
-      <Typography tone="muted">B2B is for GST-registered businesses. Add your business name and GSTIN to see the wholesale shops near you.</Typography>
-      <BusinessProfileCard />
+      <Typography tone="muted">B2B is for GST-registered businesses. Add your business details to see the wholesale shops near you.</Typography>
+      <BusinessDetailsForm />
     </ScrollView>
   );
 }

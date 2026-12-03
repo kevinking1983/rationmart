@@ -18,6 +18,7 @@ import { useCompany } from "@/lib/api/company";
 import { useMyDues } from "@/lib/api/door";
 import { accountKeys, familyCartApi, myAccountApi } from "@/lib/api/myAccount";
 import { useSections } from "@/lib/api/sections";
+import { b2bOrdersApi, businessDetailsComplete, businessTypeLabel, useBusinessProfile, type BusinessProfile } from "@/lib/api/b2b";
 import { useWalletOn } from "@/lib/api/wallet";
 import { askLogin } from "@/lib/login";
 import { registerForPush, usePushAllowed } from "@/lib/push";
@@ -82,6 +83,9 @@ export default function AccountScreen() {
   const deletion = useQuery({ queryKey: ["account-deletion", userId], queryFn: accountApi.mine, enabled: on });
   const dues = useMyDues();
   const b2b = useSections().data?.find((x) => x.channel === "b2b");
+  // b2border (0151): the Business rows.
+  const business = useBusinessProfile(signedIn && !!b2b?.is_enabled);
+  const standing = useQuery({ queryKey: ["standing", userId], queryFn: () => b2bOrdersApi.standingMine(), enabled: signedIn && businessDetailsComplete(business.data) });
 
   // Notifications off on this phone: the Notifications row says so; allowed in the phone's settings
   // and back, this phone registers now, not at the next app start.
@@ -251,6 +255,19 @@ export default function AccountScreen() {
               }}
             />
           ) : null}
+          {/* b2border build (0151): the business form and standing orders (shown once the business is saved). */}
+          {!easyMode && b2b?.is_enabled && business.data ? (
+            <SettingRow icon="briefcase-outline" title="Business details" subtitle={businessLine(business.data)} onPress={() => router.push("/account/business")} />
+          ) : null}
+          {!easyMode && b2b?.is_enabled && businessDetailsComplete(business.data) ? (
+            <SettingRow
+              icon="repeat-outline"
+              title="Standing orders"
+              subtitle="The same order on the days you pick"
+              value={standing.data?.standing.length ? `${standing.data.standing.length} active` : null}
+              onPress={() => router.push("/account/standing")}
+            />
+          ) : null}
           <SettingRow icon="bookmark-outline" title="What RationMart remembers" subtitle="Your choices and shopping history" onPress={() => router.push("/account/memory")} />
           {dues.data?.dues.length && !(dues.data.open_total > 0) ? (
             <SettingRow icon="receipt-outline" title="Dues" subtitle="Nothing due now" onPress={() => router.push("/account/dues")} />
@@ -297,3 +314,7 @@ export default function AccountScreen() {
     </Screen>
   );
 }
+
+/** b2border (0151): "Annapurna Tiffins · Tiffin centre, mess or canteen", or what is still to fill. */
+const businessLine = (b: BusinessProfile): string =>
+  b.business_type ? `${b.business_name} · ${businessTypeLabel(b.business_type)}` : `${b.business_name} · add your type of business`;

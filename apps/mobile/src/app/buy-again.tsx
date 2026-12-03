@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { buyAgainInStock } from "@ration/api";
+import { B2B_BUY_AGAIN_TITLE, buyAgainInStock } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -41,7 +41,9 @@ export default function BuyAgainScreen() {
   const { colors: c } = useTheme();
   const userId = useAuth((st) => st.session?.user.id ?? "");
   const store = useLocation((st) => st.store);
-  const items = useQuery({ queryKey: ["buy-again", userId, store?.id ?? "none"], queryFn: () => buyAgainApi.list(store?.id ?? null), enabled: !!userId });
+  // b2border (0151): on Business, the business's own Buy again (Business orders only, at this shop).
+  const business = useLocation((st) => st.section) === "b2b";
+  const items = useQuery({ queryKey: ["buy-again", userId, store?.id ?? "none", business], queryFn: () => buyAgainApi.list(store?.id ?? null, business), enabled: !!userId });
   const bottomSpace = useCartBarSpace();
   const [pulling, setPulling] = useState(false);
   const refresh = async () => {
@@ -61,7 +63,7 @@ export default function BuyAgainScreen() {
 
   return (
     <Screen padded={false}>
-      <ScreenTitle title="Buy again" sub="Your regulars, one tap away." />
+      <ScreenTitle title="Buy again" sub={business ? B2B_BUY_AGAIN_TITLE : "Your regulars, one tap away."} />
       {!store ? (
         <View style={s.empty}>
           <Text style={s.emptyBody}>Set your delivery location to see today&apos;s prices for what you ordered before.</Text>

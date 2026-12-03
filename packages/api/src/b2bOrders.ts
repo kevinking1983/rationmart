@@ -127,7 +127,7 @@ export const emptyBusinessDetails = (): BusinessDetails => ({
 });
 
 /** Whether the saved details open the Business section (the GSTIN as today, and the must-fill type). */
-export const businessDetailsComplete = (d: Partial<BusinessDetails> | null | undefined): boolean =>
+export const businessDetailsComplete = (d: { gstin?: string | null; business_type?: string | null } | null | undefined): boolean =>
   !!d && gstinValid(d.gstin) && !!d.business_type;
 
 /** Why the form cannot be saved yet (the same checks as the server), or null. */
@@ -514,3 +514,7 @@ export const notHereYetText = (area: string | null | undefined): string =>
   `No wholesale shop delivers to ${area?.trim() || "this place"} yet. Tell us and we'll message you when one does.`;
 export const businessJoinedText = (area: string | null | undefined): string =>
   `You're on the list for business delivery in ${area?.trim() || "this area"}. We'll send one message when a wholesale shop delivers there.`;
+
+/** Account › Notifications: the Business messages (an order message the business waits for, always on). */
+export const BUSINESS_MESSAGES_LINE =
+  "Your standing order's amount the evening before (change or skip it until the cut-off), and your Business orders' updates. Always on: they are your own orders.";
