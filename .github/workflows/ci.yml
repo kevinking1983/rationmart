@@ -408,6 +408,9 @@ jobs:
       # rv-share review (0147): a morning round's stops before yours and road route follow its order of doors.
       - name: Shared and live map review fixes (0147; morning round order of doors)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-share.sql
+      # rv-notify review (0146): admin offers only with the customer's yes, audiences, learning at night, the waitlist on account deletion.
+      - name: Review fixes for the notifier and the waitlist (0146)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-notify.sql
 
   e2e:
     name: End-to-end on the open-source stack
