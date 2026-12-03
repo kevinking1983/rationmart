@@ -39,7 +39,8 @@ begin
     raise exception 'the waitlist-join function (service key) cannot join';
   end if;
   foreach v_msg in array array['public.admin_open_waitlist()', 'public.admin_set_waitlist_limits(integer, integer)',
-                                'public.admin_open_waitlist_queue(text)', 'public.admin_open_waitlist_remove(text)'] loop
+                                'public.admin_open_waitlist_queue(text)', 'public.admin_open_waitlist_remove(text)',
+                                'public.admin_open_waitlist_delete(uuid)'] loop
     if has_function_privilege('anon', v_msg, 'execute') then
       raise exception '% is open without a login', v_msg;
     end if;
@@ -173,6 +174,12 @@ begin
   exception when others then
     if sqlerrm <> 'FORBIDDEN' then raise; end if;
   end;
+  begin
+    perform public.admin_open_waitlist_delete((select id from public.open_waitlist limit 1));
+    raise exception 'a customer deleted a sign-up';
+  exception when others then
+    if sqlerrm <> 'FORBIDDEN' then raise; end if;
+  end;
 
   perform set_config('request.jwt.claim.sub', v_admin::text, true);
   delete from public.admin_settings_log where setting = 'waitlist_open';
@@ -246,6 +253,21 @@ begin
      or exists (select 1 from public.open_waitlist_log where phone_end like '%9876%') then
     raise exception 'the removal log';
   end if;
+
+  -- Joined today > Delete: one sign-up (not real), logged with the area and the last 4 digits only.
+  perform public.waitlist_join_open('Spam', '9300000001', 'Kondapur', null, null, null, 'web', 'device-eeee', 'net-7777', true);
+  perform public.waitlist_join_open('Spam', '9300000001', 'Madhapur', null, null, null, 'web', 'device-eeee', 'net-7777', true);
+  if public.admin_open_waitlist_delete((select id from public.open_waitlist where phone = '919300000001' and area = 'Kondapur')) <> 1 then
+    raise exception 'the sign-up was not deleted';
+  end if;
+  if not exists (select 1 from public.open_waitlist where phone = '919300000001' and area = 'Madhapur')
+     or exists (select 1 from public.open_waitlist where phone = '919300000001' and area = 'Kondapur') then
+    raise exception 'Delete should take that one sign-up only';
+  end if;
+  if not exists (select 1 from public.open_waitlist_log where action = 'deleted' and area = 'Kondapur' and phone_end = '0001' and admin_id = v_admin) then
+    raise exception 'the delete is not logged';
+  end if;
+  if public.admin_open_waitlist_delete(gen_random_uuid()) <> 0 then raise exception 'deleting a missing sign-up'; end if;
 
   -- The purge: a sent message's sign-up goes; tries older than two days go; the rest stay.
   update public.open_waitlist set open_message = 'sent', open_sent_at = now() where phone = '919000000001' and area_key = 'kondapur';

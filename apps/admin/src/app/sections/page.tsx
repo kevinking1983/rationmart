@@ -6,7 +6,6 @@ import { useMemo, useState } from "react";
 
 import { AreaWaitlistCard } from "@/components/browse";
 import { useDialog } from "@/components/dialog";
-import { OpenWaitlistCard } from "@/components/open-waitlist";
 import { EmptyState, PageHead, StatGrid } from "@/components/page-head";
 import { Button, Card, Checkbox, Field, Select, Spinner, Stat, Table, fmtDate } from "@/components/ui";
 import { admin, describeError, qk } from "@/lib/api";
@@ -173,8 +172,6 @@ export default function SectionsPage() {
       <Invites sections={list} canEdit={isAdmin} />
       <Waitlist sections={list} canEdit={isAdmin} />
       <AreaWaitlistCard canEdit={isAdmin} />
-      {/* waitlist build (0139): the waitlist without a login, per area. */}
-      <OpenWaitlistCard canEdit={isAdmin} />
     </div>
   );
 }

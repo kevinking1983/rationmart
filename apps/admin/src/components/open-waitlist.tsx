@@ -5,15 +5,16 @@ import {
   describeOpenWaitlistAdminError,
   openWaitlistCsv,
   waitlistPhone,
+  type OpenWaitlistSignup,
   type OpenWaitlistView,
 } from "@ration/api";
 import { indiaDay } from "@ration/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { useDialog } from "@/components/dialog";
-import { EmptyState, StatGrid, Tag } from "@/components/page-head";
+import { EmptyState, NotForRole, PageHead, StatGrid, Tag } from "@/components/page-head";
 import { SettingChanges } from "@/components/setting-changes";
 import { downloadCsv } from "@/lib/csv";
 import { supabase } from "@/lib/supabase";
@@ -21,67 +22,37 @@ import { isAdmin, useAuth } from "@/stores/auth";
 
 import { Button, Card, Field, Spinner, Stat, Table, fmtDate } from "./ui";
 
-// waitlist build (0139): the waitlist without a login. Built once here (Console 1), so Console 2 has it
-// too. Fixed rules the team controls, not AI: an admin queues each area's "We're now open" by hand.
+// waitlist build (0139): Main > Area waitlist, the waitlist without a login. Built once here (Console 1),
+// so Console 2 has it too. Fixed rules the team controls, not AI: an admin queues each area's "We're now
+// open" by hand. The logged-in customers' "Tell me when you deliver here" stays on Sections.
 
 const api = createOpenWaitlistApi(supabase);
 const viewKey = ["open-waitlist"] as const;
 
-/** Settings > Waitlist without a login: the two daily limits. */
-export function WaitlistLimitsCard() {
+const showPhone = (p: string) => `+${p.slice(0, 2)} ${p.slice(2)}`;
+const fileName = (what: string) => `ration-area-waitlist-${what.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "area"}-${indiaDay()}.csv`;
+
+export function AreaWaitlistPage() {
   const admin = isAdmin(useAuth((s) => s.profile));
   const q = useQuery({ queryKey: viewKey, queryFn: api.view, enabled: admin });
-  if (!admin) return null;
+  if (!admin) return <NotForRole crumbs={["Main"]} title="Area waitlist" />;
+  const v = q.data;
   return (
-    <Card title="Waitlist without a login">
-      <div className="space-y-3">
-        <p className="text-xs text-muted">
-          While Opening soon is on, people join the list on the website and in the app with their name, an Indian mobile number and their area: no
-          login and no SMS. Each number once per area. These limits stop one person putting many numbers on the list. One phone or computer: the
-          app&rsquo;s own id on that phone, or the browser&rsquo;s own id on the website (which also asks &ldquo;are you human?&rdquo;). One
-          internet address: many people share one on mobile networks, so keep this one higher. A day is the India day. The list is on{" "}
-          <Link href="/sections#open-waitlist" className="font-bold text-primary-ink">Sections</Link>.
-        </p>
-        {q.isLoading ? <Spinner /> : q.data ? <LimitsForm key={`${q.data.per_device_day}:${q.data.per_network_day}`} v={q.data} /> : <p className="text-sm text-danger-ink">{describeOpenWaitlistAdminError(q.error)}</p>}
-        <SettingChanges setting="waitlist_open" className="" />
-      </div>
-    </Card>
-  );
-}
-
-function LimitsForm({ v }: { v: OpenWaitlistView }) {
-  const qc = useQueryClient();
-  const [device, setDevice] = useState(String(v.per_device_day));
-  const [network, setNetwork] = useState(String(v.per_network_day));
-  const d = Number(device);
-  const n = Number(network);
-  const deviceOk = Number.isInteger(d) && d >= 1 && d <= 50;
-  const networkOk = Number.isInteger(n) && n >= 1 && n <= 1000;
-  const save = useMutation({ mutationFn: () => api.setLimits(d, n), onSuccess: () => void qc.invalidateQueries({ queryKey: viewKey }) });
-  const changed = d !== v.per_device_day || n !== v.per_network_day;
-  return (
-    <div className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Numbers a day from one phone or computer" type="number" min={1} max={50} value={device} onChange={(e) => setDevice(e.target.value)} error={deviceOk ? null : "1 to 50."} />
-        <Field label="Numbers a day from one internet address" type="number" min={1} max={1000} value={network} onChange={(e) => setNetwork(e.target.value)} error={networkOk ? null : "1 to 1,000."} />
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <Button loading={save.isPending} disabled={!changed || !deviceOk || !networkOk} onClick={() => save.mutate()}>Save</Button>
-        {save.error ? <span className="text-sm text-danger-ink">{describeOpenWaitlistAdminError(save.error)}</span> : null}
-        <span className="text-xs text-muted">Today: {v.today.joined} joined, {v.today.already} already on the list, {v.today.limited} turned away by these limits.</span>
-      </div>
+    <div className="space-y-4">
+      <PageHead crumbs={["Main"]} title="Area waitlist"
+        sub={<>People who joined &ldquo;Join the list&rdquo; on the website or in the app with their name, number and area, without logging in, and ticked
+          that we may send them one message. When an area opens, queue its &ldquo;We&rsquo;re now open&rdquo;: each number gets it once, sent as soon as
+          SMS works (after DLT). A number is deleted when its person asks, once its message is sent, and in any case after {v?.months ?? 12} months.
+          Logged-in customers&rsquo; &ldquo;Tell me when you deliver here&rdquo; is on <Link href="/sections" className="font-bold text-primary-ink">Sections</Link>.</>} />
+      {!v ? (q.error ? <p className="text-sm text-danger-ink">{describeOpenWaitlistAdminError(q.error)}</p> : <Spinner />) : <WaitlistBody v={v} />}
     </div>
   );
 }
 
-/**
- * Sections > Waitlist without a login: each area with its counts, the download, "Queue We're now
- * open" for an area that has opened, and removing a number when its person asks.
- */
-export function OpenWaitlistCard({ canEdit }: { canEdit: boolean }) {
+function WaitlistBody({ v }: { v: OpenWaitlistView }) {
   const qc = useQueryClient();
   const ask = useDialog();
-  const q = useQuery({ queryKey: viewKey, queryFn: api.view, enabled: canEdit });
+  const [find, setFind] = useState("");
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const [phone, setPhone] = useState("");
   const done = (text: string) => { setMessage({ text, ok: true }); void qc.invalidateQueries({ queryKey: viewKey }); };
@@ -96,73 +67,149 @@ export function OpenWaitlistCard({ canEdit }: { canEdit: boolean }) {
     onSuccess: (n) => { setPhone(""); done(n ? `Removed: the number was on the list for ${n} ${n === 1 ? "area" : "areas"}.` : "That number was not on the list."); },
     onError: failed,
   });
-  if (!canEdit) return null;
-  const v = q.data;
-  const totals = v ? v.areas.reduce((t, a) => ({ total: t.total + a.total, waiting: t.waiting + a.waiting, queued: t.queued + a.queued, sent: t.sent + a.sent }), { total: 0, waiting: 0, queued: 0, sent: 0 }) : null;
+  const del = useMutation({
+    mutationFn: (w: OpenWaitlistSignup) => api.deleteOne(w.id),
+    onSuccess: (_n, w) => done(`Deleted ${w.name} (${w.area}).`),
+    onError: failed,
+  });
+
+  const byArea = useMemo(() => {
+    const m = new Map<string, OpenWaitlistSignup[]>();
+    for (const w of v.signups) {
+      const k = w.area.trim().toLowerCase().replace(/\s+/g, " ");
+      m.set(k, [...(m.get(k) ?? []), w]);
+    }
+    return m;
+  }, [v.signups]);
+  const rowsOf = (area: string) => byArea.get(area.trim().toLowerCase().replace(/\s+/g, " ")) ?? [];
+  const needle = find.trim().toLowerCase();
+  const areas = v.areas.filter((a) => !needle || a.area.toLowerCase().includes(needle) || rowsOf(a.area).some((w) => (w.pincode ?? "").includes(needle)));
+  const totals = v.areas.reduce((t, a) => ({ total: t.total + a.total, waiting: t.waiting + a.waiting, queued: t.queued + a.queued, sent: t.sent + a.sent }), { total: 0, waiting: 0, queued: 0, sent: 0 });
+  const today = indiaDay();
+  const joinedToday = v.signups.filter((w) => indiaDay(new Date(w.created_at)) === today);
   const ten = waitlistPhone(phone);
+
   return (
-    <Card id="open-waitlist" title="Waitlist without a login"
-      actions={v ? <Button size="sm" variant="secondary" disabled={!v.signups.length} onClick={() => downloadCsv(`ration-open-waitlist-${indiaDay()}.csv`, openWaitlistCsv(v.signups))}>Download CSV</Button> : null}>
-      <div className="space-y-4">
-        <p className="text-xs text-muted">
-          People who joined &ldquo;Join the list&rdquo; with their name, number and area, without logging in (with their tick for one message).
-          When an area opens, queue its &ldquo;We&rsquo;re now open&rdquo;: each number gets it once, sent as soon as SMS works (after DLT). A
-          number is deleted when its person asks (below), once its message is sent, and in any case after {v?.months ?? 12} months. The daily limits
-          are in <Link href="/settings#waitlist-without-a-login" className="font-bold text-primary-ink">Settings</Link>.
-        </p>
-        {!v || !totals ? (q.error ? <p className="text-sm text-danger-ink">{describeOpenWaitlistAdminError(q.error)}</p> : <Spinner />) : (
-          <>
-            <StatGrid cols={4}>
-              <Stat label="On the list" value={totals.total} sub={`${v.areas.filter((a) => a.total).length} areas`} />
-              <Stat label="Waiting" value={totals.waiting} sub="Area not opened yet" tone={totals.waiting ? "cream" : "card"} />
-              <Stat label="We're now open: queued" value={totals.queued} sub="Sent once SMS works" tone={totals.queued ? "mint" : "card"} />
-              <Stat label="Sent" value={totals.sent} sub={`Today: ${v.today.joined} joined, ${v.today.limited} turned away`} />
-            </StatGrid>
-            {v.areas.length ? (
-              <Table head={["Area", "On the list", "Waiting", "Queued", "Sent", "Last joined", ""]}>
-                {v.areas.map((a) => (
-                  <tr key={a.area} className="border-b border-line-soft last:border-0">
-                    <td className="px-2 py-2 font-semibold">{a.area} {a.planned ? <Tag tone="mint" title="One of Opening soon's planned areas">Planned</Tag> : null}</td>
-                    <td className="px-2 py-2">{a.total}</td>
-                    <td className="px-2 py-2">{a.waiting}</td>
-                    <td className="px-2 py-2">{a.queued}</td>
-                    <td className="px-2 py-2">{a.sent}</td>
-                    <td className="px-2 py-2 text-muted">{a.last_at ? fmtDate(a.last_at) : "—"}</td>
-                    <td className="px-2 py-2 text-right">
+    <>
+      <StatGrid cols={4}>
+        <Stat label="On the list" value={totals.total} sub={`${v.areas.filter((a) => a.total).length} areas · ${totals.sent} told`} />
+        <Stat label="Waiting" value={totals.waiting} sub="Their area has not opened yet" tone={totals.waiting ? "cream" : "card"} />
+        <Stat label="We're now open: queued" value={totals.queued} sub="Sent once SMS works" tone={totals.queued ? "mint" : "card"} />
+        <Stat label="Joined today" value={v.today.joined} sub={`${v.today.already} already on the list · ${v.today.limited} turned away by the limits`} />
+      </StatGrid>
+      {message ? <p className={`text-sm ${message.ok ? "text-mint-ink" : "text-danger-ink"}`} role="status">{message.text}</p> : null}
+
+      <Card title="By area" actions={<Button size="sm" variant="secondary" disabled={!v.signups.length} onClick={() => downloadCsv(fileName("all"), openWaitlistCsv(v.signups))}>Download all (CSV)</Button>}>
+        <div className="space-y-3">
+          <div className="w-72"><Field label="Find an area or pincode" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Kondapur or 500084" /></div>
+          {areas.length ? (
+            <Table head={["Area", "On the list", "Waiting", "Queued", "Sent", "Last joined", ""]}>
+              {areas.map((a) => (
+                <tr key={a.area} className="border-b border-line-soft last:border-0">
+                  <td className="px-2 py-2 font-semibold">{a.area} {a.planned ? <Tag tone="mint" title="One of Opening soon's planned areas">Planned</Tag> : null}</td>
+                  <td className="px-2 py-2">{a.total}</td>
+                  <td className="px-2 py-2">{a.waiting}</td>
+                  <td className="px-2 py-2">{a.queued}</td>
+                  <td className="px-2 py-2">{a.sent}</td>
+                  <td className="px-2 py-2 text-muted">{a.last_at ? fmtDate(a.last_at) : "—"}</td>
+                  <td className="px-2 py-2">
+                    <div className="flex flex-wrap justify-end gap-2">
+                      <Button size="sm" variant="ghost" disabled={!a.total} onClick={() => downloadCsv(fileName(a.area), openWaitlistCsv(rowsOf(a.area)))}>Download</Button>
                       <Button size="sm" variant="secondary" disabled={!a.waiting} loading={queue.isPending && queue.variables === a.area}
                         onClick={async () => {
                           if (await ask.confirm({ title: `Has ${a.area} opened? Queue "We're now open" for its ${a.waiting} waiting ${a.waiting === 1 ? "number" : "numbers"}?`, body: "Each number gets it once, sent as soon as SMS works. This cannot be undone.", confirmLabel: "Queue the messages" })) queue.mutate(a.area);
                         }}>
                         Queue &ldquo;We&rsquo;re now open&rdquo;
                       </Button>
-                    </td>
-                  </tr>
-                ))}
-              </Table>
-            ) : <EmptyState compact title="Nobody on the list yet" hint="Numbers appear here per area as people join on the website or in the app." />}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </Table>
+          ) : <EmptyState compact title={needle ? "No area matches" : "Nobody on the list yet"} hint={needle ? "Try part of the name, or a 6-digit pincode." : "Areas appear here as people join on the website or in the app; Opening soon's planned areas show at 0."} />}
+        </div>
+      </Card>
+
+      <Card title="Joined today">
+        {joinedToday.length ? (
+          <Table head={["Name", "Phone", "Area", "From", "At", ""]}>
+            {joinedToday.map((w) => (
+              <tr key={w.id} className="border-b border-line-soft last:border-0">
+                <td className="px-2 py-2 font-semibold">{w.name}</td>
+                <td className="px-2 py-2">{showPhone(w.phone)}</td>
+                <td className="px-2 py-2">{w.area}</td>
+                <td className="px-2 py-2 text-muted">{w.source === "app" ? "App" : "Website"}</td>
+                <td className="px-2 py-2 text-muted">{fmtDate(w.created_at)}</td>
+                <td className="px-2 py-2 text-right">
+                  <Button size="sm" variant="ghost" loading={del.isPending && del.variables?.id === w.id}
+                    onClick={async () => { if (await ask.confirm({ title: `Delete ${w.name} (${showPhone(w.phone)}) from ${w.area}?`, body: "For a sign-up that is not real. It is deleted now; the log keeps only the number's last 4 digits.", confirmLabel: "Delete", danger: true })) del.mutate(w); }}>
+                    Delete
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </Table>
+        ) : <EmptyState compact title="Nobody joined today yet" />}
+      </Card>
+
+      <div className="grid items-start gap-4 xl:grid-cols-2">
+        <Card title="Daily limit">
+          <LimitsForm key={`${v.per_device_day}:${v.per_network_day}`} v={v} />
+        </Card>
+        <Card title="Remove a number (the person asked)">
+          <div className="space-y-3">
+            <p className="text-xs text-muted">Deletes the number from every area now, with its record of tries. The log keeps only its last 4 digits.</p>
             <div className="flex flex-wrap items-end gap-3">
-              <div className="w-64">
-                <Field label="Remove a number (the person asked)" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="10-digit mobile" inputMode="tel" maxLength={16} />
-              </div>
+              <div className="w-56"><Field label="Mobile number" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="10 digits" inputMode="tel" maxLength={16} /></div>
               <Button variant="secondary" disabled={!ten} loading={remove.isPending}
-                onClick={async () => { if (ten && await ask.confirm({ title: `Remove +91 ${ten} from every area of the list?`, body: "Its sign-ups are deleted now; the log keeps only its last 4 digits.", confirmLabel: "Remove", danger: true })) remove.mutate(ten); }}>
+                onClick={async () => { if (ten && await ask.confirm({ title: `Remove +91 ${ten} from every area of the list?`, body: "Its sign-ups are deleted now.", confirmLabel: "Remove", danger: true })) remove.mutate(ten); }}>
                 Remove
               </Button>
             </div>
-            {message ? <p className={`text-sm ${message.ok ? "text-mint-ink" : "text-danger-ink"}`} role="status">{message.text}</p> : null}
             {v.log.length ? (
               <details className="text-xs">
                 <summary className="cursor-pointer text-muted hover:text-ink">What admins did ({v.log.length})</summary>
                 <ul className="mt-1 space-y-1">
                   {v.log.map((l, i) => (
-                    <li key={i}><span className="text-muted">{fmtDate(l.at)}</span> · {l.admin_name ?? "An admin"} · {l.action === "queued" ? `queued "We're now open" for ${l.count} in ${l.area ?? "an area"}` : `removed a number ending ${l.phone_end ?? "····"} (${l.count} ${l.count === 1 ? "area" : "areas"})`}</li>
+                    <li key={i}><span className="text-muted">{fmtDate(l.at)}</span> · {l.admin_name ?? "An admin"} · {l.action === "queued" ? `queued "We're now open" for ${l.count} in ${l.area ?? "an area"}` : l.action === "deleted" ? `deleted a sign-up in ${l.area ?? "an area"} (number ending ${l.phone_end ?? "····"})` : `removed a number ending ${l.phone_end ?? "····"} (${l.count} ${l.count === 1 ? "area" : "areas"})`}</li>
                   ))}
                 </ul>
               </details>
             ) : null}
-          </>
-        )}
+          </div>
+        </Card>
       </div>
-    </Card>
+    </>
+  );
+}
+
+/** The daily limits (waitlist_settings): one phone or computer, and one internet address. */
+function LimitsForm({ v }: { v: OpenWaitlistView }) {
+  const qc = useQueryClient();
+  const [device, setDevice] = useState(String(v.per_device_day));
+  const [network, setNetwork] = useState(String(v.per_network_day));
+  const d = Number(device);
+  const n = Number(network);
+  const deviceOk = Number.isInteger(d) && d >= 1 && d <= 50;
+  const networkOk = Number.isInteger(n) && n >= 1 && n <= 1000;
+  const save = useMutation({ mutationFn: () => api.setLimits(d, n), onSuccess: () => void qc.invalidateQueries({ queryKey: viewKey }) });
+  const changed = d !== v.per_device_day || n !== v.per_network_day;
+  return (
+    <div className="space-y-3">
+      <p className="text-xs text-muted">
+        Stops one person putting many numbers on the list. A phone or computer is the app&rsquo;s own id on that phone, or the browser&rsquo;s own id on
+        the website (which also asks &ldquo;are you human?&rdquo;). Many people share one internet address on mobile networks, so keep that one higher.
+        A day is the India day.
+      </p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Numbers a phone or computer may add a day" type="number" min={1} max={50} value={device} onChange={(e) => setDevice(e.target.value)} error={deviceOk ? null : "1 to 50."} />
+        <Field label="Numbers one internet address may add a day" type="number" min={1} max={1000} value={network} onChange={(e) => setNetwork(e.target.value)} error={networkOk ? null : "1 to 1,000."} />
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button loading={save.isPending} disabled={!changed || !deviceOk || !networkOk} onClick={() => save.mutate()}>Save</Button>
+        {save.error ? <span className="text-sm text-danger-ink">{describeOpenWaitlistAdminError(save.error)}</span> : null}
+      </div>
+      <SettingChanges setting="waitlist_open" className="" />
+    </div>
   );
 }

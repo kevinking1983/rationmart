@@ -227,17 +227,19 @@ Business Console, **Sections**:
   and the area, with a tick for one message: no login and no SMS. The website shows "are you human?"
   first (the Turnstile keys of section 29; the token is checked by the `waitlist-join` function, with
   the action "waitlist"); the app is not asked (it cannot show the check yet). Each number once per
-  area ("You're already on the list"). Daily limits, India day, in Console > Settings > **Waitlist
-  without a login**: numbers a day from one phone or computer (4 to start: the app's own install id,
-  or the browser's own id on the website) and from one internet address (20 to start: mobile networks
-  put many people behind one address). Both ids reach the database only as keyed one-way hashes, kept
-  2 days. Sections > **Waitlist without a login** lists each area (planned areas too) with its counts,
-  **Download CSV** (name, phone, area), **Queue "We're now open"** for an area that has opened (each
-  number once; sent once SMS works, Stage 2, after DLT) and **Remove a number** when its person asks
-  (the log keeps its last 4 digits). Numbers are deleted on request, once their message is sent, and
-  in any case after the area waitlist's months (Ratings and the area waitlist). Logged-in customers
-  keep "Tell me when you deliver here" (the map above it, unchanged). The `waitlist-join` function is
-  deployed with the others (no login needed: `verify_jwt = false` in `supabase/config.toml`).
+  area ("You're already on the list"). Business Console, Main > **Area waitlist**: the counts (with
+  "We're now open" queued), **Find an area or pincode**, **Download all (CSV)** and **Download** per
+  area (name, phone, area), **Queue "We're now open"** for an area that has opened (each number once;
+  sent once SMS works, Stage 2, after DLT), **Joined today** with **Delete** for a sign-up that is not
+  real, **Remove a number** when its person asks (the log keeps its last 4 digits), and the **Daily
+  limit** (India day): numbers a phone or computer may add (4 to start: the app's own install id, or
+  the browser's own id on the website) and numbers one internet address may add (20 to start: mobile
+  networks put many people behind one address). Both ids reach the database only as keyed one-way
+  hashes, kept 2 days. Numbers are deleted on request, once their message is sent, and in any case
+  after the area waitlist's months (Settings > Ratings and the area waitlist). Logged-in customers
+  keep "Tell me when you deliver here" (Sections, with its map, unchanged). The `waitlist-join`
+  function is deployed with the others (no login needed: `verify_jwt = false` in
+  `supabase/config.toml`).
 - **The launch event:** Settings > **Owner settings** > **Customers can order** (the company owner
   only). Unticked, every store shows offline to everyone but the owner and nobody else can order or
   send a photo list ("Ordering is not open yet"); people still browse everything. (The event code,

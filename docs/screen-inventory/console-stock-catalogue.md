@@ -300,12 +300,17 @@ Who: admin (others read-only). 1. Three section cards (10 min, 2 day, B2B): stat
 filter, **Select all not notified**, **Clear** (when selected), **Mark N notified**; table with row checkbox, Phone, Name,
 Section, Pincode, Joined, Notified. 4. **Waiting for delivery in their area**: text, map (waiting/told/stores), **A store
 that now delivers there**, **Notify the waitlist for this store's area** (confirm), **The list (N)** (disclosure).
-5. **Waitlist without a login** (waitlist build, 0139; `components/open-waitlist.tsx`): **Download CSV** (card action);
-text with link **Settings**; tiles On the list, Waiting, We're now open: queued, Sent; table Area (Planned tag), On the
-list, Waiting, Queued, Sent, Last joined, per area **Queue "We're now open"** (confirm); **Remove a number (the person
-asked)** field and **Remove** (confirm); disclosure **What admins did (n)**.
-Counts: **12 buttons · 1 link · 12 inputs · 0 tabs** (+3 buttons, +1 link, +1 input with the waitlist build; the per-area
-Queue button counted once).
+Counts: **9 buttons · 0 links · 11 inputs · 0 tabs.**
+
+### 19a. Area waitlist: `/waitlist` · `app/waitlist/page.tsx` + `components/open-waitlist.tsx` (menu group Main, after Sections; waitlist build, 0139)
+Who: admins (others: "not for your role"). Head with link **Sections**; tiles On the list, Waiting, We're now open:
+queued, Joined today. **By area**: **Download all (CSV)** (card action), **Find an area or pincode**; table Area (Planned
+tag), On the list, Waiting, Queued, Sent, Last joined, per area **Download** and **Queue "We're now open"** (confirm).
+**Joined today**: table Name, Phone, Area, From, At, **Delete** (confirm). **Daily limit**: **Numbers a phone or computer
+may add a day**, **Numbers one internet address may add a day**, **Save**, **Last changes ▾** (with **All changes to this
+setting ›**). **Remove a number (the person asked)**: **Mobile number**, **Remove** (confirm); disclosure **What admins
+did (n)**.
+Counts: **7 buttons · 2 links · 4 inputs · 0 tabs** (per-row buttons counted once).
 
 ### 20. Words, plan and freshness: `/rules` · `app/rules/page.tsx` (menu group Admin)
 Who: admin. Fixed rules, not AI. 1. **Customer words**: **Customer's word**, **Language**, **Means**, **Show as name**,

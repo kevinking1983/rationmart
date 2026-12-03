@@ -82,7 +82,7 @@ export const SETTING_LABEL: Record<string, string> = {
   opening_soon: "Opening soon",
   reviewer_logins: "Reviewer logins and the demo store",
   // waitlist build (0139).
-  waitlist_open: "Waitlist without a login (daily limits)",
+  waitlist_open: "Area waitlist (daily limit)",
   banned_goods: "Banned goods (the word lists)",
   // discover build (0118).
   home_rows: "Home rows",

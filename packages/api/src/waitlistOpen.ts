@@ -4,8 +4,8 @@
  * "Join the list" on the website and in the app: name, an Indian mobile number and an area; no login
  * and no SMS. The waitlist-join function takes it (the website passes the "are you human?" check
  * there); the database keeps each number once per area and applies the daily limits (Console >
- * Settings > Waitlist without a login). When an area opens an admin queues one "We're now open" per
- * number (Console > Sections), sent once SMS works (Stage 2). Logged-in customers keep the existing
+ * Main > Area waitlist). When an area opens an admin queues one "We're now open" per
+ * number (Console > Main > Area waitlist), sent once SMS works (Stage 2). Logged-in customers keep the existing
  * "Tell me when you deliver here" (browse.ts, areaWaitlist).
  *
  * Fixed rules the team controls, not AI.
@@ -115,7 +115,7 @@ export const matchPlannedArea = (planned: string[], place: string | null | undef
 };
 
 // ---------------------------------------------------------------------------------------------
-// The Console (admins): Settings > Waitlist without a login, Sections > the list
+// The Console (admins): Main > Area waitlist (the list per area and the daily limits)
 // ---------------------------------------------------------------------------------------------
 export interface OpenWaitlistArea {
   area: string;
@@ -153,7 +153,7 @@ export interface OpenWaitlistView {
   areas: OpenWaitlistArea[];
   signups: OpenWaitlistSignup[];
   today: { joined: number; already: number; limited: number };
-  log: { at: string; action: "queued" | "removed"; area: string | null; phone_end: string | null; count: number; admin_name: string | null }[];
+  log: { at: string; action: "queued" | "removed" | "deleted"; area: string | null; phone_end: string | null; count: number; admin_name: string | null }[];
 }
 
 export interface WaitlistLimits {
@@ -189,6 +189,8 @@ export const createOpenWaitlistApi = (client: Client) => ({
   queue: (area: string) => call<number>(client, "admin_open_waitlist_queue", { p_area: area }),
   /** The person asked: their number goes from every area. Answers how many sign-ups went. */
   remove: (phone: string) => call<number>(client, "admin_open_waitlist_remove", { p_phone: phone }),
+  /** One sign-up that is not real (Joined today > Delete). Answers 1, or 0 when it was gone already. */
+  deleteOne: (id: string) => call<number>(client, "admin_open_waitlist_delete", { p_id: id }),
 });
 
 /** The CSV rows for the download (the Console's downloadCsv writes them). */

@@ -16,7 +16,6 @@ import { LoginCodesCard, MissingItemsCard, PaymentOptionsCard, StockLevelSetting
 import { ForOthersSettingsCard } from "@/components/for-others";
 import { FamilyCartSettingsCard } from "@/components/family-cart";
 import { OpeningSoonCard, ReviewerLoginsCard } from "@/components/opening-soon";
-import { WaitlistLimitsCard } from "@/components/open-waitlist";
 import { OptionRow, type OptionScope } from "@/components/option-row";
 import { OrderWaitSettingsCard } from "@/components/order-wait";
 import { OwnerSettingsCard } from "@/components/owner-settings";
@@ -126,8 +125,6 @@ export default function SettingsPage() {
         },
         // opensoon build: applying before any store opens.
         { id: "opening-soon", title: "Opening soon", el: <OpeningSoonCard /> },
-        // waitlist build (0139): the waitlist without a login's daily limits (the list itself is on Sections).
-        { id: "waitlist-without-a-login", title: "Waitlist without a login", el: <WaitlistLimitsCard /> },
         { id: "reviewer-logins", title: "Reviewer logins and the demo store", el: <ReviewerLoginsCard /> },
         // Production on the cloud server (0115, cloud build): the laptop AI rule and the backup copies. The card has its own anchor.
         { id: "", anchor: "cloud-server", title: "Cloud server", el: <CloudServerSettingsCard />, hidden: !cloud },

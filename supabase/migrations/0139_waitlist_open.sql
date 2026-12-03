@@ -4,8 +4,8 @@
 -- "Join the list" on the website and in the app asks a name, an Indian mobile number (10 digits from 6
 -- to 9) and an area; no login and no SMS. The rules:
 --   * each number once per area (again: "You're already on the list");
---   * at most N numbers a day from one phone or computer (Console > Settings > Waitlist without a
---     login, 4 to start), and at most M a day from one internet address (20 to start: Indian mobile
+--   * at most N numbers a day from one phone or computer (Console > Main > Area waitlist > Daily
+--     limit, 4 to start), and at most M a day from one internet address (20 to start: Indian mobile
 --     networks put many people behind one address, so this one is wider). "A day" is the India day.
 --     The phone or computer is the app's install id, or the website's browser id; the address is the
 --     one the request came from. Both arrive only as one-way hashes (the waitlist-join function makes
@@ -16,19 +16,20 @@
 -- human check and calls waitlist_join_open with the service key; anon and logged-in callers are
 -- refused here (supabase/tests/no-login.sql says so).
 --
--- When an area opens, an admin presses "Queue We're now open" for it in Console > Sections: each number
+-- When an area opens, an admin presses "Queue We're now open" for it in Console > Main > Area waitlist: each number
 -- waiting there gets one message, queued now and sent once SMS works (Stage 2); the Console shows how
--- many are queued and sent. A number is deleted when its person asks (an admin's "Remove a number"),
+-- many are queued and sent. A sign-up that is not real can be deleted (Joined today > Delete). A number
+-- is deleted when its person asks (an admin's "Remove a number"),
 -- once its message is sent, and in any case after the area waitlist's months (catalog_settings, 0084).
 -- Logged-in customers keep the existing "Tell me when you deliver here" (join_area_waitlist, 0084).
 --
 -- New: waitlist_settings, open_waitlist, open_waitlist_tries, open_waitlist_log; waitlist_join_open
 -- (service key only), admin_open_waitlist, admin_set_waitlist_limits, admin_open_waitlist_queue,
--- admin_open_waitlist_remove, core.open_waitlist_area_key, purge_open_waitlist.
+-- admin_open_waitlist_remove, admin_open_waitlist_delete, core.open_waitlist_area_key, purge_open_waitlist.
 -- Replaced: purge_housekeeping (latest 0127; now also purges this waitlist).
 
 -- ---------------------------------------------------------------------------------------------
--- 1. The daily limits (Console > Settings > Waitlist without a login)
+-- 1. The daily limits (Console > Main > Area waitlist > Daily limit)
 -- ---------------------------------------------------------------------------------------------
 create table public.waitlist_settings (
   id boolean primary key default true check (id),
@@ -103,12 +104,12 @@ revoke all on table public.open_waitlist_tries from public, anon, authenticated;
 grant select on table public.open_waitlist_tries to service_role;
 
 -- What admins did with the list, under their name: an area's messages queued, a number removed on
--- request (kept only as its last 4 digits, since the person asked for it to go).
+-- request, a sign-up deleted (numbers kept only as their last 4 digits).
 create table public.open_waitlist_log (
   id bigint generated always as identity primary key,
   at timestamptz not null default now(),
   admin_id uuid references public.profiles (id) on delete set null,
-  action text not null check (action in ('queued', 'removed')),
+  action text not null check (action in ('queued', 'removed', 'deleted')),
   area text,
   phone_end text check (phone_end is null or phone_end ~ '^[0-9]{4}$'),
   count integer not null
@@ -255,7 +256,7 @@ begin
 end;
 $$;
 
--- Console > Settings > Waitlist without a login: the two daily limits (logged as every setting).
+-- Console > Main > Area waitlist > Daily limit: the two daily limits (logged as every setting).
 create or replace function public.admin_set_waitlist_limits(p_per_device_day integer, p_per_network_day integer)
 returns jsonb language plpgsql security definer set search_path = public as $$
 begin
@@ -325,10 +326,28 @@ begin
 end;
 $$;
 
+-- Joined today > Delete: one sign-up that is not real. Answers 1, or 0 when it was gone already.
+create or replace function public.admin_open_waitlist_delete(p_id uuid)
+returns integer language plpgsql security definer set search_path = public as $$
+declare
+  w public.open_waitlist;
+begin
+  if not public.is_admin() then
+    raise exception 'FORBIDDEN' using errcode = 'P0001';
+  end if;
+  delete from public.open_waitlist where id = p_id returning * into w;
+  if w.id is null then
+    return 0;
+  end if;
+  insert into public.open_waitlist_log (admin_id, action, area, phone_end, count) values (auth.uid(), 'deleted', w.area, right(w.phone, 4), 1);
+  return 1;
+end;
+$$;
+
 revoke execute on function public.admin_open_waitlist(), public.admin_set_waitlist_limits(integer, integer),
-  public.admin_open_waitlist_queue(text), public.admin_open_waitlist_remove(text) from public, anon;
+  public.admin_open_waitlist_queue(text), public.admin_open_waitlist_remove(text), public.admin_open_waitlist_delete(uuid) from public, anon;
 grant execute on function public.admin_open_waitlist(), public.admin_set_waitlist_limits(integer, integer),
-  public.admin_open_waitlist_queue(text), public.admin_open_waitlist_remove(text) to authenticated, service_role;
+  public.admin_open_waitlist_queue(text), public.admin_open_waitlist_remove(text), public.admin_open_waitlist_delete(uuid) to authenticated, service_role;
 
 -- ---------------------------------------------------------------------------------------------
 -- 5. Deleting: tries after two days; a sign-up once its message is sent, or after the months
