@@ -414,6 +414,9 @@ jobs:
       # reviewer rv-money (0145): a missing morning item is the store's short pick; morning doors stay out of the pool; a booking ends past a cancelled morning.
       - name: Review of money and stock (0145; morning missing items, the pool, booking end)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-money.sql
+      # heavy build (0150): the floor and the lift, the order's weight, the heavy-order rule and vehicles.
+      - name: Heavy items to the door (0150; floor and lift, the order's weight, the heavy rule)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/heavy.sql
 
   e2e:
     name: End-to-end on the open-source stack
