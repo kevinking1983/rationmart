@@ -1,11 +1,12 @@
 "use client";
 
-import { OrderError, cartIssuesBlock, newOrderTry, closedNotice, codBlockedText, deliveryPromise, honestPromise, openingSoonLine, describeForOthersError, describeOrderError, firstName, formatSlot, forWhomOfKind, gstinValid, PAYMENT_FAILED_MESSAGE, PaymentFailedError, priceChangedTotal, ridersPaused, settlePayment, shopOrderPromise, slotLabel, storeIdOf, walletSplit, type Address, type ForWhom, type PlaceOrderResult } from "@ration/api";
+import { OrderError, cartIssuesBlock, newOrderTry, closedNotice, codBlockedText, deliveryPromise, floorLiftLine, honestPromise, openingSoonLine, describeForOthersError, describeOrderError, firstName, formatSlot, forWhomOfKind, gstinValid, PAYMENT_FAILED_MESSAGE, PaymentFailedError, priceChangedTotal, ridersPaused, settlePayment, shopOrderPromise, slotLabel, storeIdOf, walletSplit, type Address, type ForWhom, type PlaceOrderResult } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { ListAddedNote } from "@/components/checkout/ListAddedNote";
 import { Icon } from "@/components/account/icons";
 import { StoreClosedNotice } from "@/components/catalog/StoreGate";
 import { BillRows } from "@/components/checkout/BillRows";
@@ -24,6 +25,7 @@ import { useBusinessProfile } from "@/lib/b2b";
 import { useMyDues } from "@/lib/door";
 import { openCheckout, usePaymentOptions } from "@/lib/payments";
 import { shareMessage, shareNote, type ShareResult } from "@/lib/share";
+import { webTimer } from "@/lib/speed";
 import { useWalletOn } from "@/lib/wallet";
 import { useAppearance } from "@/stores/appearance";
 import { useAuth } from "@/stores/auth";
@@ -265,6 +267,8 @@ export default function CheckoutPage() {
 
   const place = useMutation({
     mutationFn: async (): Promise<{ orderId: string; paid: boolean }> => {
+      // speed build (0152): checkout to payment, from pressing Pay to the payment page (or the order page).
+      webTimer.start("checkout_to_payment");
       if (!store || (!addressId && !pending)) throw new Error("Choose a saved delivery address first.");
       if (twoDay && !slot) throw new Error("Choose a delivery slot.");
       if (timeMissing) throw new Error("Choose a delivery time.");
@@ -298,6 +302,7 @@ export default function CheckoutPage() {
         // The order exists now. Paid: done. Failed or cancelled: the server closed it (nothing was
         // taken) and the cart stays for another try. Not sure yet: never place it again from here;
         // the order page shows its payment state (audit X-H3).
+        webTimer.done("checkout_to_payment"); // speed build (0152): the gateway's page opens now.
         const sheetResult = await openCheckout(result.order_id, result.checkout);
         const outcome = await settlePayment(ordersApi, result.order_id, sheetResult);
         // The order closed: a wallet part went back to the wallet with it.
@@ -319,8 +324,11 @@ export default function CheckoutPage() {
       if (ownBefore.current) void setLocation(ownBefore.current);
       ownBefore.current = null;
       router.replace(`/account/orders/${orderId}?${paid ? "placed=1" : "checking=1"}`);
+      // speed build (0152): no online payment (cash, the wallet): the order page is the payment step.
+      webTimer.done("checkout_to_payment");
     },
     onError: (e) => {
+      webTimer.cancel("checkout_to_payment"); // speed build (0152): a refused order is not a payment page.
       // A payment that failed has its own code, so the Usage report can count failed payments.
       analytics.track({ event: "checkout_error", section, store_id: store?.id ?? null, payload: { code: e instanceof PaymentFailedError ? "PAYMENT_FAILED" : e instanceof OrderError ? e.code : "other" } });
       setError(e instanceof PaymentFailedError ? e.message || PAYMENT_FAILED_MESSAGE : describeOrderError(e));
@@ -359,7 +367,9 @@ export default function CheckoutPage() {
   const placeLabel = b2b ? "Send order to the shop" : online ? "Pay and place order" : "Place order";
   const blocked = !!sectionStatus && !sectionStatus.has_access;
   const shareCart = async () => setShared(await shareMessage(`My RationMart cart:\n${lines.map((l) => `• ${l.name} ${l.unit_label} × ${l.quantity}`).join("\n")}`));
-  const deliveringTo = pending ? `${who ?? "Someone else"} · ${location?.line1 ?? ""}` : addressId && location ? `${location.label} · ${location.line1}` : null;
+  // heavy build: the saved address's floor and lift ("3rd floor, no lift") after its line.
+  const floorLine = addressId && !pending ? floorLiftLine((addresses.data ?? []).find((a) => a.id === addressId)) : null;
+  const deliveringTo = pending ? `${who ?? "Someone else"} · ${location?.line1 ?? ""}` : addressId && location ? [location.label, location.line1, floorLine].filter(Boolean).join(" · ") : null;
 
   // Where it goes and Change, then how to pay, the total and Place order: the phone's and tablet's
   // sticky footer, or on a laptop the side panel (web build). One of the two shows at a time.
@@ -406,6 +416,8 @@ export default function CheckoutPage() {
         {easyMode ? null : <button type="button" onClick={() => void shareCart()} className="h-9 cursor-pointer rounded-full border border-line bg-card px-4 text-label font-extrabold text-ink hover:bg-sunken">Share cart</button>}
       </div>
       {shareNote(shared) ? <p className="-mt-1 mb-3 text-caption text-muted" role="status">{shareNote(shared)}</p> : null}
+      {/* firstlist build (0149): "14 items from your monthly list are in your 2-day cart." */}
+      <ListAddedNote />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-6">
         <div className="min-w-0 space-y-3">

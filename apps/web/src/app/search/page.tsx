@@ -19,6 +19,7 @@ import { aiApi, catalogApi, queryKeys } from "@/lib/api";
 import { useCategories } from "@/lib/categories";
 import { useUserId } from "@/lib/discover";
 import { canListen, listen } from "@/lib/speech";
+import { webTimer } from "@/lib/speed";
 import { useLocation } from "@/stores/location";
 import { useAssistantLang, useMicBusy, useVoice } from "@/stores/voice";
 import { useRecentSearches } from "@/stores/recentSearches";
@@ -224,6 +225,14 @@ function Results({ storeId }: { storeId: string }) {
   const [asking, setAsking] = useState(false);
   // The search (with how many results were in stock) goes to the demand report; one that found
   // something goes to the recent searches (this browser only).
+  // speed build (0152): search results, from the search asked (typing stopped) to the results on screen.
+  useEffect(() => {
+    if (q.length >= 2) webTimer.start("search");
+    else webTimer.cancel("search");
+  }, [q]);
+  useEffect(() => {
+    if (results.data) webTimer.done("search");
+  }, [results.data]);
   useEffect(() => {
     if (!results.data) return;
     analytics.search(q, results.data, { section, store_id: storeIdOf(storeId) });

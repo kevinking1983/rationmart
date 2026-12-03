@@ -21,6 +21,7 @@ import { useWho } from "@/components/forOthers/who";
 import { WhoRow } from "@/components/forOthers/WhoRow";
 import { WhoSheet, useOneTimeActive } from "@/components/forOthers/WhoSheet";
 import { OpeningSoonNotice, useOpeningSoonOn } from "@/components/location/OpeningSoon";
+import { ListAddedNote } from "@/components/cart/ListAddedNote";
 import { BuyAgainRail } from "@/components/orders/BuyAgainRail";
 import { SubstitutionChoice } from "@/components/preferences/SubstitutionChoice";
 import { InviteOnlyNotice } from "@/components/sections/Sections";
@@ -37,13 +38,14 @@ import { useWalletOn } from "@/lib/api/wallet";
 import { askLogin } from "@/lib/login";
 import { goBack } from "@/lib/nav";
 import { openCheckout, usePaymentOptions } from "@/lib/payments";
+import { appTimer } from "@/lib/speed";
 import { pricingApi } from "@/lib/api/pricing";
 import { queryKeys } from "@/lib/query";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
 import { useCart, useCartLines } from "@/stores/cart";
 import { useCatalogSource, useLocation } from "@/stores/location";
-import { OrderError, cartIssuesBlock, newOrderTry, openingSoonTitle, PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, formatSlot, honestPromise, openingSoonLine, priceChangedTotal, promiseLabel, ridersPaused, settlePayment, shopOrderPromise, slotLabel, walletSplit } from "@ration/api";
+import { OrderError, cartIssuesBlock, newOrderTry, openingSoonTitle, PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, floorLiftLine, formatSlot, honestPromise, openingSoonLine, priceChangedTotal, promiseLabel, ridersPaused, settlePayment, shopOrderPromise, slotLabel, walletSplit } from "@ration/api";
 import { computeB2bBill, computeBill, couponDiscount, formatInr, isVanSlot, legacyFeeRules, smallCartFeeFor, type Bill, type CouponRule, type PaymentMethod } from "@ration/shared";
 
 /** UPI first; cards and netbanking under "More ways to pay". The RationMart wallet is a switch on top (0089). */
@@ -223,6 +225,13 @@ export default function CartScreen() {
   const method: PaymentMethod | null = split.covers && !b2b ? "ration_wallet" : pay;
   const addressId = location?.addressId ?? null;
   const deliverReady = !!addressId || !!oneTime;
+  // heavy build: the saved address's floor and lift ("3rd floor, no lift"), read fresh from the account (never kept on the phone).
+  const floorLine = useQuery({
+    queryKey: queryKeys.addresses(userId),
+    queryFn: addressesApi.list,
+    enabled: !!userId && !!addressId,
+    select: (rows) => floorLiftLine(rows.find((a) => a.id === addressId)),
+  }).data ?? null;
   const serviceable = status === "ready" && !!store;
   // The minimum order (every section, 0141), and the small cart fee still to avoid.
   const belowMinimum = !!store && bill.short_of_minimum > 0;
@@ -230,6 +239,8 @@ export default function CartScreen() {
 
   const place = useMutation({
     mutationFn: async (): Promise<{ orderId: string; paid: boolean; oneTime: boolean }> => {
+      // speed build (0152): checkout to payment, from pressing Pay to the payment page (or the order page).
+      appTimer.start("checkout_to_payment");
       if (!store || !deliverReady) throw new Error("Choose a saved delivery address first.");
       if (twoDay && !slot) throw new Error("Choose a delivery slot.");
       if (b2b && b2bTimes.data?.length && !timeChosen) throw new Error("Choose a delivery time.");
@@ -278,6 +289,7 @@ export default function CartScreen() {
           // Paid: done. Failed or cancelled: the server closed the order (nothing was taken) and the
           // cart stays for another try. Not sure yet: never place it again from here; the order page
           // shows its payment state (and "Pay now" if it really is unpaid).
+          appTimer.done("checkout_to_payment"); // speed build (0152): the gateway's page opens now.
           const outcome = await settlePayment(ordersApi, result.order_id, await openCheckout(result.checkout));
           // The order closed: a wallet part went back to the wallet with it.
           if (outcome === "failed") throw new PaymentFailedError(result.wallet_paid ?? 0);
@@ -302,11 +314,14 @@ export default function CartScreen() {
       void qc.invalidateQueries({ queryKey: queryKeys.orders(userId) });
       void useAuth.getState().refreshProfile();
       router.replace({ pathname: "/order/[id]", params: { id: orderId, placed: "1" } });
+      // speed build (0152): no online payment (cash, the wallet): the order page is the payment step.
+      appTimer.done("checkout_to_payment");
       if (!paid) {
         Alert.alert("Checking your payment", PAYMENT_CHECKING_MESSAGE);
       }
     },
     onError: (e) => {
+      appTimer.cancel("checkout_to_payment"); // speed build (0152): a refused order is not a payment page.
       // A payment that failed has its own code, so the Usage report can count failed payments.
       analytics.track({ event: "checkout_error", section, store_id: store?.id ?? null, payload: { code: e instanceof PaymentFailedError ? "PAYMENT_FAILED" : e instanceof OrderError ? e.code : "other" } });
       const message = e instanceof PaymentFailedError ? e.message || PAYMENT_FAILED_MESSAGE : coerceOrderError(e);
@@ -417,7 +432,7 @@ export default function CartScreen() {
   const payWords = b2b
     ? (pay === "cod" ? "On delivery" : !pay ? "Choose" : acceptsAtOnce ? payLabel(pay, { covers: false, part: split.wallet }) : "Online, after it's confirmed")
     : payLabel(pay, { covers: split.covers, part: split.wallet });
-  const deliveringTo = location ? `Delivering to ${location.label.replace(/^For /, "")}` : "Where should we deliver?";
+  const deliveringTo = location ? `Delivering to ${location.label.replace(/^For /, "")}${floorLine ? ` · ${floorLine}` : ""}` : "Where should we deliver?";
   const addressLine = !location ? "Set your delivery location" : deliverReady ? location.line1 : "Add your house or flat number";
   const changeAddress = () => (!location ? router.push("/location") : !deliverReady && !guest ? router.push("/location/form") : router.push("/location"));
 
@@ -425,6 +440,8 @@ export default function CartScreen() {
     <Screen edges={["top"]} padded={false} keyboard>
       <Header onShare={shareCart} />
       <ScrollView contentContainerStyle={[s.scroll, { paddingBottom: 190 + insets.bottom }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        {/* firstlist build (0149): "14 items from your monthly list are in your 2-day cart." */}
+        <ListAddedNote />
         {!guest && !b2b ? <WhoRow /> : null}
         {!guest && !b2b ? <NewAddressAsk /> : null}
         {store ? <FreeDelivery subtotal={bill.subtotal} fees={b2b ? null : { delivery_fee: rules.delivery_fee, free_delivery_above: rules.free_delivery_from }} promise={promise} items={lines.length} deliveryFee={bill.delivery_fee} /> : null}

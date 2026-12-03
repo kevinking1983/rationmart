@@ -13,7 +13,9 @@ export type AnalyticsEventName =
   | "checkout_error"
   | "order_placed"
   /** The website's "Get the app" download button (0095); payload.from: popup or top_bar. */
-  | "app_download";
+  | "app_download"
+  /** speed build (0152): a screen's time (payload: screen, ms, v, net only; no user id is kept on it). */
+  | "screen_timing";
 
 export interface AnalyticsEvent {
   event: AnalyticsEventName;

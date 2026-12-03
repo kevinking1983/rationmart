@@ -39,7 +39,8 @@ export function OrderNotesCard({ orderId }: { orderId: string }) {
             <li key={n.id} className="rounded-lg border border-line p-2">
               <p className="whitespace-pre-wrap">{n.body}</p>
               <p className="mt-1 text-xs text-muted">
-                {n.author_name ?? "Someone"}{n.author_role ? ` · ${ROLE_LABEL[n.author_role] ?? n.author_role}` : ""} · {fmtDate(n.created_at)}
+                {/* heavy build (0150): the heavy-order rule's note has no author. */}
+                {n.author_name ?? (!n.author_id && n.body.startsWith("Heavy order") ? "Delivery rules" : "Someone")}{n.author_role ? ` · ${ROLE_LABEL[n.author_role] ?? n.author_role}` : ""} · {fmtDate(n.created_at)}
                 {n.show_to_rider ? <span className="ml-1 rounded-full bg-mint px-2 py-0.5 font-semibold text-primary-ink">Shown to rider</span> : null}
               </p>
             </li>

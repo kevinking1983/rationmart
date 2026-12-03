@@ -28,6 +28,7 @@ import { onlineAmount, type PlacedOrder } from "../_shared/split.ts";
 import { adminClient, requireUser } from "../_shared/supabase.ts";
 import { carryBagsParam } from "./bags.ts";
 import { claimKey, dbKeyStore } from "./idempotency.ts";
+import { timed } from "../_shared/timing.ts";
 
 const ONLINE_METHODS = new Set(["upi", "card", "netbanking", "wallet"]);
 const ALL_METHODS = new Set([...ONLINE_METHODS, "cod", "ration_wallet"]);
@@ -51,7 +52,7 @@ interface PlaceOrderBody {
   carry_bags?: boolean;
 }
 
-Deno.serve(async (req) => {
+Deno.serve(timed("place-order", async (req) => {
   const options = handleOptions(req);
   if (options) return options;
   try {
@@ -160,7 +161,7 @@ Deno.serve(async (req) => {
   } catch (e) {
     return errorResponse(e);
   }
-});
+}));
 
 /** b2border (0151): whether the shop accepts orders at once (no stock check first). */
 async function acceptsAtOnce(db: ReturnType<typeof adminClient>, storeId: string): Promise<boolean> {

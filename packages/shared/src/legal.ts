@@ -176,6 +176,8 @@ const privacy = (c: Company): LegalSection[] => [
       "Your name, delivery addresses and the location pin you set: to find your nearest store, deliver your order and check that a delivery reached your door.",
       "Your orders, bills, payments, refunds and help requests (with any photos you add): to deliver, bill you as the law requires, refund you and answer you.",
       "How you use the website and app (pages and products you view, searches, cart changes, whether checkout went through, app version): to improve what we stock and how the app works. Kept for up to 13 months.",
+      // home build (0148): new line, for the lawyer's review (no switch: it uses the same records as the line above).
+      "We arrange your Home once a day from what you buy, view and search on RationMart, so the things you use come first.",
       "Your choices: what to do when an item is out of stock, items you buy often and suggestions you turned off (Account > What RationMart remembers, where you can change or delete them).",
       "Your phone's notification token: to send order updates, if you allow notifications.",
       "If you use the shopping assistant: the words you type or say, and photos of a list or product you choose to send. Your phone turns your voice into text; we receive only the words.",

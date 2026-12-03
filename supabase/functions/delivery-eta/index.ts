@@ -11,6 +11,7 @@ import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.t
 import { adminClient, requireUser } from "../_shared/supabase.ts";
 import { createRouteCache, type RoutePoints } from "./eta.ts";
 import { handleEta } from "./handler.ts";
+import { timed } from "../_shared/timing.ts";
 
 // Shared by every request this worker serves.
 const cache = createRouteCache();
@@ -21,7 +22,7 @@ const points = async (args: { p_order_id?: string; p_token?: string }): Promise<
   return (data as RoutePoints | null) ?? null;
 };
 
-Deno.serve(async (req) => {
+Deno.serve(timed("delivery-eta", async (req) => {
   const options = handleOptions(req);
   if (options) return options;
   try {
@@ -46,4 +47,4 @@ Deno.serve(async (req) => {
   } catch (e) {
     return errorResponse(e);
   }
-});
+}));

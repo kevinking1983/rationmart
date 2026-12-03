@@ -6,6 +6,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import { analytics } from "@/lib/analytics";
+import { recordAtPaint } from "@/lib/speed";
 
 export interface CartLine {
   productId: string;
@@ -84,6 +85,7 @@ export const useCart = create<CartState>()(
       setPrefillPay: (prefillPay) => set({ prefillPay }),
 
       add: (p, storeId) => {
+        const t0 = typeof performance === "undefined" ? 0 : performance.now(); // speed build (0152)
         const current = get();
         // The cart keeps its lines when the store changes: useCartFollowsStore moves them (priceAt).
         const lines = { ...current.lines };
@@ -95,7 +97,11 @@ export const useCart = create<CartState>()(
           lines[p.id] = { productId: p.id, slug: p.slug, name: p.name, unit_label: p.unit_label, image: p.images[0] ?? null, price: p.price, mrp: p.mrp, quantity: 1, available: p.available, issue: null };
         }
         set({ lines, storeId: cartStore });
-        if (lines[p.id] && lines[p.id].quantity !== existing?.quantity) trackLine({ section: get().section, storeId }, p.id, lines[p.id].quantity, true);
+        if (lines[p.id] && lines[p.id].quantity !== existing?.quantity) {
+          trackLine({ section: get().section, storeId }, p.id, lines[p.id].quantity, true);
+          // speed build (0152): from the tap to the cart changing on screen.
+          recordAtPaint("add_to_cart", t0);
+        }
       },
       increment: (id) => {
         const line = get().lines[id];

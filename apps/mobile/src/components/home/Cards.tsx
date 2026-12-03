@@ -108,27 +108,27 @@ export function CookFamilyTiles() {
   );
 }
 
-/** "₹1,240 Nice! That's what you saved this month." Only when there is a saving to show. */
+/** "₹1,240 That's what you saved this month." Only when there is a saving to show (home build: the words as the boards). */
 export function SavingsCard({ paise }: { paise: number }) {
   const s = useStyles();
   if (paise <= 0) return null;
   return (
     <Pressable onPress={() => router.navigate("/(tabs)/for-you")} style={s.savings} accessibilityRole="button" accessibilityLabel={`You saved ${rupees(paise)} this month. See how`}>
       <Text style={s.big}>{rupees(paise)}</Text>
-      <Text style={[s.sub, { flex: 1 }]}>Nice! That&apos;s what you saved this month. <Text style={s.link}>See how ›</Text></Text>
+      <Text style={[s.sub, { flex: 1 }]}>That&apos;s what you saved this month. <Text style={s.link}>See how ›</Text></Text>
     </Pressable>
   );
 }
 
-/** For visitors: the personal rows need an account, said gently once. */
+/** For visitors: the personal rows need an account, said gently once (home build: the boards' words). */
 export function SignInCard() {
   const s = useStyles();
   const { colors: c } = useTheme();
   return (
     <View style={s.signIn}>
       <Ionicons name="sparkles-outline" size={20} color={c.primaryInk} />
-      <Text style={s.signInTitle}>Your regulars, deals and savings, all in one place</Text>
-      <Text style={s.sub}>Log in to see Buy again, deals near you and what you saved. You can keep looking around without it.</Text>
+      <Text style={s.signInTitle}>Deals and savings, all in one place</Text>
+      <Text style={s.sub}>Log in to see deals near you and what you saved. You can keep looking around without it.</Text>
       <View style={{ flexDirection: "row", marginTop: 8 }}>
         <Button title="Log in" size="sm" onPress={() => askLogin({ reason: "Log in to see your regulars and savings." })} />
       </View>

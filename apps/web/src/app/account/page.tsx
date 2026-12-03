@@ -257,7 +257,7 @@ export default function AccountPage() {
       </div>
 
       <div className="mt-6 flex items-center justify-between px-1">
-        <button type="button" className="cursor-pointer text-label font-extrabold text-danger-ink hover:underline" title="Your cart and delivery location are cleared from this browser"
+        <button type="button" className="cursor-pointer text-label font-extrabold text-danger-ink hover:underline" title="Your cart, delivery location and searches are cleared from this browser. Your language and theme stay."
           onClick={() => signOut().then(() => { qc.clear(); router.replace("/"); })}>Sign out</button>
         <span className="text-label text-muted">{brandMark()}</span>
       </div>

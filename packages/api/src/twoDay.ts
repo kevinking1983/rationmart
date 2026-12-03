@@ -35,6 +35,8 @@ export interface DeliveryRules {
   group_radius_m: number;
   group_angle_deg: number;
   group_wait_min: number;
+  /** heavy build (0150): above this weight an order is heavy (the rider's line in gold; an auto or a van first). */
+  heavy_order_kg: number;
   updated_at?: string;
   updated_by_name?: string | null;
 }
@@ -233,6 +235,7 @@ export const describeTwoDayError = (e: unknown): string | null => {
     BAD_RULES: "Check the numbers: limits above 0, the 3-drop weight above the 2-drop weight, and the release time after the cut-off.",
     BAD_REQUEST: "Something in the request was missing. Refresh the page and try again.",
     NO_WORK: "Choose 10-minute work, 2-day work, or both.",
+    // Before 0150 (heavy build) only bikes did 10-minute work; an older database may still say so.
     TEN_MIN_BIKE_ONLY: "Autos and vans do 2-day and B2B work only. Choose a bike for 10-minute work.",
     NOT_A_RIDER: "This person is not a RationMart rider.",
     NOT_TWO_DAY_RIDER: "This rider does not do 2-day work. Change their work under Riders first.",

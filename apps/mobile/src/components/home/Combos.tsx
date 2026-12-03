@@ -58,12 +58,13 @@ function ComboTile({ combo }: { combo: Combo }) {
  * "Combos people here buy together": sets from delivered orders near the customer (a fixed rule,
  * not AI), each item at its usual quantity and today's price (no combo discount). Add all adds each.
  */
-export function Combos({ combos }: { combos: Combo[] }) {
+export function Combos({ combos, head }: { combos: Combo[]; head?: { title: string; subtitle?: string; onAction?: () => void } }) {
   return (
     <Rail
       items={combos}
       min={2}
-      head={{ title: "Combos people here buy together", subtitle: "Each item at its usual quantity" }}
+      // home build (0148): Home's "Goes well together." passes its own words and See all.
+      head={head ?? { title: "Combos people here buy together", subtitle: "Each item at its usual quantity" }}
       keyOf={(c) => String(c.id)}
       itemWidth={260}
       renderItem={(c) => <ComboTile combo={c} />}

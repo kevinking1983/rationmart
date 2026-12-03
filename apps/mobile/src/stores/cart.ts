@@ -6,6 +6,7 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import { linesAt, storeIdOf, type CartLineIssue } from "@ration/api";
 
 import { analytics } from "@/lib/analytics";
+import { recordAtPaint } from "@/lib/speed";
 
 import type { Product } from "@/lib/api/catalog";
 import type { Section } from "@/lib/api/sections";
@@ -84,6 +85,7 @@ export const useCart = create<CartState>()(
       setPrefillPay: (prefillPay) => set({ prefillPay }),
 
       add: (p, storeId) => {
+        const t0 = Date.now(); // speed build (0152)
         const current = get();
         // The cart keeps its lines when the store changes: CartFollowsStore moves them (moveTo).
         const lines = { ...current.lines };
@@ -106,7 +108,11 @@ export const useCart = create<CartState>()(
           };
         }
         set({ lines, storeId: cartStore });
-        if (lines[p.id] && lines[p.id].quantity !== existing?.quantity) trackLine({ section: get().section, storeId }, p.id, lines[p.id].quantity, true);
+        if (lines[p.id] && lines[p.id].quantity !== existing?.quantity) {
+          trackLine({ section: get().section, storeId }, p.id, lines[p.id].quantity, true);
+          // speed build (0152): from the tap to the cart changing on screen.
+          recordAtPaint("add_to_cart", t0);
+        }
       },
 
       increment: (id) => {
@@ -148,7 +154,13 @@ export const useCart = create<CartState>()(
         set({ ...(s.saved[section] ?? EMPTY), section, saved: { ...s.saved, [s.section]: current, [section]: undefined } });
       },
     }),
-    { name: "ration.cart", storage: createJSONStorage(() => AsyncStorage), partialize: (s) => ({ ...s, prefillPay: null }) },
+    // Normal storage (point 20): the cart's items and choices only, named one by one so nothing else
+    // slips in (scripts/phone-safe.test.mjs checks the list). The payment choice is never saved.
+    {
+      name: "ration.cart",
+      storage: createJSONStorage(() => AsyncStorage),
+      partialize: (s) => ({ section: s.section, saved: s.saved, storeId: s.storeId, lines: s.lines, couponCode: s.couponCode, tip: s.tip }),
+    },
   ),
 );
 

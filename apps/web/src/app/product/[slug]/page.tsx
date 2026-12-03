@@ -1,43 +1,39 @@
-import { previewDescription, productStructuredData, productUrl } from "@ration/api";
-import { formatInr } from "@ration/shared";
+import { productUrl } from "@ration/api";
 import type { Metadata } from "next";
 
+import { describedPreview } from "@/lib/described";
 import { env } from "@/lib/env";
-import { seoProduct, seoSettings } from "@/lib/seo";
+import { describedProductBySlug } from "@/lib/seo";
 
 import { ProductClient } from "./ProductClient";
 
 type Props = { params: Promise<{ slug: string }> };
 
-// The page itself follows the customer's store (price and stock); search engines and shared links
-// get the product's name, photo and RATION's price from here.
-export const dynamic = "force-dynamic";
+// speed build (0152): the page is saved (here up to a minute, at Cloudflare up to 5 minutes:
+// next.config.ts) with the description only: photo, name, brand, description, category. The price,
+// MRP, offers, stock, pack size, veg mark and delivery time are read live from the customer's store
+// once the page opens (ProductClient), and so is the price search engines read (its structured data).
+// A Console change to the description or photo clears the saved copies (cloudflare-purge).
+export const revalidate = 60;
+export const generateStaticParams = async (): Promise<{ slug: string }[]> => [];
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const p = await seoProduct(slug);
+  const p = await describedProductBySlug(slug);
   if (!p) return { title: "Product" };
   const url = productUrl(env.siteUrl, p.slug);
-  const description = previewDescription(p, formatInr(p.price));
+  const description = describedPreview(p);
   return {
-    title: `${p.name} (${p.unit_label})`,
+    title: p.name,
     description,
     alternates: { canonical: url },
-    openGraph: { type: "website", url, siteName: "RationMart", title: `${p.name} · ${formatInr(p.price)}`, description, images: p.images.slice(0, 1).map((src) => ({ url: src, alt: p.name })) },
-    twitter: { card: p.images.length ? "summary_large_image" : "summary", title: `${p.name} · ${formatInr(p.price)}`, description },
-    other: { "product:price:amount": (p.price / 100).toFixed(2), "product:price:currency": "INR", "product:availability": p.in_stock ? "in stock" : "out of stock" },
+    openGraph: { type: "website", url, siteName: "RationMart", title: p.name, description, images: p.images.slice(0, 1).map((src) => ({ url: src, alt: p.name })) },
+    twitter: { card: p.images.length ? "summary_large_image" : "summary", title: p.name, description },
   };
 }
 
 export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
-  const [p, settings] = await Promise.all([seoProduct(slug), seoSettings()]);
-  const data = p ? productStructuredData(p, productUrl(env.siteUrl, p.slug), settings) : null;
-  return (
-    <>
-      {/* Escaped: a product name can never close the script tag. */}
-      {data ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} /> : null}
-      <ProductClient />
-    </>
-  );
+  const described = await describedProductBySlug(slug);
+  return <ProductClient described={described} />;
 }

@@ -262,6 +262,8 @@ const listProduct = (r: Omit<ProductRow, "store_stock">, price: number): Product
   toProduct({ ...r, store_stock: [{ store_id: "", price_override: price, listed: true, available: LIST_AVAILABLE }] });
 
 export const createCatalogApi = (client: Client) => {
+  // speed build (0152): the last category list per location with its tag, for "nothing changed" answers.
+  const categoryTags = new Map<string, { etag: string; list: Category[] }>();
   /** The list's products among `ids` (in no particular order); those not on the list are left out. */
   const listByIds = async (section: ListSection, ids: string[]): Promise<Product[]> => {
     if (!ids.length) return [];
@@ -337,6 +339,21 @@ export const createCatalogApi = (client: Client) => {
      */
     categories: async (storeId?: string | null): Promise<Category[]> => {
       const list = listSectionOf(storeId);
+      // speed build (0152): "nothing changed" answers. The list held from the last answer is sent by its
+      // tag; the database answers a one-line no when it is the same. Held in memory only.
+      const key = `${list ?? "store"}:${storeId ?? ""}`;
+      const held = categoryTags.get(key);
+      const tagged = await raw(client).rpc("categories_if_changed", { p_store_id: list ? null : storeId || null, p_list: list, p_etag: held?.etag ?? null });
+      if (!tagged.error && tagged.data) {
+        const r = tagged.data as { changed: boolean; etag: string; categories?: Category[] };
+        if (!r.changed && held) return held.list;
+        if (r.categories) {
+          const fresh = r.categories.map(({ id, parent_id, name, slug, image_url, sort_order, icon, description }) => ({ id, parent_id, name, slug, image_url, sort_order, icon, description }));
+          categoryTags.set(key, { etag: r.etag, list: fresh });
+          return fresh;
+        }
+      }
+      // A database without the tagged list (before 0152) answers as before.
       const { data, error } = list
         ? await raw(client).rpc("default_list_categories", { p_section: list })
         : await client.rpc("store_categories", { p_store_id: storeId || undefined });

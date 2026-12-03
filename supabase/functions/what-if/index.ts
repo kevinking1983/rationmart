@@ -16,8 +16,9 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { requireUser } from "../_shared/supabase.ts";
 import { handleWhatIf } from "./handler.ts";
+import { timed } from "../_shared/timing.ts";
 
-Deno.serve(async (req) => {
+Deno.serve(timed("what-if", async (req) => {
   const options = handleOptions(req);
   if (options) return options;
   try {
@@ -43,4 +44,4 @@ Deno.serve(async (req) => {
   } catch (e) {
     return errorResponse(e);
   }
-});
+}));

@@ -1,6 +1,6 @@
 "use client";
 
-import { SCORECARD_MEASURES, formatMeasure, targetLine, type ScorecardKey, type ScorecardStatus, type ScorecardStore, type ScorecardTarget } from "@ration/api";
+import { SCORECARD_MEASURES, formatMeasure, targetLine, type ScorecardKey, type ScorecardStatus, type ScorecardStore, type ScorecardTarget, timedConsoleLoad } from "@ration/api";
 import { formatIndiaDay } from "@ration/shared";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -10,7 +10,7 @@ import { Definitions } from "@/components/definitions";
 import { EmptyState, NotForRole, PageHead, Toolbar } from "@/components/page-head";
 import { Card, Select, Spinner } from "@/components/ui";
 import { ExtensionStatsFilter, useStatsSource } from "@/extension";
-import { admin, describeError, qk, reportsNext } from "@/lib/api";
+import { admin, describeError, qk, reportsNext, speed } from "@/lib/api";
 import { useUrlFilters } from "@/lib/url-filters";
 import { isAdmin, useAuth } from "@/stores/auth";
 
@@ -29,7 +29,8 @@ export default function ScorecardPage() {
   const source = useStatsSource();
   const rep = useQuery({
     queryKey: ["store-scorecard", weeks, storeId, source?.key ?? ""],
-    queryFn: () => (source ? source.load("scorecard", { weeks, storeId: storeId || null }) : reportsNext.scorecard(weeks, storeId || null)),
+    // speed build (0152): how long the figures take to show (Reports > Speed; over 2 s: "Report totals: time to build").
+    queryFn: timedConsoleLoad((ms) => speed.logConsole("scorecard", ms), () => (source ? source.load("scorecard", { weeks, storeId: storeId || null }) : reportsNext.scorecard(weeks, storeId || null))),
     enabled: adminUser,
   });
   if (!adminUser) return <NotForRole crumbs={["Reports"]} title="Store scorecard" />;

@@ -7,8 +7,9 @@
  */
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { adminClient, requireUser } from "../_shared/supabase.ts";
+import { timed } from "../_shared/timing.ts";
 
-Deno.serve(async (req) => {
+Deno.serve(timed("remove-person", async (req) => {
   const options = handleOptions(req);
   if (options) return options;
   try {
@@ -31,4 +32,4 @@ Deno.serve(async (req) => {
   } catch (e) {
     return errorResponse(e);
   }
-});
+}));

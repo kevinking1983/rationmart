@@ -8,6 +8,7 @@
 import { errorResponse, handleOptions, json } from "../_shared/http.ts";
 import { mapRazorpayMethod, razorpayConfigFromEnv, verifyWebhookSignature } from "../_shared/razorpay.ts";
 import { adminClient } from "../_shared/supabase.ts";
+import { timed } from "../_shared/timing.ts";
 
 interface RazorpayPaymentEntity {
   id: string;
@@ -45,7 +46,7 @@ const check = ({ error }: { error: { message: string } | null }) => {
   if (error) throw new Error(error.message);
 };
 
-Deno.serve(async (req) => {
+Deno.serve(timed("razorpay-webhook", async (req) => {
   const options = handleOptions(req);
   if (options) return options;
   try {
@@ -114,4 +115,4 @@ Deno.serve(async (req) => {
     // Razorpay retries only on non-2xx; a known error code would otherwise be a 400 it gives up on.
     return res.status >= 500 ? res : json(await res.json(), 500);
   }
-});
+}));

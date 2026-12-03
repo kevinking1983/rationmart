@@ -10,7 +10,7 @@ import { production } from "../prod.mjs";
 import { fakeProfile, fakeTools, tmpDir, write } from "./fixtures.mjs";
 import { isWindows } from "./procs.mjs";
 import { features, loadSecrets, newSigningKey, signJwt } from "./profile.mjs";
-import { SCHEDULE_JOBS_SQL, SIGNING_KEYS, appliedMigrations, codeMigrations, configToml, envLines, functionsEnv, keyProblems, numberKeyOf, pendingMigrations, writeWorkdir } from "./stack.mjs";
+import { SCHEDULE_JOBS_SQL, SIGNING_KEYS, appliedMigrations, cloudflarePurgeEnv, codeMigrations, configToml, envLines, functionsEnv, keyProblems, numberKeyOf, pendingMigrations, writeWorkdir } from "./stack.mjs";
 import { funnelUrls, localUrls } from "./tunnel.mjs";
 
 const secrets = {
@@ -294,6 +294,10 @@ test("every start switches on the database's timetable: refunds, unpaid-order sw
   assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_discover_job\(\);/);
   // notify build (0143): the reminders every 10 minutes.
   assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_notifier_job\(\);/);
+  // home build (0148): the stores' Home packages, every minute.
+  assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_home_packages_job\(\);/);
+  // speed build (0152): the catalogue purge every minute and the weekly slow-question list.
+  assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_speed_jobs\(\);/);
 });
 
 test("config.toml: authenticator apps on for the admins' two-step login, no SMS second step", () => {
@@ -322,4 +326,12 @@ test("the order-number key: production refuses to start without it, other system
   assert.match(fs.readFileSync(settings, "utf8"), new RegExp(`\nORDER_NUMBER_KEY=${made}\n`));
   assert.equal(numberKeyOf({ ...other, settings: { ORDER_NUMBER_KEY: made } }), made, "kept, not made again");
   assert.notEqual(numberKeyOf({ profile: other.profile, settings: {} }), made, "every system gets a key of its own");
+});
+
+// speed build (0152): the purge function gets the owner's Cloudflare token only when there is one (never in the code).
+test("the catalogue purge reaches Cloudflare only with the owner's API token", () => {
+  assert.deepEqual(cloudflarePurgeEnv({}, { web: "https://rationmart.in" }), {});
+  assert.deepEqual(cloudflarePurgeEnv({ CLOUDFLARE_API_TOKEN: "  " }, { web: "https://rationmart.in" }), {});
+  assert.deepEqual(cloudflarePurgeEnv({ CLOUDFLARE_API_TOKEN: "tok" }, { web: "https://rationmart.in" }), { CLOUDFLARE_API_TOKEN: "tok", CLOUDFLARE_PURGE_SITE: "https://rationmart.in" });
+  assert.deepEqual(cloudflarePurgeEnv({ CLOUDFLARE_API_TOKEN: "tok", CLOUDFLARE_ZONE_ID: "z1" }, null), { CLOUDFLARE_API_TOKEN: "tok", CLOUDFLARE_ZONE_ID: "z1", CLOUDFLARE_PURGE_SITE: "" });
 });

@@ -1,5 +1,6 @@
 import type { Client } from "./client";
 import type { ListToCart } from "./ai";
+import type { FoodAtHome, Grain } from "./firstList";
 import type { Section } from "./stores";
 
 /**
@@ -27,15 +28,19 @@ export interface PlanSuggestion {
   items: PlanItem[];
   left_out: { label: string; why: string }[];
   total: number;
-  budget: number;
+  budget: number | null;
 }
 
 export interface SavedPlan {
   section: Section;
-  monthly_budget: number;
+  /** Paise; null when the customer left the budget empty (firstlist build, 0149). */
+  monthly_budget: number | null;
   people: number;
   items: { product_id: string; quantity: number }[];
   updated_at: string;
+  /** The first list's answers (0149); null on lists saved before. */
+  grain?: Grain | null;
+  food?: FoodAtHome | null;
 }
 
 export interface Freshness {
@@ -62,6 +67,13 @@ export interface RationStaple {
   base: "g" | "ml" | "pc";
   priority: number;
   active: boolean;
+  /** firstlist build (0149): the rice line or the atta line of "Rice or wheat, mostly?", with its amounts per answer. */
+  grain?: "rice" | "wheat" | null;
+  grain_mostly?: number | null;
+  grain_half?: number | null;
+  grain_other?: number | null;
+  /** Who the line is for: every home, Egg and Non-veg homes, or Non-veg homes only. */
+  food?: "all" | "egg" | "non_veg";
 }
 
 export const LOCAL_LANG_LABEL: Record<LocalLang, string> = { te: "తెలుగు (Telugu)", hi: "हिन्दी (Hindi)" };
@@ -78,6 +90,20 @@ const ok = async <T>(p: PromiseLike<{ data: T | null; error: unknown }>): Promis
   if (error) throw error;
   return data as T;
 };
+
+// firstlist build (0149): the new answers and columns are not in the generated database types yet: narrow untyped calls.
+type UntypedResult = PromiseLike<{ data: unknown; error: unknown }>;
+type UntypedQuery = UntypedResult & { eq: (c: string, v: unknown) => UntypedQuery; order: (c: string, o?: { ascending: boolean }) => UntypedQuery };
+interface Untyped {
+  rpc: (fn: string, args?: Record<string, unknown>) => UntypedResult;
+  from: (t: string) => {
+    select: (cols: string) => UntypedQuery;
+    update: (v: Record<string, unknown>) => UntypedQuery;
+    insert: (v: Record<string, unknown>) => UntypedResult;
+  };
+}
+const untyped = (client: Client) => client as unknown as Untyped;
+const PLAN_COLUMNS = "section, monthly_budget, people, items, updated_at, grain, food";
 
 export const createUspApi = (client: Client) => ({
   /** Telugu or Hindi names for products (their own, or the everyday word for what they are). */
@@ -96,11 +122,15 @@ export const createUspApi = (client: Client) => ({
 
   plan: {
     get: async (section: Section): Promise<SavedPlan | null> =>
-      (await ok(client.from("ration_plans").select("section, monthly_budget, people, items, updated_at").eq("section", section).maybeSingle())) as unknown as SavedPlan | null,
-    suggest: async (storeId: string, budgetPaise: number, people: number): Promise<PlanSuggestion> =>
-      (await ok(client.rpc("ration_plan_suggest", { p_store_id: storeId, p_budget: budgetPaise, p_people: people }))) as unknown as PlanSuggestion,
-    save: async (section: Section, budgetPaise: number, people: number, items: { product_id: string; quantity: number }[]): Promise<void> => {
-      await ok(client.rpc("ration_plan_save", { p_section: section, p_budget: budgetPaise, p_people: people, p_items: items }));
+      ((await ok(untyped(client).from("ration_plans").select(PLAN_COLUMNS).eq("section", section))) as SavedPlan[] | null)?.[0] ?? null,
+    /** Every saved list of the customer, newest first (firstlist: the questions show while there is none). */
+    list: async (): Promise<SavedPlan[]> =>
+      ((await ok(untyped(client).from("ration_plans").select(PLAN_COLUMNS).order("updated_at", { ascending: false }))) as SavedPlan[] | null) ?? [],
+    /** A month for this home (0149: the budget may be null, and the two answers are optional for older callers). */
+    suggest: async (storeId: string, budgetPaise: number | null, people: number, grain: Grain | null = null, food: FoodAtHome | null = null): Promise<PlanSuggestion> =>
+      (await ok(untyped(client).rpc("ration_plan_suggest", { p_store_id: storeId, p_budget: budgetPaise, p_people: people, p_grain: grain, p_food: food }))) as PlanSuggestion,
+    save: async (section: Section, budgetPaise: number | null, people: number, items: { product_id: string; quantity: number }[], grain: Grain | null = null, food: FoodAtHome | null = null): Promise<void> => {
+      await ok(untyped(client).rpc("ration_plan_save", { p_section: section, p_budget: budgetPaise, p_people: people, p_items: items, p_grain: grain, p_food: food }));
     },
     remove: async (section: Section): Promise<void> => {
       await ok(client.rpc("ration_plan_delete", { p_section: section }));
@@ -127,7 +157,8 @@ export const createUspApi = (client: Client) => ({
     },
     staples: async (): Promise<RationStaple[]> => (await ok(client.from("ration_staples").select("*").order("priority").order("label"))) as unknown as RationStaple[],
     saveStaple: async (s: Omit<RationStaple, "id"> & { id?: string }): Promise<void> => {
-      await ok(s.id ? client.from("ration_staples").update(s).eq("id", s.id) : client.from("ration_staples").insert(s));
+      const t = untyped(client).from("ration_staples");
+      await ok(s.id ? t.update({ ...s }).eq("id", s.id) : t.insert({ ...s }));
     },
     removeStaple: async (id: string): Promise<void> => {
       await ok(client.from("ration_staples").delete().eq("id", id));

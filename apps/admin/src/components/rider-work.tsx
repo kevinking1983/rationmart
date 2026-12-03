@@ -14,7 +14,7 @@ import { Card, Spinner, Table } from "./ui";
 const twoDay = createTwoDayApi(supabase);
 const workError = (e: unknown) => describeTwoDayError(e) ?? describeError(e);
 
-/** Each rider's vehicle and work: 10-minute, 2-day, or both (autos and vans: 2-day only). */
+/** Each rider's vehicle and work: 10-minute, 2-day, or both, on a bike, an auto or a van. */
 export function RiderWorkCard() {
   const qc = useQueryClient();
   const riders = useQuery({ queryKey: ["rider-work"], queryFn: twoDay.riders });
@@ -26,15 +26,15 @@ export function RiderWorkCard() {
   });
   const change = (r: RiderWork, patch: Partial<Pick<RiderWork, "vehicle_type" | "ten_min" | "two_day">>) => {
     const next = { ...r, ...patch };
-    // An auto or a van does 2-day work only.
-    if (patch.vehicle_type && patch.vehicle_type !== "bike") next.ten_min = false;
+    // heavy build (0150): any vehicle may do 10-minute work (a heavy order goes to an auto or a van first).
     if (!next.ten_min && !next.two_day) next.two_day = true;
     save.mutate(next);
   };
   return (
     <Card title="Vehicles and work">
       <p className="mb-3 text-sm text-muted">
-        Each rider does 10-minute orders, 2-day orders, or both. Autos and vans do 2-day and B2B work only. Weight and drops per slot for each vehicle are
+        Each rider does 10-minute orders, 2-day orders, or both, on a bike, an auto or a van. A heavy order goes first to a free rider with an auto or a van
+        (tick 10 min for the autos and vans that take heavy 10-minute orders). Weight and drops per slot for each vehicle, and the heavy weight, are
         on <Link className="underline" href="/riders/rules">Delivery rules</Link>; who works which 2-day slot is on the <Link className="underline" href="/riders/roster">Roster</Link>.
       </p>
       {riders.isLoading ? <Spinner /> : riders.error ? <p className="text-sm text-danger-ink">{workError(riders.error)}</p> : (
@@ -49,7 +49,7 @@ export function RiderWorkCard() {
                 </select>
               </td>
               <td className="px-3 py-2">
-                <input type="checkbox" aria-label={`${r.name ?? "Rider"} does 10-minute orders`} checked={r.ten_min} disabled={save.isPending || r.vehicle_type !== "bike"}
+                <input type="checkbox" aria-label={`${r.name ?? "Rider"} does 10-minute orders`} checked={r.ten_min} disabled={save.isPending}
                        onChange={(e) => change(r, { ten_min: e.target.checked })} />
               </td>
               <td className="px-3 py-2">

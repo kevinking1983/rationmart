@@ -20,12 +20,13 @@ import { gatewayConfigs } from "../_shared/gateway.ts";
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { type Db, processDueRefunds, settleCashfreeOrder } from "../_shared/payments.ts";
 import { adminClient, requireUser } from "../_shared/supabase.ts";
+import { timed } from "../_shared/timing.ts";
 
 /** The customer's reason for an order nobody accepted in time, and what the order then says. */
 const NOT_ACCEPTED = "Not accepted in time";
 const NOT_ACCEPTED_REASON = "Cancelled by you: the store did not accept it in time. Full refund.";
 
-Deno.serve(async (req) => {
+Deno.serve(timed("cancel-order", async (req) => {
   const options = handleOptions(req);
   if (options) return options;
   try {
@@ -77,4 +78,4 @@ Deno.serve(async (req) => {
   } catch (e) {
     return errorResponse(e);
   }
-});
+}));

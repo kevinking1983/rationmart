@@ -13,7 +13,7 @@ import { createControlsApi, describeControlsError, type WalletCreditSettings } f
 import { createAccountApi, createAiReportsApi } from "@ration/api";
 import { createProductDetailsApi, describeDetailsError } from "@ration/api";
 // discover build (0118): home rows settings, product requests, the customer's rating of an order.
-import { createDiscoverApi } from "@ration/api";
+import { createDiscoverApi, createHomeApi } from "@ration/api";
 // photocall build (0121): handwritten list orders (always call, the AI's lines decided per line).
 import { createPhotoCallApi, describePhotoCallError } from "@ration/api";
 // dishes build (0119): the recipe book and the festival planner.
@@ -23,6 +23,8 @@ import { createDishesAdminApi, describeDishesError } from "@ration/api";
 import { createPricingApi } from "@ration/api";
 // reports build (0142).
 import { createReportsNextApi } from "@ration/api";
+// speed build (0152): Settings > Speed targets, Reports > Speed, the catalogue purge alert.
+import { createSpeedApi } from "@ration/api";
 
 import { describeBannedGoodsError } from "./banned-goods";
 import { supabase } from "./supabase";
@@ -101,6 +103,8 @@ export const productDetails = createProductDetailsApi(supabase);
 export const describeDetailError = (e: unknown): string => describeDetailsError(errorMessage(e)) ?? describeError(e);
 // discover build (0118).
 export const discover = createDiscoverApi(supabase);
+// home build (0148): Settings > Home rows' hero words by the day, the prepared packages and Rebuild now.
+export const homePackages = createHomeApi(supabase).admin;
 
 /** Handwritten list orders (0121, photocall build): the call, the executive's lines, Settings > Handwritten lists. */
 export const photoCalls = createPhotoCallApi(supabase);
@@ -292,3 +296,7 @@ export const pricing = createPricingApi(supabase);
 // reports build (0142): the morning page, Reports > Store scorecard and Reports > What-if (with
 // pricing.useThisValue after the confirmation box), and their levels and targets in Settings.
 export const reportsNext = createReportsNextApi(supabase);
+
+// speed build (0152): Settings > Speed targets, Reports > Speed (the slowest 5% this week against the
+// targets, the report pages' times, the slow-question list) and the catalogue purge alert.
+export const speed = createSpeedApi(supabase);

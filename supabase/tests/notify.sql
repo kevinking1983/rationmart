@@ -26,6 +26,9 @@ declare
   v_id uuid;
   i jsonb;
 begin
+  -- Test orders are history placed directly: not held to the store's opening hours, which read the real clock
+  -- (before 07:00 India time the test store is closed and the insert was refused).
+  perform set_config('ration.any_hours', 'on', true);
   insert into public.orders (user_id, store_id, address_snapshot, status, payment_method, subtotal, discount, total, created_at, delivered_at, channel)
   values (p_user, p_store, '{"city": "Test"}', p_status::public.order_status, 'cod', 1000, 0, 1000, p_at,
           case when p_status = 'delivered' then p_at + interval '9 minutes' end, 'ten_min')
@@ -34,6 +37,7 @@ begin
     insert into public.order_items (order_id, product_id, name, unit_label, quantity, unit_price, mrp, line_total)
     values (v_id, (i->>0)::uuid, 'Item', '1 pc', (i->>1)::int, 1000, 1000, (i->>1)::int * 1000);
   end loop;
+  perform set_config('ration.any_hours', '', true);
   return v_id;
 end;
 $$;

@@ -70,12 +70,13 @@ function DishCard({ dish }: { dish: CloseDish }) {
  * covers, a fixed rule over their orders and the team's recipe book (not AI). "Add the 2 · ₹55"
  * adds just the missing items, each at its packs.
  */
-export function DishesClose({ dishes }: { dishes: CloseDish[] }) {
+export function DishesClose({ dishes, head }: { dishes: CloseDish[]; head?: { title: string; subtitle?: string } }) {
   return (
     <Rail
       items={dishes}
       min={1}
-      head={{ title: "Dishes for this week", subtitle: "Simple dishes, with what they need in one tap", action: "More", onAction: () => router.push("/cook") }}
+      // home build (0148): Home's "Cook tonight: sambar." passes its own words.
+      head={{ title: head?.title ?? "Dishes for this week", subtitle: head?.subtitle ?? "Simple dishes, with what they need in one tap", action: "More", onAction: () => router.push("/cook") }}
       keyOf={(d) => d.dish_id}
       itemWidth={220}
       renderItem={(d) => <DishCard dish={d} />}

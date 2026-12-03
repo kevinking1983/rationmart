@@ -107,6 +107,9 @@ export const SETTING_LABEL: Record<string, string> = {
   // reports build (0142): the morning page's levels, the scorecard's targets, the What-if assumptions.
   morning_levels: "Morning page levels",
   scorecard_targets: "Store scorecard targets",
+  // speed build (0152).
+  speed_targets: "Speed targets",
+  speed_settings: "Speed (report pages, catalogue purge alert)",
   what_if_assumptions: "What-if assumptions",
 };
 
@@ -160,6 +163,10 @@ const FIELD_LABEL: Record<string, string> = {
   new_address_m: "Ask \"for someone else?\" beyond (m)",
   share_hours: "Shared order link works after delivery (hours)",
   location_request_hours: "Location request link works (hours)",
+  // speed build (0152).
+  goal_ms: "Goal (ms)",
+  report_build_ms: "Report pages slow above (ms)",
+  purge_alert_minutes: "Catalogue purge alert after (minutes)",
 };
 
 /** Columns kept in paise: shown in rupees. */

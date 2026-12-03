@@ -1,7 +1,8 @@
 import { createTrackingApi, distanceMetres, etaLine, lastUpdatedLine, sharedTrackRefetchMs, stopsBeforeLine, type DeliveryEta, type OrderRider, type RiderPosition, type SharedTrack } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Image, Linking, Pressable, StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
+import { Linking, Pressable, StyleSheet, View } from "react-native";
 
 import { Typography } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
@@ -149,7 +150,8 @@ export function RiderCard({ info, loading }: { info: OrderRider | null; loading:
   return (
     <View style={styles.card}>
       {info.avatar_url ? (
-        <Image source={{ uri: info.avatar_url }} style={styles.avatar} accessibilityIgnoresInvertColors />
+        // A person's photo: shown from memory only, never saved on the phone (point 24).
+        <Image source={{ uri: info.avatar_url }} cachePolicy="memory" style={styles.avatar} accessibilityIgnoresInvertColors />
       ) : (
         <View style={[styles.avatar, styles.initial]}>
           <Typography variant="label" weight="bold" tone="onGold">{info.first_name.charAt(0).toUpperCase()}</Typography>

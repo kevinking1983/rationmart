@@ -299,7 +299,7 @@ export default function AccountScreen() {
 
         <View style={s.footer}>
           <Pressable
-            onPress={() => Alert.alert("Sign out?", "Your cart and delivery location are cleared from this phone. You will need an OTP to log back in.", [{ text: "Cancel", style: "cancel" }, { text: "Sign out", style: "destructive", onPress: () => void signOut() }])}
+            onPress={() => Alert.alert("Sign out?", "Your cart, delivery location, searches and saved photos are cleared from this phone. Your language and theme stay. You will need an OTP to log back in.", [{ text: "Cancel", style: "cancel" }, { text: "Sign out", style: "destructive", onPress: () => void signOut() }])}
             hitSlop={8}
             style={s.signOut}
             accessibilityRole="button"

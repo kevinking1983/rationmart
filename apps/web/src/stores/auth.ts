@@ -6,6 +6,7 @@ import { create } from "zustand";
 
 import { profileApi } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
+import { wipeBrowser } from "@/lib/wipe";
 import { useCart } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
 import { usePendingPhoto } from "@/stores/pendingPhoto";
@@ -56,6 +57,8 @@ export const useAuth = create<AuthState>((set, get) => ({
     useCart.getState().reset();
     useLocation.getState().clear();
     usePendingPhoto.getState().set(null);
+    // Point 20 (3 Dec 2026): everything else this site saved goes too; the language and theme stay.
+    wipeBrowser();
     set({ session: null, profile: null, status: "signed_out" });
   },
 }));

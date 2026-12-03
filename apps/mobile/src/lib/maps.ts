@@ -19,6 +19,11 @@ export interface GeoPoint {
 }
 
 export interface ResolvedAddress extends GeoPoint {
+  /**
+   * The map's area line ("Indiranagar, Bengaluru"), set only by the map lookups: the one part of a
+   * location kept on the phone besides the city (point 20); never a house, street or name.
+   */
+  area?: string;
   /** Short line shown in headers, e.g. "Indiranagar, Bengaluru". */
   label: string;
   line1: string;
@@ -72,6 +77,7 @@ const fromOla = (r: OlaGeocodeResult, fallback: GeoPoint): ResolvedAddress => {
   return {
     lat: r.geometry?.location?.lat ?? fallback.lat,
     lng: r.geometry?.location?.lng ?? fallback.lng,
+    area: [locality, city].filter(Boolean).join(", "),
     label: [locality, city].filter(Boolean).join(", ") || r.name || "Selected location",
     line1: r.formatted_address ?? r.name ?? "",
     city,
@@ -86,6 +92,7 @@ const deviceReverseGeocode = async (point: GeoPoint): Promise<ResolvedAddress> =
   const city = a?.city || a?.subregion || "";
   return {
     ...point,
+    area: [locality, city].filter((v, i, arr) => v && arr.indexOf(v) === i).join(", "),
     label: [locality, city].filter((v, i, arr) => v && arr.indexOf(v) === i).join(", ") || "Selected location",
     line1: [a?.name, a?.street, locality, city].filter(Boolean).join(", "),
     city,
@@ -114,6 +121,7 @@ const fromNominatim = (r: NominatimResult): ResolvedAddress => {
   return {
     lat: Number(r.lat),
     lng: Number(r.lon),
+    area: [locality, city].filter((v, i, arr) => v && arr.indexOf(v) === i).join(", "),
     label: [locality, city].filter((v, i, arr) => v && arr.indexOf(v) === i).join(", ") || "Selected location",
     line1: r.display_name ?? "",
     city,

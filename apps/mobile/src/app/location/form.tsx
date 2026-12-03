@@ -4,10 +4,11 @@ import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from "react-native";
 
+import { FloorLift } from "@/components/location/FloorLift";
 import { Button, Chip, Screen, TextField, Typography } from "@/components/ui";
 import { radius, spacing } from "@/constants/theme";
 import { makeStyles, useTheme } from "@/lib/theme";
-import type { AddressKind } from "@ration/api";
+import { floorFields, floorFormError, type AddressKind } from "@ration/api";
 import { addressesApi, type Address, type AddressInput, type AddressLabel } from "@/lib/api/addresses";
 import { goBack, useCloseLocation } from "@/lib/nav";
 import { normaliseIndianMobile } from "@/lib/phone";
@@ -79,6 +80,9 @@ export default function AddressFormScreen() {
         lat: location?.lat ?? 0,
         lng: location?.lng ?? 0,
         is_default: false,
+        // heavy build: asked on the form (required for a new address).
+        floor: null,
+        lift: null,
       };
 
   return <AddressForm key={id ?? "new"} id={id} userId={userId} initial={initial} />;
@@ -107,7 +111,7 @@ function AddressForm({ id, userId, initial }: { id?: string; userId: string; ini
   const save = useMutation({
     mutationFn: async (): Promise<Address> => {
       const phone = form.recipient_phone?.trim() ? (normaliseIndianMobile(form.recipient_phone) ?? form.recipient_phone.trim()) : null;
-      const clean: AddressInput = { ...form, recipient_name: form.recipient_name?.trim() || null, recipient_phone: phone, for_name: form.kind === "family" ? form.for_name?.trim() || null : null };
+      const clean: AddressInput = { ...form, ...floorFields(form.floor, form.lift), recipient_name: form.recipient_name?.trim() || null, recipient_phone: phone, for_name: form.kind === "family" ? form.for_name?.trim() || null : null };
       return id ? addressesApi.update(userId, id, clean) : addressesApi.create(userId, clean);
     },
     onSuccess: async (saved) => {
@@ -134,6 +138,9 @@ function AddressForm({ id, userId, initial }: { id?: string; userId: string; ini
 
   const submit = () => {
     if (!form.line1.trim()) return setError("Enter your house, flat or building");
+    // heavy build: the floor (and the lift above the ground floor); an address saved before asks now.
+    const floorError = floorFormError(form.floor, form.lift);
+    if (floorError) return setError(floorError);
     if (!/^[1-9][0-9]{5}$/.test(form.pincode)) return setError("Enter a valid 6-digit pincode");
     if (!form.lat || !form.lng) return setError("Choose the location on the previous screen first (use your current location or search).");
     if (others) {
@@ -165,6 +172,13 @@ function AddressForm({ id, userId, initial }: { id?: string; userId: string; ini
 
       <View style={styles.fields}>
         <TextField label="House / Flat / Building" value={form.line1} onChangeText={(v) => set("line1", v)} autoFocus={!id} />
+        {/* heavy build (mockup Address-App): the floor and the lift, after House / Flat / Building. */}
+        <FloorLift
+          floor={form.floor ?? null}
+          lift={form.lift ?? null}
+          onFloor={(n) => setForm((f) => ({ ...f, floor: n, lift: n === 0 ? null : f.lift ?? null }))}
+          onLift={(v) => set("lift", v)}
+        />
         <TextField label="Area / Street" value={form.line2 ?? ""} onChangeText={(v) => set("line2", v)} />
         <TextField label="Landmark (optional)" value={form.landmark ?? ""} onChangeText={(v) => set("landmark", v)} />
         <View style={styles.inline}>

@@ -15,8 +15,9 @@ import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.t
 import { type Db, settleCashfreeOrder } from "../_shared/payments.ts";
 import { razorpayConfigFromEnv, verifyPaymentSignature } from "../_shared/razorpay.ts";
 import { adminClient, requireUser } from "../_shared/supabase.ts";
+import { timed } from "../_shared/timing.ts";
 
-Deno.serve(async (req) => {
+Deno.serve(timed("verify-payment", async (req) => {
   const options = handleOptions(req);
   if (options) return options;
   try {
@@ -71,4 +72,4 @@ Deno.serve(async (req) => {
   } catch (e) {
     return errorResponse(e);
   }
-});
+}));

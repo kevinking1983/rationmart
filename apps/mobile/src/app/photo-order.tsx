@@ -389,7 +389,7 @@ export default function PhotoOrderScreen() {
             <View style={s.thumbs}>
               {photos.map((p, i) => (
                 <View key={p.uri}>
-                  <Image source={{ uri: p.uri }} style={s.thumb} contentFit="cover" accessibilityLabel={`List photo ${i + 1}`} />
+                  <Image source={{ uri: p.uri }} cachePolicy="memory" style={s.thumb} contentFit="cover" accessibilityLabel={`List photo ${i + 1}`} />
                   {/* Inside the thumbnail: Android ignores taps outside a parent's bounds. */}
                   <Pressable onPress={() => setPhotos(photos.filter((_, j) => j !== i))} hitSlop={8} style={s.remove} accessibilityRole="button" accessibilityLabel={`Remove photo ${i + 1}`}>
                     <Ionicons name="close" size={16} color={c.onPrimary} />

@@ -61,6 +61,8 @@ photo-picker/
 
 # playwright
 test-results/
+# speed build (0152): the slowed-phone timing pass (tests/e2e/speed.spec.ts).
+speed-timings/
 playwright-report/
 .web.log
 .console.log

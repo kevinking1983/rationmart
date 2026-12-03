@@ -1,14 +1,18 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { catalogSource, fetchOpeningSoon, type OpeningSoon } from "@ration/api";
+import { mergeStoredPlace, pinInSafe, pinOf, placeOf } from "@ration/shared/src/phoneSafe";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-import type { Address } from "@/lib/api/addresses";
+import { forOthers } from "@/components/forOthers/api";
+import { locationOfAddress, locationOfFamily } from "@/components/forOthers/places";
+import { addressesApi, type Address } from "@/lib/api/addresses";
 import { b2bApi, retailerAsStore, type Retailer } from "@/lib/api/b2b";
 import type { Section } from "@/lib/api/sections";
 import { findServingAll, type ServingStore } from "@/lib/api/stores";
 import { useCart } from "@/stores/cart";
 import { LocationError, getDevicePosition, maps, type ResolvedAddress } from "@/lib/maps";
+import { safe } from "@/lib/safe";
 import { supabase } from "@/lib/supabase";
 
 export interface DeliveryLocation extends ResolvedAddress {
@@ -40,6 +44,11 @@ interface LocationState {
   selectSavedAddress: (address: Address) => Promise<void>;
   detectLocation: () => Promise<boolean>;
   refreshStore: () => Promise<void>;
+  /**
+   * After launch: a saved address comes back fresh from the server (the phone keeps only its id, the
+   * area and, in the locked safe, the pin; never the house and street).
+   */
+  restoreSaved: () => Promise<void>;
   clear: () => void;
   setSection: (section: Section) => void;
   /** B2B: the shop being ordered from (null to pick another). */
@@ -118,6 +127,24 @@ export const useLocation = create<LocationState>()(
         }
       },
 
+      restoreSaved: async () => {
+        const loc = get().location;
+        if (!loc?.addressId || loc.line1) return;
+        try {
+          const { data } = await supabase.auth.getSession();
+          if (!data.session) return;
+          const own = (await addressesApi.list()).find((a) => a.id === loc.addressId);
+          const family = own ? null : (await forOthers.familyAddresses()).find((a) => a.id === loc.addressId);
+          const fresh = own ? locationOfAddress(own) : family ? locationOfFamily(family) : null;
+          // Not found (deleted on another device): it stays as it is, as before; checkout asks again.
+          if (!fresh || get().location?.addressId !== loc.addressId) return;
+          if (fresh.lat !== loc.lat || fresh.lng !== loc.lng) await get().setLocation(fresh);
+          else set({ location: fresh });
+        } catch {
+          // Offline: the area shows until the next launch.
+        }
+      },
+
       clear: () => set({ location: null, stores: {}, store: null, status: "idle", error: null, errorCode: null }),
 
       chooseRetailer: (retailer) => {
@@ -133,10 +160,17 @@ export const useLocation = create<LocationState>()(
     }),
     {
       name: "ration.location",
-      storage: createJSONStorage(() => AsyncStorage),
-      partialize: (s) => ({ location: s.location, section: s.section, stores: s.stores, store: s.store, status: s.status === "ready" || s.status === "unserviceable" ? s.status : "idle", openingSoon: s.openingSoon }),
+      // Point 20 (3 Dec 2026): normal storage keeps the store and the area (placeOf: never the house,
+      // street or a person's name); the exact pin goes into the locked safe. An old saved location
+      // moves the same way on the first launch after the update.
+      storage: createJSONStorage(() => pinInSafe(AsyncStorage, safe)),
+      partialize: (s) => ({ place: placeOf(s.location), pin: pinOf(s.location), section: s.section, stores: s.stores, store: s.store, status: s.status === "ready" || s.status === "unserviceable" ? s.status : "idle", openingSoon: s.openingSoon }),
+      merge: (persisted, current) => mergeStoredPlace(persisted, current),
       // Opening soon (0116) is read at every launch, located or not (checkout says it either way).
-      onRehydrateStorage: () => (state) => void state?.loadOpeningSoon(),
+      onRehydrateStorage: () => (state) => {
+        void state?.loadOpeningSoon();
+        void state?.restoreSaved();
+      },
     },
   ),
 );

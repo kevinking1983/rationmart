@@ -106,19 +106,25 @@ const initialsOf = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
 
 /** Brands you buy: the brand and two of its products here. */
-export function BrandsRow({ brands }: { brands: BrandYouBuy[] }) {
+export function BrandsRow({ brands, head, onBrand }: {
+  brands: BrandYouBuy[];
+  // home build (0148): Home's "Brands on the shelf." passes its words, See all and a link per brand.
+  head?: { title: string; onAction?: () => void };
+  onBrand?: (b: BrandYouBuy) => void;
+}) {
   const s = useStyles();
   return (
     <Grid
       items={brands}
       max={6}
-      head={{ title: "Your brands" }}
+      min={head ? 2 : undefined}
+      head={head ?? { title: "Your brands" }}
       keyOf={(b) => b.id}
       renderItem={(b) => (
         <View style={s.brand}>
-          <View style={s.logo}>
+          <Pressable onPress={onBrand ? () => onBrand(b) : undefined} disabled={!onBrand} style={s.logo} accessibilityRole={onBrand ? "link" : undefined} accessibilityLabel={onBrand ? `${b.name}, see its products` : undefined}>
             {b.logo_url ? <Image source={{ uri: b.logo_url }} style={StyleSheet.absoluteFill} contentFit="contain" /> : <Text style={s.initials}>{initialsOf(b.name)}</Text>}
-          </View>
+          </Pressable>
           <Text style={s.brandName} numberOfLines={1}>{b.name}</Text>
           <View style={s.brandPhotos}>
             {b.products.slice(0, 2).map((p) => (
