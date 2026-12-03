@@ -461,7 +461,8 @@ export const startStack = async (sys, { beforeMigrations = null } = {}) => {
  * guide (made for an admin to decide on; 0079) and, every minute, the alerts for orders nobody
  * has accepted (0086) and the store jobs (cold orders waiting, shops' pauses and holidays; 0088);
  * hourly, the accounts whose deletion grace days are over (0112); nightly, the home rows' bought
- * together, combos and trending (0118); every 10 minutes, the reminders (notify build, 0143).
+ * together, combos and trending (0118); every 10 minutes, the reminders (notify build, 0143); every
+ * minute, the stores' Home packages that changed or are past their backstop (home build, 0148).
  * Scheduling again replaces the jobs of the same
  * name, so a start never doubles them.
  */
@@ -475,6 +476,7 @@ select public.schedule_store_ops_job();
 select public.schedule_account_deletion_job();
 select public.schedule_discover_job();
 select public.schedule_notifier_job();
+select public.schedule_home_packages_job();
 `;
 export const scheduleJobs = (profile) => {
   try {

@@ -414,6 +414,9 @@ jobs:
       # reviewer rv-money (0145): a missing morning item is the store's short pick; morning doors stay out of the pool; a booking ends past a cancelled morning.
       - name: Review of money and stock (0145; morning missing items, the pool, booking end)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-money.sql
+      # home build (0148): the intelligent Home in two prepared packages (the store's and the customer's).
+      - name: The intelligent Home's two packages (0148; day contexts in India time, rebuild, nothing changed, nothing personal)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/home-next.sql
 
   e2e:
     name: End-to-end on the open-source stack
