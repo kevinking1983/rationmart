@@ -1,6 +1,6 @@
 "use client";
 
-import { buyAgainInStock, type BuyAgainItem } from "@ration/api";
+import { B2B_BUY_AGAIN_TITLE, buyAgainInStock, type BuyAgainItem } from "@ration/api";
 import { formatInr } from "@ration/shared";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -29,7 +29,9 @@ export default function BuyAgainPage() {
   }, [status, router]);
   const store = useLocation((s) => s.store);
   const openLocation = useLocationModal((s) => s.open);
-  const items = useQuery({ queryKey: ["buy-again", userId, store?.id ?? "none"], queryFn: () => buyAgainApi.list(store?.id ?? null), enabled: !!userId });
+  // b2border (0151): on Business, the business's own Buy again (Business orders only, at this shop).
+  const business = useLocation((s) => s.section) === "b2b";
+  const items = useQuery({ queryKey: ["buy-again", userId, store?.id ?? "none", business], queryFn: () => buyAgainApi.list(store?.id ?? null, business), enabled: !!userId });
 
   if (status !== "signed_in" || items.isLoading) return <div className="py-20 text-center"><Spinner /></div>;
   const stocked = (items.data ?? []).filter(buyAgainInStock).length;
@@ -37,7 +39,7 @@ export default function BuyAgainPage() {
   return (
     <div className="py-6">
       <h1 className="text-display font-black leading-tight">Buy again</h1>
-      <p className="text-caption text-muted">Your regulars, one tap away.</p>
+      <p className="text-caption text-muted">{business ? B2B_BUY_AGAIN_TITLE : "Your regulars, one tap away."}</p>
       {!store ? (
         <div className="mt-4 rounded-tile border border-line bg-card p-4 text-sm">
           <p className="text-muted">Set your delivery location to see today&apos;s prices for what you ordered before.</p>

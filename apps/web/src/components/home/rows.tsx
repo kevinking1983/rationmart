@@ -1,6 +1,6 @@
 "use client";
 
-import { buyAgainInStock, closeDishCta, dishCardLine, storeIdOf, trendingTitle, type CloseDish, type Combo, type DealItem, type FreshItem, type Product } from "@ration/api";
+import { B2B_BUY_AGAIN_TITLE, buyAgainInStock, closeDishCta, dishCardLine, storeIdOf, trendingTitle, type CloseDish, type Combo, type DealItem, type FreshItem, type Product } from "@ration/api";
 import { formatInr } from "@ration/shared";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -45,12 +45,14 @@ const addedLabel = (s: "busy" | "done" | "none" | undefined, label: string) => (
 
 /** "Buy again": the customer's regulars in stock here, most ordered first. */
 export function BuyAgainRow({ storeId }: { storeId: string }) {
-  const row = useRow("buy-again", storeId, () => buyAgainApi.list(storeIdOf(storeId)));
+  // b2border (0151): on Business, Business orders only ("Kitchen basics, a tap away."), never the household's.
+  const business = useLocation((s) => s.section) === "b2b";
+  const row = useRow(business ? "buy-again-business" : "buy-again", storeId, () => buyAgainApi.list(storeIdOf(storeId), business));
   const items = (row.data ?? []).filter(buyAgainInStock).map((i) => i.product!).filter(Boolean);
   const names = useLocalNames(items.map((p) => p.id));
   if (row.loading) return <RowSkeleton tall />;
   return (
-    <Grid items={items} max={6} head={{ title: "Buy again", subtitle: "Your regulars, one tap away", href: "/account/buy-again" }}
+    <Grid items={items} max={6} head={{ title: "Buy again", subtitle: business ? B2B_BUY_AGAIN_TITLE : "Your regulars, one tap away", href: "/account/buy-again" }}
       keyOf={(p) => p.id} render={(p) => <ProductCard product={p} localName={names[p.id]} tag={{ label: "Your regular", tone: "mint" }} />} />
   );
 }

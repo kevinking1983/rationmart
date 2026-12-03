@@ -3,6 +3,7 @@
 import { reopenLabel } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 
+import { NotHereYet } from "@/components/b2b/NotHereYet";
 import { Button, Spinner } from "@/components/ui";
 import { b2bApi, queryKeys } from "@/lib/api";
 import { useLocation } from "@/stores/location";
@@ -21,10 +22,12 @@ export function RetailerPicker() {
   });
   if (retailers.isLoading) return <div className="py-20 text-center"><Spinner /></div>;
   const list = retailers.data ?? [];
+  // b2border (0151): none delivers here: the business waitlist (Tell me when).
+  if (retailers.isSuccess && list.length === 0) return <NotHereYet />;
   return (
     <div className="py-8">
       <h1 className="text-2xl font-bold">Wholesale shops near you</h1>
-      <p className="mt-1 text-sm text-muted">Order in bulk for your shop, office or kitchen. The shop confirms stock before your order is final, and you pay after it is confirmed.</p>
+      <p className="mt-1 text-sm text-muted">Order in bulk for your shop, office or kitchen. A shop with its stock on RationMart accepts your order at once; others confirm stock first, and you pay after they confirm.</p>
       {list.length === 0 ? (
         <p className="mt-6 rounded-xl bg-sunken p-4 text-sm">No B2B shops deliver to this address yet.</p>
       ) : (

@@ -1,6 +1,6 @@
 "use client";
 
-import { LOCAL_ITEM_NAMES_SHOWN, type NotificationPrefs } from "@ration/api";
+import { businessDetailsComplete, businessTypeLabel, LOCAL_ITEM_NAMES_SHOWN, type BusinessProfile, type NotificationPrefs } from "@ration/api";
 import { brandMark, formatInr } from "@ration/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -15,7 +15,8 @@ import { useRequireLogin } from "@/components/account/useRequireLogin";
 import { AppearanceRow, EasyModeRow } from "@/components/preferences/Appearance";
 import { useSectionStatus } from "@/components/sections/sections";
 import { Button, formatDate } from "@/components/ui";
-import { accountApi, addressesApi, discoverApi, queryKeys } from "@/lib/api";
+import { accountApi, addressesApi, b2bOrdersApi, discoverApi, queryKeys } from "@/lib/api";
+import { useBusinessProfile } from "@/lib/b2b";
 import { useMyDues } from "@/lib/door";
 import { useWalletOn } from "@/lib/wallet";
 import { useAppearance } from "@/stores/appearance";
@@ -29,6 +30,10 @@ const notificationsLine = (p: NotificationPrefs | undefined): string => {
   const offers = p.offers === "off" ? "no offers" : p.offers === "weekly" ? "offers once a week" : "offers daily";
   return `Order updates ${p.order_updates ? "on" : "off"}; ${offers}`;
 };
+
+/** b2border (0151): "Annapurna Tiffins · Tiffin centre, mess or canteen", or what is still to fill. */
+const businessLine = (b: BusinessProfile): string =>
+  b.business_type ? `${b.business_name} · ${businessTypeLabel(b.business_type)}` : `${b.business_name} · add your type of business`;
 
 /** The green header: who, where and since when; the year's savings and the monthly list when there are some. */
 function AccountHeader({ userId }: { userId: string }) {
@@ -146,6 +151,9 @@ export default function AccountPage() {
   const dues = useMyDues();
   const summary = useQuery({ queryKey: ["account-summary", userId], queryFn: discoverApi.summary, enabled: !!userId, staleTime: 5 * 60_000 });
   const notifications = useQuery({ queryKey: ["notification-prefs", userId], queryFn: discoverApi.notifications.get, enabled: !!userId });
+  // b2border build (0151): the business details and standing orders rows.
+  const businessDetails = useBusinessProfile(!!userId && !!business?.is_enabled);
+  const standing = useQuery({ queryKey: ["standing", userId], queryFn: () => b2bOrdersApi.standingMine(), enabled: !!userId && businessDetailsComplete(businessDetails.data) });
 
   if (!profile) {
     return (
@@ -212,6 +220,14 @@ export default function AccountPage() {
         <Row href="/account/requests" icon={<Icon name="plus" />} title="Request a product" sub="We tell you when it arrives" />
         {!easyMode && business?.is_enabled ? (
           <Row icon={<Icon name="shop" />} title="RationMart Business" sub="For shops: GST bills, bulk prices" onClick={() => { setSection("b2b"); router.push("/"); }} />
+        ) : null}
+        {/* b2border build (0151): the business form and standing orders (shown once the business is saved). */}
+        {!easyMode && business?.is_enabled && businessDetails.data ? (
+          <Row href="/account/business" icon={<Icon name="shop" />} title="Business details" sub={businessLine(businessDetails.data)} />
+        ) : null}
+        {!easyMode && business?.is_enabled && businessDetailsComplete(businessDetails.data) ? (
+          <Row href="/account/standing" icon={<Icon name="again" />} title="Standing orders" sub="The same order on the days you pick"
+            right={standing.data?.standing.length ? `${standing.data.standing.length} active` : undefined} />
         ) : null}
         <Row href="/account/memory" icon={<Icon name="brain" />} title="What RationMart remembers" sub="Your choices and history; change or delete them" />
         {!easyMode && assistantOn ? <Row href="/account/assistant" icon={<Icon name="mic" />} title="Shopping assistant" sub="Speaking aloud and “Mira”" /> : null}

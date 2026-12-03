@@ -1,6 +1,6 @@
 "use client";
 
-import { PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, STATUS_LABEL, STATUS_STEPS, TICKET_STATUS_CUSTOMER, adjustmentWhere, amountDue, describeOrderError, formatSlot, isActiveStatus, settlePayment, stepIndex } from "@ration/api";
+import { PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, STATUS_LABEL, STATUS_STEPS, TICKET_STATUS_CUSTOMER, adjustmentWhere, amountDue, describeOrderError, formatSlot, isActiveStatus, orderWindowWords, settlePayment, stepIndex } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
@@ -112,7 +112,22 @@ function OrderDetail() {
   if (order.isLoading || !userId) return <div className="py-20 text-center"><Spinner /></div>;
   if (!o) return <Empty title="Order not found" action="Your orders" href="/account/orders" />;
 
-  const reorder = () => {
+  const reorder = async () => {
+    // b2border (0151, the fix): into the order's own section's cart. A Business order fills the
+    // Business cart at that same shop (not the 10-minute store); a 2-day order the 2-day cart.
+    const loc = useLocation.getState();
+    if (!loc.location) return useLocationModal.getState().open();
+    const section = o.channel === "b2b" ? "b2b" : o.channel === "two_day" ? "two_day" : "ten_min";
+    if (section === "b2b") {
+      // The same shop, if it still delivers here (its list is behind the login and GSTIN, 0099).
+      const shops = await b2bApi.retailers(loc.location.lat, loc.location.lng).catch(() => null);
+      const shop = shops?.find((r) => r.id === o.store_id) ?? null;
+      if (!shop) return alert(shops ? "That shop does not deliver to this address now. Choose another shop on Business." : "Could not reach us. Check your internet connection and try again.");
+      loc.setSection("b2b");
+      useLocation.getState().chooseRetailer(shop);
+    } else {
+      loc.setSection(section);
+    }
     const storeId = useLocation.getState().store?.id;
     // No store yet (no delivery location): ask for one, as the app does, instead of doing nothing.
     if (!storeId) return useLocationModal.getState().open();
@@ -213,6 +228,9 @@ function OrderDetail() {
           ) : null}
           <p className="mt-1 text-body">{o.address_snapshot.kind === "family" || o.address_snapshot.kind === "someone_else" ? null : <><b className="capitalize">{o.address_snapshot.label}</b> · </>}<span className="text-muted">{[o.address_snapshot.line1, o.address_snapshot.line2, o.address_snapshot.landmark, o.address_snapshot.city, o.address_snapshot.pincode].filter(Boolean).join(", ")}</span></p>
           {o.customer_note ? <p className="mt-1 text-caption text-muted">Note: {o.customer_note}</p> : null}
+          {/* b2border (0151): a Business order's delivery time inside the receiving hours, and where it came from. */}
+          {orderWindowWords(o) ? <p className="mt-1 text-caption font-bold">Delivery time: {orderWindowWords(o)}</p> : null}
+          {o.standing_order_id ? <p className="text-caption text-muted">From your standing order</p> : null}
         </Card>
         <Card>
           <h2 className="text-card-title font-extrabold">{o.order_items.length} {o.order_items.length === 1 ? "item" : "items"}</h2>
@@ -238,7 +256,7 @@ function OrderDetail() {
       </div>
       <aside className="space-y-3 lg:sticky lg:top-24 lg:self-start">
         <OrderBill orderId={o.id} />
-        <Button full onClick={reorder}>Reorder these items</Button>
+        <Button full onClick={() => void reorder()}>Reorder these items</Button>
         {o.status !== "pending_payment" ? (
           <Card>
             <h2 className="text-card-title font-extrabold">Need help?</h2>

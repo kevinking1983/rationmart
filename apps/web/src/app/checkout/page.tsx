@@ -19,7 +19,7 @@ import { SubstitutionChoice } from "@/components/preferences/SubstitutionChoice"
 import { InviteOnlyNotice, useSectionStatus } from "@/components/sections/sections";
 import { Button, Card } from "@/components/ui";
 import { analytics } from "@/lib/analytics";
-import { addressesApi, catalogApi, couponsApi, forOthersApi, ordersApi, pricingApi, queryKeys, sectionsApi, storesApi } from "@/lib/api";
+import { addressesApi, b2bOrdersApi, catalogApi, couponsApi, forOthersApi, ordersApi, pricingApi, queryKeys, sectionsApi, storesApi } from "@/lib/api";
 import { useBusinessProfile } from "@/lib/b2b";
 import { useMyDues } from "@/lib/door";
 import { openCheckout, usePaymentOptions } from "@/lib/payments";
@@ -29,7 +29,10 @@ import { useAppearance } from "@/stores/appearance";
 import { useAuth } from "@/stores/auth";
 import { selectCount, useCart, useCartLines } from "@/stores/cart";
 import { useCatalogSource, useLocation, type DeliveryLocation } from "@/stores/location";
-import { computeB2bBill, computeBill, formatInr, isVanSlot, legacyFeeRules, MAX_TIP, smallCartFeeFor, type PaymentMethod } from "@ration/shared";
+import { computeB2bBill, computeBill, couponDiscount, formatInr, isVanSlot, legacyFeeRules, MAX_TIP, smallCartFeeFor, type Bill, type CouponRule, type PaymentMethod } from "@ration/shared";
+// b2border build (0151): the B2B checkout (delivery time, coupons, wallet, pay online now, cancelling note, Buy again).
+import { B2B_CANCEL_NOTE, businessDetailsComplete, deliveryTimeWords, receivingWords } from "@ration/api";
+import { BuyAgainRow } from "@/components/home/rows";
 
 /** UPI first; cards and netbanking under "More ways to pay". The RATION wallet is a switch on top (0089). */
 type PayChoice = "upi" | "card" | "netbanking" | "cod";
@@ -41,7 +44,10 @@ const newKey = () => `${Date.now().toString(36)}-${Math.random().toString(36).sl
  * Cart and checkout (mockup screens 5 and 6; w-account build): who it is for, free delivery, the
  * lines with replacements for what ran out, "Don't forget", offers, delivery instructions, the tip,
  * how to pay, the bill with "You save", and a sticky footer with the address, the way to pay and Place
- * order. B2B carts keep their own rules (no coupon, tip or fees; the business details).
+ * order. B2B carts keep their own rules (no tip or fees; the business details). b2border build (0151):
+ * B2B also has coupons (B2B as an audience), the wallet, a delivery time inside the receiving hours,
+ * Buy again from Business orders, "Pay online now" at a shop that accepts at once, and the
+ * Cancelling and refunds note.
  */
 export default function CheckoutPage() {
   const router = useRouter();
@@ -194,14 +200,25 @@ export default function CheckoutPage() {
   );
   // Carry bags (review point 3): ticked by default, easy to untick, its own bill line.
   const [carryBags, setCarryBags] = useState(true);
-  // B2B: the shop's prices plus its delivery fee; no coupon, tip or RATION fees.
-  const bill = useMemo(
-    () => (b2b ? computeB2bBill(lines, rules) : computeBill(lines, rules, coupon, tip, { carryBags, slotStart: slot })),
+  // B2B: the shop's prices plus its delivery fee and the coupon (0151); no tip or RATION fees.
+  const bill: B2bBill = useMemo(
+    () => (b2b ? b2bBillWith(computeB2bBill(lines, rules), coupon) : computeBill(lines, rules, coupon, tip, { carryBags, slotStart: slot })),
     [b2b, lines, rules, coupon, tip, carryBags, slot],
   );
   const smallCartMore = !b2b && smallCartFeeFor(bill.subtotal, rules) > 0 ? rules.small_cart_below - bill.subtotal : 0;
   const business = useBusinessProfile(b2b && !!userId);
-  const b2bBlocked = b2b && (!gstinValid(business.data?.gstin) || !!bill.coupon_error);
+  // b2border (0151): the delivery time inside the receiving hours, and whether the shop accepts at once.
+  const [deliverFrom, setDeliverFrom] = useState<string | null>(null);
+  const b2bTimes = useQuery({
+    queryKey: ["b2b-times", store?.id ?? ""],
+    queryFn: () => b2bOrdersApi.deliveryTimes(store!.id),
+    enabled: b2b && !!store && businessDetailsComplete(business.data),
+    staleTime: 60_000,
+  });
+  const timeChosen = b2bTimes.data?.some((t) => t.start === deliverFrom) ? deliverFrom : null;
+  const timeMissing = b2b && !!b2bTimes.data?.length && !timeChosen;
+  const acceptsAtOnce = b2b && store?.order_mode === "auto";
+  const b2bBlocked = b2b && (!gstinValid(business.data?.gstin) || !!bill.coupon_error || timeMissing);
   // Saved carts keep the price from when an item was added; bring them up to date at the store (or,
   // before a location is set, the default list), which also moves the cart there (0098).
   const source = useCatalogSource();
@@ -218,7 +235,7 @@ export default function CheckoutPage() {
   const issues = cartIssuesBlock(lines);
   const note = orderNote(ticked, typedNote);
   // The total the server quoted after a PRICE_CHANGED refusal, valid until the customer edits the order.
-  const orderShape = `${lines.map((l) => `${l.productId}:${l.quantity}`).join(",")}|${tip}|${couponCode ?? ""}|${carryBags ? "bags" : "no-bags"}`;
+  const orderShape = `${lines.map((l) => `${l.productId}:${l.quantity}`).join(",")}|${tip}|${couponCode ?? ""}|${carryBags ? "bags" : "no-bags"}|${timeChosen ?? ""}`;
   const [quoted, setQuoted] = useState<{ total: number; shape: string } | null>(null);
   const payable = quoted?.shape === orderShape ? quoted.total : bill.total;
   // 2-day orders are delivered in a slot chosen here.
@@ -226,29 +243,31 @@ export default function CheckoutPage() {
   const slots = useQuery({ queryKey: queryKeys.slots(store?.id ?? ""), queryFn: () => sectionsApi.slots(store!.id), enabled: twoDay && !!store, staleTime: 30_000 });
   const wallet = profile?.wallet_balance ?? 0;
   // Console > Settings > Payment options (0087): which online methods and whether cash on delivery is offered.
-  const methodOn = (m: PayChoice) => (ONLINE.includes(m) ? onlineOk && (b2b || paymentOptions.methods.includes(m as "upi" | "card" | "netbanking")) : m === "cod" ? b2b || paymentOptions.cod : true);
+  // B2B (0151): UPI, card and netbanking now at a shop that accepts at once; elsewhere online after it confirms.
+  const methodOn = (m: PayChoice) => (ONLINE.includes(m) ? onlineOk && (b2b ? acceptsAtOnce || m === "upi" : paymentOptions.methods.includes(m as "upi" | "card" | "netbanking")) : m === "cod" ? b2b || paymentOptions.cod : true);
   const firstOnline: PayChoice = (paymentOptions.methods[0] as PayChoice | undefined) ?? "upi";
   // Nothing is offered, and nothing ticked, until the options are known (a ticked placeholder used to
   // swallow the first click).
   const optionsLoading = paymentOptions.loading;
   const fallback: PayChoice | null = optionsLoading ? null : b2b ? (onlineOk ? "upi" : "cod") : onlineOk ? firstOnline : paymentOptions.cod ? "cod" : null;
-  const picked: PayChoice | null = optionsLoading ? null : chosenPay && methodOn(chosenPay) && (!b2b || chosenPay === "upi" || chosenPay === "cod") ? chosenPay : fallback;
+  const picked: PayChoice | null = optionsLoading ? null : chosenPay && methodOn(chosenPay) ? chosenPay : fallback;
   // Open dues turn cash on delivery off (0073): online instead, where it is offered.
   const dues = useMyDues();
   const codOff = !!dues.data?.cod_blocked;
   const pay: PayChoice | null = picked === "cod" && codOff && onlineOk ? firstOnline : picked;
-  // Wallet first (not for B2B orders, which are paid after the shop confirms them), only while the
-  // Wallet switch is On (0114).
+  // Wallet first, only while the Wallet switch is On (0114). B2B too (0151): at a shop that confirms
+  // stock first the wallet part is taken when it confirms; a B2B order keeps its own way to pay.
   const walletOn = useWalletOn();
-  const walletUsable = !b2b && walletOn && wallet > 0;
+  const walletUsable = walletOn && wallet > 0;
   const split = walletSplit(payable, wallet, walletUsable && !walletOff);
-  const method: PaymentMethod | null = split.covers ? "ration_wallet" : pay;
+  const method: PaymentMethod | null = split.covers && !b2b ? "ration_wallet" : pay;
   const online = !split.covers && pay !== null && ONLINE.includes(pay);
 
   const place = useMutation({
     mutationFn: async (): Promise<{ orderId: string; paid: boolean }> => {
       if (!store || (!addressId && !pending)) throw new Error("Choose a saved delivery address first.");
       if (twoDay && !slot) throw new Error("Choose a delivery slot.");
+      if (timeMissing) throw new Error("Choose a delivery time.");
       if (!method) throw new Error("Choose how to pay.");
       if (sentTo) {
         const problem = receiverProblem(sentTo);
@@ -263,7 +282,7 @@ export default function CheckoutPage() {
       let result: PlaceOrderResult;
       try {
         result = await ordersApi.place(
-          { store_id: store.id, address_id: deliverTo, items: lines.map((l) => ({ product_id: l.productId, quantity: l.quantity })), payment_method: method, coupon_code: b2b ? null : bill.coupon_code, tip: b2b ? 0 : tip, note, expected_total: payable, slot_start: twoDay ? slot : null, section, use_wallet: split.wallet > 0 && !split.covers, carry_bags: b2b ? undefined : carryBags },
+          { store_id: store.id, address_id: deliverTo, items: lines.map((l) => ({ product_id: l.productId, quantity: l.quantity })), payment_method: method, coupon_code: bill.coupon_code, tip: b2b ? 0 : tip, note, expected_total: payable, slot_start: twoDay ? slot : null, section, use_wallet: split.wallet > 0 && (b2b || !split.covers), carry_bags: b2b ? undefined : carryBags, deliver_from: b2b ? timeChosen : undefined },
           key.current,
         );
       } catch (e) {
@@ -359,7 +378,7 @@ export default function CheckoutPage() {
     <div className="mt-2 flex items-center gap-3">
       <a href="#pay" className="min-w-0 shrink-0">
         <span className="block text-small font-extrabold uppercase tracking-wide text-muted">Pay using ▴</span>
-        <span className="block truncate text-label font-extrabold text-ink">{method ? (split.wallet > 0 && !split.covers ? `Wallet + ${PAY_LABEL[method]}` : PAY_LABEL[method]) : "Choose"}</span>
+        <span className="block truncate text-label font-extrabold text-ink">{method ? (b2b && method !== "cod" && !acceptsAtOnce ? "Online, after it's confirmed" : split.wallet > 0 && (b2b || !split.covers) ? `Wallet + ${PAY_LABEL[method]}` : PAY_LABEL[method]) : "Choose"}</span>
       </a>
       {blocked ? <p className="flex-1 text-right text-caption text-muted">This section is invite-only for now.</p> : (
         <button type="button" aria-label={`${placeLabel} · ${formatInr(split.covers ? payable : split.rest)}`} disabled={placeDisabled || place.isPending}
@@ -425,6 +444,38 @@ export default function CheckoutPage() {
           ) : null}
 
           {b2b ? <BusinessProfileCard footer={shopOrderPromise(store)} /> : null}
+          {/* b2border (0151): the business's own Buy again ("Kitchen basics, a tap away."). */}
+          {b2b && store && !easyMode ? <BuyAgainRow storeId={store.id} /> : null}
+          {/* b2border (0151): the delivery time inside the business's receiving hours. */}
+          {b2b && businessDetailsComplete(business.data) ? (
+            <Card>
+              <h2 className="text-section font-extrabold">Delivery time</h2>
+              <p className="mt-1 text-caption text-muted">
+                {b2bTimes.data && b2bTimes.data.length === 0
+                  ? "No time inside your receiving hours in the next days. Change your hours to choose one."
+                  : `Inside your receiving hours: ${receivingWords(business.data?.receiving_days, business.data?.receiving_times)}.`}
+              </p>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Delivery time">
+                {b2bTimes.data?.slice(0, 8).map((t) => (
+                  <button key={t.start} type="button" role="radio" aria-checked={timeChosen === t.start} onClick={() => setDeliverFrom(t.start)}
+                    className={`cursor-pointer rounded-card border-[1.5px] p-3 text-left text-label font-extrabold ${timeChosen === t.start ? "border-primary-ink bg-mint" : "border-line bg-card hover:bg-sunken"}`}>
+                    {deliveryTimeWords(t)}
+                  </button>
+                ))}
+              </div>
+              <Link href="/account/business" className="mt-2 inline-block text-label font-extrabold text-primary-ink hover:underline">Change hours</Link>
+            </Card>
+          ) : null}
+          {/* Coupons: B2B too since 0151 (the same coupons, B2B as an audience). */}
+          {b2b ? (
+            <Coupons coupons={coupons.data ?? []} applied={bill.coupon_code ?? (couponCode && !bill.b2b_coupon_error ? couponCode : null)} error={bill.b2b_coupon_error ?? null}
+              onApply={(code) => { setError(null); setCoupon(code); }} onRemove={() => setCoupon(null)}
+              onCode={async (code) => {
+                const m = coupons.data?.find((c) => c.code.toUpperCase() === code) ?? (await couponsApi.lookup(code, store?.id ?? null).catch(() => null));
+                if (m) setCoupon(m.code);
+                return !!m;
+              }} />
+          ) : null}
 
           {twoDay ? (
             <Card>
@@ -504,11 +555,17 @@ export default function CheckoutPage() {
                   </span>
                 </label>
               ) : null}
-              {split.covers ? null : optionsLoading ? <p className="px-1 py-2 text-body text-muted" role="status">Checking ways to pay…</p> : <>
-                {split.wallet > 0 ? <p className="px-1 text-caption font-bold text-muted">Pay the other {formatInr(split.rest)} with</p> : null}
+              {split.covers && !b2b ? null : optionsLoading ? <p className="px-1 py-2 text-body text-muted" role="status">Checking ways to pay…</p> : <>
+                {split.wallet > 0 && !split.covers ? <p className="px-1 text-caption font-bold text-muted">Pay the other {formatInr(split.rest)} with</p> : null}
+                {b2b && acceptsAtOnce && onlineOk ? <p className="px-1 text-small font-extrabold uppercase tracking-wide text-muted">Pay online now</p> : null}
                 {((b2b ? [
+                  // b2border (0151): pay online now where the shop accepts at once; else after it confirms. Never on credit.
+                  ...(acceptsAtOnce && onlineOk ? [
+                    ["upi", "UPI", "Google Pay, PhonePe, Paytm, BHIM or any UPI app"],
+                    ["card", "Debit or credit card", "Visa, Mastercard, RuPay"],
+                    ["netbanking", "Netbanking", "All major banks"],
+                  ] : onlineOk ? [["upi", "Pay online after the shop confirms", "We will ask you to pay once your order is confirmed"]] : []),
                   ["cod", "Pay on delivery", "Cash or UPI when the order arrives"],
-                  ...(onlineOk ? [["upi", "Pay online after the shop confirms", "We will ask you to pay once your order is confirmed"]] : []),
                 ] : [
                   ...(methodOn("upi") ? [["upi", "UPI", "Google Pay, PhonePe, Paytm, BHIM or any UPI app"]] : []),
                   ...(methodOn("cod") ? [["cod", "Cash on delivery", split.wallet > 0 ? `Pay the delivery partner ${formatInr(split.rest)} when your order arrives` : "Pay the delivery partner when your order arrives"]] : []),
@@ -526,6 +583,9 @@ export default function CheckoutPage() {
                     <button type="button" className="cursor-pointer text-label font-extrabold text-primary-ink hover:underline" onClick={() => setMoreWays(true)}>More ways to pay</button>
                   )
                 ) : null}
+                {b2b ? (
+                  <p className="px-1 text-caption text-muted">{acceptsAtOnce ? "" : "With a shop that confirms stock first, “Pay online” is asked once it confirms. "}Never on credit.</p>
+                ) : null}
                 {!split.covers && pay === null ? <p className="text-body text-danger-ink">{split.wallet > 0 ? "Your wallet does not cover this order, and no other way to pay is on right now." : "No way to pay is on right now. Please try again later."}</p> : null}
               </>}
             </div>
@@ -540,7 +600,13 @@ export default function CheckoutPage() {
             {/* A laptop: Place order under the bill, in the side panel (the mockup); the footer below does it elsewhere. */}
             <div className="mt-4 hidden border-t border-line-soft pt-3 lg:block">{placeBlock}</div>
           </Card>
-          {b2b ? null : <RefundsNote />}
+          {b2b ? (
+            // b2border (0151): shown on Business too, in the shop's words.
+            <Card>
+              <h2 className="text-label font-extrabold">Cancelling and refunds</h2>
+              <p className="mt-1 text-caption text-muted">{B2B_CANCEL_NOTE}</p>
+            </Card>
+          ) : <RefundsNote />}
         </aside>
       </div>
 
@@ -578,3 +644,13 @@ function PayOption({ value, title, subtitle, checked, onChoose }: { value: PayCh
     </label>
   );
 }
+
+/** b2border (0151): a B2B bill with the coupon (as b2b_place_order works it out); a coupon that does not fit says why. */
+type B2bBill = Bill & { b2b_coupon_error?: string | null };
+const b2bBillWith = (base: Bill, coupon: CouponRule | null): B2bBill => {
+  if (!coupon) return base;
+  const cd = couponDiscount(base.subtotal, base.delivery_fee, coupon);
+  if (cd.error) return { ...base, b2b_coupon_error: cd.error };
+  if (cd.freeDelivery) return { ...base, discount: base.delivery_fee, delivery_fee: 0, total: base.subtotal, coupon_code: coupon.code };
+  return { ...base, discount: cd.discount, total: Math.max(0, base.subtotal - cd.discount) + base.delivery_fee, coupon_code: coupon.code };
+};

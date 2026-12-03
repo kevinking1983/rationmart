@@ -30,7 +30,8 @@ const DEVICE_KEY = "ration.waitlist-device";
  * the browser makes a new one, which is why the website also has the human check and the limit per
  * internet address.
  */
-const browserId = (): string => {
+// b2border build (0151): exported for the business waitlist (No business delivery here yet).
+export const browserId = (): string => {
   const fresh = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
   try {
     const saved = localStorage.getItem(DEVICE_KEY);

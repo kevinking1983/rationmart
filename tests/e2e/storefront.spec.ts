@@ -110,11 +110,13 @@ test("business customer orders from a B2B shop and waits for it to confirm stock
   // B2B shows nothing before the business name and a GSTIN that passes its check character (0099).
   await expect(page.getByRole("heading", { name: "B2B for your business" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Shop here" })).toHaveCount(0);
-  await page.getByPlaceholder("Business name").fill("E2E Cafe");
-  await page.getByPlaceholder("GSTIN").fill("29ABCDE1234F1Z5");
+  // b2border (0151): the business form; the type of business is a must-fill.
+  await page.getByLabel("Business name", { exact: true }).fill("E2E Cafe");
+  await page.getByLabel("GSTIN", { exact: true }).fill("29ABCDE1234F1Z5");
+  await page.getByRole("radio", { name: "Tea stall or cafe" }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText(/That GSTIN does not look right/)).toBeVisible();
-  await page.getByPlaceholder("GSTIN").fill("29ABCDE1234F1ZW");
+  await page.getByLabel("GSTIN", { exact: true }).fill("29ABCDE1234F1ZW");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Wholesale shops near you" })).toBeVisible();
   await page.getByRole("button", { name: "Shop here" }).first().click();
@@ -123,6 +125,8 @@ test("business customer orders from a B2B shop and waits for it to confirm stock
   await page.getByRole("button", { name: /^Cart, 1 item/ }).click();
   await page.getByRole("link", { name: "Go to checkout" }).click();
   await expect(page.getByText(/E2E Cafe · GSTIN 29ABCDE1234F1ZW/)).toBeVisible();
+  // b2border (0151): a delivery time inside the receiving hours.
+  await page.getByRole("radiogroup", { name: "Delivery time" }).getByRole("radio").first().click();
   await page.getByLabel(/Pay on delivery/).check();
   await page.getByRole("button", { name: /^Send order to the shop/ }).click();
   await page.waitForURL(/\/account\/orders\//, { timeout: 60_000 });

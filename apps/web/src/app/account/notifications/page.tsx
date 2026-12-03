@@ -1,6 +1,6 @@
 "use client";
 
-import type { NotificationPrefs, OffersFrequency } from "@ration/api";
+import { BUSINESS_MESSAGES_LINE, type NotificationPrefs, type OffersFrequency } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -8,6 +8,7 @@ import { Group, PageHead, Skeleton, Toggle } from "@/components/account/parts";
 import { useRequireLogin } from "@/components/account/useRequireLogin";
 import { Button, Segmented } from "@/components/ui";
 import { discoverApi } from "@/lib/api";
+import { useBusinessProfile } from "@/lib/b2b";
 
 const OFFERS: { value: OffersFrequency; label: string }[] = [
   { value: "off", label: "Off" },
@@ -33,6 +34,8 @@ export default function NotificationsPage() {
     },
   });
   const p = prefs.data;
+  // b2border build (0151): a business saved on the account gets Business messages.
+  const hasBusiness = !!useBusinessProfile(!!userId).data;
   return (
     <div className="mx-auto max-w-2xl space-y-4 py-6">
       <PageHead title="Notifications" sub="What we may tell you, on your phone and here." back="/account" />
@@ -56,6 +59,16 @@ export default function NotificationsPage() {
               </div>
             ) : null}
           </li>
+          {/* b2border build (0151): Business messages. The standing order's evening message is the business's own order: always sent. */}
+          {hasBusiness ? (
+            <li className="flex flex-wrap items-center gap-3 px-4 py-3">
+              <div className="min-w-0 flex-1 basis-40">
+                <p className="text-card-title font-extrabold leading-tight">Business messages</p>
+                <p className="mt-0.5 text-caption text-muted">{BUSINESS_MESSAGES_LINE}</p>
+              </div>
+              <span className="text-label font-extrabold text-muted">Always on</span>
+            </li>
+          ) : null}
           <li className="flex flex-wrap items-center gap-3 px-4 py-3">
             <div className="min-w-0 flex-1 basis-40">
               <p className="text-card-title font-extrabold leading-tight">Offers</p>
