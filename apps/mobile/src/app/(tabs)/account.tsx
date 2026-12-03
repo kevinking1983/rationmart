@@ -235,6 +235,8 @@ export default function AccountScreen() {
             value={summary.data?.plan?.items ? `${summary.data.plan.items} ${summary.data.plan.items === 1 ? "item" : "items"}` : null}
             onPress={() => router.push("/account/plan")}
           />
+          {/* morning build (0144): bookings, the calendar and the photo at the door. */}
+          <SettingRow icon="sunny-outline" title="Morning deliveries" subtitle="Milk, bread and more at your door, 5:30 to 7 am" onPress={() => router.push("/account/morning")} />
           {easyMode ? null : (
             <SettingRow icon="add" title="Request a product" subtitle="We tell you when it arrives" value={openRequests ? `${openRequests} asked` : null} onPress={() => router.push("/account/requests")} />
           )}

@@ -40,6 +40,7 @@ import { BrandsRow, FreshRow, RecentRow, TrendingRow } from "@/components/home/S
 import { RowSkeleton } from "@/components/home/Skeleton";
 import { TodayForYou } from "@/components/home/TodayForYou";
 import { OpeningSoonNotice } from "@/components/location/OpeningSoon";
+import { MorningCard } from "@/components/home/MorningCard";
 import { B2bGate } from "@/components/sections/B2bGate";
 import { RetailerPicker } from "@/components/sections/RetailerPicker";
 import { InviteOnlyNotice, SectionClosed, StoreClosedNotice } from "@/components/sections/Sections";
@@ -302,6 +303,9 @@ export default function HomeScreen() {
           )}
         />
       )}
+
+      {/* morning build (0144): morning deliveries, where the store brings them. */}
+      {section === "ten_min" ? <MorningCard /> : null}
 
       {easyMode ? null : (
         <>

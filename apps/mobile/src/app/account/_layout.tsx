@@ -35,6 +35,10 @@ export default function AccountLayout() {
         <Stack.Screen name="requests" />
         <Stack.Screen name="addresses" />
         <Stack.Screen name="data" />
+        {/* morning build (0144): morning deliveries. */}
+        <Stack.Screen name="morning" />
+        <Stack.Screen name="morning-book" />
+        <Stack.Screen name="morning-calendar" />
       </Stack.Protected>
     </Stack>
   );
