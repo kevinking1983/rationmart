@@ -8,6 +8,7 @@ import { spacing } from "@/constants/theme";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { selectCount, selectSubtotal, useCart, useCartLines } from "@/stores/cart";
 import { formatInr } from "@ration/shared";
+import { freeDeliveryLeft, type HomeStorePackage } from "@ration/api";
 
 /**
  * Space to leave under scrolling content so its last row is not hidden behind the CartBar (and,
@@ -23,7 +24,12 @@ export function useCartBarSpace({ inTabs = false }: { inTabs?: boolean } = {}) {
  * The floating "View cart" pill (the mockup): above the thumb, centred, the latest item's photo,
  * "View cart" and "3 items · ₹458". Shown whenever the cart has items (above the tab bar on tab screens).
  */
-export function CartBar({ bottom = 0, inTabs = false }: { bottom?: number; inTabs?: boolean }) {
+export function CartBar({ bottom = 0, inTabs = false, fees }: {
+  bottom?: number;
+  inTabs?: boolean;
+  // home build (0148): on Home, "₹120 more for free delivery" and a bar from the store's fee rule (the cart re-checks).
+  fees?: HomeStorePackage["fees"];
+}) {
   const s = useStyles();
   const { colors: c } = useTheme();
   const count = useCart(selectCount);
@@ -32,6 +38,7 @@ export function CartBar({ bottom = 0, inTabs = false }: { bottom?: number; inTab
   const insets = useSafeAreaInsets();
   if (count === 0) return null;
   const items = `${count} ${count === 1 ? "item" : "items"}`;
+  const left = freeDeliveryLeft(fees, subtotal);
   const last = lines[lines.length - 1];
   return (
     <View style={[s.slot, { bottom: bottom + (inTabs ? spacing.sm : Math.max(insets.bottom, spacing.sm)) }]} pointerEvents="box-none">
@@ -39,12 +46,18 @@ export function CartBar({ bottom = 0, inTabs = false }: { bottom?: number; inTab
         onPress={() => router.push("/cart")}
         style={({ pressed }) => [s.pill, pressed && { opacity: 0.9 }]}
         accessibilityRole="button"
-        accessibilityLabel={`View cart, ${items}, ${formatInr(subtotal)}`}
+        accessibilityLabel={`View cart, ${items}, ${formatInr(subtotal)}${left ? `. ${formatInr(left)} more for free delivery` : ""}`}
       >
         <View style={s.photo}>{last ? <ProductImage uri={last.image} size={38} style={{ borderRadius: 19 }} /> : null}</View>
         <View>
           <Text style={s.title}>View cart</Text>
           <Text style={s.sub}>{items} · {formatInr(subtotal)}</Text>
+          {left && fees ? (
+            <>
+              <Text style={s.free}>{formatInr(left)} more for free delivery</Text>
+              <View style={s.track}><View style={[s.fill, { width: `${Math.min(100, Math.round((subtotal / fees.free_delivery_from) * 100))}%` }]} /></View>
+            </>
+          ) : null}
         </View>
         <Ionicons name="chevron-forward" size={16} color={c.onPrimary} />
       </Pressable>
@@ -74,5 +87,8 @@ const useStyles = makeStyles((c, t) =>
     photo: { width: 38, height: 38, borderRadius: 19, backgroundColor: c.card, overflow: "hidden" },
     title: { color: c.onPrimary, fontSize: t.fs(15), fontWeight: "800" },
     sub: { color: c.onPrimary, opacity: 0.85, fontSize: t.fs(11) },
+    free: { color: c.goldOnGreen, fontSize: t.fs(11), fontWeight: "700", marginTop: 1 },
+    track: { height: 3, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.25)", marginTop: 3, overflow: "hidden" },
+    fill: { height: 3, backgroundColor: c.gold },
   }),
 );

@@ -1001,7 +1001,7 @@ begin
         coalesce((select case u[array_length(u, 1)] when 'snacks-drinks' then 'Snacks' when 'grocery-kitchen' then 'Kitchen things'
                                                       when 'beauty-personal-care' then 'Care things' when 'household-essentials' then 'Home things' end
                     from (select core.home_category_up(p.category_id) as u from public.products p where p.id = (v_pairs->'product'->>'id')::uuid) z), 'Things')
-          || ' people here pick together', null, v_pairs->'items', null, s.row_min_items)), '[]');
+          || ' people here pick together', null, v_pairs->'items', '/product/' || (v_pairs->'product'->>'slug'), s.row_min_items)), '[]');
     end if;
     -- 12. Still on the shelf: looked at lately, not bought, still in stock.
     v_items := (select coalesce(jsonb_agg(c order by n), '[]'::jsonb) from jsonb_array_elements(public.recently_viewed(v_store, 30)) with ordinality e(c, n)

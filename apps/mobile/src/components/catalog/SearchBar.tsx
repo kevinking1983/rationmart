@@ -1,5 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
+import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { useAiFeature } from "@/lib/api/ai";
@@ -14,6 +15,9 @@ const useStyles = makeStyles((c, t) =>
     placeholder: { flex: 1, color: c.muted, fontSize: t.fs(13), fontWeight: "500" },
     lens: { width: 34, height: 34, borderRadius: 10, backgroundColor: c.mint, alignItems: "center", justifyContent: "center" },
     mic: { width: t.fs(46), height: t.fs(46), borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: c.gold },
+    // home build (0148): the List button beside the search.
+    list: { flexDirection: "row", alignItems: "center", gap: 4, height: t.fs(46), paddingHorizontal: 12, borderRadius: 12, backgroundColor: c.card },
+    listText: { fontSize: t.fs(13), fontWeight: "800", color: c.primaryInk },
   }),
 );
 
@@ -22,7 +26,12 @@ const useStyles = makeStyles((c, t) =>
  * search), with Lens inside it (find by photo) and the gold voice button beside it, each only
  * while its AI feature is open to this customer.
  */
-export function SearchBar({ style }: { style?: StyleProp<ViewStyle> }) {
+export function SearchBar({ style, hints, onList }: {
+  style?: StyleProp<ViewStyle>;
+  // home build (0148): Home's hint turns every few seconds (one shows the assistant), and the List button.
+  hints?: string[];
+  onList?: () => void;
+}) {
   const s = useStyles();
   const { colors: c } = useTheme();
   const voice = useAiFeature("voice_order");
@@ -30,17 +39,32 @@ export function SearchBar({ style }: { style?: StyleProp<ViewStyle> }) {
   const photoOn = useAiFeature("photo_search");
   const lens = lensOn || photoOn;
   const smart = useAiFeature("smart_search");
+  // home build (0148): the assistant's hint only while smart search is open to this customer.
+  const turn = (hints ?? []).filter((h) => smart || !h.startsWith("Ask for"));
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (turn.length < 2) return;
+    const t = setInterval(() => setI((n) => n + 1), 3500);
+    return () => clearInterval(t);
+  }, [turn.length]);
+  const hint = turn.length ? turn[i % turn.length] : smart ? "Search or ask: “breakfast for 4”" : "Search for atta, milk, chips…";
   return (
     <View style={[s.wrap, style]}>
       <Pressable onPress={() => router.push("/search")} style={s.bar} accessibilityRole="search" accessibilityLabel={smart ? "Search or ask" : "Search for products"}>
         <Ionicons name="search" size={17} color={c.primaryInk} />
-        <Text style={s.placeholder} numberOfLines={1}>{smart ? "Search or ask: “breakfast for 4”" : "Search for atta, milk, chips…"}</Text>
+        <Text style={s.placeholder} numberOfLines={1}>{hint}</Text>
         {lens ? (
           <Pressable onPress={() => router.push({ pathname: "/search", params: { lens: "1" } })} hitSlop={6} style={s.lens} accessibilityRole="button" accessibilityLabel="Lens: find by photo">
             <Ionicons name="scan-outline" size={17} color={c.primaryInk} />
           </Pressable>
         ) : null}
       </Pressable>
+      {onList ? (
+        <Pressable onPress={onList} style={s.list} accessibilityRole="button" accessibilityLabel="List: order from a list" accessibilityHint="Say it, write it or send a photo">
+          <Ionicons name="list" size={16} color={c.primaryInk} />
+          <Text style={s.listText}>List</Text>
+        </Pressable>
+      ) : null}
       {voice ? (
         <Pressable
           onPress={() => openWithLogin({ pathname: "/assistant", params: { listen: "1" } }, "Log in to talk to RationMart.")}
