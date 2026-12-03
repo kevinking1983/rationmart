@@ -1,11 +1,15 @@
 import type { MetadataRoute } from "next";
 
+import { getOpeningSoon } from "@/lib/openingSoon";
+
 /** The installable website: "Add to home screen" opens it full screen like an app. */
-export default function manifest(): MetadataRoute.Manifest {
+// Honest while Opening soon (waitlist build): no "in minutes" before the first store opens.
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const soon = await getOpeningSoon();
   return {
-    name: "RationMart · Groceries in minutes",
+    name: soon.on ? `RationMart · Opening soon in ${soon.city}` : "RationMart · Groceries in minutes",
     short_name: "RationMart",
-    description: "Fresh groceries and daily essentials delivered to your door in minutes.",
+    description: soon.on ? `Fresh groceries and daily essentials from neighbourhood stores. Opening soon in ${soon.city}.` : "Fresh groceries and daily essentials delivered to your door in minutes.",
     id: "/",
     start_url: "/?source=home-screen",
     scope: "/",

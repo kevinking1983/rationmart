@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { forOthers } from "@/components/forOthers/api";
 import { LoginPrompt } from "@/components/LoginPrompt";
+import { SharedMapOrFallback } from "@/components/orders/MapOrFallback";
 import { isActive, STATUS_LABEL } from "@/components/orders/status";
 import { Timeline } from "@/components/orders/Timeline";
 import { Button, Screen, Typography } from "@/components/ui";
@@ -20,8 +21,10 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour:
 
 /**
  * A shared order (https://rationmart.in/track/<token>, docs/for-others.md): the person it was sent
- * to follows it in the app, logged in. Only the progress shows: the timeline, when it arrives, the
- * store, the delivery partner's first name and how many items; never prices, numbers or the street.
+ * to follows it in the app, logged in. Only the progress shows: the live map (livemap: the address,
+ * the store and the rider from pickup to delivery, with the time), the timeline, when it arrives,
+ * the store, the delivery partner's first name, the orderer's first name and how many items; never
+ * prices, numbers or the street.
  * The customer opening their own link goes to their full order instead.
  */
 export default function TrackScreen() {
@@ -91,6 +94,9 @@ export default function TrackScreen() {
             <Typography variant="title" tone="onPrimary">{STATUS_LABEL[status] ?? "On its way"}</Typography>
             {when ? <Typography variant="label" tone="onPrimaryMuted">{when}</Typography> : null}
           </View>
+
+          {/* livemap: the same live map as the customer's (no prices, no phones), from the link. */}
+          {active ? <SharedMapOrFallback token={token} /> : null}
 
           {active || status === "delivered" ? (
             <View style={s.card}>

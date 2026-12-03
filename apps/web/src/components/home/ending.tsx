@@ -87,8 +87,10 @@ const PROMISES = [
 /** The three promises. */
 export function Promises() {
   const section = useLocation((s) => s.section);
+  // Honest while Opening soon (waitlist build): no delivery time before a store opens.
+  const soon = useLocation((s) => s.openingSoon);
   // How fast, true to the section being shopped.
-  const fast = section === "two_day" ? { h: "In 2 days", b: "In the slot you choose" } : section === "b2b" ? { h: "From your shop", b: "Business prices, GST bill" } : { h: "In 10 minutes", b: "From the store near you" };
+  const fast = soon?.on && section !== "b2b" ? { h: "Opening soon", b: `In ${soon.city}` } : section === "two_day" ? { h: "In 2 days", b: "In the slot you choose" } : section === "b2b" ? { h: "From your shop", b: "Business prices, GST bill" } : { h: "In 10 minutes", b: "From the store near you" };
   return (
     <ul className="mt-3.5 grid grid-cols-3 gap-2 sm:mt-4 sm:gap-4">
       {[fast, ...PROMISES].map((t) => (
@@ -107,11 +109,13 @@ export function Promises() {
  */
 export function BrandSlip() {
   const company = useCompany();
+  // While Opening soon (waitlist build) the eyebrow says so, so the brand line reads as the promise to come.
+  const soon = useLocation((s) => s.openingSoon);
   return (
     <section aria-label="RationMart" className="relative -mx-4 mt-7 overflow-hidden bg-primary-dark px-[18px] pb-12 pt-9 sm:mx-0 sm:mt-[var(--section-gap)] sm:rounded-tile sm:px-10 lg:pb-[52px] lg:pt-11">
       <svg width="220" height="220" viewBox="0 0 220 220" className="absolute -right-14 -top-12 opacity-10" aria-hidden><circle cx="110" cy="110" r="100" fill="none" stroke="var(--gold)" strokeWidth="2" /><circle cx="110" cy="110" r="78" fill="none" stroke="var(--gold)" strokeWidth="1" /></svg>
       <div className="relative mx-auto max-w-xl -rotate-[1.2deg] sm:max-w-[680px] sm:px-8 sm:pt-7 rounded-b-tile rounded-t-md border-t-[3px] border-dashed border-gold bg-page px-[18px] pb-[18px] pt-[22px] shadow-[0_14px_30px_rgba(0,0,0,.25)]">
-        <p className="text-micro font-extrabold tracking-[0.22em] text-gold-ink">YOUR NEIGHBOURHOOD RATION, REIMAGINED</p>
+        <p className="text-micro font-extrabold tracking-[0.22em] text-gold-ink">{soon?.on ? `OPENING SOON IN ${soon.city.toUpperCase()}` : "YOUR NEIGHBOURHOOD RATION, REIMAGINED"}</p>
         <p className="mt-2.5 text-brand font-black leading-[0.98]">
           <span className="block sm:mr-3.5 sm:inline tracking-[-0.03em] text-primary-ink">Daily needs</span>
           <span className="block italic tracking-[-0.02em] sm:inline text-transparent [-webkit-text-stroke:1.6px_var(--primary-ink)]">in minutes.</span>

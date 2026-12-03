@@ -1,4 +1,4 @@
-import { distanceMetres, estimateMinutes, mapStyleFor, type RiderPosition } from "@ration/api";
+import { mapStyleFor } from "@ration/api";
 import { Camera, Map as MapLibreMap, Marker, type CameraRef, type LngLatBounds, type StyleSpecification } from "@maplibre/maplibre-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
@@ -8,7 +8,7 @@ import { Typography } from "@/components/ui";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { env } from "@/lib/env";
 
-import { RiderCard, useGlide, useOrderTracking, type TrackingProps } from "./tracking";
+import { RiderCard, TrackingStatus, sharedWaitingText, useDeliveryEta, useGlide, useOrderTracking, useSharedTrack, waitingText, type TrackingProps } from "./tracking";
 
 function Pin({ color, label }: { color: string; label: string }) {
   const styles = useStyles();
@@ -35,7 +35,7 @@ function TrackingMap({ interactive, style, destination, rider, store, pickedUp }
   const bounds = useRef<LngLatBounds | null>(null);
   const followRef = useRef(true);
   const [follow, setFollow] = useState(true);
-  const mapStyle = useMemo(() => mapStyleFor(env.mapsProvider === "ola" ? "ola" : "osm", env.olaMapsApiKey) as string | StyleSpecification, []);
+  const mapStyle = useMemo(() => mapStyleFor(env.mapsProvider === "ola" ? "ola" : "osm", env.olaMapsApiKey, undefined, env.mapStyleUrl) as string | StyleSpecification, []);
   const dest: Pt = [destination.lng, destination.lat];
 
   const frame = useCallback(
@@ -124,43 +124,10 @@ function TrackingMap({ interactive, style, destination, rider, store, pickedUp }
   );
 }
 
-function Status({ rider, riderId, riderAssigned, destination }: { rider: RiderPosition | null; riderId: string | null; riderAssigned: boolean; destination: { lat: number; lng: number } }) {
+/** The preview in the page, the full-screen map on a tap, and what goes under both. */
+function MapCard({ common, below, title = "Live delivery map" }: { common: { destination: { lat: number; lng: number }; rider: Pt | null; store: { lat: number; lng: number; name: string } | null; pickedUp: boolean }; below: React.ReactNode; title?: string }) {
   const styles = useStyles();
-  const metres = rider ? distanceMetres(rider, destination) : null;
-  return (
-    <View style={styles.footer}>
-      {rider && metres !== null ? (
-        <>
-          <Typography variant="label">
-            <Typography variant="label" weight="bold">{(metres / 1000).toFixed(1)} km</Typography> away · about {estimateMinutes(metres)} min
-          </Typography>
-          <Typography variant="caption" tone="muted">
-            updated {new Date(rider.updated_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}
-          </Typography>
-        </>
-      ) : (
-        <Typography variant="caption" tone="muted">
-          {riderId ? "Waiting for the delivery partner location…" : riderAssigned ? "Live location shows once your order is picked up." : "A delivery partner is assigned when your order is packed."}
-        </Typography>
-      )}
-    </View>
-  );
-}
-
-/**
- * Live delivery map (MapLibre, open source): OpenStreetMap tiles in "osm"/"device" mode, Ola Maps
- * vector tiles in "ola" mode. Needs a development build (native module). A still preview in the
- * order page; tap it for the full-screen map.
- */
-export function LiveMap(props: TrackingProps) {
-  const styles = useStyles();
-  const { rider, info, infoLoading } = useOrderTracking(props);
-  const shown = useGlide(rider);
   const [open, setOpen] = useState(false);
-  const store = info?.store ?? null;
-  const pickedUp = info?.picked_up ?? !!props.riderId;
-  const common = { destination: props.destination, rider: shown, store, pickedUp };
-
   return (
     <View style={styles.wrap}>
       <View>
@@ -171,23 +138,63 @@ export function LiveMap(props: TrackingProps) {
           <Typography variant="label" weight="semibold">⤢ Tap to open the map</Typography>
         </View>
       </View>
-      {props.riderAssigned ? <RiderCard info={info} loading={infoLoading} /> : null}
-      <Status rider={rider} riderId={props.riderId} riderAssigned={props.riderAssigned} destination={props.destination} />
+      {below}
 
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)} presentationStyle="fullScreen">
         <SafeAreaView style={styles.full} edges={["top", "bottom"]}>
           <View style={styles.fullHeader}>
-            <Typography variant="heading">Live delivery map</Typography>
+            <Typography variant="heading">{title}</Typography>
             <Pressable onPress={() => setOpen(false)} style={styles.close} accessibilityRole="button" accessibilityLabel="Close the map" hitSlop={8}>
               <Typography variant="label" weight="semibold">✕ Close</Typography>
             </Pressable>
           </View>
           <TrackingMap interactive style={{ flex: 1 }} {...common} />
-          {props.riderAssigned ? <RiderCard info={info} loading={infoLoading} /> : null}
-          <Status rider={rider} riderId={props.riderId} riderAssigned={props.riderAssigned} destination={props.destination} />
+          {below}
         </SafeAreaView>
       </Modal>
     </View>
+  );
+}
+
+/**
+ * Live delivery map (MapLibre, open source): our own map when it is set up, else OpenStreetMap
+ * tiles ("osm"/"device") or Ola Maps ("ola"). Needs a development build (native module). A still
+ * preview in the order page; tap it for the full-screen map.
+ */
+export function LiveMap(props: TrackingProps) {
+  const { rider, info, infoLoading } = useOrderTracking(props);
+  const shown = useGlide(rider);
+  const eta = useDeliveryEta({ orderId: props.orderId }, !!props.riderId);
+  const store = info?.store ?? null;
+  const pickedUp = info?.picked_up ?? !!props.riderId;
+  return (
+    <MapCard
+      common={{ destination: props.destination, rider: shown, store, pickedUp }}
+      below={
+        <>
+          {props.riderAssigned ? <RiderCard info={info} loading={infoLoading} /> : null}
+          <TrackingStatus rider={rider} destination={props.destination} eta={eta} stopsBefore={info?.stops_before} waiting={waitingText(props.riderId, props.riderAssigned)} />
+        </>
+      }
+    />
+  );
+}
+
+/**
+ * The same map for the person an order was shared with (livemap): by the link, with the rider only
+ * from pickup to delivery; no rider card (no photo or phone), the screen names the rider itself.
+ */
+export function SharedLiveMap({ token }: { token: string }) {
+  const { data } = useSharedTrack(token, true);
+  const rider = data?.rider ?? null;
+  const shown = useGlide(rider);
+  const eta = useDeliveryEta({ token }, !!rider);
+  if (!data?.destination) return null;
+  return (
+    <MapCard
+      common={{ destination: data.destination, rider: shown, store: data.store, pickedUp: data.picked_up }}
+      below={<TrackingStatus rider={rider} destination={data.destination} eta={eta} stopsBefore={data.stops_before} waiting={sharedWaitingText(data)} />}
+    />
   );
 }
 
@@ -198,7 +205,6 @@ const useStyles = makeStyles((c, t) =>
     full: { flex: 1, backgroundColor: c.card },
     fullHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, paddingVertical: 8 },
     close: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: t.radius.pill, borderWidth: 1, borderColor: c.line, minHeight: 40, justifyContent: "center" },
-    footer: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: 1, borderTopColor: c.line },
     chip: { position: "absolute", backgroundColor: c.card, borderRadius: t.radius.pill, borderWidth: 1, borderColor: c.line, paddingHorizontal: 12, paddingVertical: 4, minHeight: 36, justifyContent: "center" },
     expand: { left: 8, top: 8 },
     recentre: { right: 12, bottom: 12 },

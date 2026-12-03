@@ -90,6 +90,8 @@ export * from "./dishes";
 export * from "./accountScreen";
 // m-shop build (wave 2): the search filter sheet's groups, counts, chips and sort (the app; the website can share them).
 export * from "./searchFilters";
+// waitlist build (0139): the waitlist without a login (the form's call and words, the Console's list and limits).
+export * from "./waitlistOpen";
 // pricing build (0141): Console > Pricing and margins, the stores' fees and minimums for the cart,
 // "Use this value" for the What-if page, and true profit per order.
 export * from "./pricing";

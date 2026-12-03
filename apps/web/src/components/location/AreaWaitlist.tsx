@@ -2,16 +2,17 @@
 
 import { describeBrowseError } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useState } from "react";
 
+import { OpenWaitlistForm } from "@/components/location/OpenWaitlist";
 import { Button } from "@/components/ui";
 import { browseApi } from "@/lib/browse";
 import { useAuth } from "@/stores/auth";
 
 /**
  * "We don't deliver here yet": the customer can ask for one message when we do. Saved with their
- * consent (the tick), kept up to 12 months, then deleted; "Remove me" deletes it at once.
+ * consent (the tick), kept up to 12 months, then deleted; "Remove me" deletes it at once. A visitor who
+ * is not logged in gets the waitlist without a login instead (OpenWaitlistForm, waitlist build).
  */
 export function AreaWaitlist({ at }: { at: { lat: number; lng: number; label?: string; pincode?: string } }) {
   const qc = useQueryClient();
@@ -26,7 +27,8 @@ export function AreaWaitlist({ at }: { at: { lat: number; lng: number; label?: s
     mutationFn: browseApi.areaWaitlist.leave,
     onSuccess: () => { setConsent(false); void qc.invalidateQueries({ queryKey: ["area-waitlist", userId] }); },
   });
-  if (!userId) return <p className="mt-2 text-ink"><Link href="/login" className="font-semibold text-primary-ink underline">Log in</Link> to be told when we deliver here.</p>;
+  // waitlist build: without a login, the waitlist without a login (name, phone and area; no SMS).
+  if (!userId) return <OpenWaitlistForm at={at} />;
   if (joined.data) {
     return (
       <div className="mt-2 space-y-1 text-ink" aria-live="polite">

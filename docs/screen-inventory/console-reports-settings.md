@@ -129,7 +129,8 @@ Refunds and credits, Written off, Served no income. Table per location (13 colum
 Item sales, Cost, Margin, Margin %, Cost known for (gold under 80%), Fees, Discounts, Refunds, Written off, Served no
 income with failed count). Cards Most margin / Least margin (code, item, units, margin). Disclosure **How these
 figures are worked out**.
-Counts: **1 button · 0 links · 3 inputs · 0 tabs.**
+True profit per order (3 Dec 2026 set, mock31): card with **sort** select (lowest profit first), **Download CSV**, an order link per row, **Show 50 more**.
+Counts: **3 buttons · 5 links · 4 inputs · 0 tabs** (were 1 · 0 · 3 · 0).
 
 ### Stock health · `/reports/stock-health` · mockup `Reports-StockHealth.dc.html`
 Filters: Period (7/30/90 days), Location. Stats: each location "available now" (red under 90%). Longest out of stock
@@ -261,6 +262,7 @@ sixth section, Console 2 (its own cards). Counts below are per board; the head a
 - Order for someone else: 3 fields (metres, share hours, location request hours), **Save**, Last changes.
 - Family cart: 3 fields (most people, invite days, most items), **Save**, counts line, Last changes.
 - Missing-item refunds: Claims that need an admin, … within these days, **Save**, Last changes.
+- Morning deliveries (3 Dec 2026 set, mock31): Delivery window from, … to, Changes close at, Orders and pick list made at, 3 store checkboxes, end-message checkbox, links to the item list and Pricing and margins, **Save**, Last changes.
 
 **Board 3 · 3. Stock and freshness** — 23 buttons · 7 links · 12 inputs
 - Freshness promise: Yes tick "Keep the freshness promise (10 min, 2 day (B2C))", Last changes.

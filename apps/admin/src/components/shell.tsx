@@ -60,6 +60,8 @@ const CONSOLE_NAV: NavGroup[] = [
       ["/stores/log", "Store open/close and busy log"],
       ["/stores/clawbacks", "Shop clawbacks"],
       ["/sections", "Sections"],
+      // waitlist build (0139): the waitlist without a login, per area (counts, downloads, "We're now open", the daily limit).
+      ["/waitlist", "Area waitlist"],
       ["/people", "People"],
       ["/people/wallet", "Wallet credit"],
       ["/people/deletions", "Account deletions"],

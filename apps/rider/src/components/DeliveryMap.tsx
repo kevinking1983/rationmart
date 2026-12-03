@@ -13,7 +13,7 @@ export function DeliveryMap({ destination }: { destination: { lat: number; lng: 
   const styles = useStyles();
   const camera = useRef<CameraRef>(null);
   const me = useRider((s) => s.position);
-  const mapStyle = useMemo(() => mapStyleFor(env.mapsProvider === "ola" ? "ola" : "osm", env.olaMapsApiKey) as string | StyleSpecification, []);
+  const mapStyle = useMemo(() => mapStyleFor(env.mapsProvider === "ola" ? "ola" : "osm", env.olaMapsApiKey, undefined, env.mapStyleUrl) as string | StyleSpecification, []);
 
   useEffect(() => {
     // Without my position yet, at least keep the destination (store or customer) in view.

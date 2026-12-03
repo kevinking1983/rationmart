@@ -18,6 +18,8 @@ export const env = {
   supabaseUrl: read("EXPO_PUBLIC_SUPABASE_URL", process.env.EXPO_PUBLIC_SUPABASE_URL, __DEV__ ? "http://127.0.0.1:54321" : undefined),
   supabaseAnonKey: read("EXPO_PUBLIC_SUPABASE_ANON_KEY", process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY, __DEV__ ? "local-dev-anon-key" : undefined),
   olaMapsApiKey: process.env.EXPO_PUBLIC_OLA_MAPS_API_KEY ?? "",
+  /** Our own map's style (livemap: the runner's map-tiles service, served under the website's /map-tiles). Empty: OpenFreeMap / Ola as before. */
+  mapStyleUrl: process.env.EXPO_PUBLIC_MAP_STYLE_URL ?? "",
   /** Razorpay (the backup gateway): "razorpay" (native SDK) or "mock" (open-source test stack hosted checkout).
    *  Whether online payment is offered comes from the server (payment-options), not the build. */
   paymentProvider: (process.env.EXPO_PUBLIC_PAYMENT_PROVIDER ?? "razorpay") as "razorpay" | "mock",

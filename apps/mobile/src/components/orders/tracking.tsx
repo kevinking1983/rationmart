@@ -1,4 +1,4 @@
-import { createTrackingApi, type OrderRider, type RiderPosition } from "@ration/api";
+import { createTrackingApi, distanceMetres, etaLine, lastUpdatedLine, stopsBeforeLine, type DeliveryEta, type OrderRider, type RiderPosition, type SharedTrack } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Image, Linking, Pressable, StyleSheet, View } from "react-native";
@@ -37,6 +37,42 @@ export function useOrderTracking({ orderId, riderId, riderAssigned, status }: Tr
   return { rider, info: info.data ?? null, infoLoading: info.isLoading && riderAssigned };
 }
 
+/**
+ * The time on the map (the delivery-eta function: the road route, or the distance only), refreshed
+ * every 20 seconds while the rider is on the way (positions arrive every 10 seconds).
+ */
+export function useDeliveryEta(by: { orderId: string } | { token: string }, onTheWay: boolean): DeliveryEta | null {
+  const key = "token" in by ? `t:${by.token}` : `o:${by.orderId}`;
+  const q = useQuery({
+    queryKey: ["delivery-eta", key],
+    queryFn: () => tracking.eta(by),
+    enabled: onTheWay,
+    refetchInterval: onTheWay ? 20_000 : false,
+    retry: false,
+  });
+  return onTheWay ? (q.data ?? null) : null;
+}
+
+/**
+ * A shared order's map by its link (livemap): what share_track gives, asked again every 10 seconds
+ * while the order is on its way (the receiver has no live channel of their own; the rider reports
+ * every 10 seconds then), every 30 seconds before pickup.
+ */
+export function useSharedTrack(token: string, enabled: boolean): { data: SharedTrack | null; error: unknown } {
+  const q = useQuery({
+    queryKey: ["shared-track", token],
+    queryFn: () => tracking.sharedTrack(token),
+    enabled,
+    retry: false,
+    refetchInterval: (query) => {
+      const d = query.state.data;
+      if (!d || !d.destination) return false;
+      return d.rider ? 10_000 : 30_000;
+    },
+  });
+  return { data: q.data ?? null, error: q.error };
+}
+
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 
 /** A position that glides to each new target over about a second, instead of jumping. */
@@ -67,6 +103,40 @@ export function useGlide(target: { lat: number; lng: number } | null): [number, 
   }, [target?.lat, target?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
   return shown;
 }
+
+/** The rider's position as the status line needs it. */
+type Reported = { lat: number; lng: number; updated_at: string };
+
+/**
+ * Under the map: the time from the road route ("About 6 min · 1.8 km by road") or the distance only
+ * ("1.2 km away"), never a guessed time; "1 stop before yours" when the rider has another drop
+ * first; "Last updated location" with its time. The same words as the website (packages/api).
+ */
+export function TrackingStatus({ rider, destination, eta, stopsBefore, waiting }: { rider: Reported | null; destination: { lat: number; lng: number }; eta: DeliveryEta | null; stopsBefore: number | null | undefined; waiting: string }) {
+  const styles = useStyles();
+  const line = rider ? etaLine(eta, distanceMetres(rider, destination)) : null;
+  const stops = rider ? stopsBeforeLine(eta?.on_the_way ? eta.stops_before : stopsBefore) : null;
+  return (
+    <View style={styles.footer} accessibilityLiveRegion="polite">
+      {rider && line ? (
+        <>
+          <Typography variant="label" weight="bold">{line}</Typography>
+          {stops ? <Typography variant="caption">{stops}</Typography> : null}
+          <Typography variant="caption" tone="muted">{lastUpdatedLine(rider.updated_at)}</Typography>
+        </>
+      ) : (
+        <Typography variant="caption" tone="muted">{waiting}</Typography>
+      )}
+    </View>
+  );
+}
+
+export const waitingText = (riderId: string | null, riderAssigned: boolean) =>
+  riderId ? "Waiting for the delivery partner location…" : riderAssigned ? "Live location shows once your order is picked up." : "A delivery partner is assigned when your order is packed.";
+
+/** The same for the person an order was shared with. */
+export const sharedWaitingText = (d: Pick<SharedTrack, "picked_up" | "rider_assigned">) =>
+  d.picked_up ? "Waiting for the delivery partner location…" : d.rider_assigned ? "Live location shows once the order is picked up." : "A delivery partner is assigned when the order is packed.";
 
 /** Who is bringing the order: name, photo, deliveries done and a call button while it is on its way. */
 export function RiderCard({ info, loading }: { info: OrderRider | null; loading: boolean }) {
@@ -106,6 +176,7 @@ export function RiderCard({ info, loading }: { info: OrderRider | null; loading:
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
+    footer: { gap: 2, paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: 1, borderTopColor: c.line, backgroundColor: c.card },
     card: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: 1, borderTopColor: c.line, backgroundColor: c.card },
     avatar: { width: 44, height: 44, borderRadius: 22 },
     initial: { backgroundColor: c.gold, alignItems: "center", justifyContent: "center" },

@@ -47,6 +47,11 @@
 //                                     the road map for the 2-day plan (OSRM with Hyderabad's roads, in Docker;
 //                                     ROAD_MAP=on in production.env): prepare downloads and prepares it once,
 //                                     refresh once a month (scripts/system/osrm.mjs)
+//   npm run prod -- map-tiles prepare|refresh|start|stop|status
+//                                     our own map pictures for the apps, website and Console (the road map's
+//                                     OpenStreetMap data cut to Telangana, in Docker; MAP_TILES=on in
+//                                     production.env, then start again and app-keys): prepare once, refresh
+//                                     monthly with the road map (scripts/system/maptiles.mjs)
 //   npm run prod -- vision prepare|start|stop|status|index [--all]
 //                                     reading photos and Lens product search on this computer (open-source models
 //                                     on the CPU, in Docker; VISION=on in production.env): prepare builds it once
@@ -276,6 +281,7 @@ const USAGE = `Use: npm run prod -- <command>
   ai-export [--since <date>] [--feature <name>] [--all] | keep [<feature> on|off]   ai-check   review-check
   preview on | off | status
   road-map prepare | refresh | start | stop | status
+  map-tiles prepare | refresh | start | stop | status
   vision prepare | start | stop | status | index [--all]
   cloudflare-setup [--domain rationmart.in] [--name <tunnel>] [--replace-dns] [--public-console]
 See the list at the top of scripts/prod.mjs and infra/production/README.md.`;
@@ -284,7 +290,7 @@ if (isMain(import.meta.url)) {
   await main(async () => {
     const [command, ...flags] = process.argv.slice(2);
     if (!command) return console.log(USAGE);
-    if (!["start", "stop", "status", "backup", "restore", "watch", "update", "owner", "app-keys", "app-env", "publish-app", "refresh-extension", "ai-export", "road-map", "vision", "cloudflare-setup", "preview", "ai-check", "review-check"].includes(command))
+    if (!["start", "stop", "status", "backup", "restore", "watch", "update", "owner", "app-keys", "app-env", "publish-app", "refresh-extension", "ai-export", "road-map", "map-tiles", "vision", "cloudflare-setup", "preview", "ai-check", "review-check"].includes(command))
       fail(`Unknown command "${command}".\n${USAGE}`);
     if (command === "cloudflare-setup") return setupCloudflare(flags);
     // The preview switch needs no Docker: it rewrites the tunnel's config and runs the gate and the tunnel.

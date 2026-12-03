@@ -198,8 +198,12 @@ export interface Retrip {
   trip_pay: number;
 }
 
-/** The version of the rider's notice (privacy and background location) the app shows. */
-export const RIDER_NOTICE_VERSION = "2026-11-23";
+/**
+ * The version of the rider's notice (privacy and background location) the app shows. livemap
+ * (3 Dec 2026): the notice now says the customer (and whoever they share the link with) sees the
+ * location on a map during a delivery, every 10 seconds, so riders read and accept it again.
+ */
+export const RIDER_NOTICE_VERSION = "2026-12-03";
 
 export const createRiderAppApi = (client: Client) => ({
   rider: {

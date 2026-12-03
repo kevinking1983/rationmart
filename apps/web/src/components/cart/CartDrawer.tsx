@@ -7,7 +7,7 @@ import { ProductImage } from "@/components/catalog/ProductCard";
 import { Button } from "@/components/ui";
 import { selectSubtotal, useCart, useCartLines } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
-import { cartIssuesBlock, cartLineIssueText, deliveryPromise, storeIdOf } from "@ration/api";
+import { cartIssuesBlock, cartLineIssueText, deliveryPromise, honestPromise, openingSoonLine, storeIdOf } from "@ration/api";
 import { formatInr } from "@ration/shared";
 import { useDialog } from "@/lib/dialog";
 
@@ -18,6 +18,8 @@ export function CartDrawer() {
   const subtotal = useCart(selectSubtotal);
   const store = useLocation((s) => s.store);
   const section = useLocation((s) => s.section);
+  // Honest while Opening soon (waitlist build).
+  const soon = useLocation((s) => s.openingSoon);
   const box = useDialog<HTMLElement>(open, () => setOpen(false));
   if (!open) return null;
   return (
@@ -30,12 +32,12 @@ export function CartDrawer() {
         {lines.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
             <p className="text-section font-extrabold">Your cart is empty</p>
-            <p className="text-sm text-muted">Add fresh groceries and we will bring them in minutes.</p>
+            <p className="text-sm text-muted">{soon?.on ? `${openingSoonLine(soon)}. Look around and add what you need.` : "Add fresh groceries and we will bring them in minutes."}</p>
             <Button onClick={() => setOpen(false)}>Start shopping</Button>
           </div>
         ) : (
           <>
-            {store ? <p className="mx-3 mt-3 rounded-box bg-mint px-4 py-3 text-label font-bold text-primary-ink">{deliveryPromise(section, store)} from {store.name}</p> : null}
+            {store ? <p className="mx-3 mt-3 rounded-box bg-mint px-4 py-3 text-label font-bold text-primary-ink">{honestPromise(soon, `${deliveryPromise(section, store)} from ${store.name}`)}</p> : null}
             <ul className="m-3 flex-1 divide-y divide-line-soft overflow-y-auto rounded-tile border border-line bg-card px-4">
               {lines.map((l) => (
                 <li key={l.productId} className="flex items-center gap-3 py-3">

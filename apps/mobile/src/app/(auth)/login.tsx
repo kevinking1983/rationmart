@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { loginCodeError, requestLoginCode } from "@ration/api";
+import { loginCodeError, openingSoonLine, requestLoginCode } from "@ration/api";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -12,6 +12,7 @@ import { normaliseIndianMobile } from "@/lib/phone";
 import { supabase } from "@/lib/supabase";
 import { useLightStatusBar } from "@/lib/statusBar";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { useLocation } from "@/stores/location";
 
 /**
  * The login screen, at /login (never "/"): the shop's home screen ((tabs)/index) is "/", so a
@@ -26,6 +27,7 @@ import { makeStyles, useTheme } from "@/lib/theme";
 export default function PhoneScreen() {
   const styles = useStyles();
   const { colors: c } = useTheme();
+  const soon = useLocation((st) => st.openingSoon);
   useLightStatusBar();
   const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -85,7 +87,8 @@ export default function PhoneScreen() {
           </View>
           <View style={styles.brandText}>
             <Typography variant="title" tone="onPrimary" weight="black" style={styles.wordmark}>RationMart</Typography>
-            <Typography variant="body" tone="onPrimaryMuted">Groceries and daily essentials, delivered in minutes.</Typography>
+            {/* Honest while Opening soon (waitlist build). */}
+            <Typography variant="body" tone="onPrimaryMuted">{soon?.on ? `Groceries and daily essentials. ${openingSoonLine(soon)}.` : "Groceries and daily essentials, delivered in minutes."}</Typography>
           </View>
         </View>
         {/* The ration slip: the two promises, as on the opening animation. */}

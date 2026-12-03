@@ -43,7 +43,7 @@ import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
 import { useCart, useCartLines } from "@/stores/cart";
 import { useCatalogSource, useLocation } from "@/stores/location";
-import { OrderError, cartIssuesBlock, newOrderTry, openingSoonTitle, PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, formatSlot, priceChangedTotal, promiseLabel, ridersPaused, settlePayment, shopOrderPromise, slotLabel, walletSplit } from "@ration/api";
+import { OrderError, cartIssuesBlock, newOrderTry, openingSoonTitle, PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, formatSlot, honestPromise, openingSoonLine, priceChangedTotal, promiseLabel, ridersPaused, settlePayment, shopOrderPromise, slotLabel, walletSplit } from "@ration/api";
 import { computeB2bBill, computeBill, formatInr, isVanSlot, legacyFeeRules, smallCartFeeFor, type PaymentMethod } from "@ration/shared";
 
 /** UPI first; cards and netbanking under "More ways to pay". The RationMart wallet is a switch on top (0089). */
@@ -70,6 +70,8 @@ export default function CartScreen() {
   // Opening soon (0116): no store serves yet; checking out says so, with the waitlist.
   const openingSoon = useOpeningSoonOn() && !store && section !== "b2b";
   const soonCity = useLocation((st) => st.openingSoon?.city ?? "Hyderabad");
+  // Honest while Opening soon (waitlist build): no delivery time before a store opens.
+  const soonInfo = useLocation((st) => st.openingSoon);
   const sectionStatus = useSectionStatus(section);
   // Opening the cart with items goes to the demand report (checkouts that never became an order).
   const viewed = useRef(false);
@@ -383,7 +385,7 @@ export default function CartScreen() {
           <View style={s.empty}>
             <Ionicons name="cart-outline" size={56} color={c.mintInk} />
             <Typography variant="heading">Your cart is empty</Typography>
-            <Typography tone="muted" center>Add fresh groceries and we will bring them to your door in minutes.</Typography>
+            <Typography tone="muted" center>{soonInfo?.on ? `${openingSoonLine(soonInfo)}. Look around and add what you need.` : "Add fresh groceries and we will bring them to your door in minutes."}</Typography>
             <Button title="Start shopping" onPress={() => goBack()} />
           </View>
           {guest || b2b ? null : <BuyAgainRail />}
@@ -392,7 +394,7 @@ export default function CartScreen() {
     );
   }
 
-  const promise = !store ? "" : twoDay ? "2-day delivery in your slot" : b2b ? deliveryPromise(section, store) : `Arrives in about ${promiseLabel(store)}`;
+  const promise = !store ? "" : honestPromise(b2b ? null : soonInfo, twoDay ? "2-day delivery in your slot" : b2b ? deliveryPromise(section, store) : `Arrives in about ${promiseLabel(store)}`);
   const payWords = b2b ? (pay === "cod" ? "On delivery" : pay ? "Online, after it's confirmed" : "Choose") : payLabel(pay, { covers: split.covers, part: split.wallet });
   const deliveringTo = location ? `Delivering to ${location.label.replace(/^For /, "")}` : "Where should we deliver?";
   const addressLine = !location ? "Set your delivery location" : deliverReady ? location.line1 : "Add your house or flat number";

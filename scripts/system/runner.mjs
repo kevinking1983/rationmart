@@ -7,6 +7,7 @@
 // Generic commands: start [--build], stop, status, backup, restore [name], watch, owner <phone>, app-keys, app-env,
 // publish-app customer|delivery <link or file>, refresh-extension, ai-export [--since DATE] [--feature X]
 // [--all] | keep [<feature> on|off] (aiexport.mjs), road-map prepare | refresh | start | stop | status (osrm.mjs),
+// map-tiles prepare | refresh | start | stop | status (maptiles.mjs: our own map pictures, livemap),
 // vision prepare | start | stop | status | index [--all] (vision.mjs), ai-check (laptopai.mjs: whether the
 // owner's laptop's AI answers, for the cloud server's fixed rule that hides the customers' AI buttons).
 //
@@ -44,6 +45,7 @@ import {
 } from "./extension.mjs";
 import { check, dockerUp, ensureDocker, fail, isWindows, logFile, say, startProcess, stopProcess, waitFor, windowTitle, withBusy } from "./procs.mjs";
 import { roadMapCommand, roadMapSettings, startRoadMap, stopRoadMap } from "./osrm.mjs";
+import { STYLE_ID, mapTilesCommand, mapTilesSettings, startMapTiles, stopMapTiles } from "./maptiles.mjs";
 import { startVision, stopVision, visionCommand, visionSettings } from "./vision.mjs";
 import { features, loadSettings, normalisePhone, showPhone, shown } from "./profile.mjs";
 import { dbRunning, ensurePackages, psql, sqlText, startStack, stackStatus, stopStack, writeWorkdir } from "./stack.mjs";
@@ -76,6 +78,7 @@ ${extra.length ? `\n${extra.map(([label, text]) => `  ${pad(label)}${text}`).joi
   ${pad("Online payments")}${f.onlinePayments ? `on (${f.paymentProvider === "cashfree" ? "Cashfree" : "Razorpay"} ${f.liveKeys ? "live" : "test"} keys)` : "off: pay on delivery only"}
   ${pad("SMS")}${f.smsOn ? "on (MSG91)" : profile.testOtp(sys).length ? "off: only the fixed login codes work" : `off: nobody can log in until MSG91 is set up (${profile.readme})`}
   ${pad("Road map")}${f.roadMap ? "on: the 2-day plan uses road travel times (road-map status)" : "off: no 2-day plan is released (the Console alerts the admins)"}
+  ${pad("Our own map")}${f.mapTiles ? "on: the maps come from this computer (map-tiles status)" : "off: the maps use OpenFreeMap"}
   ${pad("Reading photos")}${f.vision ? "on: list photos, documents and Lens on this computer (vision status)" : "off: photos are read as before; no Lens"}
   ${pad("AI features")}${f.aiProviders.length ? `${f.aiProviders.join(", ")}; switch features on in ${profile.labels.console} > AI features` : "no provider set up: AI features stay off"}
 
@@ -110,6 +113,11 @@ export const start = async (sys, { build = false } = {}) => {
   if (sys.features.roadMap) {
     say("Starting the road map");
     startRoadMap(sys);
+  }
+  // Our own map pictures, when on (livemap; a problem only warns: map-tiles status says why).
+  if (sys.features.mapTiles) {
+    say("Starting our own map");
+    startMapTiles(sys);
   }
   // The vision service, when it is on (a problem only warns: photos are read as before).
   if (sys.features.vision) {
@@ -179,6 +187,7 @@ export const stop = async (sys) => {
   stopExtensionServices(sys);
   clearRecord(profile);
   if (sys.features.roadMap && dockerUp()) stopRoadMap(sys);
+  if (sys.features.mapTiles && dockerUp()) stopMapTiles(sys);
   if (sys.features.vision && dockerUp()) stopVision(sys);
   say(`Stopping ${profile.title} (data is kept)`);
   if (dockerUp()) stopStack(sys);
@@ -199,6 +208,7 @@ export const statusCmd = async (sys, { visitor = visitorStatus } = {}) => {
   await check("Website", `http://127.0.0.1:${profile.ports.web}/terms`);
   await check(profile.labels.console, `http://127.0.0.1:${profile.ports.console}/login`);
   if (sys.features.roadMap) await check("Road map", `http://127.0.0.1:${roadMapSettings(sys.settings).port}/route/v1/driving/78.4867,17.385;78.35,17.44?overview=false`);
+  if (sys.features.mapTiles) await check("Our own map", `http://127.0.0.1:${mapTilesSettings(sys.settings).port}/styles/${STYLE_ID}/style.json`);
   if (sys.features.vision) await check("Vision service", `http://127.0.0.1:${visionSettings(sys.settings).port}/health`);
   await extensionStatus(sys);
   const urls = sys.urls();
@@ -372,6 +382,11 @@ export const runCommand = async (sys, command, flags = []) => {
       // The road map for the 2-day plan (osrm.mjs): prepare and refresh hold the busy mark.
       if (["prepare", "refresh"].includes(flags[0])) await busy(`road-map ${flags[0]}`, () => roadMapCommand(sys, flags));
       else await roadMapCommand(sys, flags);
+      return true;
+    case "map-tiles":
+      // Our own map pictures (maptiles.mjs, livemap): prepare and refresh hold the busy mark.
+      if (["prepare", "refresh"].includes(flags[0])) await busy(`map-tiles ${flags[0]}`, () => mapTilesCommand(sys, flags));
+      else await mapTilesCommand(sys, flags);
       return true;
     case "vision":
       // Reading photos and Lens (vision.mjs): prepare and index hold the busy mark; status and index read the database as its owner.

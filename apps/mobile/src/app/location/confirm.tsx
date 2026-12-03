@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { openingSoonLine } from "@ration/api";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -30,6 +31,7 @@ export default function ConfirmLocationScreen() {
   const signedIn = useAuth((st) => st.status === "signed_in");
   // Opening soon (0116): an area no store serves yet says so, with the waitlist.
   const soon = useOpeningSoonOn();
+  const soonCity = useLocation((st) => st.openingSoon?.city ?? "Hyderabad");
   const insets = useSafeAreaInsets();
   const [locating, setLocating] = useState(false);
   const pinTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -113,6 +115,12 @@ export default function ConfirmLocationScreen() {
               </View>
               <Button title="Retry" size="sm" variant="secondary" onPress={() => void refreshStore()} />
             </View>
+          ) : serviceable && soon ? (
+            // Honest while Opening soon (waitlist build): the owner and the reviewers reach a store early.
+            <>
+              <Typography variant="label" weight="semibold" tone="success">{openingSoonLine({ city: soonCity })}</Typography>
+              <Typography variant="caption" tone="muted">You can try ordering here before we open.</Typography>
+            </>
           ) : serviceable ? (
             <>
               <Typography variant="label" weight="semibold" tone="success">We deliver here</Typography>

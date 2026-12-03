@@ -14,6 +14,8 @@ import { brandMark, companyLineOf, fssaiTextOf, grievanceTextOf, type Company } 
 
 export interface LegalSection {
   heading?: string;
+  /** An anchor for links straight to it (/privacy#waitlist). */
+  id?: string;
   body: string[];
   /** About the wallet: shown only while the Wallet switch is On. */
   wallet?: boolean;
@@ -31,7 +33,7 @@ export interface LegalPage {
 }
 
 export const LEGAL_PAGE_KEYS: LegalPageKey[] = ["terms", "privacy", "refunds", "shipping"];
-export const LEGAL_UPDATED = "27 November 2026";
+export const LEGAL_UPDATED = "3 December 2026";
 /** Shown on every page until the lawyer approves the text. */
 export const LEGAL_DRAFT_NOTE = "Draft for review by our lawyer before launch. The final text may change.";
 
@@ -180,6 +182,16 @@ const privacy = (c: Company): LegalSection[] => [
       "We do not collect your card number, UPI PIN or bank login: Cashfree handles payments.",
     ],
   },
+  // waitlist build (0139): the waitlist without a login (decided 30 Nov 2026).
+  {
+    id: "waitlist",
+    heading: "The waitlist (before we deliver to you)",
+    body: [
+      "Before we deliver in your area you can join our waitlist on the website or in the app without an account: you give your name, your mobile number and your area, and tick that we may message you.",
+      "We use them only to send you one message when we open in that area. We do not use them for anything else, and we do not share them except with our SMS provider to send that message.",
+      "We delete your name and number when you ask us to (write to us from Help or by e-mail), once we have sent you that message, and in any case within 12 months. To stop people adding numbers that are not theirs, we also keep a scrambled record of which phone, computer or internet connection added a number, for 2 days.",
+    ],
+  },
   {
     heading: "AI and your data",
     body: [
@@ -192,6 +204,7 @@ const privacy = (c: Company): LegalSection[] => [
     heading: "Who we share it with",
     body: [
       "Our riders: your first name, delivery address, location pin and phone number (calls go through the app) while they carry your order.",
+      "People you share an order's link with: its status and, while it is on its way, a map with your delivery pin, the store and the rider's live location; never prices or phone numbers.",
       "Cashfree Payments: the amount and order number, and your phone number for the payment page, to take payments and make refunds.",
       "Our SMS provider: your phone number and the message, to send login codes and order messages.",
       "Companies that host our servers, maps and notifications, only to run RationMart for us and only on our instructions.",
@@ -206,6 +219,7 @@ const privacy = (c: Company): LegalSection[] => [
       "Bills, payments, refunds and wallet records: 8 years, as Indian tax and accounts law requires, even after you delete your account.",
       "Help requests: kept with the order they are about.",
       "Usage records: up to 13 months. An address you asked us to tell you about (when we start delivering there): up to 12 months.",
+      "The waitlist: your name and number until we tell you we are open in your area, until you ask us to delete them, or at most 12 months.",
       "Rider positions and door records of a delivery: kept with the order.",
     ],
   },

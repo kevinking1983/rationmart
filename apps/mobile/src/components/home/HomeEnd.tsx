@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { promiseLabel } from "@ration/api";
+import { openingSoonLine, promiseLabel } from "@ration/api";
 import { useMutation } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useState } from "react";
@@ -123,8 +123,12 @@ export function Promises() {
   const s = useStyles();
   const section = useLocation((st) => st.section);
   const store = useLocation((st) => st.store);
+  // Honest while Opening soon (waitlist build): no delivery time before a store opens.
+  const soon = useLocation((st) => st.openingSoon);
   const first =
-    section === "two_day"
+    soon?.on && section !== "b2b"
+      ? { h: "Opening soon", b: `In ${soon.city}` }
+      : section === "two_day"
       ? { h: "In two days", b: "In the slot you choose" }
       : section === "b2b"
         ? { h: "Business prices", b: "With a GST bill" }
@@ -152,6 +156,8 @@ export function BrandSlip({ bottom }: { bottom: number }) {
   const s = useStyles();
   const { colors: c } = useTheme();
   const company = useCompany();
+  // While Opening soon (waitlist build) the eyebrow says so, so the brand line reads as the promise to come.
+  const soon = useLocation((st) => st.openingSoon);
   return (
     <View style={[s.slipBand, { paddingBottom: bottom }]}>
       <Svg width={220} height={220} viewBox="0 0 220 220" style={s.rings} accessible={false}>
@@ -159,7 +165,7 @@ export function BrandSlip({ bottom }: { bottom: number }) {
         <Circle cx={110} cy={110} r={78} fill="none" stroke={c.gold} strokeWidth={1} />
       </Svg>
       <View style={s.slip} accessible accessibilityLabel="RationMart. Daily needs in minutes. Monthly ration in two days.">
-        <Text style={s.slipEyebrow}>YOUR NEIGHBOURHOOD RATION, REIMAGINED</Text>
+        <Text style={s.slipEyebrow}>{soon?.on ? openingSoonLine(soon).toUpperCase() : "YOUR NEIGHBOURHOOD RATION, REIMAGINED"}</Text>
         <View style={{ marginTop: 10 }}>
           <Text style={s.brandGreen}>Daily needs</Text>
           <Text style={[s.brandGreen, s.brandSecond]}>in minutes.</Text>

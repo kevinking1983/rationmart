@@ -34,6 +34,16 @@ export const OPENING_SOON_OFF: OpeningSoon = { on: false, city: "Hyderabad", are
 export const openingSoonTitle = (s: Pick<OpeningSoon, "city">): string => `We're opening soon in ${s.city}.`;
 export const OPENING_SOON_JOIN = "Join the list and we'll tell you.";
 
+/**
+ * Honest while Opening soon (waitlist build, decided 30 Nov 2026): with Opening soon on, no screen
+ * claims we deliver now. Delivery-time pills, the header's line and other "in 10 minutes" texts say
+ * this instead; the catalogue, prices and policies stay.
+ */
+export const openingSoonLine = (s: Pick<OpeningSoon, "city">): string => `Opening soon in ${s.city}`;
+
+/** The text to show: the delivery claim, or "Opening soon in <city>" while Opening soon is on. */
+export const honestPromise = (soon: OpeningSoon | null | undefined, claim: string): string => (soon?.on ? openingSoonLine(soon) : claim);
+
 /** The policy pages' line. */
 export const launchingSoonLine = (s: OpeningSoon): string =>
   `RationMart is launching soon in ${s.city}.${s.areas.length ? ` The first areas we plan to serve: ${s.areas.join(", ")}.` : ""} Until then you can look around the shop and join the list to be told when we deliver to you.`;

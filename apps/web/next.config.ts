@@ -28,6 +28,12 @@ const nextConfig: NextConfig = {
     ...PRIVATE_PATHS.flatMap((p) => [p, `${p}/:path*`]).map((source) => ({ source, headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] })),
     { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }, { key: "Service-Worker-Allowed", value: "/" }] },
   ],
+  // Our own map (livemap, scripts/system/maptiles.mjs): the tile server listens on the PC only, so the
+  // website passes /map-tiles/... to it and phones and browsers reach the map through this address.
+  rewrites: async () => {
+    const tiles = (process.env.RATION_MAP_TILES_URL ?? "").replace(/\/+$/, "");
+    return /^http:\/\/127\.0\.0\.1:\d+$/.test(tiles) ? [{ source: "/map-tiles/:path*", destination: `${tiles}/:path*` }] : [];
+  },
   turbopack: {
     root: codeRoot,
     rules: {

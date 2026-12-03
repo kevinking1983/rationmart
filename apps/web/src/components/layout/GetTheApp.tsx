@@ -8,6 +8,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { create } from "zustand";
 
 import { useLocationModal } from "@/components/location/LocationModal";
+import { useLocation } from "@/stores/location";
 import { analytics } from "@/lib/analytics";
 import { useDialog } from "@/lib/dialog";
 import { supabase } from "@/lib/supabase";
@@ -88,6 +89,8 @@ export function GetTheAppPopup() {
   const pathname = usePathname();
   const locationOpen = useLocationModal((s) => s.isOpen);
   const { openedFrom, open, close } = useGetTheApp();
+  // Honest while Opening soon (waitlist build): no "groceries in minutes" before a store opens.
+  const soonOn = useLocation((s) => !!s.openingSoon?.on);
 
   // By itself: a moment after the page settles, when it is due and the page allows it.
   useEffect(() => {
@@ -116,7 +119,7 @@ export function GetTheAppPopup() {
           <div className="min-w-0 flex-1">
             <h2 id="get-the-app-title" className="text-xl font-extrabold">{device === "ios" ? "iPhone app coming soon" : "Get the RationMart app"}</h2>
             <p className="mt-1 text-sm text-muted">
-              {device === "ios" ? "The RationMart app is on Android for now. Everything works here on the website too." : "Groceries in minutes, your orders live on the map, and offers first in the app."}
+              {device === "ios" ? "The RationMart app is on Android for now. Everything works here on the website too." : soonOn ? "Browse the whole shop, join the list and get offers first in the app." : "Groceries in minutes, your orders live on the map, and offers first in the app."}
             </p>
           </div>
           <button type="button" onClick={close} aria-label="Close" className="-mr-2 -mt-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-2xl leading-none text-muted hover:bg-sunken hover:text-ink">×</button>

@@ -12,5 +12,5 @@ import "maplibre-gl/dist/maplibre-gl.css";
 // query stops a browser reusing a worker cached from an older release.
 setWorkerUrl(`/maplibre/maplibre-gl-worker.mjs?v=${getVersion()}`);
 
-/** Style for the configured maps provider (Ola Maps vector tiles, or OpenStreetMap for testing). */
-export const mapStyle = () => mapStyleFor(env.mapsProvider, env.olaMapsApiKey) as never;
+/** Style for the maps: our own map when set (livemap), else the configured provider (Ola Maps, or OpenFreeMap). */
+export const mapStyle = () => mapStyleFor(env.mapsProvider, env.olaMapsApiKey, undefined, env.mapStyleUrl) as never;

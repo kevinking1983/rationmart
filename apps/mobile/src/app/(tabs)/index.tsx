@@ -241,7 +241,8 @@ export default function HomeScreen() {
           </Pressable>
         </View>
       ) : null}
-      {soon && location ? <OpeningSoonNotice at={{ lat: location.lat, lng: location.lng, label: location.label, pincode: location.pincode }} /> : null}
+      {/* waitlist build: with no place chosen too, so everyone can join the list while Opening soon is on. */}
+      {soon ? <OpeningSoonNotice at={location ? { lat: location.lat, lng: location.lng, label: location.label, pincode: location.pincode } : null} /> : null}
       {sectionStatus && !sectionStatus.has_access ? <InviteOnlyNotice status={sectionStatus} /> : null}
       <StoreClosedNotice />
 

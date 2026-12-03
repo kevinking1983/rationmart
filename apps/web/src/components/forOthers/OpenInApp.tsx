@@ -6,17 +6,19 @@ import Link from "next/link";
 import { useSyncExternalStore } from "react";
 
 import { useAppDownload } from "@/components/layout/GetTheApp";
+import { useLocation } from "@/stores/location";
 
 // forothers build (0120), restyled by w-account: a shared order (/track/<token>) or "Ask them for
-// their location" (/where/<token>) opened in a browser. Both need the RationMart app (no SMS, no web
-// view of the order), so this page only says so: open it in the app, or get the app first.
+// their location" (/where/<token>) opened in a browser. "Ask for location" needs the RationMart app,
+// so its page only says so: open it in the app, or get the app first. A shared order (livemap) shows
+// its live map and status on the website too, with the same app buttons under it (AppButtons).
 
 const noop = () => () => undefined;
 const useIsIphone = () => useSyncExternalStore(noop, () => visitorDevice(navigator.userAgent, navigator.maxTouchPoints ?? 0) === "ios", () => false);
 
 export function OpenInApp({ path, title, body, eyebrow }: { path: string; title: string; body: string; eyebrow?: string }) {
-  const { on, link } = useAppDownload();
-  const iphone = useIsIphone();
+  // Honest while Opening soon (waitlist build).
+  const soon = useLocation((s) => s.openingSoon);
   return (
     <div className="mx-auto max-w-md space-y-5 py-10 text-center">
       <div className="rounded-tile bg-primary-dark px-5 pb-6 pt-7 text-on-primary">
@@ -25,6 +27,20 @@ export function OpenInApp({ path, title, body, eyebrow }: { path: string; title:
         <h1 className="mt-1 text-title font-extrabold leading-tight">{title}</h1>
         <p className="mt-2 text-body text-on-primary-muted">{body}</p>
       </div>
+      <AppButtons path={path} />
+      <p className="text-body text-muted">
+        Meanwhile, <Link href="/" className="font-bold text-primary-ink underline">look around RationMart</Link>{soon?.on ? `: ${soon.city}'s daily needs and monthly ration, opening soon.` : ": daily needs in minutes, monthly ration in two days."}
+      </p>
+    </div>
+  );
+}
+
+/** "Open in the RationMart app" and "Get it here" (or the iPhone note); also under a shared order's live map (livemap). */
+export function AppButtons({ path }: { path: string }) {
+  const { on, link } = useAppDownload();
+  const iphone = useIsIphone();
+  return (
+    <>
       {iphone ? (
         <p className="rounded-box bg-sunken p-4 text-body text-muted">The RationMart app is on Android for now; the iPhone app is coming soon.</p>
       ) : (
@@ -39,9 +55,6 @@ export function OpenInApp({ path, title, body, eyebrow }: { path: string; title:
           <p className="text-caption text-muted">After installing, log in and tap the link again.</p>
         </div>
       )}
-      <p className="text-body text-muted">
-        Meanwhile, <Link href="/" className="font-bold text-primary-ink underline">look around RationMart</Link>: daily needs in minutes, monthly ration in two days.
-      </p>
-    </div>
+    </>
   );
 }

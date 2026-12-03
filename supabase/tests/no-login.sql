@@ -24,6 +24,8 @@ declare
     'product_details', 'product_freshness', 'product_reviews_public', 'rider_serves_store', 'section_status', 'store_busy_states', 'store_categories', 'store_open_states',
     -- The Wallet switch (0114, wallet build): whether the website, the apps and the legal pages show the wallet.
     'wallet_is_on',
+    -- livemap build (0140): a shared order's link opens on the website without a login (that order's map only).
+    'share_track',
     -- pricing build (0141): the stores' fees and minimums (public prices; the van-nearby slots only for the caller's own address).
     'pricing_fee_rules'];
   v_open text[];
@@ -128,6 +130,15 @@ begin
   perform public.company_details();
   perform public.ordering_settings_get();
   execute 'reset role';
+
+  -- waitlist build (0139): the waitlist without a login is joined through the waitlist-join function
+  -- (no login; the human check on the website, the daily limits), which calls waitlist_join_open with
+  -- the service key. The database function itself stays closed to visitors and to logged-in people.
+  if has_function_privilege('anon', 'public.waitlist_join_open(text, text, text, double precision, double precision, text, text, text, text, boolean)', 'execute')
+     or has_function_privilege('authenticated', 'public.waitlist_join_open(text, text, text, double precision, double precision, text, text, text, text, boolean)', 'execute')
+     or not has_function_privilege('service_role', 'public.waitlist_join_open(text, text, text, double precision, double precision, text, text, text, text, boolean)', 'execute') then
+    raise exception 'waitlist_join_open must be callable by the service key only';
+  end if;
   raise notice 'no-login: % functions refused without a login; % open, each reviewed', v_refused, cardinality(v_expected);
 end $$;
 rollback;
