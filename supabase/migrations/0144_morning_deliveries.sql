@@ -1324,7 +1324,10 @@ begin
         'rounds_tomorrow', (select count(distinct d.round) from public.morning_days d join public.morning_bookings b on b.id = d.booking_id
                              where b.store_id = st.id and d.on_date = v_tomorrow and d.round is not null),
         'riders_tomorrow', (select count(distinct o.rider_id) from public.morning_days d join public.orders o on o.id = d.order_id
-                             where o.store_id = st.id and d.on_date = v_tomorrow and o.rider_id is not null)) order by st.name), '[]'::jsonb)
+                             where o.store_id = st.id and d.on_date = v_tomorrow and o.rider_id is not null),
+        -- Free delivery from (the break-even customers see), and whether costs, the override or the estimate made it.
+        'break_even', (core.morning_break_even(st.id)->>'break_even')::bigint,
+        'break_even_source', core.morning_break_even(st.id)->>'source') order by st.name), '[]'::jsonb)
         from public.stores st where st.id = any (v_stores)),
     'items', (select coalesce(jsonb_agg(jsonb_build_object('product_id', m.product_id, 'name', p.name, 'unit_label', p.unit_label, 'price', p.price,
                                                             'active', p.is_active,

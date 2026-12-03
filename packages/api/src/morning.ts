@@ -214,7 +214,7 @@ export interface MorningView {
   stores: { id: string; name: string; code: string; on: boolean }[];
   stats: { active: number; doors_tomorrow: number; skipped_tomorrow: number; to_deliver: number; ending_soon: number; refunds_7d: number; refunds_7d_amount: number };
   bookings: MorningBookingRow[];
-  per_store: { store_id: string; store: string; active: number; doors_tomorrow: number; rounds_tomorrow: number; riders_tomorrow: number }[];
+  per_store: { store_id: string; store: string; active: number; doors_tomorrow: number; rounds_tomorrow: number; riders_tomorrow: number; break_even: number; break_even_source: "costs" | "override" | "estimate" }[];
   items: { product_id: string; name: string; unit_label: string; price: number; active: boolean; bookings: number }[];
 }
 

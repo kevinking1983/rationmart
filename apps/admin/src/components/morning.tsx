@@ -141,7 +141,7 @@ function MorningBody({ v, store }: { v: MorningView; store: string }) {
 
       <Card title="Per store" actions={<div className="flex gap-3 text-sm"><Link href={`/ops/morning/pick-list${store ? `?store=${store}` : ""}`} className="font-bold text-primary-ink hover:underline">Tomorrow&rsquo;s pick list ›</Link>{v.admin ? <Link href="/settings#morning-deliveries" className="font-bold text-primary-ink hover:underline">Morning settings ›</Link> : null}</div>}>
         {v.per_store.length ? (
-          <Table head={["Store", "Active", "Doors tomorrow", "Rounds", "Riders who took a round"]}>
+          <Table head={["Store", "Active", "Doors tomorrow", "Rounds", "Riders who took a round", "Free delivery from"]}>
             {v.per_store.map((p) => (
               <tr key={p.store_id} className="border-b border-line-soft last:border-0">
                 <td className="px-2 py-2 font-semibold">{p.store}{v.stores.find((x) => x.id === p.store_id)?.on === false ? <span className="ml-2"><Tag>Not taking bookings</Tag></span> : null}</td>
@@ -149,6 +149,7 @@ function MorningBody({ v, store }: { v: MorningView; store: string }) {
                 <td className="px-2 py-2">{p.doors_tomorrow}</td>
                 <td className="px-2 py-2">{p.rounds_tomorrow || "–"}</td>
                 <td className="px-2 py-2">{p.riders_tomorrow}{p.rounds_tomorrow > p.riders_tomorrow ? <span className="text-danger-ink"> ({p.rounds_tomorrow - p.riders_tomorrow} still free)</span> : null}</td>
+                <td className="px-2 py-2">{formatInr(p.break_even)} a morning <span className="text-xs text-muted">({p.break_even_source === "override" ? "override in Pricing and margins" : p.break_even_source === "costs" ? "from real costs" : "estimate: no costs yet"})</span></td>
               </tr>
             ))}
           </Table>
