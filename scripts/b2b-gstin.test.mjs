@@ -38,6 +38,8 @@ test("B2B opens after login and a GSTIN that passes", () => {
   assert.equal(B.b2bAccessFor(true, null), "business");
   assert.equal(B.b2bAccessFor(true, { business_name: "Old Traders", gstin: null }), "business");
   assert.equal(B.b2bAccessFor(true, { business_name: "Old Traders", gstin: "29ABCDE1234F1Z5" }), "business", "an old made-up GSTIN");
-  assert.equal(B.b2bAccessFor(true, { business_name: "Gate Cafe", gstin: "29ABCDE1234F1ZW" }), "ok");
+  // b2border (0151): and the type of business (a must on the business form).
+  assert.equal(B.b2bAccessFor(true, { business_name: "Gate Cafe", gstin: "29ABCDE1234F1ZW" }), "business", "no type of business yet");
+  assert.equal(B.b2bAccessFor(true, { business_name: "Gate Cafe", gstin: "29ABCDE1234F1ZW", business_type: "tea_cafe" }), "ok");
   assert.equal(B.B2B_LOGIN_TEXT, "B2B is for GST-registered businesses. Log in to continue.");
 });
