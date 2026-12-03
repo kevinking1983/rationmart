@@ -414,6 +414,9 @@ jobs:
       # reviewer rv-money (0145): a missing morning item is the store's short pick; morning doors stay out of the pool; a booking ends past a cancelled morning.
       - name: Review of money and stock (0145; morning missing items, the pool, booking end)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-money.sql
+      # firstlist build (0149): a first monthly list in one minute; the amounts per answer (people, rice or wheat, veg / egg / non-veg).
+      - name: A first monthly list (0149; the amounts per answer, the budget optional)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/firstlist.sql
 
   e2e:
     name: End-to-end on the open-source stack
