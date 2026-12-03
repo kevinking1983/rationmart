@@ -1,3 +1,4 @@
+import { isNotifierData, notifierRoute } from "@ration/api";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import { AndroidImportance } from "expo-notifications";
@@ -5,6 +6,7 @@ import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Platform } from "react-native";
 
+import { notifierApi } from "@/lib/api/notifier";
 import { askPermission } from "@/lib/permissions";
 import { supabase } from "@/lib/supabase";
 
@@ -34,6 +36,13 @@ export const registerForPush = async (userId: string, opts: { ask?: "auto" | "ta
         importance: AndroidImportance.HIGH,
         // No `sound`: the channel then uses the phone's default notification sound.
         lightColor: "#D9A441",
+      });
+      // notify build (0143): reminders we start (store news, the morning, the month...) on their own
+      // channel at normal importance, so the phone's settings can switch them off apart from order
+      // updates. Made in JavaScript, so it reaches phones over the air.
+      await Notifications.setNotificationChannelAsync("news", {
+        name: "Store news and ideas",
+        importance: AndroidImportance.DEFAULT,
       });
     }
     const allowed = opts.ask
@@ -80,7 +89,7 @@ export const unregisterPush = async (): Promise<void> => {
 
 /**
  * Opens what a tapped notification is about: a support reply opens the help request, an order
- * update opens the order. Also handles the tap that launched the app.
+ * update opens the order, a reminder what it names. Also handles the tap that launched the app.
  */
 export const useNotificationTaps = (enabled: boolean): void => {
   const response = Notifications.useLastNotificationResponse();
@@ -93,7 +102,13 @@ export const useNotificationTaps = (enabled: boolean): void => {
     if (handled.current === id) return;
     handled.current = id;
     const data = response.notification.request.content.data as { ticket_id?: string; order_id?: string; photo_request_id?: string };
-    if (data.ticket_id) router.push({ pathname: "/help/[id]", params: { id: data.ticket_id } });
+    // notify build (0143): a reminder opens what it is about (Search with "Ready for you", the
+    // monthly list, a festival, a dish, or an admin's choice); the tap is noted once.
+    if (isNotifierData(data)) {
+      if (data.send_id) void notifierApi.opened(data.send_id).catch(() => undefined);
+      const to = notifierRoute(data, "app");
+      router.push({ pathname: to.pathname, params: to.params } as never);
+    } else if (data.ticket_id) router.push({ pathname: "/help/[id]", params: { id: data.ticket_id } });
     // m-shop build: the store's message about a handwritten list (PHOTO_MESSAGE, 0121) opens the list's steps and Reply.
     else if (data.photo_request_id) router.push({ pathname: "/photo-order", params: { id: data.photo_request_id } });
     else if (data.order_id) router.push({ pathname: "/order/[id]", params: { id: data.order_id } });

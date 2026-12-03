@@ -130,8 +130,8 @@ export function CloseDish({ storeId, cartIds }: { storeId: string; cartIds: stri
     <div className="flex items-center gap-3 rounded-box bg-cream p-4">
       <ProductImage uri={d.photo_url} alt={d.name} size={56} />
       <div className="min-w-0 flex-1">
-        <p className="text-card-title font-extrabold leading-snug text-ink">Making {d.name.toLowerCase()}? You&apos;re {need.length} {need.length === 1 ? "item" : "items"} away</p>
-        <p className="text-caption text-muted">{need.map((n) => n.label).join(" and ")} complete{need.length === 1 ? "s" : ""} it.</p>
+        <p className="text-card-title font-extrabold leading-snug text-ink">Making {d.name.toLowerCase()} tonight?</p>
+        <p className="text-caption text-muted">{need.map((n) => n.label).join(" and ")} go{need.length === 1 ? "es" : ""} well with it.</p>
       </div>
       <Button size="sm" variant="secondary" loading={addAll.isPending} onClick={() => addAll.mutate()} aria-label={`Add ${need.map((n) => n.label).join(" and ")} for ${formatInr(total)}`}>Add · {formatInr(total)}</Button>
     </div>
@@ -155,8 +155,8 @@ export function DontForget({ storeId, cartIds }: { storeId: string; cartIds: str
   if (shown.length < 3) return null;
   return (
     <section className={`${box} p-4`} aria-labelledby="dont-forget">
-      <h2 id="dont-forget" className="text-section font-extrabold">Don&apos;t forget</h2>
-      <p className="text-caption text-muted">Things you often add with these</p>
+      <h2 id="dont-forget" className="text-section font-extrabold">Goes well with your cart</h2>
+      <p className="text-caption text-muted">Often picked together here</p>
       <div className="mt-3 grid grid-cols-3 gap-2">
         {shown.map((p) => (
           <div key={p.id} className="min-w-0 rounded-card border border-line bg-card p-2">

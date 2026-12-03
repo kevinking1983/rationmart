@@ -65,8 +65,8 @@ export function PantryCard({ items, onLater }: { items: TopUpItem[]; onLater: ()
   return (
     <View style={s.box}>
       <Text style={s.k}>YOUR KITCHEN</Text>
-      <Text style={s.h}>Time to top up a few staples?</Text>
-      <Text style={s.sub}>These usually go on your list around now.</Text>
+      <Text style={s.h}>Kitchen basics, ready when you are</Text>
+      <Text style={s.sub}>A few kitchen basics, a tap away.</Text>
       {items.map((p) => (
         <Pressable key={p.id} style={s.row} onPress={() => router.push({ pathname: "/product/[slug]", params: { slug: p.slug } })} accessibilityRole="button" accessibilityLabel={`${p.name}, ${p.unit_label}, ${rupees(p.price * p.quantity)}`}>
           <View style={s.thumb}><ProductImage uri={p.images[0]} size={40} /></View>
@@ -112,7 +112,7 @@ export function MonthlyListCard({ plan, storeId }: { plan: SavedPlan | null; sto
     <View style={[s.box, s.mint]}>
       <Text style={[s.k, s.kMint]}>YOUR MONTHLY LIST</Text>
       <Text style={s.h}>Your month&apos;s essentials, ready when you are</Text>
-      <Text style={s.sub}>Your staples in one place. Change anything you like.</Text>
+      <Text style={s.sub}>Your usual items for the month, ready to check. Change anything you like.</Text>
       {shown.length ? (
         <View style={s.photos}>
           {shown.map((p) => (
@@ -123,7 +123,7 @@ export function MonthlyListCard({ plan, storeId }: { plan: SavedPlan | null; sto
       ) : null}
       {adder.note ? <Text style={s.note} accessibilityLiveRegion="polite">{adder.note}</Text> : null}
       <View style={s.actions}>
-        <Button title="Take a look" size="sm" onPress={open} />
+        <Button title="Take a look" size="sm" onPress={() => router.push("/monthly")} />
         <Button title="Add all to cart" size="sm" variant="secondary" loading={adder.busy} onPress={() => void adder.run(() => addLines(plan.items))} />
       </View>
     </View>

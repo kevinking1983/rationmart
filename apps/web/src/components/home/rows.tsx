@@ -1,6 +1,6 @@
 "use client";
 
-import { buyAgainInStock, closeDishCta, storeIdOf, trendingTitle, type CloseDish, type Combo, type DealItem, type FreshItem, type Product } from "@ration/api";
+import { buyAgainInStock, closeDishCta, dishCardLine, storeIdOf, trendingTitle, type CloseDish, type Combo, type DealItem, type FreshItem, type Product } from "@ration/api";
 import { formatInr } from "@ration/shared";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -62,13 +62,13 @@ export function DishesCloseRow({ storeId }: { storeId: string }) {
   const add = useAddOnce();
   if (row.loading) return <RowSkeleton tall />;
   return (
-    <Rail items={row.data} min={1} itemClass="w-56" wide="tiles" head={{ title: "You're close to these dishes", subtitle: "Matched to what you usually buy", action: "More", href: "/cook" }}
+    <Rail items={row.data} min={1} itemClass="w-56" wide="tiles" head={{ title: "Dishes for this week", subtitle: "Simple dishes, with what they need in one tap", action: "More", href: "/cook" }}
       keyOf={(d) => d.dish_id} render={(d: CloseDish) => (
         <article className="flex h-full flex-col overflow-hidden rounded-tile border border-line bg-card">
           <Thumb src={d.photo_url} alt={d.name} tone="cream" className="h-24 w-full sm:h-40 lg:h-48" />
           <div className="flex flex-1 flex-col px-3 pb-3 pt-2.5 sm:px-4 sm:pb-4 sm:pt-3.5">
             <Link href={`/cook?dish=${d.dish_id}`} className="text-card-title font-extrabold hover:underline lg:text-[1.125rem]">{d.name}</Link>
-            <p className="mt-0.5 text-small text-muted lg:text-label">{d.why}</p>
+            <p className="mt-0.5 text-small text-muted lg:text-label">{dishCardLine(d)}</p>
             <ul className="mt-2 flex flex-wrap gap-1" aria-label="What you have and what to add">
               {d.have.map((h) => <li key={h} className="rounded-tag bg-mint px-1.5 py-0.5 text-micro font-bold text-primary-ink lg:text-caption">✓ {h}</li>)}
               {d.need.map((n) => <li key={n.product_id} className="rounded-tag bg-cream px-1.5 py-0.5 text-micro font-bold text-gold-ink lg:text-caption">+ {n.label}</li>)}
@@ -118,7 +118,7 @@ export function BecauseRow({ storeId }: { storeId: string }) {
   if (row.loading) return <RowSkeleton tall />;
   if (!row.data) return null;
   return (
-    <Grid items={items} max={6} head={{ title: `Because you bought ${row.data.product.name}`, subtitle: "Others who buy it also pick these" }}
+    <Grid items={items} max={6} head={{ title: `Goes well with ${row.data.product.name}`, subtitle: "Often picked together here" }}
       keyOf={(p) => p.id} render={(p) => <ProductCard product={p} localName={names[p.id]} />} />
   );
 }
@@ -197,7 +197,7 @@ export function BrandsRow({ storeId }: { storeId: string }) {
   const row = useRow("brands", storeId, () => discoverApi.brands(storeId));
   if (row.loading) return <RowSkeleton />;
   return (
-    <Grid items={row.data} max={6} head={{ title: "Brands you buy" }} keyOf={(b) => b.id} render={(b) => (
+    <Grid items={row.data} max={6} head={{ title: "Your brands" }} keyOf={(b) => b.id} render={(b) => (
       <Link href={`/search?q=${encodeURIComponent(b.name)}`} className="flex h-full flex-col items-center gap-1.5 rounded-card border border-line bg-card p-2.5 text-center hover:bg-sunken">
         {b.logo_url ? <Thumb src={b.logo_url} alt="" className="h-10 w-10 rounded-full" /> : (
           <span className="grid h-10 w-10 place-items-center rounded-full bg-mint text-caption font-extrabold text-primary-ink" aria-hidden>{b.name.slice(0, 2).toUpperCase()}</span>

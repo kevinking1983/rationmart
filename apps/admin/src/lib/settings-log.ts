@@ -46,6 +46,8 @@ export const settingChanges = async (f: SettingChangesFilter = {}): Promise<Sett
 /** The settings by their name in the log, as the Console's cards call them. */
 export const SETTING_LABEL: Record<string, string> = {
   payment_options: "Payment options",
+  // notify build (0143).
+  notifier: "Notifications (the reminders' rules)",
   cloud_server: "Cloud server (laptop AI rule, backup warning)",
   login_codes: "Login codes",
   wallet_credit: "Wallet credit by admins",

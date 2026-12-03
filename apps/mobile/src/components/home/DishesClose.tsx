@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { closeDishCta, type CloseDish } from "@ration/api";
+import { closeDishCta, dishCardLine, type CloseDish } from "@ration/api";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -31,14 +31,14 @@ function DishCard({ dish }: { dish: CloseDish }) {
   const adder = useAdder();
   return (
     <View style={s.card}>
-      <Pressable onPress={() => router.push({ pathname: "/cook", params: { dish: dish.dish_id } })} accessibilityRole="button" accessibilityLabel={`${dish.name}. ${dish.why}. Open in Cook tonight`}>
+      <Pressable onPress={() => router.push({ pathname: "/cook", params: { dish: dish.dish_id } })} accessibilityRole="button" accessibilityLabel={`${dish.name}. ${dishCardLine(dish)}. Open in Cook tonight`}>
         <View style={s.photo}>
           {dish.photo_url ? <Image source={{ uri: dish.photo_url }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <Ionicons name="restaurant-outline" size={30} color={c.goldInk} />}
         </View>
       </Pressable>
       <View style={s.body}>
         <Text style={s.name} numberOfLines={1}>{dish.name}</Text>
-        <Text style={s.why} numberOfLines={2}>{dish.why}</Text>
+        <Text style={s.why} numberOfLines={2}>{dishCardLine(dish)}</Text>
         <View style={s.chips}>
           {dish.have.slice(0, 3).map((h) => (
             <View key={`h-${h}`} style={s.have} accessible accessibilityLabel={`You have ${h}`}>
@@ -75,7 +75,7 @@ export function DishesClose({ dishes }: { dishes: CloseDish[] }) {
     <Rail
       items={dishes}
       min={1}
-      head={{ title: "You're close to these dishes", subtitle: "Matched to what you usually buy", action: "More", onAction: () => router.push("/cook") }}
+      head={{ title: "Dishes for this week", subtitle: "Simple dishes, with what they need in one tap", action: "More", onAction: () => router.push("/cook") }}
       keyOf={(d) => d.dish_id}
       itemWidth={220}
       renderItem={(d) => <DishCard dish={d} />}

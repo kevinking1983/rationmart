@@ -1,6 +1,6 @@
 "use client";
 
-import { createDiscoverApi, createDishesApi, createFamilyCartApi, createForOthersApi } from "@ration/api";
+import { createDiscoverApi, createDishesApi, createFamilyCartApi, createForOthersApi, createNotifierApi } from "@ration/api";
 import { createAccountApi, createAddressesApi, createAiApi, createAiReportsApi, createB2bApi, createBillApi, createCatalogApi, createCompanyApi, createCouponsApi, createLaunchApi, createOrdersApi, createPreferencesApi, createPrivacyNoticeApi, createProfileApi, createSectionsApi, createStoresApi, createSupportApi, createUspApi } from "@ration/api";
 
 import { supabase } from "./supabase";
@@ -41,6 +41,8 @@ export const familyCartApi = createFamilyCartApi(supabase);
 export const discoverApi = createDiscoverApi(supabase);
 /** "Making sambar? You're 2 items away" in the cart (0119). */
 export const dishesApi = createDishesApi(supabase);
+/** notify build (0143): a reminder's link opened (noted once), and the smart monthly list. */
+export const notifierApi = createNotifierApi(supabase);
 
 export const queryKeys = {
   profile: (userId: string) => ["profile", userId] as const,

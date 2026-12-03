@@ -276,7 +276,7 @@ export default function HomeScreen() {
             <Grid
               items={because.data.items}
               max={6}
-              head={{ title: `Because you bought ${because.data.product.name}`, subtitle: "Others who buy it also pick these" }}
+              head={{ title: `Goes well with ${because.data.product.name}`, subtitle: "Often picked together here" }}
               keyOf={(p) => p.id}
               renderItem={(p) => <ProductCard product={p} fill />}
             />

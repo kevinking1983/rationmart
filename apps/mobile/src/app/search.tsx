@@ -11,6 +11,7 @@ import {
   filterGroups,
   filtersOn,
   isVisionUnavailable,
+  readyIds,
   SEARCH_SORT_LABEL,
   storeIdOf,
   toggleFilter,
@@ -94,7 +95,8 @@ export default function SearchScreen() {
   const section = useLocation((st) => st.section);
   const signedIn = useAuth((st) => !!st.session);
   // Opened with ?q= (e.g. from a shopping-list line with no match), it starts with that search.
-  const { q, lens } = useLocalSearchParams<{ q?: string; lens?: string }>();
+  // notify build (0143): opened from a reminder, ?ready= carries the customer's usual items for it.
+  const { q, lens, ready } = useLocalSearchParams<{ q?: string; lens?: string; ready?: string }>();
   const [text, setText] = useState(q ?? "");
   const [debounced, setDebounced] = useState((q ?? "").trim());
 
@@ -251,6 +253,20 @@ export default function SearchScreen() {
   const request = useMutation({ mutationFn: () => discoverApi.requestProduct(debounced, storeId || null) });
   useEffect(() => request.reset(), [debounced]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // notify build (0143): "Ready for you": the customer's usual items for the message's word, first,
+  // while the search is still the one the message opened (the results follow as before).
+  const readyList = useMemo(() => readyIds(ready), [ready]);
+  const readyItems = useQuery({
+    queryKey: ["ready-for-you", storeId, readyList.join(",")],
+    queryFn: () => catalogApi.byIds(storeId, readyList),
+    enabled: !!storeId && readyList.length > 0,
+    staleTime: 60_000,
+  });
+  const readyRow = readyList.length > 0 && debounced === (q ?? "").trim() ? (
+    <Rail items={readyItems.data} min={1} head={{ title: "Ready for you", subtitle: "Your regular items, first" }} keyOf={(p) => p.id}
+      renderItem={(p) => <ProductCard product={p} tag={{ label: "Your regular", tone: "mint" }} />} />
+  ) : null;
+
   const cols = easyMode ? 2 : 3;
   const aiCard = ai ? (
     <View style={{ paddingHorizontal: 12, paddingBottom: 12 }}>
@@ -395,6 +411,7 @@ export default function SearchScreen() {
           contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: bottomSpace }}
           ListHeaderComponent={
             <View>
+              {readyRow}
               {aiCard}
               {results.data?.length ? (
                 <>

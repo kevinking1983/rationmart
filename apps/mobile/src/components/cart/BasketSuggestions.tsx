@@ -45,7 +45,7 @@ export function BasketSuggestions({ storeId, cartIds }: { storeId: string; cartI
   return (
     <View style={s.box} accessibilityLabel="Don't forget">
       <Typography variant="heading" weight="heavy" accessibilityRole="header">Don&apos;t forget</Typography>
-      <Typography variant="caption" tone="muted">Your usual items and things often bought with these</Typography>
+      <Typography variant="caption" tone="muted">Goes well with what&apos;s in your cart</Typography>
       <View style={s.grid}>
         {shown.map((p) => (
           <View key={p.id} style={{ width: `${100 / cols}%`, padding: 4 }}>
