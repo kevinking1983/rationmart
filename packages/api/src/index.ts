@@ -103,3 +103,5 @@ export * from "./morning";
 // reports build (0142): the morning page, Reports > Store scorecard and Reports > What-if (their
 // calls, words and the typed-change reader).
 export * from "./reportsNext";
+// heavy build (0150): the floor and the lift on an address, the order's weight and the rider's line.
+export * from "./floors";

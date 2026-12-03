@@ -44,6 +44,9 @@ export interface AddressSnapshot {
   kind?: "mine" | "family" | "someone_else";
   for_name?: string | null;
   location_request_id?: string | null;
+  /** heavy build (0150): the floor and the lift; missing on orders before and on addresses saved before. */
+  floor?: number | null;
+  lift?: boolean | null;
 }
 
 export interface Order {

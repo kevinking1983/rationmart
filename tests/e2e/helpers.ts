@@ -68,6 +68,8 @@ export const setDeliveryAddress = async (page: Page) => {
   await expect(dialog.getByText("We deliver here")).toBeVisible();
   await dialog.getByRole("button", { name: "Save as address" }).click();
   await dialog.getByLabel("House / Flat / Building").fill("12, Test Apartments");
+  // heavy build: a new address asks the floor (Ground hides the lift question).
+  await dialog.getByLabel("Floor").selectOption("0");
   await dialog.getByRole("button", { name: "Save and deliver here" }).click();
   await expect(dialog).toBeHidden();
   await page.goto("/");

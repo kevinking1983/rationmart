@@ -23,6 +23,11 @@ import type { ComponentType } from "react";
 export interface ExtensionNavGroup {
   title: string;
   items: readonly (readonly [href: string, label: string])[];
+  /**
+   * heavy build: whether the group stays open on the long, folded menu (Console 2's Owner and
+   * Books: true). Left out, it stays open too; false folds it like the Console's own groups.
+   */
+  stayOpen?: boolean;
 }
 
 /**
