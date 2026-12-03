@@ -1765,10 +1765,11 @@ $$;
 -- ---------------------------------------------------------------------------------------------
 -- 12. AI suggestions to widen it (feature notify_suggest; nothing is added without an admin)
 -- ---------------------------------------------------------------------------------------------
-insert into public.ai_features (key, name, purpose, success_measure, fallback, monthly_budget_usd, route, daily_allowance, notes) values
+-- The AI plan (0097): local only, the text model; off until an admin switches it on.
+insert into public.ai_features (key, name, purpose, success_measure, fallback, monthly_budget_usd, route, local_model, daily_allowance, notes) values
   ('notify_suggest', 'Notifications: topic and phrase ideas',
    'In Console > Admin > Notifications, suggests new topics and sentences for the reminders from the catalogue, the festival calendar and search totals (no customer''s data). Each suggestion is checked against design guide section 8 and waits for an admin: Accept or Edit adds it as approved under that admin; the AI never sends its own words.',
-   'Share of suggestions accepted or edited; none that fails the section 8 check accepted.', 'Admins write topics and sentences themselves.', 2, '{local,gemini}', 20,
+   'Share of suggestions accepted or edited; none that fails the section 8 check accepted.', 'Admins write topics and sentences themselves.', 2, '{local}', 'qwen3.5:4b', 20,
    'Read-only context through ai_notify_context (topics, phrases, item groups, festivals coming, search totals).')
 on conflict (key) do nothing;
 
