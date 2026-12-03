@@ -17,10 +17,13 @@ import { useOnlineWatch } from "@/lib/online";
 import { registerForPush, useNotificationTaps } from "@/lib/push";
 import { queryClient } from "@/lib/query";
 import { ThemedStatusBar, ThemeProvider, useTheme } from "@/lib/theme";
+import { capPhotoCache } from "@/lib/wipe";
 import { useAppearanceReady } from "@/stores/appearance";
 import { useAuth } from "@/stores/auth";
 
 SplashScreen.preventAutoHideAsync();
+// Public photos saved on the phone: at most 250 MB (point 24).
+capPhotoCache();
 
 /** A screen that crashed: a friendly page with "Try again" instead of a blank or red screen. */
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {

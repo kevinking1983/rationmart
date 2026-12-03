@@ -148,7 +148,13 @@ export const useCart = create<CartState>()(
         set({ ...(s.saved[section] ?? EMPTY), section, saved: { ...s.saved, [s.section]: current, [section]: undefined } });
       },
     }),
-    { name: "ration.cart", storage: createJSONStorage(() => AsyncStorage), partialize: (s) => ({ ...s, prefillPay: null }) },
+    // Normal storage (point 20): the cart's items and choices only, named one by one so nothing else
+    // slips in (scripts/phone-safe.test.mjs checks the list). The payment choice is never saved.
+    {
+      name: "ration.cart",
+      storage: createJSONStorage(() => AsyncStorage),
+      partialize: (s) => ({ section: s.section, saved: s.saved, storeId: s.storeId, lines: s.lines, couponCode: s.couponCode, tip: s.tip }),
+    },
   ),
 );
 

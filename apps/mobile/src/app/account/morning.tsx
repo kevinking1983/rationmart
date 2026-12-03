@@ -128,7 +128,7 @@ function PhotoModal({ day, onClose }: { day: MorningDay | null; onClose: () => v
   return (
     <Modal visible={!!day} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={s.backdrop} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close the photo">
-        {url.data ? <Image source={{ uri: url.data }} style={s.photo} contentFit="contain" accessibilityLabel="The rider's photo of the bag at your door" /> : url.isLoading ? <ActivityIndicator color={c.onPrimary} /> : <Typography tone="onPrimary">The photo could not be loaded.</Typography>}
+        {url.data ? <Image source={{ uri: url.data }} cachePolicy="memory" style={s.photo} contentFit="contain" accessibilityLabel="The rider's photo of the bag at your door" /> : url.isLoading ? <ActivityIndicator color={c.onPrimary} /> : <Typography tone="onPrimary">The photo could not be loaded.</Typography>}
         <Typography tone="onPrimary" variant="caption">Tap to close</Typography>
       </Pressable>
     </Modal>

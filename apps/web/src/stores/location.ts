@@ -1,10 +1,11 @@
 "use client";
 
-import { catalogSource, fetchOpeningSoon, retailerAsStore, type Address, type OpeningSoon, type Retailer, type Section, type ServingStore } from "@ration/api";
+import { catalogSource, fetchOpeningSoon, retailerAsStore, type Address, type FamilyAddress, type OpeningSoon, type Retailer, type Section, type ServingStore } from "@ration/api";
+import { mergeStoredPlace, pinOf, placeOf, upgradingStorage, type Pin, type PlaceHint } from "@ration/shared/src/phoneSafe";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-import { b2bApi, storesApi } from "@/lib/api";
+import { addressesApi, b2bApi, forOthersApi, storesApi } from "@/lib/api";
 import { getBrowserPosition, maps, type ResolvedAddress } from "@/lib/maps";
 import { supabase } from "@/lib/supabase";
 import { useCart } from "@/stores/cart";
@@ -36,6 +37,8 @@ interface LocationState {
   selectSavedAddress: (address: Address) => Promise<void>;
   detectLocation: () => Promise<boolean>;
   refreshStore: () => Promise<void>;
+  /** After a visit starts: a saved address comes back fresh from the server (this browser keeps its id and area only). */
+  restoreSaved: () => Promise<void>;
   /** Logout: the delivery location leaves this browser (the account keeps its saved addresses). */
   clear: () => void;
   /** A saved address was edited or deleted: the delivery point follows (deleted: it stays, unsaved). */
@@ -45,13 +48,43 @@ interface LocationState {
   chooseRetailer: (retailer: Retailer | null) => void;
 }
 
+/** A saved address as the delivery location (the store serving it is looked up by setLocation). */
+const savedLocation = (a: Address): DeliveryLocation => ({
+  lat: a.lat,
+  lng: a.lng,
+  // w-account build: a family or someone-else address reads as who it is for ("Amma & Nanna", "Ravi").
+  label: a.kind === "family" ? (a.for_name ?? a.recipient_name ?? "Family") : a.kind === "someone_else" ? (a.recipient_name ?? "Someone else") : a.label === "other" ? a.line1 : a.label.charAt(0).toUpperCase() + a.label.slice(1),
+  line1: [a.line1, a.line2].filter(Boolean).join(", "),
+  city: a.city,
+  state: a.state,
+  pincode: a.pincode,
+  addressId: a.id,
+  addressLabel: a.label,
+});
+
+/** A family address (my_family_addresses) as the delivery location. */
+const familyLocation = (a: FamilyAddress): DeliveryLocation => ({
+  lat: a.lat,
+  lng: a.lng,
+  label: a.for_name,
+  line1: [a.line1, a.line2].filter(Boolean).join(", "),
+  city: a.city,
+  state: "",
+  pincode: a.pincode,
+  addressId: a.id,
+  addressLabel: "other",
+});
+
+/** What this browser keeps (point 20): the store and the area, never the house, street or a name. */
+type StoredLocation = Pick<LocationState, "section" | "stores" | "store" | "status" | "openingSoon"> & { place: PlaceHint | null; pin: Pin | null };
+
 const forSection = (section: Section, stores: Partial<Record<Section, ServingStore>>, located: boolean): Pick<LocationState, "store" | "status"> => {
   const store = stores[section] ?? null;
   return { store, status: !located ? "idle" : store ? "ready" : "unserviceable" };
 };
 
 export const useLocation = create<LocationState>()(
-  persist<LocationState>(
+  persist<LocationState, [], [], StoredLocation>(
     (set, get) => ({
       location: null,
       section: "ten_min",
@@ -72,18 +105,25 @@ export const useLocation = create<LocationState>()(
       },
 
       selectSavedAddress: async (a) => {
-        await get().setLocation({
-          lat: a.lat,
-          lng: a.lng,
-          // w-account build: a family or someone-else address reads as who it is for ("Amma & Nanna", "Ravi").
-          label: a.kind === "family" ? (a.for_name ?? a.recipient_name ?? "Family") : a.kind === "someone_else" ? (a.recipient_name ?? "Someone else") : a.label === "other" ? a.line1 : a.label.charAt(0).toUpperCase() + a.label.slice(1),
-          line1: [a.line1, a.line2].filter(Boolean).join(", "),
-          city: a.city,
-          state: a.state,
-          pincode: a.pincode,
-          addressId: a.id,
-          addressLabel: a.label,
-        });
+        await get().setLocation(savedLocation(a));
+      },
+
+      restoreSaved: async () => {
+        const loc = get().location;
+        if (!loc?.addressId || loc.line1) return;
+        try {
+          const { data } = await supabase.auth.getSession();
+          if (!data.session) return;
+          const own = (await addressesApi.list()).find((a) => a.id === loc.addressId);
+          const family = own ? null : (await forOthersApi.familyAddresses()).find((a) => a.id === loc.addressId);
+          const fresh = own ? savedLocation(own) : family ? familyLocation(family) : null;
+          // Not found (deleted elsewhere): it stays as it is, as before; checkout asks again.
+          if (!fresh || get().location?.addressId !== loc.addressId) return;
+          if (fresh.lat !== loc.lat || fresh.lng !== loc.lng) await get().setLocation(fresh);
+          else set({ location: fresh });
+        } catch {
+          // Offline: the area shows until the next visit.
+        }
       },
 
       detectLocation: async () => {
@@ -138,8 +178,13 @@ export const useLocation = create<LocationState>()(
     }),
     {
       name: "ration.location",
-      storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ location: s.location, section: s.section, stores: s.stores, store: s.store, status: s.status === "ready" || s.status === "unserviceable" ? s.status : "idle", openingSoon: s.openingSoon }) as LocationState,
+      // Point 20 (3 Dec 2026): the store and the area only (placeOf: never the house, street or a
+      // person's name). A browser has no locked safe, so the pin stays here with them (not decided
+      // otherwise); an old saved location is cut down the same way on the first visit after the update.
+      storage: createJSONStorage(() => upgradingStorage(localStorage)),
+      partialize: (s) => ({ place: placeOf(s.location), pin: pinOf(s.location), section: s.section, stores: s.stores, store: s.store, status: s.status === "ready" || s.status === "unserviceable" ? s.status : "idle", openingSoon: s.openingSoon }),
+      merge: (persisted, current) => mergeStoredPlace(persisted, current),
+      onRehydrateStorage: () => (state) => void state?.restoreSaved(),
     },
   ),
 );

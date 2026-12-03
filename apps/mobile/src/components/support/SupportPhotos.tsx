@@ -56,7 +56,7 @@ export function PickedThumbs({ photos, onRemove, size = 72 }: { photos: PickedPh
     <View style={styles.thumbs}>
       {photos.map((p, i) => (
         <View key={p.uri}>
-          <Image source={{ uri: p.uri }} style={[styles.thumb, { width: size, height: size }]} contentFit="cover" />
+          <Image source={{ uri: p.uri }} cachePolicy="memory" style={[styles.thumb, { width: size, height: size }]} contentFit="cover" />
           <Pressable onPress={() => onRemove(i)} hitSlop={8} style={styles.remove} accessibilityRole="button" accessibilityLabel={`Remove photo ${i + 1}`}>
             <Ionicons name="close" size={14} color={c.onPrimary} />
           </Pressable>
@@ -72,7 +72,7 @@ export function TicketPhoto({ path, size = 72 }: { path: string; size?: number }
   const url = useQuery({ queryKey: queryKeys.supportPhoto(path), queryFn: () => supportApi.photoUrl(path), staleTime: 30 * 60_000 }).data;
   return (
     <Pressable onPress={() => url && void WebBrowser.openBrowserAsync(url)} disabled={!url} accessibilityRole="imagebutton" accessibilityLabel="Attached photo">
-      <Image source={url ? { uri: url } : undefined} style={[styles.thumb, { width: size, height: size }]} contentFit="cover" transition={150} />
+      <Image source={url ? { uri: url } : undefined} cachePolicy="memory" style={[styles.thumb, { width: size, height: size }]} contentFit="cover" transition={150} />
     </Pressable>
   );
 }

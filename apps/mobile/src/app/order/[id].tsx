@@ -209,7 +209,7 @@ export default function OrderScreen() {
               </Typography>
               {billUrl ? (
                 <Pressable onPress={() => void WebBrowser.openBrowserAsync(billUrl)} accessibilityRole="imagebutton" accessibilityLabel="The shop's bill">
-                  <Image source={{ uri: billUrl }} style={s.billPhoto} contentFit="contain" transition={150} />
+                  <Image source={{ uri: billUrl }} cachePolicy="memory" style={s.billPhoto} contentFit="contain" transition={150} />
                 </Pressable>
               ) : null}
               <View style={s.options}>

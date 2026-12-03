@@ -4,6 +4,7 @@ import { create } from "zustand";
 
 import { unregisterPush } from "@/lib/push";
 import { supabase } from "@/lib/supabase";
+import { wipePhone } from "@/lib/wipe";
 
 const profileApi = createProfileApi(supabase);
 
@@ -57,6 +58,8 @@ export const useAuth = create<AuthState>((set, get) => ({
     // "local" clears this phone's session even when offline (a global sign-out needs the network
     // and would otherwise leave the partner logged in on the next launch).
     await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+    // Point 20 (3 Dec 2026): everything else leaves the phone too; only the language stays.
+    await wipePhone();
     set({ session: null, profile: null, profileFailed: false, status: "signed_out" });
   },
 }));
