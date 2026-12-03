@@ -13,7 +13,7 @@ import { createControlsApi, describeControlsError, type WalletCreditSettings } f
 import { createAccountApi, createAiReportsApi } from "@ration/api";
 import { createProductDetailsApi, describeDetailsError } from "@ration/api";
 // discover build (0118): home rows settings, product requests, the customer's rating of an order.
-import { createDiscoverApi } from "@ration/api";
+import { createDiscoverApi, createHomeApi } from "@ration/api";
 // photocall build (0121): handwritten list orders (always call, the AI's lines decided per line).
 import { createPhotoCallApi, describePhotoCallError } from "@ration/api";
 // dishes build (0119): the recipe book and the festival planner.
@@ -101,6 +101,8 @@ export const productDetails = createProductDetailsApi(supabase);
 export const describeDetailError = (e: unknown): string => describeDetailsError(errorMessage(e)) ?? describeError(e);
 // discover build (0118).
 export const discover = createDiscoverApi(supabase);
+// home build (0148): Settings > Home rows' hero words by the day, the prepared packages and Rebuild now.
+export const homePackages = createHomeApi(supabase).admin;
 
 /** Handwritten list orders (0121, photocall build): the call, the executive's lines, Settings > Handwritten lists. */
 export const photoCalls = createPhotoCallApi(supabase);
