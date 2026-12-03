@@ -4,11 +4,12 @@ import { MutationCache, useMutation, useQuery, useQueryClient, QueryClient, Quer
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { accountantHome, extensionAccountantNav, extensionName, extensionNav, useExtension } from "@/extension";
 import { admin, desk, qk } from "@/lib/api";
 import { turnOnSounds, useSoundState } from "@/lib/live";
+import { MENU_OPEN_KEY, currentHref, foldLabel, menuState, readOpened, toggleOpened, writeOpened } from "@/lib/menu";
 import { useMyShops } from "@/lib/shop";
 import { VIEW_AS_LABEL, homeFor, isAccountant, isAdmin, isPartner, isStaff, isSupport, useAuth, type ViewAs } from "@/stores/auth";
 
@@ -20,7 +21,7 @@ import { GateCard, shownPhone, type LoginIconName } from "./login-frame";
 import { TwoStepLogin } from "./two-step";
 import { Button, Spinner } from "./ui";
 
-type NavGroup = { title: string | null; items: readonly (readonly [string, string])[] };
+type NavGroup = { title: string | null; items: readonly (readonly [string, string])[]; stayOpen?: boolean };
 
 const CONSOLE_NAV: NavGroup[] = [
   {
@@ -245,66 +246,87 @@ function SoundsButton() {
   );
 }
 
-/** Whether a menu link is the page shown (or the page's parent: an order under Orders). */
-const linkMatches = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
+// heavy build: the menu's rules (which group is open, "Show N ›", "Show less", what this browser
+// remembers) are in lib/menu.ts, shared with the node tests and Console 2's.
 
-/** The menu link for the page shown: the longest one that matches ("/orders/history" over "/orders"). */
-const currentHref = (nav: readonly NavGroup[], pathname: string): string | null => {
-  let best: string | null = null;
-  for (const g of nav) for (const [href] of g.items) if (linkMatches(pathname, href) && (!best || href.length > best.length)) best = href;
-  return best;
+// The groups opened by a tap, as this browser keeps them (read the same way on every page; another
+// tab's change shows too). Storage blocked (a private window): kept for this page only.
+const menuListeners = new Set<() => void>();
+let menuMemory: string | null = null;
+let menuSnapshot: { raw: string | null; set: ReadonlySet<string> } = { raw: null, set: new Set() };
+const NONE_OPENED: ReadonlySet<string> = new Set();
+const openedNow = (): ReadonlySet<string> => {
+  let raw = menuMemory;
+  try {
+    raw = window.localStorage.getItem(MENU_OPEN_KEY) ?? menuMemory;
+  } catch {
+    // Storage blocked: the page's own memory.
+  }
+  if (raw !== menuSnapshot.raw) menuSnapshot = { raw, set: readOpened(raw) };
+  return menuSnapshot.set;
+};
+const saveOpened = (next: ReadonlySet<string>) => {
+  menuMemory = writeOpened(next);
+  try {
+    window.localStorage.setItem(MENU_OPEN_KEY, menuMemory);
+  } catch {
+    // Not remembered after a reload; it still opens now.
+  }
+  for (const l of menuListeners) l();
+};
+const watchOpened = (onChange: () => void) => {
+  menuListeners.add(onChange);
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === MENU_OPEN_KEY) onChange();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    menuListeners.delete(onChange);
+    window.removeEventListener("storage", onStorage);
+  };
 };
 
-/** A menu longer than this folds the groups the page is not in (the admin's and Console 2's). */
-const FOLD_OVER = 30;
-
 /**
- * The left menu (console1 build, the approved mockups): titled groups; on a long menu only the
- * page's group is open and every other group is folded into one line of its links, so each page is
- * still one click away. A folded group's title opens it too. Short menus (staff, support, partner)
- * stay open.
+ * The left menu (console1 build; heavy build, mockup Console-Menu, decided 3 Dec 2026): titled
+ * groups; on a long menu a folded group shows its title and "Show N ›" (one button), a tap opens
+ * its links as a list under a gold line and "Show less" folds it again. The page's group is always
+ * open; a group opened by a tap stays open until closed (remembered in this browser only);
+ * Console 2's Owner and Books stay open. Short menus (staff, support, partner) stay open.
  */
 function SideNav({ nav, pathname, badges, pinned = [] }: { nav: readonly NavGroup[]; pathname: string; badges: Record<string, number>; pinned?: readonly NavGroup[] }) {
-  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  // The server's first drawing has no storage: nothing opened by a tap until the browser's copy is read.
+  const opened = useSyncExternalStore(watchOpened, openedNow, () => NONE_OPENED);
+  const toggle = (key: string) => saveOpened(toggleOpened(opened, key));
   const current = currentHref(nav, pathname);
-  const fold = nav.reduce((n, g) => n + g.items.length, 0) > FOLD_OVER;
-  const currentGroup = nav.find((g) => g.items.some(([href]) => href === current)) ?? nav[0];
+  const states = menuState(nav, pathname, opened, pinned);
   const link = "rounded-lg px-3 py-1 text-[12.5px] font-semibold leading-snug";
   return (
     <nav className="flex-1 px-2.5" aria-label="Menu">
       {nav.map((g, i) => {
-        const key = g.title ?? `group-${i}`;
-        // partner build (p30): Console 2's own groups (Owner, Books) stay open in the folded menu, as
-        // the Owner mockups draw it; Console 1's groups fold around them as before.
-        const keep = g === currentGroup || pinned.includes(g);
-        const open = !fold || keep || opened.has(key);
+        const { key, view, count } = states[i];
         const waiting = g.items.reduce((n, [href]) => n + (badges[href] ?? 0), 0);
+        const words = foldLabel(view, count);
         return (
           <div key={key} className={i ? "pt-3" : ""}>
             {g.title ? (
-              fold && !keep ? (
-                <button type="button" aria-expanded={open} onClick={() => setOpened((o) => { const n = new Set(o); if (n.has(key)) n.delete(key); else n.add(key); return n; })} className="flex w-full cursor-pointer items-center gap-1 px-3 pb-1 text-left text-[10px] font-extrabold uppercase tracking-[0.08em] text-gold-ink hover:underline">
-                  {g.title} <span aria-hidden>{open ? "▾" : "▸"}</span>
-                  {!open && waiting ? <span className="ml-auto rounded-full bg-gold px-1.5 text-[10px] text-on-gold">{waiting}</span> : null}
+              words ? (
+                <button type="button" aria-expanded={view === "opened"} aria-label={`${g.title}: ${view === "opened" ? "show less" : `show ${count} links`}`} onClick={() => toggle(key)}
+                        className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-1 text-left hover:bg-sunken">
+                  <span className="text-[10px] font-extrabold uppercase tracking-[0.08em] text-gold-ink">{g.title}</span>
+                  {view === "folded" && waiting ? <span className="rounded-full bg-gold px-1.5 text-[10px] font-extrabold text-on-gold">{waiting}</span> : null}
+                  <span className="ml-auto text-[11.5px] font-bold text-primary-ink">{words}</span>
                 </button>
               ) : <p className="px-3 pb-1 text-[10px] font-extrabold uppercase tracking-[0.08em] text-gold-ink">{g.title}</p>
             ) : null}
-            {open ? (
-              g.items.map(([href, label]) => (
-                <Link key={href} href={href} aria-current={href === current ? "page" : undefined} className={`flex items-center justify-between ${link} ${href === current ? "bg-mint font-extrabold text-primary-ink shadow-[inset_3px_0_0_var(--gold)]" : "text-ink hover:bg-sunken"}`}>
-                  {label}
-                  {badges[href] ? <span className="rounded-full bg-gold px-1.5 text-xs font-extrabold text-on-gold">{badges[href]}</span> : null}
-                </Link>
-              ))
-            ) : (
-              <p className="px-3 pb-1 text-[11px] leading-relaxed text-muted">
-                {g.items.map(([href, label], j) => (
-                  <span key={href}>
-                    {j ? " · " : null}
-                    <Link href={href} className="font-semibold text-ink/80 hover:text-primary-ink hover:underline">{label}{badges[href] ? ` (${badges[href]})` : ""}</Link>
-                  </span>
+            {view === "folded" ? null : (
+              <div className={view === "opened" ? "mt-1 border-t-2 border-gold pt-1" : ""}>
+                {g.items.map(([href, label]) => (
+                  <Link key={href} href={href} aria-current={href === current ? "page" : undefined} className={`flex items-center justify-between ${link} ${href === current ? "bg-mint font-extrabold text-primary-ink shadow-[inset_3px_0_0_var(--gold)]" : "text-ink hover:bg-sunken"}`}>
+                    {label}
+                    {badges[href] ? <span className="rounded-full bg-gold px-1.5 text-xs font-extrabold text-on-gold">{badges[href]}</span> : null}
+                  </Link>
                 ))}
-              </p>
+              </div>
             )}
           </div>
         );
@@ -485,7 +507,7 @@ function Gate({ children }: { children: React.ReactNode }) {
             <p className="text-[10px] font-bold uppercase tracking-wide text-muted">Business Console · {area === "partner" ? "Partner" : area === "support" ? "Support" : area === "books" ? "Books" : "Admin"}</p>
           </div>
         </div>
-        <SideNav nav={nav} pathname={pathname} badges={badges} pinned={nav === ADMIN_NAV_WITH_EXTENSION ? (extensionNav as NavGroup[]) : undefined} />
+        <SideNav nav={nav} pathname={pathname} badges={badges} pinned={nav === ADMIN_NAV_WITH_EXTENSION ? (extensionNav as NavGroup[]).filter((g) => g.stayOpen !== false) : undefined} />
         <div className="mx-3 mt-4 border-t border-line px-2 py-3 text-xs">
           <p className="truncate font-bold">{profile?.full_name ?? profile?.phone}</p>
           <p className="text-muted">{profile?.role}</p>

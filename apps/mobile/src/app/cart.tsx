@@ -44,7 +44,7 @@ import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
 import { useCart, useCartLines } from "@/stores/cart";
 import { useCatalogSource, useLocation } from "@/stores/location";
-import { OrderError, cartIssuesBlock, newOrderTry, openingSoonTitle, PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, formatSlot, honestPromise, openingSoonLine, priceChangedTotal, promiseLabel, ridersPaused, settlePayment, shopOrderPromise, slotLabel, walletSplit } from "@ration/api";
+import { OrderError, cartIssuesBlock, newOrderTry, openingSoonTitle, PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, floorLiftLine, formatSlot, honestPromise, openingSoonLine, priceChangedTotal, promiseLabel, ridersPaused, settlePayment, shopOrderPromise, slotLabel, walletSplit } from "@ration/api";
 import { computeB2bBill, computeBill, formatInr, isVanSlot, legacyFeeRules, smallCartFeeFor, type PaymentMethod } from "@ration/shared";
 
 /** UPI first; cards and netbanking under "More ways to pay". The RationMart wallet is a switch on top (0089). */
@@ -209,6 +209,13 @@ export default function CartScreen() {
   const method: PaymentMethod | null = split.covers ? "ration_wallet" : pay;
   const addressId = location?.addressId ?? null;
   const deliverReady = !!addressId || !!oneTime;
+  // heavy build: the saved address's floor and lift ("3rd floor, no lift"), read fresh from the account (never kept on the phone).
+  const floorLine = useQuery({
+    queryKey: queryKeys.addresses(userId),
+    queryFn: addressesApi.list,
+    enabled: !!userId && !!addressId,
+    select: (rows) => floorLiftLine(rows.find((a) => a.id === addressId)),
+  }).data ?? null;
   const serviceable = status === "ready" && !!store;
   // The minimum order (every section, 0141), and the small cart fee still to avoid.
   const belowMinimum = !!store && bill.short_of_minimum > 0;
@@ -397,7 +404,7 @@ export default function CartScreen() {
 
   const promise = !store ? "" : honestPromise(b2b ? null : soonInfo, twoDay ? "2-day delivery in your slot" : b2b ? deliveryPromise(section, store) : `Arrives in about ${promiseLabel(store)}`);
   const payWords = b2b ? (pay === "cod" ? "On delivery" : pay ? "Online, after it's confirmed" : "Choose") : payLabel(pay, { covers: split.covers, part: split.wallet });
-  const deliveringTo = location ? `Delivering to ${location.label.replace(/^For /, "")}` : "Where should we deliver?";
+  const deliveringTo = location ? `Delivering to ${location.label.replace(/^For /, "")}${floorLine ? ` · ${floorLine}` : ""}` : "Where should we deliver?";
   const addressLine = !location ? "Set your delivery location" : deliverReady ? location.line1 : "Add your house or flat number";
   const changeAddress = () => (!location ? router.push("/location") : !deliverReady && !guest ? router.push("/location/form") : router.push("/location"));
 

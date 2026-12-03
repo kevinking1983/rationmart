@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { distanceMetres, estimateMinutes, firstName, formatDistance, formatSlot, maskPhone, STATUS_LABEL, type Order } from "@ration/api";
+import { distanceMetres, estimateMinutes, fetchOrderLoad, firstName, formatDistance, formatSlot, maskPhone, riderLoadLine, STATUS_LABEL, type Order } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
@@ -100,6 +100,9 @@ export default function RiderOrderScreen() {
     enabled: !!id,
     staleTime: 5 * 60_000,
   });
+  // heavy build (0150): the order's weight for "3rd floor, no lift, 32 kg" (gold above the heavy
+  // weight in Delivery rules). Fetched with the order, never kept on the phone.
+  const load = useQuery({ queryKey: ["rider-order-load", id], queryFn: () => fetchOrderLoad(supabase, id), enabled: !!id, staleTime: 60_000 });
   // For family or someone else (0120): who receives it and who ordered it, numbers only while it is open.
   const forOther = !!order.data?.for_whom && order.data.for_whom !== "me";
   const contacts = useQuery({ queryKey: ["rider-order-contacts", id], queryFn: () => forOthersApi.rider.contacts(id), enabled: !!id && forOther, staleTime: 60_000 });
@@ -210,6 +213,8 @@ export default function RiderOrderScreen() {
     );
   }
   const a = o.address_snapshot;
+  const loadLine = riderLoadLine(a, load.data);
+  const heavy = !!load.data?.heavy;
   const next = RIDER_NEXT[o.status];
   const who = forOther ? contacts.data : null;
   const phone = who ? who.receiver_phone : a.recipient_phone;
@@ -337,6 +342,13 @@ export default function RiderOrderScreen() {
           <Typography variant="caption" tone="muted">
             {[a.landmark, a.city, a.pincode].filter(Boolean).join(", ")}{forOther && who?.location_shared ? ` · location shared by ${receiverFirst}` : ""}
           </Typography>
+          {/* heavy build (0150): the floor, the lift and the weight before leaving (an address saved before has no floor). */}
+          {loadLine ? (
+            <View style={[s.load, heavy ? s.loadHeavy : null]} accessibilityLabel={heavy ? `Heavy order: ${loadLine}` : loadLine}>
+              <Ionicons name="business-outline" size={18} color={heavy ? c.onGold : c.ink} />
+              <Typography variant="label" weight="heavy" tone={heavy ? "onGold" : "default"} style={s.flex}>{loadLine}</Typography>
+            </View>
+          ) : null}
           {o.customer_note ? <Note label="Note:">{o.customer_note}</Note> : null}
           {/* pricing build (0141): the customer unticked carry bags at checkout. */}
           {(o as { carry_bags?: boolean | null }).carry_bags === false ? <Note label="No bags:">hand over from the box.</Note> : null}
@@ -497,5 +509,7 @@ const useStyles = makeStyles((c, t) =>
     choices: { flexDirection: "row", gap: t.space.sm, marginTop: t.space.sm },
     choice: { flex: 1, alignItems: "center", gap: t.space.xs, padding: t.space.lg, borderRadius: t.radius.card, borderWidth: 1.5, borderColor: c.line, backgroundColor: c.card },
     choiceOn: { borderColor: c.primaryInk, backgroundColor: c.mint },
+    load: { flexDirection: "row", alignItems: "center", gap: t.space.sm, marginTop: t.space.sm, paddingVertical: t.space.xs },
+    loadHeavy: { backgroundColor: c.gold, borderRadius: t.radius.card, paddingHorizontal: t.space.sm },
   }),
 );

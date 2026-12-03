@@ -417,6 +417,9 @@ jobs:
       # firstlist build (0149): a first monthly list in one minute; the amounts per answer (people, rice or wheat, veg / egg / non-veg).
       - name: A first monthly list (0149; the amounts per answer, the budget optional)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/firstlist.sql
+      # heavy build (0150): the floor and the lift, the order's weight, the heavy-order rule and vehicles.
+      - name: Heavy items to the door (0150; floor and lift, the order's weight, the heavy rule)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/heavy.sql
 
   e2e:
     name: End-to-end on the open-source stack

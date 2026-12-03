@@ -43,6 +43,14 @@ const GROUPS: { title: string; hint: string; rows: Row[] }[] = [
       { key: "bulky_three_kg", label: "Counts as 3 drops above", unit: "kg" },
     ],
   },
+  // heavy build (0150): the heavy-order rule (a fixed rule, not AI).
+  {
+    title: "Heavy orders",
+    hint: "The order's weight comes from each product's weight, else its unit (5 kg, 500 g); items with neither are left out and the weight reads \"about\". Above this weight the delivery partner's floor, lift and weight line turns gold, and the order goes first to a free rider with an auto or a van (Riders: Vehicles and work). With none free nearby it goes to the usual rider and the order gets a note.",
+    rows: [
+      { key: "heavy_order_kg", label: "Heavy order above", unit: "kg" },
+    ],
+  },
   {
     title: "2-day slots",
     hint: "A slot takes the smallest of: the rostered riders' drops, packing (packers x orders per hour x slot hours) and the slot's own cap, times the share offered. A day's slots close at the cut-off the day before.",

@@ -105,3 +105,5 @@ export * from "./morning";
 export * from "./reportsNext";
 // firstlist build (0149): a first monthly list in one minute (the questions' words and choices, which list opens, the cart's line).
 export * from "./firstList";
+// heavy build (0150): the floor and the lift on an address, the order's weight and the rider's line.
+export * from "./floors";

@@ -1,6 +1,6 @@
 "use client";
 
-import { PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, STATUS_LABEL, STATUS_STEPS, TICKET_STATUS_CUSTOMER, adjustmentWhere, amountDue, describeOrderError, formatSlot, isActiveStatus, settlePayment, stepIndex } from "@ration/api";
+import { PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, STATUS_LABEL, STATUS_STEPS, TICKET_STATUS_CUSTOMER, adjustmentWhere, amountDue, describeOrderError, floorLiftLine, formatSlot, isActiveStatus, settlePayment, stepIndex } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
@@ -212,6 +212,8 @@ function OrderDetail() {
             <p className="mt-1 text-body"><b>{o.address_snapshot.kind === "family" ? o.address_snapshot.for_name ?? o.address_snapshot.recipient_name : o.address_snapshot.recipient_name}</b>{o.address_snapshot.recipient_name ? <span className="text-muted"> · handed to {o.address_snapshot.recipient_name}</span> : null}</p>
           ) : null}
           <p className="mt-1 text-body">{o.address_snapshot.kind === "family" || o.address_snapshot.kind === "someone_else" ? null : <><b className="capitalize">{o.address_snapshot.label}</b> · </>}<span className="text-muted">{[o.address_snapshot.line1, o.address_snapshot.line2, o.address_snapshot.landmark, o.address_snapshot.city, o.address_snapshot.pincode].filter(Boolean).join(", ")}</span></p>
+          {/* heavy build: "3rd floor, no lift" (orders before, or an address saved before, show none). */}
+          {floorLiftLine(o.address_snapshot) ? <p className="text-caption text-muted">{floorLiftLine(o.address_snapshot)}</p> : null}
           {o.customer_note ? <p className="mt-1 text-caption text-muted">Note: {o.customer_note}</p> : null}
         </Card>
         <Card>

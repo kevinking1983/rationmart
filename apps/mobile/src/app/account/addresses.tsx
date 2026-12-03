@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { ADDRESS_GROUPS, addressesByKind, addressText, addressTitle, receiverLine, type AddressKind } from "@ration/api";
+import { ADDRESS_GROUPS, addressesByKind, addressText, addressTitle, floorLiftLine, receiverLine, type AddressKind } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -79,6 +79,8 @@ export default function AddressesScreen() {
           <View style={{ flex: 1, gap: 1 }}>
             <Typography variant="body" weight="bold">{title}</Typography>
             <Typography variant="small" tone="muted" numberOfLines={2}>{addressText(a)}</Typography>
+            {/* heavy build: "3rd floor, no lift". */}
+            {floorLiftLine(a) ? <Typography variant="small" tone="muted">{floorLiftLine(a)}</Typography> : null}
             {receiver ? <Typography variant="small" tone="muted">{receiver}</Typography> : null}
             {a.id === currentId ? <Typography variant="small" tone="mint" weight="bold" style={s.current}>Delivering here now</Typography> : null}
           </View>

@@ -1,6 +1,6 @@
 "use client";
 
-import type { Address, AddressInput, AddressKind, AddressLabel } from "@ration/api";
+import { floorFields, floorFormError, floorLiftLine, type Address, type AddressInput, type AddressKind, type AddressLabel } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 
@@ -9,6 +9,7 @@ import { addressesApi, queryKeys } from "@/lib/api";
 import { normaliseIndianMobile } from "@/lib/phone";
 import { useLocation } from "@/stores/location";
 
+import { FloorLift } from "./FloorLift";
 import { useLocationModal } from "./LocationModal";
 
 const LABELS: AddressLabel[] = ["home", "work", "other"];
@@ -24,6 +25,7 @@ const localPhone = (p: string | null) => (p ?? "").replace(/\D/g, "").replace(/^
 const formOf = (a: Address): AddressInput => ({
   label: a.label, recipient_name: a.recipient_name, recipient_phone: localPhone(a.recipient_phone), line1: a.line1, line2: a.line2, landmark: a.landmark,
   city: a.city, state: a.state, pincode: a.pincode, lat: a.lat, lng: a.lng, is_default: a.is_default, kind: a.kind, for_name: a.for_name,
+  floor: a.floor ?? null, lift: a.lift ?? null,
 });
 
 /** Edit one saved address: the details only (the map point stays; pick a new place to move it). */
@@ -41,6 +43,7 @@ function EditAddress({ address, userId, onDone }: { address: Address; userId: st
       recipient_name: form.recipient_name?.trim() || null, recipient_phone: phone, for_name: kind === "family" ? form.for_name?.trim() || null : null,
       // Only the customer's own address can be the default (a one-time or someone else's never is).
       is_default: kind === "mine" ? form.is_default : false,
+      ...floorFields(form.floor, form.lift),
     }),
     onSuccess: async (saved) => {
       await qc.invalidateQueries({ queryKey: queryKeys.addresses(userId) });
@@ -53,6 +56,9 @@ function EditAddress({ address, userId, onDone }: { address: Address; userId: st
   const submit = () => {
     if (!form.line1.trim()) return setError("Enter the house, flat or building");
     if (!/^[1-9][0-9]{5}$/.test(form.pincode)) return setError("Enter a valid 6-digit pincode");
+    // heavy build: an address saved before the floor was asked asks it now.
+    const floorError = floorFormError(form.floor, form.lift);
+    if (floorError) return setError(floorError);
     const typed = (form.recipient_phone ?? "").trim();
     const phone = typed ? normaliseIndianMobile(typed) : null;
     if (typed && !phone) return setError("Enter a valid 10-digit mobile number");
@@ -65,6 +71,7 @@ function EditAddress({ address, userId, onDone }: { address: Address; userId: st
     <form className="mt-3 space-y-3" onSubmit={(e) => { e.preventDefault(); submit(); }} aria-label={`Edit ${addressTitle(address)} address`}>
       {kind === "family" ? <TextField label="Who lives here" name="for_name" maxLength={60} placeholder="Amma & Nanna" value={form.for_name ?? ""} onChange={(e) => set("for_name", e.target.value)} /> : null}
       <TextField label="House / Flat / Building" name="line1" value={form.line1} onChange={(e) => set("line1", e.target.value)} autoFocus />
+      <FloorLift floor={form.floor ?? null} lift={form.lift ?? null} onFloor={(n) => setForm((f) => ({ ...f, floor: n, lift: n === 0 ? null : f.lift ?? null }))} onLift={(v) => set("lift", v)} />
       <TextField label="Area / Street" name="line2" value={form.line2 ?? ""} onChange={(e) => set("line2", e.target.value)} />
       <TextField label="Landmark (optional)" name="landmark" value={form.landmark ?? ""} onChange={(e) => set("landmark", e.target.value)} />
       <div className="grid grid-cols-[1fr_8rem] gap-3">
@@ -116,6 +123,7 @@ function AddressList({ list, userId }: { list: Address[]; userId: string }) {
             <div className="min-w-0 flex-1">
               <p className="flex flex-wrap items-center gap-2 text-card-title font-extrabold leading-tight">{addressTitle(a)}{a.is_default ? <Tag label="Default" tone="mint" /> : null}</p>
               <p className="mt-0.5 text-caption text-muted">{addressText(a)}</p>
+              {floorLiftLine(a) ? <p className="text-caption text-muted">{floorLiftLine(a)}</p> : null}
               {a.kind !== "mine" && (a.recipient_name || a.recipient_phone) ? <p className="text-caption text-muted">Hand to {[a.recipient_name, a.recipient_phone].filter(Boolean).join(", ")}</p> : null}
               {a.kind === "mine" && a.recipient_name ? <p className="text-caption text-muted">For {[a.recipient_name, a.recipient_phone].filter(Boolean).join(", ")}</p> : null}
             </div>

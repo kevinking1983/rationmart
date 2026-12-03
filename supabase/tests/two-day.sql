@@ -82,11 +82,9 @@ begin
   end loop;
   perform public.admin_set_delivery_rules('{"stop_min": 4}');
 
-  -- Rider types: autos and vans do no 10-minute work; some work is needed.
-  begin
-    perform public.admin_set_rider_work(v_b, 'auto', true, true);
-    raise exception 'auto doing 10-minute work';
-  exception when others then if sqlerrm <> 'TEN_MIN_BIKE_ONLY' then raise; end if; end;
+  -- Rider types: some work is needed. (heavy build, 0150: an auto or a van may do 10-minute work
+  -- when an admin says so, for heavy orders.)
+  perform public.admin_set_rider_work(v_b, 'auto', true, true);
   begin
     perform public.admin_set_rider_work(v_b, 'bike', false, false);
     raise exception 'rider with no work';

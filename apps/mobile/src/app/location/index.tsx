@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { addressText, addressTitle } from "@ration/api";
+import { addressText, addressTitle, floorLiftLine } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
@@ -260,6 +260,8 @@ export default function LocationScreen() {
                 <View style={styles.rowBody}>
                   <Typography weight="medium">{addressTitle(item)}</Typography>
                   <Typography variant="caption" tone="muted" numberOfLines={2}>{addressText(item)}</Typography>
+                  {/* heavy build: "3rd floor, no lift" (an address saved before shows none). */}
+                  {floorLiftLine(item) ? <Typography variant="caption" tone="muted">{floorLiftLine(item)}</Typography> : null}
                 </View>
               </Pressable>
               <Pressable
