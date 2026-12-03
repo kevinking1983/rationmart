@@ -354,6 +354,8 @@ const NOTIFIER_ERRORS: Record<string, string> = {
   BAD_RULES: "One of the values is out of range. Check the numbers and times.",
   BAD_DESTINATION: "Choose where a tap opens (a search needs a word).",
   BAD_TIME: "Choose a time from now to 60 days ahead.",
+  // rv-notify review (0146): the audience needs its store, section or category.
+  BAD_AUDIENCE: "Choose the store, section or category for this audience.",
   INVALID_TRANSITION: "That has already been decided or sent. Refresh the page.",
   NOT_FOUND: "That is no longer there. Refresh the page.",
 };

@@ -319,7 +319,10 @@ begin
     if sqlerrm <> 'BAD_DESTINATION' then raise; end if;
   end;
   if public.admin_notifier_reach(v_store, null, null) <> 2 then raise exception 'reach of the store: %', public.admin_notifier_reach(v_store, null, null); end if;
-  v_msg := public.admin_notifier_send_message(jsonb_build_object('body', 'Fresh paneer at 10% off this weekend.', 'audience', 'store', 'store_id', v_store,
+  -- rv-notify (0146): a message with an offer reaches only customers who said yes to offers; these two did.
+  insert into public.notification_prefs (user_id, offers) select a.user_id, 'weekly' from core.notify_audience(v_store, null, null) a
+  on conflict (user_id) do update set offers = 'weekly';
+  v_msg :=public.admin_notifier_send_message(jsonb_build_object('body', 'Fresh paneer at 10% off this weekend.', 'audience', 'store', 'store_id', v_store,
                                                                  'opens', jsonb_build_object('kind', 'search', 'q', 'paneer')));
   if (select reach from public.notify_admin_messages where id = v_msg) <> 2
      or not exists (select 1 from public.notify_log where message_id = v_msg and admin_id = v_admin) then

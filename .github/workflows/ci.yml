@@ -405,6 +405,9 @@ jobs:
       # reports build (0142): the morning page, the store scorecard and the What-if page's database side.
       - name: The morning page, the store scorecard and What-if (0142; India days and weeks, levels, targets, runs)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/reports-next.sql
+      # rv-notify review (0146): admin offers only with the customer's yes, audiences, learning at night, the waitlist on account deletion.
+      - name: Review fixes for the notifier and the waitlist (0146)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-notify.sql
 
   e2e:
     name: End-to-end on the open-source stack
