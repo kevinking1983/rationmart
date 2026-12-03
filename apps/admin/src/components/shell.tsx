@@ -14,6 +14,7 @@ import { VIEW_AS_LABEL, homeFor, isAccountant, isAdmin, isPartner, isStaff, isSu
 
 import { ConsoleAlertRinger } from "./alert-ringer";
 import { BackupCopyBanner } from "./cloud-server";
+import { CatalogPurgeBanner } from "./speed";
 import { DialogProvider } from "./dialog";
 import { SosBanner } from "./door";
 import { GateCard, shownPhone, type LoginIconName } from "./login-frame";
@@ -142,6 +143,8 @@ const ADMIN_NAV: NavGroup[] = [
       ["/reports/usage", "Usage and returning customers"],
       ["/reports/payments", "Payments"],
       ["/reports/login-codes", "Login codes"],
+      // speed build (0152): the seven speed targets, report pages, slow questions, catalogue purges.
+      ["/reports/speed", "Speed"],
       ["/reports/ask", "Ask your data (AI)"],
       ["/assistant", "Assistant (AI)"],
       ["/reports/forecast", "Forecast (AI)"],
@@ -554,6 +557,8 @@ function Gate({ children }: { children: React.ReactNode }) {
         {adminUser ? <SosBanner /> : null}
         {/* The owner's PC has not copied a backup for days (0115, cloud build). */}
         {adminUser ? <BackupCopyBanner /> : null}
+        {/* speed build (0152): changed catalogue pages Cloudflare has not forgotten after 5 minutes. */}
+        {adminUser ? <CatalogPurgeBanner /> : null}
         {/* Cold-wait and road-map alerts (0095): a sound and a pop-up on every page while the Console is open. */}
         {adminUser || (area === "console" && profile?.role === "store_staff") ? <ConsoleAlertRinger /> : null}
         <main className="flex-1 p-4 md:p-6">{children}</main>

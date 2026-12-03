@@ -1,6 +1,6 @@
 "use client";
 
-import { MORNING_NUMBERS, formatMorningValue, morningCompare, morningLevelLine, morningNeedLine, morningWhyLine, type MorningNumber } from "@ration/api";
+import { MORNING_NUMBERS, formatMorningValue, morningCompare, morningLevelLine, morningNeedLine, morningWhyLine, type MorningNumber, timedConsoleLoad } from "@ration/api";
 import { formatIndiaDay, formatInr } from "@ration/shared";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -10,7 +10,7 @@ import { Definitions } from "@/components/definitions";
 import { EmptyState, NotForRole, PageHead } from "@/components/page-head";
 import { Button, Card, Spinner, Table } from "@/components/ui";
 import { ExtensionStatsFilter, useStatsSource } from "@/extension";
-import { admin, describeError, qk, reportsNext } from "@/lib/api";
+import { admin, describeError, qk, reportsNext, speed } from "@/lib/api";
 import { useUrlFilters } from "@/lib/url-filters";
 import { isAdmin, useAuth } from "@/stores/auth";
 
@@ -28,7 +28,8 @@ export default function MorningPage() {
   const source = useStatsSource();
   const rep = useQuery({
     queryKey: ["morning", storeId, source?.key ?? ""],
-    queryFn: () => (source ? source.load("morning", { storeId: storeId || null }) : reportsNext.morning(null, storeId || null)),
+    // speed build (0152): how long the figures take to show (Reports > Speed; over 2 s: "Report totals: time to build").
+    queryFn: timedConsoleLoad((ms) => speed.logConsole("morning", ms), () => (source ? source.load("morning", { storeId: storeId || null }) : reportsNext.morning(null, storeId || null))),
     enabled: adminUser,
     refetchInterval: 5 * 60_000,
   });
