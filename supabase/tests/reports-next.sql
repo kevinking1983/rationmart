@@ -324,7 +324,7 @@ begin
     raise exception 'a target change must be in the settings log';
   end if;
   r := public.admin_report_levels();
-  if jsonb_array_length(r->'morning') <> 9 or jsonb_array_length(r->'scorecard') <> 7 then raise exception 'levels: %', r; end if;
+  if jsonb_array_length(r->'morning') <> 9 or jsonb_array_length(r->'scorecard') <> 12 then raise exception 'levels: %', r; end if;  -- b2bbill (0155): + the B2B shops' five targets
 
   -- ============================================================ 3. What-if: assumptions and runs
   -- Off until the owner switches it on (every AI feature starts off): the page says so, nothing is recorded.
@@ -333,7 +333,7 @@ begin
   end if;
   update public.ai_features set mode = 'admins_only' where key = 'what_if';
   r := public.admin_whatif_inputs();
-  if not (r->>'open')::boolean or jsonb_array_length(r->'assumptions') <> 21 or r->'real'->'fees'->'ten_min'->>'delivery_fee' is null
+  if not (r->>'open')::boolean or jsonb_array_length(r->'assumptions') <> 25 or r->'real'->'fees'->'ten_min'->>'delivery_fee' is null  -- b2bbill (0155): + four B2B
      or not exists (select 1 from jsonb_array_elements(r->'stores') e where (e->>'id')::uuid = v_a and e->>'section' = 'ten_min') then
     raise exception 'inputs: %', r - 'categories';
   end if;

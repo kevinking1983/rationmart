@@ -433,6 +433,9 @@ jobs:
       # b2border build (0151): the business form, delivery times, the B2B checkout, Order these again, standing orders (7 pm / 9 pm, India time), the business waitlist.
       - name: B2B orders and standing orders (0151)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/b2b-orders.sql
+      # b2bbill build (0155): the GST tax invoice (numbers per shop and year, CGST/SGST or IGST), the scorecard's B2B shops, What-if B2B inputs.
+      - name: B2B tax invoice, scorecard and What-if (0155)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/b2b-bill.sql
 
   e2e:
     name: End-to-end on the open-source stack
