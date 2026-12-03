@@ -23,6 +23,7 @@ import { startCheckout, storeTestMode } from "../_shared/checkout.ts";
 import { chosenGateway, methodAllowed, readPaymentSettings, type Gateway } from "../_shared/gateway.ts";
 import { onlineAmount, type PlacedOrder } from "../_shared/split.ts";
 import { adminClient, requireUser } from "../_shared/supabase.ts";
+import { carryBagsParam } from "./bags.ts";
 import { claimKey, dbKeyStore } from "./idempotency.ts";
 
 const ONLINE_METHODS = new Set(["upi", "card", "netbanking", "wallet"]);
@@ -120,7 +121,7 @@ Deno.serve(async (req) => {
         p_slot_start: body.slot_start ?? null,
         p_use_wallet: body.use_wallet === true && body.payment_method !== "ration_wallet",
         // Older apps send nothing: null, and the server gives bags (their ₹5 handling fee).
-        p_carry_bags: typeof body.carry_bags === "boolean" ? body.carry_bags : null,
+        p_carry_bags: carryBagsParam(body.carry_bags),
       });
       if (error) throw new Error(error.message);
       const placed = data as PlacedOrder;

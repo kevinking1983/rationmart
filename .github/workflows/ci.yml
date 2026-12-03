@@ -371,6 +371,9 @@ jobs:
       # hunt-customer build (0133): the customer bug hunt.
       - name: Customer bug hunt (0133)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/hunt-customer.sql
+      # pricing build (0141): Pricing and margins, the fee rules at every threshold, carry bags, true profit.
+      - name: Pricing and margins, fees and true profit (0141)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/pricing.sql
 
   e2e:
     name: End-to-end on the open-source stack
