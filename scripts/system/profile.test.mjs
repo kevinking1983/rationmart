@@ -170,7 +170,7 @@ test("secrets of a system made before its own API keys: the keys are added, the 
 
 test("features: what the settings switch on", () => {
   assert.deepEqual(features({}), {
-    smsOn: false, cashfree: false, razorpay: false, paymentProvider: null, onlinePayments: false, liveKeys: false, ollamaUrl: "", aiProviders: [], olaMaps: false, roadMap: false, vision: false, turnstile: false,
+    smsOn: false, cashfree: false, razorpay: false, paymentProvider: null, onlinePayments: false, liveKeys: false, ollamaUrl: "", aiProviders: [], olaMaps: false, roadMap: false, mapTiles: false, vision: false, turnstile: false,
   });
   const f = features({ MSG91_AUTH_KEY: "k", RAZORPAY_KEY_ID: "rzp_live_x", RAZORPAY_KEY_SECRET: "s", LOCAL_AI: "on", GEMINI_API_KEY: "g", OLA_MAPS_API_KEY: "o" });
   assert.equal(f.smsOn, true);

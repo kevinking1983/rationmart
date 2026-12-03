@@ -60,6 +60,13 @@ and location screens) are wave 2's; this page is their guide.
   phone numbers, no street. `is_mine` means the customer opened their own link: open their order.
 - Errors (`describeForOthersError`): not logged in, `SHARE_OFF`, `SHARE_EXPIRED` (a set time after
   delivery or cancelling), `SHARE_NOT_FOUND`.
+- The live map on the link (livemap, 0140): `tracking.sharedTrack(token)` (`share_track`, open with or
+  without a login) gives the status and its times, the store, the delivery point while the order is on
+  its way, the rider's position only from pickup to delivery and "N stops before yours"; never names,
+  phones or prices. The app's `/track/<token>` shows the same live map as the customer's order page; the
+  website's `/track/<token>` shows the map and the status to anyone with the link (checked on the server
+  first), until delivery ("Delivered"), with the "Open in the RationMart app" buttons under it. The time
+  comes from `tracking.eta({ token })` (the delivery-eta function).
 
 ## The receiver's location screen
 
@@ -78,7 +85,7 @@ their own link (`is_mine`), and once one person has answered nobody else can.
   screens under `apps/mobile/src/app/track/[token].tsx` and `where/[token].tsx`).
 - Android opens these https links in the app once the next app build carries the new intent
   filters (`apps/mobile/app.config.js`). Until then, and on phones without the app, the website's
-  page says "Open this in the RationMart app" with a button using the app's own scheme
+  page shows the live map and status (livemap) with a button using the app's own scheme
   (`ration://track/<token>`, works on today's builds) and the download link.
 
 ## The delivery app

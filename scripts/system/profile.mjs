@@ -240,6 +240,8 @@ export const features = (S) => {
     olaMaps: !!S.OLA_MAPS_API_KEY,
     // The road map for the 2-day plan's travel times (osrm.mjs).
     roadMap: String(S.ROAD_MAP ?? "").toLowerCase() === "on",
+    // Our own map pictures for the apps, website and Console (maptiles.mjs, livemap).
+    mapTiles: String(S.MAP_TILES ?? "").toLowerCase() === "on",
     // Reading photos and Lens product search on this computer (vision.mjs).
     vision: String(S.VISION ?? "").toLowerCase() === "on",
     // "Are you human?" (Cloudflare Turnstile) on login-code requests: only with both keys.

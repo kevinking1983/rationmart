@@ -12,6 +12,7 @@ import { ApkError, apkVersion, check16k, check16kText, fileSource } from "./apk.
 import { EXTENSION_DIST_DIR, EXTENSION_PROCESS, abandonExtension, extensionConsoleLog, extensionLabel, readRecord } from "./extension.mjs";
 import { shown, turnstileKeys } from "./profile.mjs";
 import { fail, freePort, green, has, hideSecrets, run, runStatus, say, startProcess, stopProcess } from "./procs.mjs";
+import { mapStyleAppEnv, mapStyleUrl, mapTilesInternalUrl } from "./maptiles.mjs";
 import { isPublic } from "./tunnel.mjs";
 
 /** What the website and console are built and started with. */
@@ -25,6 +26,10 @@ export const appEnv = (sys, st) => {
     NEXT_PUBLIC_PAYMENT_PROVIDER: "razorpay",
     NEXT_PUBLIC_MAPS_PROVIDER: f.olaMaps ? "ola" : "osm",
     NEXT_PUBLIC_OLA_MAPS_API_KEY: S.OLA_MAPS_API_KEY ?? "",
+    // Our own map (maptiles.mjs, livemap), once on and prepared: the style's address for the maps, and
+    // where the website's server passes /map-tiles/... (this computer). Empty: OpenFreeMap as before.
+    NEXT_PUBLIC_MAP_STYLE_URL: mapStyleUrl(sys) ?? "",
+    RATION_MAP_TILES_URL: mapTilesInternalUrl(sys) ?? "",
     // "Are you human?" before a login code (Cloudflare Turnstile): the public site key, empty when off.
     NEXT_PUBLIC_TURNSTILE_SITE_KEY: turnstileKeys(S)?.site ?? "",
     // The test system only: its test sets' fake numbers (5-series) can log in.
@@ -354,6 +359,8 @@ export const appKeyValues = (sys, st) => {
     EXPO_PUBLIC_SUPABASE_ANON_KEY: ownAnonKey(profile) ?? st.ANON_KEY,
     ...appLinkEnv(sys),
     ...appCheckEnv(sys),
+    // Our own map's style (livemap), once on and prepared, through the public https address.
+    ...mapStyleAppEnv(sys),
     ...(profile.eas.buildEnv?.(sys) ?? {}),
   };
 };
@@ -453,7 +460,7 @@ export const writeAppEnv = (sys, st) => {
   const { profile } = sys;
   const urls = sys.urls();
   if (!isPublic(urls)) fail(`There is no public address yet. ${sys.tunnel.problem() ?? ""}\nStart again once that is fixed, then run app-env.`);
-  const values = { EXPO_PUBLIC_SUPABASE_URL: urls.api, EXPO_PUBLIC_SUPABASE_ANON_KEY: st.ANON_KEY, ...appLinkEnv(sys), ...appCheckEnv(sys), ...(profile.eas.localEnv?.(sys) ?? {}) };
+  const values = { EXPO_PUBLIC_SUPABASE_URL: urls.api, EXPO_PUBLIC_SUPABASE_ANON_KEY: st.ANON_KEY, ...appLinkEnv(sys), ...appCheckEnv(sys), ...mapStyleAppEnv(sys), ...(profile.eas.localEnv?.(sys) ?? {}) };
   const body = [`# Written by ${profile.cli} app-env: the apps talk to ${profile.title}. Not committed.`, ...Object.entries(values).map(([k, v]) => `${k}=${v}`), ""].join("\n");
   for (const app of ["mobile", "rider"]) fs.writeFileSync(path.join(profile.root, "apps", app, ".env"), body);
   const [mobile, rider] = appDirs(profile);

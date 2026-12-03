@@ -65,6 +65,7 @@ jobs:
           deno-version: v2.x
       - working-directory: supabase/functions
         run: deno check place-order/index.ts verify-payment/index.ts razorpay-webhook/index.ts cashfree-webhook/index.ts payment-options/index.ts cancel-order/index.ts send-sms/index.ts notify-order/index.ts payments-worker/index.ts pay-order/index.ts add-person/index.ts remove-person/index.ts ai-assist/index.ts ai-assist/eval.ts plan-two-day/index.ts pay-dues/index.ts reviewer-login/index.ts login-code/index.ts waitlist-join/index.ts
+        run: deno check place-order/index.ts verify-payment/index.ts razorpay-webhook/index.ts cashfree-webhook/index.ts payment-options/index.ts cancel-order/index.ts send-sms/index.ts notify-order/index.ts payments-worker/index.ts pay-order/index.ts add-person/index.ts remove-person/index.ts ai-assist/index.ts ai-assist/eval.ts plan-two-day/index.ts pay-dues/index.ts reviewer-login/index.ts login-code/index.ts delivery-eta/index.ts
       - working-directory: supabase/functions
         run: deno test --allow-net=127.0.0.1 --allow-env ai-assist/
       - working-directory: supabase/functions
@@ -92,6 +93,10 @@ jobs:
       - name: The waitlist without a login (waitlist build)
         working-directory: supabase/functions
         run: deno test --allow-env waitlist-join/
+      # livemap build (0140): the time on the live map from the road map, the distance only when it does not answer in 5 s.
+      - name: The live map's time (livemap)
+        working-directory: supabase/functions
+        run: deno test --allow-env delivery-eta/
 
   vision:
     name: Vision service (its logic, with fake models)
@@ -378,6 +383,9 @@ jobs:
       # waitlist build (0139): the waitlist without a login (each number once per area, the daily limits, the Console).
       - name: The waitlist without a login (0139; once per area, daily limits per device and address, queue and remove)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/waitlist.sql
+      # livemap build (0140): the shared link's map (only its order, the rider only from pickup to delivery), stops before yours.
+      - name: The live tracking map (0140; share link map, stops before yours, route points for the server only)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/livemap.sql
 
   e2e:
     name: End-to-end on the open-source stack
