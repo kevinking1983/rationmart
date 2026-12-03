@@ -87,3 +87,31 @@ back. Ask before `mutate` (not inside `mutationFn`), so nothing is sent without 
   top of the right column (the order page's Actions, the ticket's controls).
 - Never empty: a section with nothing to show hides itself (title included), or shows one `EmptyState`.
 - Links in text and tables: `font-bold text-primary-ink`.
+
+## Pricing and margins: "Use this value" (pricing build, 0141)
+
+Every value that shapes the margin lives in Console > Pricing and margins (`/pricing`, admins only):
+`pricing_keys` (what each value is) and `pricing_values` (city-wide, or a store's override), read with
+`core.pricing_value(key, store_id)` in SQL (rider pay comes from `rider_pay_rates`, the very values of
+Riders > Delivery rules). Keys are typed in `packages/api/src/pricing.ts` (`PricingKey`).
+
+A page that tries values (the What-if page) changes real ones only after the admin says yes, in one of
+two ways:
+
+```tsx
+import { pricingProposalHref } from "@ration/api";
+import { pricing } from "@/lib/api";
+
+// 1. Send the admin to Pricing and margins with the values to look at: its What-if banner shows
+//    "now → new" and "Use these values…" opens the confirmation box there.
+<LinkButton href={pricingProposalHref([{ key: "ten_min.free_delivery_from", value: 39900 }])}>Use this value…</LinkButton>
+
+// 2. Or ask here with the Console's own box, then set them (money in paise, % and counts as numbers).
+if (await ask.confirm({ title: "Change this value for real customers?", confirmLabel: "Yes, change them", cancelLabel: "Go back" })) {
+  await pricing.useThisValue({ values: [{ key: "ten_min.free_delivery_from", value: 39900, storeId: null }], confirmed: true });
+}
+```
+
+`useThisValue` refuses without `confirmed: true`; each value is set through `admin_set_pricing_value`
+(the same function the page's Save uses) under the admin, logged in the settings log as "from: What-if
+page", and keeps its "to review" mark until the owner reviews it.

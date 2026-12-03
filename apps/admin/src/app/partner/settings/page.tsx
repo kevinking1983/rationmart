@@ -68,6 +68,8 @@ function SettingsForm({ shop }: { shop: PartnerStore }) {
             )}
           </div>
           <Field label="Minimum order (₹)" value={f.min_order} onChange={(e) => set({ min_order: e.target.value })} inputMode="decimal" />
+          {/* pricing build (0141): orders RationMart delivers take RationMart's minimum and fee (Pricing and margins). */}
+          {shop.delivery_mode === "ration" ? <p className="text-xs text-muted">RationMart riders deliver your orders, so RationMart&apos;s minimum order and delivery fee apply. Yours applies when you deliver yourself.</p> : null}
         </div>
       </Card>
 
