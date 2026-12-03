@@ -8,7 +8,11 @@ import { CategoryClient } from "./CategoryClient";
 
 type Props = { params: Promise<{ slug: string }> };
 
-export const dynamic = "force-dynamic";
+// speed build (0152): saved (here up to a minute, at Cloudflare up to 5 minutes: next.config.ts). Only
+// the category's name, description and photo are in it; its products, prices and stock are read live
+// from the customer's store once the page opens. A Console change clears the saved copies.
+export const revalidate = 60;
+export const generateStaticParams = async (): Promise<{ slug: string }[]> => [];
 
 // The products follow the customer's store; search engines and shared links get the category's name.
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

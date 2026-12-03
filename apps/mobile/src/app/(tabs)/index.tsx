@@ -51,6 +51,7 @@ import { discoverApi } from "@/lib/api/discover";
 import { useSectionStatus, useSections } from "@/lib/api/sections";
 import { useCategories } from "@/lib/categories";
 import { queryKeys } from "@/lib/query";
+import { homeReady } from "@/lib/speed";
 import { errorDetail, SHOW_TEST_DETAILS } from "@/lib/testBuild";
 import { makeStyles, useLightStatusBar, useTheme } from "@/lib/theme";
 import { useLocation } from "@/stores/location";
@@ -194,6 +195,10 @@ export default function HomeScreen() {
     !!storeId &&
     !categories.isLoading &&
     !categories.isError;
+  // speed build (0152): Home ready (the store's shelves and rows on screen), once per start of the app.
+  useEffect(() => {
+    if (showCatalog && rowsSettled) homeReady();
+  }, [showCatalog, rowsSettled]);
 
   const body = sectionStatus && !sectionStatus.is_enabled ? (
     <SectionClosed status={sectionStatus} />

@@ -37,6 +37,7 @@ import { useWalletOn } from "@/lib/api/wallet";
 import { askLogin } from "@/lib/login";
 import { goBack } from "@/lib/nav";
 import { openCheckout, usePaymentOptions } from "@/lib/payments";
+import { appTimer } from "@/lib/speed";
 import { pricingApi } from "@/lib/api/pricing";
 import { queryKeys } from "@/lib/query";
 import { makeStyles, useTheme } from "@/lib/theme";
@@ -215,6 +216,8 @@ export default function CartScreen() {
 
   const place = useMutation({
     mutationFn: async (): Promise<{ orderId: string; paid: boolean; oneTime: boolean }> => {
+      // speed build (0152): checkout to payment, from pressing Pay to the payment page (or the order page).
+      appTimer.start("checkout_to_payment");
       if (!store || !deliverReady) throw new Error("Choose a saved delivery address first.");
       if (twoDay && !slot) throw new Error("Choose a delivery slot.");
       if (!method) throw new Error("Choose how to pay.");
@@ -261,6 +264,7 @@ export default function CartScreen() {
           // Paid: done. Failed or cancelled: the server closed the order (nothing was taken) and the
           // cart stays for another try. Not sure yet: never place it again from here; the order page
           // shows its payment state (and "Pay now" if it really is unpaid).
+          appTimer.done("checkout_to_payment"); // speed build (0152): the gateway's page opens now.
           const outcome = await settlePayment(ordersApi, result.order_id, await openCheckout(result.checkout));
           // The order closed: a wallet part went back to the wallet with it.
           if (outcome === "failed") throw new PaymentFailedError(result.wallet_paid ?? 0);
@@ -285,11 +289,14 @@ export default function CartScreen() {
       void qc.invalidateQueries({ queryKey: queryKeys.orders(userId) });
       void useAuth.getState().refreshProfile();
       router.replace({ pathname: "/order/[id]", params: { id: orderId, placed: "1" } });
+      // speed build (0152): no online payment (cash, the wallet): the order page is the payment step.
+      appTimer.done("checkout_to_payment");
       if (!paid) {
         Alert.alert("Checking your payment", PAYMENT_CHECKING_MESSAGE);
       }
     },
     onError: (e) => {
+      appTimer.cancel("checkout_to_payment"); // speed build (0152): a refused order is not a payment page.
       // A payment that failed has its own code, so the Usage report can count failed payments.
       analytics.track({ event: "checkout_error", section, store_id: store?.id ?? null, payload: { code: e instanceof PaymentFailedError ? "PAYMENT_FAILED" : e instanceof OrderError ? e.code : "other" } });
       const message = e instanceof PaymentFailedError ? e.message || PAYMENT_FAILED_MESSAGE : coerceOrderError(e);

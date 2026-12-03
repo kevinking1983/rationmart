@@ -5,6 +5,7 @@ import { PHASE_PRODUCTION_BUILD } from "next/constants";
 
 import { allowLocalImages, imagePatterns, requireBuildSettings, securityHeaders } from "../../packages/shared/src/next-security";
 
+import { CATALOG_PAGE_CACHE } from "./src/lib/described";
 import { PRIVATE_PATHS } from "./src/lib/privatePaths";
 
 // The code root (two levels up), named outright: a system's own code copy can sit inside another
@@ -27,6 +28,15 @@ const nextConfig: NextConfig = {
     { source: "/:path*", headers: securityHeaders() },
     ...PRIVATE_PATHS.flatMap((p) => [p, `${p}/:path*`]).map((source) => ({ source, headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] })),
     { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }, { key: "Service-Worker-Allowed", value: "/" }] },
+    // speed build (0152): product and category pages (the description only, lib/described.ts) saved at
+    // Cloudflare for 5 minutes, then refreshed in the background; browsers ask each time (with the
+    // page's ETag: "nothing changed" answers). Only the page itself: the app's own page data (the RSC
+    // header or ?_rsc=) is never marked for saving.
+    ...["/product/:slug", "/category/:slug"].map((source) => ({
+      source,
+      missing: [{ type: "header" as const, key: "rsc" }, { type: "query" as const, key: "_rsc" }],
+      headers: [{ key: "Cache-Control", value: CATALOG_PAGE_CACHE }],
+    })),
   ],
   // Our own map (livemap, scripts/system/maptiles.mjs): the tile server listens on the PC only, so the
   // website passes /map-tiles/... to it and phones and browsers reach the map through this address.

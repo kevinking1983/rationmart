@@ -473,6 +473,19 @@ jobs:
       - name: Customer and delivery app journeys
         if: ${{ !cancelled() }}
         run: node --experimental-transform-types --test tests/apps/journeys.test.mjs
+      # speed build (0152): a timing pass on a slowed phone (CPU 4x slower, 4G): Home, search, a product
+      # page and the checkout, kept as the "speed-timings" artifact. It never fails the build.
+      - name: Timing pass on a slowed phone (speed build)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: E2E_SPEED=1 npx playwright test tests/e2e/speed.spec.ts --output speed-timings/run
+      - name: Keep the slowed-phone timings (speed build)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: speed-timings
+          path: speed-timings
+          if-no-files-found: ignore
       - name: Show service logs on failure
         if: failure()
         run: |
