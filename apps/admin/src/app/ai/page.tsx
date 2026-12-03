@@ -40,6 +40,8 @@ const ROUTE_HINT: Record<AiFeature, string> = {
   market_prices: "No model: the ai-assist function fetches the government's published retail (DCA) and mandi (Agmarknet, needs DATA_GOV_IN_API_KEY) rates for the store's price area. Unbranded items only; an admin decides each suggestion.",
   lens_search: "Runs on RATION's computer: a picture fingerprint of every catalogue photo (vision index), the customer's photo matched to the closest-looking products, the text on the pack putting the exact one first. Search results only; the photo is not kept. Off or not running: Find a product from a photo, as before.",
   shelf_guide: "Runs in RATION's database every Monday (no outside provider, no cost). Ops > Shelf guide: admins see the reasons and accept, change or reject each store's guide; store staff see only the accepted lists. On lets store staff see them; Admins only is for testing.",
+  // notify build (0143).
+  notify_suggest: "Console > Admin > Notifications > Add a topic: ideas for topics and sentences from the catalogue, the festivals and search totals (no customer's data). Each is checked against design guide section 8 and waits for an admin; Accept or Edit adds it under that admin. The AI never sends its own words.",
   login_code_advice: "Runs in RATION's database when Reports > Login codes opens (counts only, no phone numbers; no cost). Suggests a higher ceiling on real growth or warns of an attack-like pattern; the ceiling changes only when an admin accepts, through Settings.",
 };
 /** Models that run in RATION's database, or no model at all (prices): no provider route or model to choose. */
