@@ -103,3 +103,6 @@ export * from "./morning";
 // reports build (0142): the morning page, Reports > Store scorecard and Reports > What-if (their
 // calls, words and the typed-change reader).
 export * from "./reportsNext";
+// home build (0148): Home in two prepared packages (the store's and the customer's), the day's hero,
+// the arrangement the screens draw, and Console > Settings > Home rows' package status.
+export * from "./home";
