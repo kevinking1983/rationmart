@@ -405,6 +405,9 @@ jobs:
       # reports build (0142): the morning page, the store scorecard and the What-if page's database side.
       - name: The morning page, the store scorecard and What-if (0142; India days and weeks, levels, targets, runs)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/reports-next.sql
+      # rv-share review (0147): a morning round's stops before yours and road route follow its order of doors.
+      - name: Shared and live map review fixes (0147; morning round order of doors)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-share.sql
 
   e2e:
     name: End-to-end on the open-source stack
