@@ -244,6 +244,7 @@ const KEYS = {
   mobile: {
     "ration-permission-later-*": "level 3: when a permission was put off (Later)",
     "ration.install-id": "level 3: a random id for the waitlist's daily limit, not a person's",
+    "ration.speed.opened": "level 3: the app has opened before (speed timing's second opening; no person, no data)",
   },
   rider: {
     "ration-rider-battery-asked": "level 3: the battery setting was asked about",
