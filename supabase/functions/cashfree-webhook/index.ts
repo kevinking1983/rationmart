@@ -9,8 +9,9 @@
 import { handleOptions, json } from "../_shared/http.ts";
 import { adminClient } from "../_shared/supabase.ts";
 import { handleCashfreeWebhook, type WebhookStore } from "./handler.ts";
+import { timed } from "../_shared/timing.ts";
 
-Deno.serve(async (req) => {
+Deno.serve(timed("cashfree-webhook", async (req) => {
   const options = handleOptions(req);
   if (options) return options;
   if (req.method !== "POST") return json({ error: "METHOD_NOT_ALLOWED" }, 405);
@@ -56,4 +57,4 @@ Deno.serve(async (req) => {
     idempotencyKey: req.headers.get("x-idempotency-key"),
   }, testSecretKey);
   return json(answer.body, answer.status);
-});
+}));

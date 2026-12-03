@@ -18,6 +18,7 @@ import { sendSms, type SmsKind } from "../_shared/sms.ts";
 import { orderSmsKind, smsValues } from "./sms.ts";
 import { neverFails } from "./push.ts";
 import { type NudgeSend, sendNudges } from "./nudge.ts";
+import { timed } from "../_shared/timing.ts";
 
 interface OrderRow {
   id: string;
@@ -214,7 +215,7 @@ const pushTo = async (db: Db, userId: string, title: string, body: string, data:
   return tokens.length - dead.length;
 };
 
-Deno.serve(async (req) => {
+Deno.serve(timed("notify-order", async (req) => {
   const options = handleOptions(req);
   if (options) return options;
   try {
@@ -346,4 +347,4 @@ Deno.serve(async (req) => {
   } catch (e) {
     return errorResponse(e);
   }
-});
+}));
