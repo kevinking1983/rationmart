@@ -1,0 +1,45 @@
+/**
+ * POST /what-if  Body: { change, weeks, label }   (an admin, logged in)
+ * Reports > What-if: tries a change on the simulation (model.ts) and answers the run as stored
+ * (whatif_runs, with its row in ai_recommendations). An estimate only: nothing changes for real
+ * customers. "Use this value" happens in the Console, through Pricing and margins, after the admin's
+ * yes in the confirmation box.
+ *
+ * It holds no service key. It calls the database with the asking admin's login and the header
+ * "x-ration-service: ai", which runs the request as the database role ai_service (0040): it can read
+ * admin_whatif_inputs (refused to anyone but an admin, with the second step where they have one) and
+ * write whatif_record_run, its recommendations record, and nothing else.
+ */
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
+import { requireUser } from "../_shared/supabase.ts";
+import { handleWhatIf } from "./handler.ts";
+
+Deno.serve(async (req) => {
+  const options = handleOptions(req);
+  if (options) return options;
+  try {
+    if (req.method !== "POST") throw new HttpError(405, "METHOD_NOT_ALLOWED");
+    await requireUser(req);
+    const db = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_ANON_KEY") ?? "", {
+      global: { headers: { Authorization: req.headers.get("Authorization") ?? "", "x-ration-service": "ai" } },
+      auth: { persistSession: false },
+    });
+    const answer = await handleWhatIf(await req.json().catch(() => null), {
+      inputs: async () => {
+        const { data, error } = await db.rpc("admin_whatif_inputs");
+        if (error) throw new HttpError(error.message.startsWith("FORBIDDEN") ? 403 : 400, error.message.split(":")[0] || "FORBIDDEN");
+        return data;
+      },
+      record: async (run) => {
+        const { data, error } = await db.rpc("whatif_record_run", { ...run });
+        if (error) throw new Error(error.message);
+        return data;
+      },
+    });
+    return json(answer);
+  } catch (e) {
+    return errorResponse(e);
+  }
+});

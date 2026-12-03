@@ -21,8 +21,9 @@
 --    seeded from the test set's patterns, every change logged), the real numbers the simulation reads
 --    (cost prices, rider pay, our fees, the bags' cost, market prices researched, real orders), and the
 --    results (whatif_runs). The simulation itself runs in the Edge Function what-if (a documented,
---    tested model, no outside AI provider). It is an AI feature by the company's definition
---    (ai_features 'what_if', admins only): every run is stored in ai_recommendations as well, its
+--    tested model, no outside AI provider), as the database role ai_service (no service key). It is
+--    an AI feature by the company's definition (ai_features 'what_if', admins only): every run is
+--    stored in ai_recommendations as well, its
 --    results are estimates that change nothing; "Use this value" goes through Pricing and margins'
 --    own function (admin_set_pricing_value, source what_if) as the admin, after the Console's
 --    confirmation box, and marks the run's recommendation accepted under that admin.
@@ -632,9 +633,9 @@ create table public.whatif_assumptions (
   updated_at timestamptz not null default now()
 );
 insert into public.whatif_assumptions (key, value, seed, source, seed_source, sort) values
-  -- Households that order, per area: Test Set 1's 60,000 customers over its 14 dark stores (about
-  -- 4,300 each); a godown's 2-day area is about 4.7 dark stores' (14 over 3 godowns).
-  ('customers_per_area', '{"dark_store": 4300, "godown": 20000, "stores": {}}', '{"dark_store": 4300, "godown": 20000, "stores": {}}', 'test_set', 'test_set', 10),
+  -- Households that order in a store's area (a starting guess; Test Set 1 has 60,000 customers over 14
+  -- dark stores, far from all of them ordering every week); a godown's 2-day area covers several.
+  ('customers_per_area', '{"dark_store": 1000, "godown": 5000, "stores": {}}', '{"dark_store": 1000, "godown": 5000, "stores": {}}', 'judgement', 'judgement', 10),
   -- 10-minute orders a household places a week: the personas' orders a month weighted by their share (3.09) over 4.345 weeks.
   ('ten_min_per_week', '0.71', '0.71', 'test_set', 'test_set', 20),
   -- 2-day orders a household places a month: monthly families (12 %, 1.6 a month), 35 % of them on 2-day.
@@ -654,8 +655,9 @@ insert into public.whatif_assumptions (key, value, seed, source, seed_source, so
   ('item_price_sensitivity', '0.8', '0.8', 'test_set', 'test_set', 100),
   -- A group's share of a basket when there are no real sales to read it from (%).
   ('group_share', '10', '10', 'judgement', 'judgement', 110),
-  -- Riders on shift at a dark store in each open hour, and deliveries one rider makes in an hour (the twin's CI town).
-  ('riders_per_hour', '5', '5', 'test_set', 'test_set', 120),
+  -- Riders on shift at a dark store in each open hour (Test Set 1: 220 riders over 14 dark stores,
+  -- about a third on shift at a time), and deliveries one rider makes in an hour (the digital twin).
+  ('riders_per_hour', '6', '6', 'test_set', 'test_set', 120),
   ('rider_deliveries_per_hour', '2.5', '2.5', 'test_set', 'test_set', 130),
   -- On time while riders have room (%), and % fewer orders for each point of on time lost (Test Set
   -- 1: a quarter of customers leave after their second late delivery).
@@ -846,28 +848,32 @@ returns jsonb language sql stable security definer set search_path = public as $
                             'created_at', r.created_at, 'created_by_name', (select coalesce(p.full_name, p.phone) from public.profiles p where p.id = r.created_by));
 $$;
 
--- The Edge Function what-if records a run (service key only): its row in ai_recommendations (the
--- recommendations record: what was tried, the ranges, service and version, pending until an admin
--- uses it) and the run. Only for an admin who asked (the function checked them as themselves first).
-create or replace function public.whatif_record_run(p_user uuid, p_label text, p_change jsonb, p_inputs jsonb, p_results jsonb,
+-- The Edge Function what-if records a run. It holds no service key: it calls with the asking admin's
+-- login and the header that runs the request as the database role ai_service (0040), which may run
+-- only this and admin_whatif_inputs. The run goes to the recommendations record (ai_recommendations:
+-- what was tried, the ranges, service and version, pending until an admin uses it) and whatif_runs.
+create or replace function public.whatif_record_run(p_label text, p_change jsonb, p_inputs jsonb, p_results jsonb,
                                                     p_weeks integer, p_on_assumptions boolean, p_version text)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare
   v_rec uuid;
   r public.whatif_runs%rowtype;
 begin
-  if (select p.role from public.profiles p where p.id = p_user) is distinct from 'admin' then
+  if auth.uid() is null or not public.is_admin() then
     raise exception 'FORBIDDEN' using errcode = 'P0001';
+  end if;
+  if not public.ai_feature_open('what_if') then
+    raise exception 'AI_OFF' using errcode = 'P0001';
   end if;
   if p_label is null or char_length(trim(p_label)) = 0 or jsonb_typeof(p_change) <> 'object' or jsonb_typeof(p_results) <> 'object'
      or p_weeks is null or p_weeks not between 10 and 2000 or coalesce(p_version, '') = '' then
     raise exception 'BAD_REQUEST' using errcode = 'P0001';
   end if;
   insert into public.ai_recommendations (feature, subject_type, subject_id, requested_by, input_summary, output, model, service_version, status, provider)
-  values ('what_if', 'what_if_change', p_change->>'type', p_user, p_change, p_results, 'whatif-sim', p_version, 'pending', 'local')
+  values ('what_if', 'what_if_change', p_change->>'type', auth.uid(), p_change, p_results, 'whatif-sim', p_version, 'pending', 'local')
   returning id into v_rec;
   insert into public.whatif_runs (recommendation_id, label, change, inputs, results, weeks, on_assumptions, version, created_by)
-  values (v_rec, left(trim(p_label), 200), p_change, coalesce(p_inputs, '{}'), p_results, p_weeks, coalesce(p_on_assumptions, true), p_version, p_user)
+  values (v_rec, left(trim(p_label), 200), p_change, coalesce(p_inputs, '{}'), p_results, p_weeks, coalesce(p_on_assumptions, true), p_version, auth.uid())
   returning * into r;
   return core.whatif_run_json(r);
 end;
@@ -980,14 +986,14 @@ grant execute on function public.admin_report_levels(), public.admin_set_morning
   public.admin_whatif_inputs(), public.admin_whatif_set_assumptions(jsonb), public.admin_whatif_reset_assumptions(),
   public.admin_whatif_runs(), public.admin_whatif_save_run(uuid), public.admin_whatif_delete_runs(uuid[]), public.admin_whatif_mark_used(uuid)
   to authenticated, service_role;
--- The Edge Function what-if records its runs with the service key; nobody else can.
-revoke execute on function public.whatif_record_run(uuid, text, jsonb, jsonb, jsonb, integer, boolean, text) from public, anon, authenticated;
-grant execute on function public.whatif_record_run(uuid, text, jsonb, jsonb, jsonb, integer, boolean, text) to service_role;
+-- The What-if service (role ai_service, 0040): it reads its inputs and writes its runs, nothing else.
+revoke execute on function public.whatif_record_run(text, jsonb, jsonb, jsonb, integer, boolean, text) from public, anon, authenticated, service_role;
 do $$
 begin
   if exists (select 1 from pg_roles where rolname = 'ai_service') then
+    execute 'grant execute on function public.whatif_record_run(text, jsonb, jsonb, jsonb, integer, boolean, text) to ai_service';
+    execute 'grant execute on function public.admin_whatif_inputs() to ai_service';
     execute 'revoke execute on function public.report_morning_core(date, uuid, uuid[], uuid[]) from ai_service';
     execute 'revoke execute on function public.report_store_scorecard_core(integer, uuid, uuid[], uuid[]) from ai_service';
-    execute 'revoke execute on function public.whatif_record_run(uuid, text, jsonb, jsonb, jsonb, integer, boolean, text) from ai_service';
   end if;
 end $$;

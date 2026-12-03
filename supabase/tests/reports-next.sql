@@ -363,16 +363,29 @@ begin
     raise exception 'back to the test set''s patterns';
   end if;
 
-  -- A run: only the service key records it, only for an admin.
+  -- A run: only the What-if service (role ai_service) records it, only for an admin.
   begin
-    perform public.whatif_record_run(v_staff, 'fee ₹25', '{"type": "fees"}', '{}', '{"orders": {}}', 500, true, '1');
+    execute 'set local role authenticated';
+    perform public.whatif_record_run('fee ₹25', '{"type": "fees"}', '{}', '{"orders": {}}', 500, true, '1');
+    raise exception 'expected the What-if service only';
+  exception when insufficient_privilege then null;
+  end;
+  execute 'reset role';
+  perform set_config('request.jwt.claim.sub', v_staff::text, true);
+  begin
+    execute 'set local role ai_service';
+    perform public.whatif_record_run('fee ₹25', '{"type": "fees"}', '{}', '{"orders": {}}', 500, true, '1');
     raise exception 'expected FORBIDDEN';
   exception when others then
     if sqlerrm <> 'FORBIDDEN' then raise; end if;
   end;
-  v_run := public.whatif_record_run(v_admin, 'fee ₹25, free from ₹299',
+  execute 'reset role';
+  perform set_config('request.jwt.claim.sub', v_admin::text, true);
+  execute 'set local role ai_service';
+  v_run := public.whatif_record_run('fee ₹25, free from ₹299',
     '{"type": "fees", "section": "ten_min", "store_id": null, "values": {"delivery_fee": 2500, "free_delivery_from": 29900}}',
     '{"assumptions": {}}', '{"orders": {"low": 2890, "high": 3060, "now": 2840}}', 500, true, '1');
+  execute 'reset role';
   v_rec := (v_run->>'recommendation_id')::uuid;
   if (select (feature, status, requested_by, service_version, provider) from public.ai_recommendations where id = v_rec)
      is distinct from ('what_if'::text, 'pending'::text, v_admin, '1'::text, 'local'::text) then
@@ -386,7 +399,9 @@ begin
   if r->>'used_at' is null or (select (status, decided_by) from public.ai_recommendations where id = v_rec) is distinct from ('accepted'::text, v_admin) then
     raise exception 'used: %', r;
   end if;
-  v_run := public.whatif_record_run(v_admin, 'one more rider', '{"type": "riders"}', '{}', '{"orders": {}}', 100, true, '1');
+  execute 'set local role ai_service';
+  v_run := public.whatif_record_run('one more rider', '{"type": "riders"}', '{}', '{"orders": {}}', 100, true, '1');
+  execute 'reset role';
   begin
     perform public.admin_whatif_mark_used((v_run->>'id')::uuid);
     raise exception 'expected NOT_A_PRICE';
@@ -403,8 +418,10 @@ begin
   -- ============================================================ 4. Grants
   if has_function_privilege('anon', 'public.admin_morning(date, uuid)', 'execute')
      or has_function_privilege('anon', 'public.admin_whatif_inputs()', 'execute')
-     or has_function_privilege('authenticated', 'public.whatif_record_run(uuid, text, jsonb, jsonb, jsonb, integer, boolean, text)', 'execute')
-     or not has_function_privilege('service_role', 'public.whatif_record_run(uuid, text, jsonb, jsonb, jsonb, integer, boolean, text)', 'execute')
+     or has_function_privilege('authenticated', 'public.whatif_record_run(text, jsonb, jsonb, jsonb, integer, boolean, text)', 'execute')
+     or has_function_privilege('service_role', 'public.whatif_record_run(text, jsonb, jsonb, jsonb, integer, boolean, text)', 'execute')
+     or not has_function_privilege('ai_service', 'public.whatif_record_run(text, jsonb, jsonb, jsonb, integer, boolean, text)', 'execute')
+     or has_function_privilege('ai_service', 'public.admin_whatif_set_assumptions(jsonb)', 'execute')
      or has_function_privilege('authenticated', 'public.report_morning_core(date, uuid, uuid[], uuid[])', 'execute')
      or has_function_privilege('authenticated', 'public.report_store_scorecard_core(integer, uuid, uuid[], uuid[])', 'execute')
      or not has_function_privilege('authenticated', 'public.admin_store_scorecard(integer, uuid)', 'execute')
