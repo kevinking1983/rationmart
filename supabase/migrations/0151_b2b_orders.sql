@@ -40,7 +40,7 @@
 -- Replaced (latest definitions in brackets): b2b_place_order (0141; dropped and made again with the coupon, the
 -- wallet and the delivery time), recompute_order_totals (0141; the open payment is what is still due),
 -- release_confirmed_order (0015; the wallet and a standing order's later payment deadline), orders_store_open
--- (0088; a standing order is made at 9 pm whatever the shop's hours), waitlist_join_open (0139; dropped and made
+-- (0066; a standing order is made at 9 pm whatever the shop's hours), waitlist_join_open (0139; dropped and made
 -- again with the Business tag), admin_open_waitlist (0139), admin_open_waitlist_queue (0139; dropped and made
 -- again with the tag), customer_buy_again (0108; household orders only: Business orders have b2b_buy_again).
 
@@ -677,7 +677,7 @@ end;
 $$;
 revoke execute on function public.release_confirmed_order(uuid, text, uuid) from public, anon, authenticated;
 
--- As 0088, except that a standing order is made at the cut-off whatever the shop's hours (it is delivered in
+-- As 0066, except that a standing order is made at the cut-off whatever the shop's hours (it is delivered in
 -- the business's hours, not now).
 create or replace function public.orders_store_open()
 returns trigger language plpgsql security definer set search_path = public as $$
