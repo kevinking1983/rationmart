@@ -72,6 +72,7 @@
       "label": "Operations admin (control room)",
       "moments": [
         {"moment": "Watches the day", "serves": ["analytics_alerts", "delivery_time_estimate", "ask_data", "admin_assistant"], "gaps": ["early warnings per area (the company-health cockpit)"], "batch": ["N"]},
+        {"moment": "Plans the reminders", "serves": ["notify_suggest"], "gaps": [], "batch": ["N"]},
         {"moment": "Keeps the system safe", "serves": ["login_code_advice"], "gaps": ["account security signals", "incident diagnosis"], "batch": ["K", "L"]}
       ]
     },

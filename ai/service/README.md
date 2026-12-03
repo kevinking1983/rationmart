@@ -60,6 +60,7 @@ JSON, `python3 -m ai.service.servicemap --write` remakes the table below.
 | Buyer and pricing admin | Talks to suppliers | Admin assistant, Assistant: delivery slips and supplier price lists | supplier scorecards from the twin's reliability truths | B, J |
 | Buyer and pricing admin | Keeps the catalogue | Admin assistant | product descriptions, tags and translations drafted for review | I |
 | Operations admin (control room) | Watches the day | Unusual-pattern alerts, Delivery-time estimate, Ask your data, Admin assistant | early warnings per area (the company-health cockpit) | N |
+| Operations admin (control room) | Plans the reminders | Notifications: topic and phrase ideas | - | N |
 | Operations admin (control room) | Keeps the system safe | Login-code advice | account security signals; incident diagnosis | K, L |
 | Owner | Weekly review | Ask your data, Admin assistant, What-if estimates | the consultant: weekly board review, scenario planner; where to open next | G, I |
 | Owner | Decides what AI to trust | nothing yet | the service scorecard on a Console page (the data is there: admin_ai_scorecard); the workshop's champions and drift in the Console | A, N |
