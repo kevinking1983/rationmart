@@ -145,3 +145,8 @@ verify_jwt = false
 # logged in; Cloudflare checks the token.
 [functions.login-code]
 verify_jwt = false
+
+# The waitlist without a login (0139, waitlist build): called before anybody is logged in; the website
+# passes the "are you human?" check, and the database applies the daily limits.
+[functions.waitlist-join]
+verify_jwt = false

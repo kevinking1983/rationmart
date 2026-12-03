@@ -64,8 +64,12 @@ export const handleLoginCode = async (deps: LoginCodeDeps, body: unknown, ip: st
   return { status: 200, body: { sent: true } };
 };
 
-/** Cloudflare's siteverify: success, and (when it says) the website's "login" action. */
-export const turnstileVerify = async (secret: string, token: string, ip: string | null, fetchFn: typeof fetch = fetch): Promise<boolean> => {
+/**
+ * Cloudflare's siteverify: success, and (when it says) the page's action: "login" for a code request,
+ * "waitlist" for the waitlist without a login (waitlist-join, waitlist build), so a token made for one
+ * cannot be spent on the other.
+ */
+export const turnstileVerify = async (secret: string, token: string, ip: string | null, fetchFn: typeof fetch = fetch, action = "login"): Promise<boolean> => {
   const form = new FormData();
   form.append("secret", secret);
   form.append("response", token);
@@ -74,7 +78,7 @@ export const turnstileVerify = async (secret: string, token: string, ip: string 
     const res = await fetchFn("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form });
     if (!res.ok) return false;
     const data = (await res.json()) as { success?: boolean; action?: string };
-    return data.success === true && (!data.action || data.action === "login");
+    return data.success === true && (!data.action || data.action === action);
   } catch {
     return false;
   }
