@@ -95,3 +95,5 @@ export * from "./waitlistOpen";
 // pricing build (0141): Console > Pricing and margins, the stores' fees and minimums for the cart,
 // "Use this value" for the What-if page, and true profit per order.
 export * from "./pricing";
+// notify build (0143): reminders that reach a closed phone (where a tap opens, the smart monthly list) and Console > Notifications.
+export * from "./notifier";

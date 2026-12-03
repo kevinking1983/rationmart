@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
+import { NotifierTap } from "@/components/NotifierTap";
 import { useCartFollowsStore } from "@/lib/cartFollows";
 import { AppearanceSync } from "@/stores/appearance";
 import { useAuth } from "@/stores/auth";
@@ -26,6 +27,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={client}>
       {/* Light / Dark / Auto and Easy mode on <html> (stores/appearance.ts). */}
       <AppearanceSync />
+      {/* notify build (0143): a reminder's link noted as opened. */}
+      <NotifierTap />
       {children}
     </QueryClientProvider>
   );

@@ -147,6 +147,8 @@ const ADMIN_NAV: NavGroup[] = [
       ["/ai/scorecard", "AI scorecard"],
       ["/ai/reports", "AI reports"],
       ["/rules", "Words, plan and freshness"],
+      // notify build (0143): the reminders that reach a closed phone (topics, phrases, rules, admin messages).
+      ["/notifications", "Notifications"],
       ["/settings", "Settings"],
       ["/settings/log", "Settings changes"],
     ],

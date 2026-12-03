@@ -26,7 +26,7 @@ function FromYourKitchen({ store }: { store: string | null }) {
   if (!names.length) return null;
   return (
     <p className="mt-3 rounded-card bg-mint p-3 text-caption leading-relaxed">
-      <b>From your kitchen:</b> with what you usually buy, {andList(names)} {names.length === 1 ? "is" : "are"} only a couple of items away.
+      <b>Ideas for tonight:</b> {andList(names)} {names.length === 1 ? "needs" : "need"} only a couple of items.
     </p>
   );
 }

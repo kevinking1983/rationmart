@@ -292,6 +292,8 @@ test("every start switches on the database's timetable: refunds, unpaid-order sw
   assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_store_ops_job\(\);/);
   assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_account_deletion_job\(\);/);
   assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_discover_job\(\);/);
+  // notify build (0143): the reminders every 10 minutes.
+  assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_notifier_job\(\);/);
 });
 
 test("config.toml: authenticator apps on for the admins' two-step login, no SMS second step", () => {

@@ -17,6 +17,7 @@ import { riderAlert, type RiderAlertKind } from "./riderAlert.ts";
 import { sendSms, type SmsKind } from "../_shared/sms.ts";
 import { orderSmsKind, smsValues } from "./sms.ts";
 import { neverFails } from "./push.ts";
+import { type NudgeSend, sendNudges } from "./nudge.ts";
 
 interface OrderRow {
   id: string;
@@ -98,7 +99,51 @@ interface SmsPayload {
   values: string[];
 }
 
+/** notify build (0143): reminders planned by the database (run_notifier), sent and reported back. */
+interface NudgePayload {
+  type: "NUDGE";
+  sends: NudgeSend[];
+}
+
 type Db = ReturnType<typeof adminClient>;
+
+/** notify build (0143): one batch of reminders (nudge.ts); what reached the phones goes back to the database. */
+const nudge = async (db: Db, sends: NudgeSend[]) => {
+  const results = await sendNudges(sends ?? [], {
+    tokensOf: async (userId) => {
+      if (Deno.env.get("PUSH_PROVIDER") === "ntfy") return [`ntfy:${userId}`];
+      const { data } = await db.from("push_tokens").select("token").eq("user_id", userId);
+      return (data ?? []).map((t) => t.token as string);
+    },
+    post: async (messages) => {
+      if (Deno.env.get("PUSH_PROVIDER") === "ntfy") {
+        const base = (Deno.env.get("NTFY_URL") ?? "http://host.docker.internal:4020").replace(/\/$/, "");
+        const out: (string | null)[] = [];
+        for (const m of messages) {
+          const res = await fetch(`${base}/ration-${m.to.slice(5)}`, { method: "POST", headers: { Title: m.title, Tags: "shopping_bags" }, body: m.body });
+          out.push(res.ok ? null : `ntfy ${res.status}`);
+        }
+        return out;
+      }
+      const accessToken = Deno.env.get("EXPO_ACCESS_TOKEN");
+      const res = await fetch("https://exp.host/--/api/v2/push/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json", ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
+        body: JSON.stringify(messages),
+      });
+      const result = (await res.json()) as { data?: { status: string; details?: { error?: string } }[] };
+      return messages.map((_, i) => (result.data?.[i]?.status === "ok" ? null : result.data?.[i]?.details?.error ?? "not delivered"));
+    },
+    forget: async (tokens) => {
+      await db.from("push_tokens").delete().in("token", tokens);
+    },
+  });
+  if (results.length) {
+    const { error } = await db.rpc("notify_sends_delivered", { p_results: results });
+    if (error) console.log(`notify-order: reminders sent but not recorded (${error.message})`);
+  }
+  return results;
+};
 
 /** discover build (0118): the customer's order-updates switch (on when unset or unreadable). */
 const wantsOrderUpdates = async (db: Db, userId: string): Promise<boolean> => {
@@ -167,7 +212,12 @@ Deno.serve(async (req) => {
     const auth = req.headers.get("Authorization") ?? "";
     if (auth !== `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`) throw new HttpError(401, "UNAUTHENTICATED");
 
-    const raw = (await req.json()) as WebhookPayload | SupportPayload | BackInStockPayload | ArrivedPayload | WaitingPayload | AreaOpenPayload | SmsPayload | ProductAddedPayload | PhotoMessagePayload;
+    const raw = (await req.json()) as WebhookPayload | SupportPayload | BackInStockPayload | ArrivedPayload | WaitingPayload | AreaOpenPayload | SmsPayload | ProductAddedPayload | PhotoMessagePayload | NudgePayload;
+    // notify build (0143): the reminders (run_notifier).
+    if (raw.type === "NUDGE") {
+      const results = await nudge(adminClient(), raw.sends);
+      return json({ ok: true, sent: results.filter((r) => r.devices > 0).length, of: results.length });
+    }
     if (raw.type === "PHOTO_MESSAGE") {
       const m = photoMessage(String(raw.record.body ?? ""));
       return json({ ok: true, sent: await sendTo(adminClient(), raw.record.user_id, m.title, m.body, { photo_request_id: raw.record.id, role: "customer" }) });

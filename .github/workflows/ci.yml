@@ -389,6 +389,9 @@ jobs:
       # pricing build (0141): Pricing and margins, the fee rules at every threshold, carry bags, true profit.
       - name: Pricing and margins, fees and true profit (0141)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/pricing.sql
+      # notify build (0143): reminders that reach a closed phone and Console > Notifications.
+      - name: Reminders and Console > Notifications (0143; the estimate, windows, reset, habit change, store hours, the phrase check)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/notify.sql
 
   e2e:
     name: End-to-end on the open-source stack

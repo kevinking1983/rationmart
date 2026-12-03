@@ -71,7 +71,7 @@ export default function CookScreen() {
         {closeNames.length ? (
           <View style={[s.hint, { marginHorizontal: 16 }]}>
             <Text style={s.hintText}>
-              <Text style={s.bold}>From your kitchen: </Text>with what you usually buy, {joinNames(closeNames)} {closeNames.length === 1 ? "is" : "are"} only a couple of items away.
+              <Text style={s.bold}>Ideas for tonight: </Text>{joinNames(closeNames)} {closeNames.length === 1 ? "needs" : "need"} only a couple of items.
             </Text>
           </View>
         ) : null}

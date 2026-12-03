@@ -32,8 +32,8 @@ function KitchenCard({ storeId }: { storeId: string }) {
   return (
     <section className={card} aria-labelledby="kitchen">
       <Eyebrow>Your kitchen</Eyebrow>
-      <h2 id="kitchen" className="mt-0.5 text-section font-extrabold">Time to top up a few staples?</h2>
-      <p className="text-caption text-muted">These usually go on your list around now.</p>
+      <h2 id="kitchen" className="mt-0.5 text-section font-extrabold">Kitchen basics, ready when you are</h2>
+      <p className="text-caption text-muted">A few kitchen basics, a tap away.</p>
       <ul className="mt-2.5 space-y-2.5">
         {items.map((p) => (
           <li key={p.id} className="flex items-center gap-3">
@@ -76,7 +76,7 @@ function MonthlyCards({ storeId }: { storeId: string }) {
       <section className="mt-3.5 rounded-[20px] bg-mint p-4">
         <Eyebrow tone="primary">Your monthly list</Eyebrow>
         <h2 className="mt-0.5 text-section font-extrabold">A month&apos;s staples, ready when you are</h2>
-        <p className="text-caption text-muted">Tell us your budget and how many eat at home; we suggest a list from what you usually buy. You choose what stays.</p>
+        <p className="text-caption text-muted">Tell us your budget and how many eat at home; we suggest a month of staples. You choose what stays.</p>
         <TileButton href="/account/plan" className="mt-3">Make my list</TileButton>
       </section>
     );
@@ -87,13 +87,13 @@ function MonthlyCards({ storeId }: { storeId: string }) {
       <section className="mt-3.5 rounded-[20px] bg-mint p-4">
         <Eyebrow tone="primary">Your monthly list</Eyebrow>
         <h2 className="mt-0.5 text-section font-extrabold">Your month&apos;s essentials, ready when you are</h2>
-        <p className="text-caption text-muted">Last month&apos;s staples in one place. Change anything you like.</p>
+        <p className="text-caption text-muted">Your usual items for the month, ready to check. Change anything you like.</p>
         <div className="mt-3 flex gap-1.5">
           {lines.slice(0, 4).map((l) => <Thumb key={l.product.id} src={l.product.images[0]} alt={l.product.name} tone="card" className="h-11 w-11 rounded-btn" />)}
           {lines.length > 4 ? <MoreCount n={lines.length - 4} className="h-11 w-11 rounded-btn" /> : null}
         </div>
         <div className="mt-3.5 flex flex-wrap gap-2">
-          <TileButton href="/account/plan">Take a look</TileButton>
+          <TileButton href="/monthly">Take a look</TileButton>
           <TileButton href="/account/plan" tone="outline">Edit my list</TileButton>
         </div>
       </section>

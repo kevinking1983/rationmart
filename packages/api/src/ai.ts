@@ -27,7 +27,9 @@ export type AiFeature =
   // Prices (0078): the owner's price review file researched on the web, and the government market prices per store.
   | "price_review" | "market_prices"
   // Login codes (0087): a fixed reading of the hourly counts suggests a higher ceiling or warns of an attack.
-  | "login_code_advice";
+  | "login_code_advice"
+  // notify build (0143): ideas for the reminders' topics and sentences (Console > Notifications), each decided by an admin.
+  | "notify_suggest";
 export type AiMode = "off" | "admins_only" | "on";
 export type AiDecision = "accepted" | "edited" | "rejected";
 /** Who answers: the small model on RATION's own computer, Google Gemini, or Anthropic Claude. */
@@ -548,6 +550,8 @@ export const createAiApi = (client: Client) => ({
   lensSearch: (storeId: string, image: AiImage) => assist<LensSearchResult>(client, { feature: "lens_search", store_id: storeId, image }),
   /** Inventory > Market prices: today's government rates for the store's price area, as price suggestions an admin decides. */
   marketPrices: (storeId: string) => assist<MarketPricesResult>(client, { feature: "market_prices", store_id: storeId }),
+  /** notify build (0143): ideas for the reminders; the database splits them into suggestions an admin decides. */
+  notifySuggest: () => assist<{ suggestions: unknown[] }>(client, { feature: "notify_suggest" }),
 
   /**
    * The person's decision on a suggestion. Call after the human action (or on reject), with what that

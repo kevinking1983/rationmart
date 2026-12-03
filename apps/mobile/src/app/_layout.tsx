@@ -126,6 +126,8 @@ function RootScreens({ ready, update, status }: { ready: boolean; update: Return
               <Stack.Screen name="list" />
               <Stack.Screen name="assistant" />
               <Stack.Screen name="buy-again" />
+              {/* notify build (0143): the smart monthly list (the month's message opens it). */}
+              <Stack.Screen name="monthly" />
             </Stack.Protected>
             <Stack.Protected guard={status === "signed_out"}>
               <Stack.Screen name="(auth)" />

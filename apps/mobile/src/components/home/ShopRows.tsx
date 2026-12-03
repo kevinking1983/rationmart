@@ -112,7 +112,7 @@ export function BrandsRow({ brands }: { brands: BrandYouBuy[] }) {
     <Grid
       items={brands}
       max={6}
-      head={{ title: "Brands you buy" }}
+      head={{ title: "Your brands" }}
       keyOf={(b) => b.id}
       renderItem={(b) => (
         <View style={s.brand}>

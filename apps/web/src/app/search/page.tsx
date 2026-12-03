@@ -1,6 +1,6 @@
 "use client";
 
-import { assistantLanguage, buildCategoryTree, describeAiError, isVisionUnavailable, storeIdOf, type AiReportFeature } from "@ration/api";
+import { assistantLanguage, buildCategoryTree, describeAiError, isVisionUnavailable, readyIds, storeIdOf, type AiReportFeature } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -13,7 +13,7 @@ import { StoreGate } from "@/components/catalog/StoreGate";
 import { RequestIt, RequestSheet } from "@/components/home/ending";
 import { FilterBar, FilterPanel, type FilterValue } from "@/components/product/FilterSheet";
 import { applySearchFilters, searchGroups, sortLabel } from "@/components/product/filters";
-import { AiBadge, Pill, Spinner } from "@/components/ui";
+import { AiBadge, Pill, Rail, Spinner } from "@/components/ui";
 import { analytics } from "@/lib/analytics";
 import { aiApi, catalogApi, queryKeys } from "@/lib/api";
 import { useCategories } from "@/lib/categories";
@@ -193,10 +193,24 @@ function Suggested() {
   );
 }
 
+/**
+ * notify build (0143): opened from a reminder (?ready=), the customer's usual items for its word come
+ * first under "Ready for you"; the results follow as before. Opened any other way, nothing shows.
+ */
+function ReadyForYou({ storeId, ready }: { storeId: string; ready: string[] }) {
+  const store = storeIdOf(storeId);
+  const items = useQuery({ queryKey: ["ready-for-you", store, ready.join(",")], queryFn: () => catalogApi.byIds(store!, ready), enabled: !!store && ready.length > 0, staleTime: 60_000 });
+  return (
+    <Rail items={items.data} min={1} head={{ title: "Ready for you", subtitle: "Your regular items, first" }} keyOf={(p) => p.id}
+      render={(p) => <ProductCard product={p} tag={{ label: "Your regular", tone: "mint" }} />} />
+  );
+}
+
 function Results({ storeId }: { storeId: string }) {
   const params = useSearchParams();
   const q = (params.get("q") ?? "").trim();
   const lens = params.get("lens") === "1";
+  const ready = useMemo(() => readyIds(params.get("ready")), [params]);
   const results = useQuery({ queryKey: queryKeys.search(storeId, q), queryFn: () => catalogApi.search(storeId, q, 100), enabled: q.length >= 2 });
   const section = useLocation((s) => s.section);
   const [filters, setFilters] = useState<{ q: string; v: FilterValue }>({ q: "", v: {} });
@@ -221,6 +235,7 @@ function Results({ storeId }: { storeId: string }) {
       {storeIdOf(storeId) ? <AiTools storeId={storeId} q={q} lens={lens} /> : lens ? (
         <p className="rounded-tile bg-mint p-3.5 text-body">Find by photo looks through your nearest store&apos;s shelves. Set your delivery location first, then point the camera at a pack.</p>
       ) : null}
+      {ready.length > 0 && q.length >= 2 ? <ReadyForYou storeId={storeId} ready={ready} /> : null}
       {q.length < 2 ? (
         <>
           {recent.list.length ? (

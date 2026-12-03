@@ -57,8 +57,8 @@ export function DishNudge({ storeId, cartIds }: { storeId: string; cartIds: stri
         {pick.dish.photo_url ? <Image source={{ uri: pick.dish.photo_url }} style={{ width: "100%", height: "100%" }} contentFit="cover" accessibilityIgnoresInvertColors /> : <Typography variant="small" tone="gold">Dish</Typography>}
       </View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Typography variant="body" weight="heavy">Making {pick.dish.name.toLowerCase()}? You&apos;re {count} {count === 1 ? "item" : "items"} away</Typography>
-        <Typography variant="caption" tone="muted">{listOf(pick.need.map((n) => n.label))} {count === 1 ? "completes" : "complete"} it.</Typography>
+        <Typography variant="body" weight="heavy">Making {pick.dish.name.toLowerCase()} tonight?</Typography>
+        <Typography variant="caption" tone="muted">{listOf(pick.need.map((n) => n.label))} {count === 1 ? "goes" : "go"} well with it.</Typography>
       </View>
       <Pressable onPress={() => add.mutate()} disabled={add.isPending} style={s.add} accessibilityRole="button" accessibilityLabel={`Add ${listOf(pick.need.map((n) => n.label))} for ${formatInr(total)}`}>
         <Typography variant="caption" weight="heavy" tone="primary">Add · {formatInr(total)}</Typography>

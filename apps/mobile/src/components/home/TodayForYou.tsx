@@ -45,13 +45,13 @@ export function TodayForYou({ topUp, plan, festival }: {
     tiles.push(
       <View key="top-up" style={[s.tile, s.card]}>
         <View style={{ gap: 4 }}>
-          <Text style={s.eyebrow}>TIME TO TOP UP?</Text>
+          <Text style={s.eyebrow}>KITCHEN BASICS</Text>
           <Text style={s.title} numberOfLines={2}>{joinNames(topUp.map((p) => p.name))}</Text>
-          <Text style={s.sub}>Your usual {topUp.length === 1 ? "pick" : "staples"}, in one tap</Text>
+          <Text style={s.sub}>Kitchen basics, ready when you are</Text>
         </View>
         {adder.note ? <Text style={s.note} accessibilityLiveRegion="polite">{adder.note}</Text> : null}
         <View style={s.actions}>
-          <Button title="Add to cart" size="sm" loading={adder.busy} onPress={() => void adder.run(() => addProducts(topUp))} accessibilityHint={`Adds ${joinNames(topUp.map((p) => p.name), 6)} at your usual quantities`} />
+          <Button title="Add to cart" size="sm" loading={adder.busy} onPress={() => void adder.run(() => addProducts(topUp))} accessibilityHint={`Adds ${joinNames(topUp.map((p) => p.name), 6)} to your cart`} />
         </View>
       </View>,
     );
@@ -65,7 +65,7 @@ export function TodayForYou({ topUp, plan, festival }: {
           <Text style={s.sub}>{items(plan.items)} · change anything you like</Text>
         </View>
         <View style={s.actions}>
-          <Button title="Take a look" size="sm" onPress={() => router.push({ pathname: "/account/plan", params: { section: plan.section } })} />
+          <Button title="Take a look" size="sm" onPress={() => router.push("/monthly")} />
         </View>
       </View>,
     );

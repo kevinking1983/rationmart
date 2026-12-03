@@ -54,9 +54,9 @@ export function TopUpTile({ storeId, items, className = "" }: { storeId: string;
   };
   return (
     <div className={`flex flex-col gap-1.5 rounded-tile border border-line bg-card p-3.5 lg:p-[18px] ${className}`}>
-      <Eyebrow>Time to top up?</Eyebrow>
+      <Eyebrow>Kitchen basics</Eyebrow>
       <p className={`line-clamp-2 ${TILE_TITLE}`}>{namesLine(items.map((p) => p.name))}</p>
-      <p className={`text-muted ${TILE_LINE}`}>Your usual staples, in one tap</p>
+      <p className={`text-muted ${TILE_LINE}`}>Kitchen basics, ready when you are</p>
       <span className="flex-1" />
       <TileButton busy={state === "busy"} onClick={() => void add()}>{state === "done" ? "Added ✓" : "Add to cart"}</TileButton>
     </div>
@@ -81,7 +81,7 @@ export function TodayForYou({ storeId }: { storeId: string }) {
         <p className={TILE_TITLE}>Your monthly list, ready when you are</p>
         <p className={`text-muted ${TILE_LINE}`}>{plan.items} {plan.items === 1 ? "item" : "items"} · change anything you like</p>
         <span className="flex-1" />
-        <TileButton href="/account/plan">Take a look</TileButton>
+        <TileButton href="/monthly">Take a look</TileButton>
       </div>,
     );
   }
