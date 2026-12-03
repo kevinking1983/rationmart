@@ -1,6 +1,6 @@
 "use client";
 
-import { createTrackingApi, describeForOthersError, formatSlot, STATUS_LABEL, type SharedTrack } from "@ration/api";
+import { createTrackingApi, describeForOthersError, formatSlot, sharedTrackRefetchMs, STATUS_LABEL, type SharedTrack } from "@ration/api";
 import type { OrderStatus } from "@ration/shared";
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
@@ -28,11 +28,8 @@ export function SharedTrackView({ token, initial }: { token: string; initial: Sh
     queryFn: () => tracking.sharedTrack(token),
     initialData: initial,
     retry: false,
-    refetchInterval: (query) => {
-      const d = query.state.data;
-      if (!d?.destination) return false;
-      return d.rider ? 10_000 : 30_000;
-    },
+    // Stops once delivered or once the link stopped working (rv-share review).
+    refetchInterval: (query) => sharedTrackRefetchMs(query.state.data, query.state.error),
   });
   const d = q.data ?? initial;
   const status = d.status as OrderStatus;

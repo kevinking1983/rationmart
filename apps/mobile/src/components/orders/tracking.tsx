@@ -1,4 +1,4 @@
-import { createTrackingApi, distanceMetres, etaLine, lastUpdatedLine, stopsBeforeLine, type DeliveryEta, type OrderRider, type RiderPosition, type SharedTrack } from "@ration/api";
+import { createTrackingApi, distanceMetres, etaLine, lastUpdatedLine, sharedTrackRefetchMs, stopsBeforeLine, type DeliveryEta, type OrderRider, type RiderPosition, type SharedTrack } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Image, Linking, Pressable, StyleSheet, View } from "react-native";
@@ -64,11 +64,8 @@ export function useSharedTrack(token: string, enabled: boolean): { data: SharedT
     queryFn: () => tracking.sharedTrack(token),
     enabled,
     retry: false,
-    refetchInterval: (query) => {
-      const d = query.state.data;
-      if (!d || !d.destination) return false;
-      return d.rider ? 10_000 : 30_000;
-    },
+    // Stops once delivered or once the link stopped working (rv-share review).
+    refetchInterval: (query) => sharedTrackRefetchMs(query.state.data, query.state.error),
   });
   return { data: q.data ?? null, error: q.error };
 }

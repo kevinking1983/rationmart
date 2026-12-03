@@ -43,6 +43,18 @@ export interface SharedTrack {
 }
 
 /**
+ * How often a shared map asks share_track again: every 10 seconds while the rider carries the order,
+ * every 30 before pickup, and never once it ended (no map) or the link stopped working (sharing
+ * turned off, expired, unknown): a page left open would otherwise keep asking every 10 seconds for
+ * good (rv-share review). A network failure is asked again as before.
+ */
+export const sharedTrackRefetchMs = (data: Pick<SharedTrack, "destination" | "rider"> | null | undefined, error?: unknown): number | false => {
+  if (error instanceof Error && /^SHARE_/.test(error.message)) return false;
+  if (!data?.destination) return false;
+  return data.rider ? 10_000 : 30_000;
+};
+
+/**
  * The time on the live map (the delivery-eta function): "road" from our road map, or only the
  * "distance" when it did not answer (never a guessed time).
  */
