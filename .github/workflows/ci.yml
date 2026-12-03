@@ -427,6 +427,9 @@ jobs:
       # speed build (0152): the speed targets, timings, Reports > Speed, the slow-question list, the catalogue purge queue, category tags.
       - name: Speed targets, timings, the slow-question list and catalogue purges (0152)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/speed.sql
+      # home build (0148): the intelligent Home in two prepared packages (the store's and the customer's).
+      - name: The intelligent Home's two packages (0148; day contexts in India time, rebuild, nothing changed, nothing personal)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/home-next.sql
 
   e2e:
     name: End-to-end on the open-source stack

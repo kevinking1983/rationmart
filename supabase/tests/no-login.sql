@@ -28,6 +28,8 @@ declare
     'share_track',
     -- pricing build (0141): the stores' fees and minimums (public prices; the van-nearby slots only for the caller's own address).
     'pricing_fee_rules',
+    -- home build (0148): the store's Home package (its public shelves, prices and words; nothing personal).
+    'home_store',
     -- speed build (0152): the category lists with their tag ("nothing changed" answers; the same lists as store_categories).
     'categories_if_changed'];
   v_open text[];

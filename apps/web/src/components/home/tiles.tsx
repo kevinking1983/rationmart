@@ -29,8 +29,8 @@ export const namesLine = (names: string[], max = 3): string => {
 };
 
 /** The upcoming festival within the days set in Settings (works before login); null hides its tiles. */
-export const useUpcomingFestival = (storeId: string) =>
-  useQuery({ queryKey: ["upcoming-festival", storeIdOf(storeId)], queryFn: () => dishesApi.upcomingFestival(storeIdOf(storeId)), staleTime: 30 * 60_000, retry: 0 });
+export const useUpcomingFestival = (storeId: string, enabled = true) =>
+  useQuery({ queryKey: ["upcoming-festival", storeIdOf(storeId)], queryFn: () => dishesApi.upcomingFestival(storeIdOf(storeId)), staleTime: 30 * 60_000, retry: 0, enabled });
 
 /** Usual staples that are due ("Time to top up?"), at the customer's usual quantities. */
 export const useTopUp = (storeId: string) => {
@@ -114,9 +114,10 @@ function FestivalTile({ f }: { f: UpcomingFestival }) {
  * The season card (the coming festival): its warm words, a few items as chips with photos, and the
  * planner. On a tablet or laptop the words sit on the left and the photos on the right (the mockup).
  */
-export function SeasonCard({ storeId }: { storeId: string }) {
-  const festival = useUpcomingFestival(storeId);
-  const f = festival.data;
+export function SeasonCard({ storeId, festival: given }: { storeId: string; festival?: UpcomingFestival | null }) {
+  // home build (0148): the new Home passes the festival from the store's package (no call of its own).
+  const festival = useUpcomingFestival(storeId, given === undefined);
+  const f = given === undefined ? festival.data : given;
   if (!f) return null;
   const photos = f.preview.length > 0;
   const plan = (cls: string) => <div className={`mt-3 flex flex-wrap gap-2 ${cls}`}><TileButton tone="gold" href={`/festival?f=${f.festival_id}`}>Plan my festive list</TileButton></div>;
@@ -153,7 +154,7 @@ function useShowBusiness() {
   return b2b?.is_enabled && section !== "b2b" ? b2b : null;
 }
 
-function BusinessCard() {
+export function BusinessCard() {
   const setSection = useLocation((s) => s.setSection);
   const b2b = useShowBusiness();
   if (!b2b) return null;
@@ -196,8 +197,9 @@ export function SignInCard() {
   return (
     <div className="mt-[var(--section-gap)] flex items-center gap-3 rounded-tile bg-mint p-3.5 lg:p-[18px]">
       <div className="min-w-0 flex-1">
-        <p className={TILE_TITLE}>Your regulars, dishes and savings</p>
-        <p className={`text-muted ${TILE_LINE}`}>Log in and this page fills with what you buy, combos people here love and today&apos;s deals.</p>
+        {/* home build (0148): the boards' words. */}
+        <p className={TILE_TITLE}>Deals and savings, all in one place</p>
+        <p className={`text-muted ${TILE_LINE}`}>Log in to see deals near you and what you saved. You can keep looking around without it.</p>
       </div>
       <TileButton href={`/login${pathname && pathname !== "/" ? `?next=${encodeURIComponent(pathname)}` : ""}`}>Log in</TileButton>
     </div>

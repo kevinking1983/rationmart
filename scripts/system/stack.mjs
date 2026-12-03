@@ -476,6 +476,7 @@ export const startStack = async (sys, { beforeMigrations = null } = {}) => {
  * has accepted (0086) and the store jobs (cold orders waiting, shops' pauses and holidays; 0088);
  * hourly, the accounts whose deletion grace days are over (0112); nightly, the home rows' bought
  * together, combos and trending (0118); every 10 minutes, the reminders (notify build, 0143); every
+ * minute, the stores' Home packages that changed or are past their backstop (home build, 0148); every
  * minute the catalogue pages to forget at Cloudflare and weekly the slow-question list (speed, 0152).
  * Scheduling again replaces the jobs of the same
  * name, so a start never doubles them.
@@ -490,6 +491,7 @@ select public.schedule_store_ops_job();
 select public.schedule_account_deletion_job();
 select public.schedule_discover_job();
 select public.schedule_notifier_job();
+select public.schedule_home_packages_job();
 select public.schedule_speed_jobs();
 `;
 export const scheduleJobs = (profile) => {

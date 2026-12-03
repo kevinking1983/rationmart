@@ -3,7 +3,7 @@
 // discover build (0118): Console > Settings > Home rows, Console > Product requests and the
 // customer's rating on the order page. Built once here, so Console 2 has them too.
 
-import { PRODUCT_REQUEST_STATUS_LABEL, errorMessage, type ComboName, type HomeRowSettings, type HomeRowSettingsPatch, type ProductRequestGroup, type ProductRequestStatus, type ProductRow } from "@ration/api";
+import { PRODUCT_REQUEST_STATUS_LABEL, errorMessage, type ComboName, type HomeHeroDayEdit, type HomePackagesStatus, type HomeRowSettings, type HomeRowSettingsPatch, type ProductRequestGroup, type ProductRequestStatus, type ProductRow } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -11,7 +11,7 @@ import { useDialog } from "@/components/dialog";
 import { EmptyState, PageHead, Tabs } from "@/components/page-head";
 import { ProductPicker } from "@/components/product-picker";
 import { Badge, Button, Card, Field, Spinner, fmtDate } from "@/components/ui";
-import { describeError, discover } from "@/lib/api";
+import { describeError, discover, homePackages } from "@/lib/api";
 
 import { OptionRow } from "./option-row";
 import { SettingChanges } from "./setting-changes";
@@ -25,21 +25,27 @@ const describe = (e: unknown): string => {
   return describeError(e);
 };
 
-type Flag = "because_on" | "combos_on" | "deals_on" | "fresh_on" | "trending_on" | "brands_on" | "recent_on" | "top_up_on";
+type Flag = "because_on" | "combos_on" | "deals_on" | "fresh_on" | "trending_on" | "brands_on" | "recent_on" | "top_up_on" | "new_on" | "big_packs_on" | "regional_on" | "different_on";
 
-// In the order they sit on Home (Today for you first), each with what it shows.
+// home build (0148): the ticks named after Home's places, in the order they sit on Home; the four
+// new places have their own ticks.
 const ROWS: { key: Flag; label: string; hint: string }[] = [
-  { key: "top_up_on", label: "Today for you: time to top up", hint: "The customer's usual items that are due again, from their own orders." },
-  { key: "combos_on", label: "Combos people here buy together", hint: "Sets of 2 to 4 products often in the same order at the store, each at its usual quantity, at today's prices." },
-  { key: "because_on", label: "Because you bought, and People also bought", hint: "Products often in the same orders as the customer's latest purchase (Home) or as the product shown (product page)." },
-  { key: "deals_on", label: "Deals today", hint: "Real discounts on MRP, biggest first. \"Lowest in 30 days\" only when the price history proves it." },
-  { key: "fresh_on", label: "Packed today", hint: "Fresh items with what the data shows: packed for the order (loose items), the day the batch arrived, its best before." },
-  { key: "trending_on", label: "Trending near you", hint: "Ordered clearly more this week than in the 4 weeks before, with the reason in plain words." },
-  { key: "brands_on", label: "Brands you buy", hint: "The customer's most bought brands, two products each." },
-  { key: "recent_on", label: "Recently viewed", hint: "The latest 50 products each customer opened. Off: nothing new is remembered." },
+  { key: "fresh_on", label: "Fresh on the shelves today (the card beside the hero)", hint: "Fresh items with what the data shows: packed for the order (loose items), the day the batch arrived, its best before." },
+  { key: "top_up_on", label: "Kitchen basics: the usual items that are due, in one tap", hint: "The customer's usual items that are due again, from their own orders." },
+  { key: "trending_on", label: "Popular in the area this week", hint: "Ordered clearly more this week than in the 4 weeks before, with the reason in plain words." },
+  { key: "big_packs_on", label: "Big packs for the month", hint: "The biggest pack of each product in the departments below, at least the size below, most ordered at the store first." },
+  { key: "combos_on", label: "Goes well together (combos)", hint: "Sets of 2 to 4 products often in the same order at the store, each at its usual quantity, at today's prices." },
+  { key: "because_on", label: "Pairs under the combos, and People also bought", hint: "Products often in the same orders as the customer's latest purchase (Home) or as the product shown (product page)." },
+  { key: "new_on", label: "New on the shelves", hint: "Added to the catalogue, or first in at the store, within the days below." },
+  { key: "recent_on", label: "Still on the shelf (looked at lately)", hint: "Products the customer opened and has not bought, still in stock. Off: nothing new is remembered." },
+  { key: "regional_on", label: "The city's kitchen favourites", hint: "Products whose name or tags have one of the city words below, most ordered in the city first." },
+  { key: "different_on", label: "Something different this week", hint: "Products with one of the words below, a new turn each week; a customer's own list leaves out what they bought." },
+  { key: "deals_on", label: "Good value this week", hint: "Real discounts on MRP, biggest first. \"Lowest in 30 days\" only when the price history proves it." },
+  { key: "brands_on", label: "Brands on the shelf", hint: "Brands with two or more products in stock at the store, most ordered there first." },
 ];
 
-type NumberKey = "pair_min_orders" | "combo_min_orders" | "trend_min_orders" | "trend_ratio" | "morning_share_pct" | "deal_min_pct" | "fresh_shelf_days" | "row_items" | "row_min_items";
+type NumberKey = "pair_min_orders" | "combo_min_orders" | "trend_min_orders" | "trend_ratio" | "morning_share_pct" | "deal_min_pct" | "fresh_shelf_days" | "row_items" | "row_min_items"
+  | "new_days" | "big_pack_min_g" | "festival_week_days" | "package_backstop_minutes";
 const NUMBERS: { key: NumberKey; label: string; decimal?: boolean }[] = [
   { key: "row_items", label: "Items per row (3 to 30)" },
   { key: "row_min_items", label: "Fewest items to show a row (1 to 10)" },
@@ -50,11 +56,24 @@ const NUMBERS: { key: NumberKey; label: string; decimal?: boolean }[] = [
   { key: "morning_share_pct", label: "\"Morning favourite\": % of orders 6 to 11 am (50 to 100)" },
   { key: "deal_min_pct", label: "Deals: at least % off MRP (1 to 90)" },
   { key: "fresh_shelf_days", label: "Fresh: shelf life up to (days, 1 to 60)" },
+  // home build (0148).
+  { key: "new_days", label: "New on the shelves: within (days, 1 to 60)" },
+  { key: "big_pack_min_g", label: "Big packs: at least (grams or ml, 500 to 100000)" },
+  { key: "festival_week_days", label: "Festival week: days before the festival (1 to 21)" },
+  { key: "package_backstop_minutes", label: "Rebuild each store's Home at least every (minutes, 5 to 1440)" },
+];
+
+type WordKey = "regional_words" | "different_words" | "big_pack_departments";
+const WORDS: { key: WordKey; label: string; hint: string }[] = [
+  { key: "regional_words", label: "The city's kitchen favourites: words", hint: "A product with one of these in its name or tags (for example gongura, sona masoori)." },
+  { key: "different_words", label: "Something different: words", hint: "For example millet, ragi, jowar, kokum." },
+  { key: "big_pack_departments", label: "Big packs: departments", hint: "Their short names, as on the Categories page (for example grocery-kitchen)." },
 ];
 
 /**
  * Settings > Home rows: which rows customers see on Home (app and website), the minimum counts
- * behind them and the combo names. Fixed rules over real orders, prices and stock (not AI): a row
+ * behind them, the word lists, the combo names and (home build, 0148) the hero's words by the day
+ * and the prepared Home packages. Fixed rules over real orders, prices and stock (not AI): a row
  * with too few items hides itself. Bought-together, combos and trending are rebuilt every night at
  * 02:22, at once when a minimum changes, and with "Refresh now".
  */
@@ -117,11 +136,123 @@ export function HomeRowsSettingsCard() {
           </span>
         </div>
         {message ? <p className={`text-sm ${message.ok ? "text-mint-ink" : "text-danger-ink"}`}>{message.text}</p> : null}
+        <WordLists d={d} onSaved={(n) => qc.setQueryData(SETTINGS_KEY, n)} />
         <ComboNames names={d.combo_names} onSaved={(n) => qc.setQueryData(SETTINGS_KEY, n)} />
+        <HomePackages />
       </div>
       <SettingChanges setting="home_rows" />
       <SettingChanges setting="combo_names" className="mt-2" />
+      <SettingChanges setting="home_hero_days" className="mt-2" />
     </Card>
+  );
+}
+
+/** home build (0148): the word lists behind the city's favourites, something different and big packs (comma between). */
+function WordLists({ d, onSaved }: { d: HomeRowSettings; onSaved: (d: HomeRowSettings) => void }) {
+  const [f, setF] = useState<Record<WordKey, string> | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const v: Record<WordKey, string> = f ?? { regional_words: d.regional_words.join(", "), different_words: d.different_words.join(", "), big_pack_departments: d.big_pack_departments.join(", ") };
+  const save = useMutation({
+    mutationFn: () => {
+      const patch: Partial<Record<WordKey, string[]>> = {};
+      for (const w of WORDS) patch[w.key] = v[w.key].split(",").map((x) => x.trim()).filter(Boolean);
+      return discover.admin.setSettings(patch as HomeRowSettingsPatch);
+    },
+    onSuccess: (n) => { setF(null); setError(null); onSaved(n); },
+    onError: (e) => setError(describe(e)),
+  });
+  return (
+    <div className="space-y-2 border-t border-line-soft pt-4">
+      <p className="text-sm font-semibold">Words behind the places</p>
+      <div className="grid gap-3">
+        {WORDS.map((w) => (
+          <label key={w.key} className="block space-y-1 text-sm">
+            <span className="font-medium">{w.label}</span>
+            <textarea value={v[w.key]} rows={2} onChange={(e) => setF({ ...v, [w.key]: e.target.value })}
+              className="w-full rounded-lg border border-line bg-card px-3 py-2 text-sm text-ink outline-none focus:border-primary-ink" />
+            <span className="block text-xs text-muted">{w.hint}</span>
+          </label>
+        ))}
+      </div>
+      <Button size="sm" loading={save.isPending} disabled={!f} onClick={() => save.mutate()}>Save the words</Button>
+      {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
+    </div>
+  );
+}
+
+const DAY_NAMES: Record<string, string> = {
+  festival: "Festival week ({festival} is the festival's name, {items} its first items)",
+  new_month: "New month (the 1st to the 5th)",
+  morning: "Mornings (7 to 10 am)",
+  weekend: "Weekends",
+  other: "Other days",
+};
+
+/**
+ * home build (0148): the hero's words for each kind of day (when two apply: festival week, then the
+ * new month, then the morning, then the weekend), how the prepared Home packages stand, and Rebuild
+ * now. The packages are rebuilt when prices, stock, banners or the catalogue change (at most once a
+ * minute) and at least every few minutes as set above; customers' arrangements once a day.
+ */
+function HomePackages() {
+  const qc = useQueryClient();
+  const st = useQuery({ queryKey: ["home-packages"], queryFn: homePackages.packages });
+  const [edit, setEdit] = useState<(HomeHeroDayEdit & { tilesText: string }) | null>(null);
+  const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
+  const done = (text: string) => (d: HomePackagesStatus) => { qc.setQueryData(["home-packages"], d); setMessage({ text, ok: true }); };
+  const rebuild = useMutation({ mutationFn: homePackages.rebuild, onSuccess: done("Every store's Home is rebuilt within the minute."), onError: (e) => setMessage({ text: describe(e), ok: false }) });
+  const save = useMutation({
+    mutationFn: (e: HomeHeroDayEdit & { tilesText: string }) => {
+      // One tile a line: label | link | category short name for its picture.
+      const tiles = e.tilesText.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
+        const [label, link, image] = l.split("|").map((x) => x.trim());
+        return { label: label ?? "", link: link ?? "", image: image || null };
+      });
+      return homePackages.setHeroDay({ ...e, tiles });
+    },
+    onSuccess: (d) => { setEdit(null); done("Saved. Home shows the new words within the minute.")(d); },
+    onError: (e) => setMessage({ text: describe(e), ok: false }),
+  });
+  if (!st.data) return st.error ? <p className="text-sm text-danger-ink">{describe(st.error)}</p> : <Spinner />;
+  const d = st.data;
+  return (
+    <div className="space-y-2 border-t border-line-soft pt-4">
+      <p className="text-sm font-semibold">The hero by the day</p>
+      <ul className="divide-y divide-line-soft text-sm">
+        {d.hero_days.map((h) => (
+          <li key={h.kind} className="flex flex-wrap items-center gap-3 py-2">
+            <span className="w-56 text-xs text-muted">{DAY_NAMES[h.kind] ?? h.kind}</span>
+            <span className="min-w-0 flex-1"><span className="font-medium">{h.title}</span>{h.line ? <span className="text-muted"> {h.line}</span> : null}<span className="block truncate text-xs text-muted">{h.tiles.map((t) => t.label).join(" · ")}</span></span>
+            <button className="text-xs text-primary-ink" onClick={() => setEdit({ ...h, tilesText: h.tiles.map((t) => [t.label, t.link, t.image ?? ""].join(" | ")).join("\n") })}>Change</button>
+          </li>
+        ))}
+      </ul>
+      {edit ? (
+        <div className="grid gap-3 rounded-lg border border-line p-3 md:grid-cols-2">
+          <Field label="Title" value={edit.title} maxLength={80} onChange={(e) => setEdit({ ...edit, title: e.target.value })} />
+          <Field label="Line under it (may be empty)" value={edit.line ?? ""} maxLength={120} onChange={(e) => setEdit({ ...edit, line: e.target.value })} />
+          <Field label="Button" value={edit.action_label ?? ""} maxLength={30} onChange={(e) => setEdit({ ...edit, action_label: e.target.value })} />
+          <Field label="Button opens (a path, for example /monthly)" value={edit.action_link ?? ""} onChange={(e) => setEdit({ ...edit, action_link: e.target.value })} />
+          <label className="block space-y-1 text-sm md:col-span-2">
+            <span className="font-medium">Tiles, up to 4, one a line: label | opens | category for the picture</span>
+            <textarea value={edit.tilesText} rows={4} onChange={(e) => setEdit({ ...edit, tilesText: e.target.value })}
+              className="w-full rounded-lg border border-line bg-card px-3 py-2 font-mono text-xs text-ink outline-none focus:border-primary-ink" />
+          </label>
+          <div className="flex gap-2 md:col-span-2">
+            <Button size="sm" loading={save.isPending} onClick={() => save.mutate(edit)}>Save</Button>
+            <Button size="sm" variant="ghost" onClick={() => setEdit(null)}>Cancel</Button>
+          </div>
+        </div>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-3 pt-2">
+        <Button size="sm" variant="secondary" loading={rebuild.isPending} onClick={() => rebuild.mutate()}>Rebuild Home now</Button>
+        <span className="text-xs text-muted">
+          {d.stores} prepared {d.stores === 1 ? "Home" : "Homes"}{d.waiting ? `, ${d.waiting} waiting for the next minute` : ""} · last built {d.last_built_at ? fmtDate(d.last_built_at) : "never"}
+          {d.slowest_ms != null ? ` · slowest ${(d.slowest_ms / 1000).toFixed(1)} s` : ""} · {d.customers_today} customers arranged today
+        </span>
+      </div>
+      {message ? <p className={`text-sm ${message.ok ? "text-mint-ink" : "text-danger-ink"}`}>{message.text}</p> : null}
+    </div>
   );
 }
 

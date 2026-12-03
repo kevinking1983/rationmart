@@ -59,11 +59,17 @@ export function BuyAgainRow({ storeId }: { storeId: string }) {
 export function DishesCloseRow({ storeId }: { storeId: string }) {
   // Before a location is set (a default list) there is no store to match against: the row waits.
   const row = useRow("dishes-close", storeId, () => dishesApi.closeTo(storeId, 6), !!storeIdOf(storeId));
-  const add = useAddOnce();
   if (row.loading) return <RowSkeleton tall />;
   return (
     <Rail items={row.data} min={1} itemClass="w-56" wide="tiles" head={{ title: "Dishes for this week", subtitle: "Simple dishes, with what they need in one tap", action: "More", href: "/cook" }}
-      keyOf={(d) => d.dish_id} render={(d: CloseDish) => (
+      keyOf={(d) => d.dish_id} render={(d: CloseDish) => <DishCard d={d} storeId={storeId} />} />
+  );
+}
+
+/** One dish on a close-to card (home build: shared with the new Home's Cook tonight). */
+export function DishCard({ d, storeId }: { d: CloseDish; storeId: string }) {
+  const add = useAddOnce();
+  return (
         <article className="flex h-full flex-col overflow-hidden rounded-tile border border-line bg-card">
           <Thumb src={d.photo_url} alt={d.name} tone="cream" className="h-24 w-full sm:h-40 lg:h-48" />
           <div className="flex flex-1 flex-col px-3 pb-3 pt-2.5 sm:px-4 sm:pb-4 sm:pt-3.5">
@@ -80,18 +86,23 @@ export function DishesCloseRow({ storeId }: { storeId: string }) {
             </TileButton>
           </div>
         </article>
-      )} />
   );
 }
 
 /** "Combos people here buy together": each item at its usual quantity, at today's prices (no combo discount). */
 export function CombosRow({ storeId }: { storeId: string }) {
   const row = useRow("combos", storeId, () => discoverApi.combos(storeId));
-  const add = useAddOnce();
   if (row.loading) return <RowSkeleton />;
   return (
     <Rail items={row.data} min={1} itemClass="w-64" wide="tiles" head={{ title: "Combos people here buy together", subtitle: "Each item at its usual quantity" }}
-      keyOf={(c) => String(c.id)} render={(c: Combo) => (
+      keyOf={(c) => String(c.id)} render={(c: Combo) => <ComboCard c={c} storeId={storeId} />} />
+  );
+}
+
+/** One combo, Add all adds each item at its usual quantity (home build: shared with the new Home). */
+export function ComboCard({ c, storeId }: { c: Combo; storeId: string }) {
+  const add = useAddOnce();
+  return (
         <article className="flex h-full flex-col gap-1.5 rounded-tile bg-cream p-3.5 sm:gap-2.5 sm:p-[18px]">
           <div className="flex gap-1.5 sm:gap-2">{c.items.slice(0, 4).map((i) => <Thumb key={i.id} src={i.images[0]} alt={i.name} tone="card" className="h-12 w-12 rounded-btn lg:h-16 lg:w-16 lg:rounded-card" />)}</div>
           <p className="text-card-title font-extrabold lg:text-[1.125rem]">{c.name}</p>
@@ -106,7 +117,6 @@ export function CombosRow({ storeId }: { storeId: string }) {
             </TileButton>
           </div>
         </article>
-      )} />
   );
 }
 
@@ -197,7 +207,13 @@ export function BrandsRow({ storeId }: { storeId: string }) {
   const row = useRow("brands", storeId, () => discoverApi.brands(storeId));
   if (row.loading) return <RowSkeleton />;
   return (
-    <Grid items={row.data} max={6} head={{ title: "Your brands" }} keyOf={(b) => b.id} render={(b) => (
+    <Grid items={row.data} max={6} head={{ title: "Your brands" }} keyOf={(b) => b.id} render={(b) => <BrandTile b={b} />} />
+  );
+}
+
+/** A brand and two of its products; it opens the brand's search (home build: shared with the new Home). */
+export function BrandTile({ b }: { b: { name: string; logo_url: string | null; products: Product[] } }) {
+  return (
       <Link href={`/search?q=${encodeURIComponent(b.name)}`} className="flex h-full flex-col items-center gap-1.5 rounded-card border border-line bg-card p-2.5 text-center hover:bg-sunken">
         {b.logo_url ? <Thumb src={b.logo_url} alt="" className="h-10 w-10 rounded-full" /> : (
           <span className="grid h-10 w-10 place-items-center rounded-full bg-mint text-caption font-extrabold text-primary-ink" aria-hidden>{b.name.slice(0, 2).toUpperCase()}</span>
@@ -205,7 +221,6 @@ export function BrandsRow({ storeId }: { storeId: string }) {
         <span className="line-clamp-1 text-caption font-bold">{b.name}</span>
         <span className="flex gap-1">{b.products.slice(0, 2).map((p) => <Thumb key={p.id} src={p.images[0]} alt="" className="h-10 w-10 rounded-lg" />)}</span>
       </Link>
-    )} />
   );
 }
 
@@ -227,11 +242,16 @@ export function RecentRow({ storeId }: { storeId: string }) {
 export function SavingsCard() {
   const userId = useUserId();
   const q = useQuery({ queryKey: ["savings", "month", userId], queryFn: () => discoverApi.savings("month"), enabled: !!userId, staleTime: STALE, retry: 0 });
-  if (!q.data || q.data.total <= 0) return null;
+  return <SavingsLine paise={q.data?.total ?? 0} />;
+}
+
+/** "₹1,240 That's what you saved this month. See how ›" (home build: the boards' words; hidden at ₹0). */
+export function SavingsLine({ paise }: { paise: number }) {
+  if (paise <= 0) return null;
   return (
     <div className="flex h-full items-center gap-3 rounded-tile border border-line bg-card p-3.5 sm:gap-4 sm:p-[18px]">
-      <p className="text-display font-black text-primary-ink lg:text-[2.125rem]">{rupees(q.data.total)}</p>
-      <p className="text-caption leading-snug text-muted lg:text-card-title">Nice! That&apos;s what you saved this month. <Link href="/for-you#savings" className="font-bold text-primary-ink hover:underline">See how ›</Link></p>
+      <p className="text-display font-black text-primary-ink lg:text-[2.125rem]">{rupees(paise)}</p>
+      <p className="text-caption leading-snug text-muted lg:text-card-title">That&apos;s what you saved this month. <Link href="/for-you#savings" className="font-bold text-primary-ink hover:underline">See how ›</Link></p>
     </div>
   );
 }

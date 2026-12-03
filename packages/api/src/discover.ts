@@ -192,6 +192,19 @@ export interface HomeRowSettings {
   fresh_shelf_days: number;
   row_items: number;
   row_min_items: number;
+  // home build (0148): the new places' switches, the numbers and word lists behind them, and the
+  // packages' backstop.
+  new_on: boolean;
+  big_packs_on: boolean;
+  regional_on: boolean;
+  different_on: boolean;
+  new_days: number;
+  big_pack_min_g: number;
+  big_pack_departments: string[];
+  regional_words: string[];
+  different_words: string[];
+  festival_week_days: number;
+  package_backstop_minutes: number;
   refreshed_at: string | null;
   updated_at: string;
   updated_by: string | null;

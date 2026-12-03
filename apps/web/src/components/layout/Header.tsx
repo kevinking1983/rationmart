@@ -13,6 +13,8 @@ import { brandMark, formatInr } from "@ration/shared";
 
 import { useAiFeature } from "@/components/ai";
 import { useHomeBand } from "@/components/home/HomeTop";
+// home build (0148): Home's turning hint and the List ▾ menu.
+import { ListMenu, useTurningHint } from "@/components/home/next/ListMenu";
 import { FRAME } from "@/components/layout/frame";
 import { GetTheAppButton } from "@/components/layout/GetTheApp";
 import { useLocationModal } from "@/components/location/LocationModal";
@@ -40,6 +42,9 @@ export function Header({ mark = brandMark() }: { mark?: string }) {
   const photoOn = useAiFeature("photo_search");
   // On the home the green continues into "Hi" and the categories (HomeBand), so no rounded bottom here.
   const band = useHomeBand();
+  // home build (0148): on the household Home the hint turns and List ▾ sits beside the search.
+  const homeNext = band && section !== "b2b";
+  const turningHint = useTurningHint(homeNext, smartOn);
 
   return (
     <header className={`sticky top-0 z-30 bg-primary text-on-primary ${band ? "" : "rounded-b-[20px] shadow-md sm:rounded-none"}`}>
@@ -75,7 +80,7 @@ export function Header({ mark = brandMark() }: { mark?: string }) {
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder={smartOn ? "Search or ask: “breakfast for 4”" : "Search for atta, milk, chips…"}
+              placeholder={turningHint ?? (smartOn ? "Search or ask: “breakfast for 4”" : "Search for atta, milk, chips…")}
               aria-label="Search products"
               className="h-full w-full min-w-0 bg-transparent text-label font-medium text-ink outline-none placeholder:text-muted xl:text-[0.9375rem]"
             />
@@ -84,6 +89,7 @@ export function Header({ mark = brandMark() }: { mark?: string }) {
               <Link href="/search?lens=1" className="hidden h-9 shrink-0 place-items-center rounded-[10px] bg-mint px-2 text-micro font-black tracking-wide text-primary-ink hover:brightness-95 sm:grid" aria-label="Find by photo" title="Find by photo">LENS</Link>
             ) : null}
           </label>
+          {homeNext ? <ListMenu /> : null}
           {assistantOn ? (
             <Link href="/assistant?listen=1" className="grid h-[46px] w-[46px] shrink-0 place-items-center rounded-xl bg-gold text-on-gold xl:h-12 xl:w-12 xl:rounded-[14px]" aria-label="Speak your order (shopping assistant)" title="Speak your order">
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>

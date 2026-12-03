@@ -227,6 +227,9 @@ const PERSISTED = {
     "ration.appearance": { fields: null, why: "level 3: theme and Easy mode" },
     "ration.recent-searches": { fields: null, why: "level 3: recent searches" },
     "ration.voice": { fields: null, why: "level 3: the assistant's settings (language, listening, speaking)" },
+    // home build (0148): the store's Home package (shelves, prices, words every customer of the store
+    // sees; at most 2 stores, under 24 hours). The customer's own package is never saved.
+    "ration.home-store-package": { fields: ["saved"], why: "level 3: the store's Home package, nothing personal, up to 24 hours" },
   },
   rider: {},
   web: {
@@ -467,6 +470,8 @@ const PUBLIC_PHOTOS = {
   "apps/mobile/src/components/product/MakeItInto.tsx": ["d.photo_url"],
   "apps/mobile/src/app/category/[slug].tsx": ["sec.image_url"],
   "apps/mobile/src/app/account/morning-book.tsx": ["item.image_url"],
+  // home build (0148): the hero's tiles (a category's or product's photo from the store's package).
+  "apps/mobile/src/components/home/next/Top.tsx": ["t.image"],
 };
 /** A person's photos: handwritten lists, door photos, chat photos, bills, delivery proof, profile photos. */
 const PERSONAL_PHOTOS = {
