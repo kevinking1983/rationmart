@@ -23,7 +23,12 @@ import { useLocation } from "@/stores/location";
  * "list:dark_store" or "list:godown", which catalogApi reads like a store). No location is asked
  * for; the customer sets one at checkout. B2B is unchanged.
  */
-export function StoreGate({ children, explore = false }: { children: (storeId: string) => React.ReactNode; explore?: boolean }) {
+export function StoreGate({ children, explore = false, loading }: {
+  children: (storeId: string) => React.ReactNode;
+  explore?: boolean;
+  /** speed build (0152): shown while the location loads instead of the spinner (a product page's saved description). */
+  loading?: React.ReactNode;
+}) {
   const { store, status, hydrated, section, location, chooseRetailer, openingSoon } = useLocation();
   // Opening soon (0116): no store yet, the catalogue stays on the default list with a location too.
   const soon = !!openingSoon?.on && !store && section !== "b2b";
@@ -31,7 +36,7 @@ export function StoreGate({ children, explore = false }: { children: (storeId: s
   const sectionStatus = useSectionStatus(section);
   const b2bAccess = useB2bAccess();
 
-  if (!hydrated || status === "resolving" || !sectionStatus) return <div className="py-20 text-center"><Spinner /></div>;
+  if (!hydrated || status === "resolving" || !sectionStatus) return loading ?? <div className="py-20 text-center"><Spinner /></div>;
   if (!sectionStatus.is_enabled) return <SectionClosed status={sectionStatus} />;
   // B2B shows nothing before login and a GSTIN that passes (0099): no shops, items or prices.
   if (section === "b2b" && b2bAccess !== "ok") return <B2bGate />;

@@ -25,13 +25,14 @@ import { json } from "../_shared/http.ts";
 import { adminClient } from "../_shared/supabase.ts";
 import { sendSms } from "../_shared/sms.ts";
 import { guardSms, hookError, smsNotSent } from "./smsGuard.ts";
+import { timed } from "../_shared/timing.ts";
 
 interface SendSmsPayload {
   user: { phone: string };
   sms: { otp: string };
 }
 
-Deno.serve(async (req) => {
+Deno.serve(timed("send-sms", async (req) => {
   const secret = Deno.env.get("SEND_SMS_HOOK_SECRET") ?? "";
   const authKey = Deno.env.get("MSG91_AUTH_KEY") ?? "";
   const sendingOff = Deno.env.get("SMS_SENDING") === "off";
@@ -79,4 +80,4 @@ Deno.serve(async (req) => {
     return json(smsNotSent(), 500);
   }
   return json({});
-});
+}));

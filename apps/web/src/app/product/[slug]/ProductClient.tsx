@@ -1,6 +1,6 @@
 "use client";
 
-import { buildCategoryTree, categoryPath, openingSoonLine, productUrl, promiseLabel, shareText, storeIdOf, unitPriceText, type CategoryNode, type Product } from "@ration/api";
+import { buildCategoryTree, categoryPath, openingSoonLine, productStructuredData, productUrl, promiseLabel, shareText, storeIdOf, unitPriceText, type CategoryNode, type Product } from "@ration/api";
 import { brandMark, formatInr } from "@ration/shared";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -18,6 +18,8 @@ import { Gallery } from "@/components/product/Gallery";
 import { NeverReplace } from "@/components/preferences/SubstitutionChoice";
 import { Empty, Grid, Rail, SectionHead, Spinner } from "@/components/ui";
 import { analytics } from "@/lib/analytics";
+import { useCatalogSettings } from "@/lib/browse";
+import type { DescribedProduct } from "@/lib/described";
 import { catalogApi, discoverApi, dishesApi, queryKeys, uspApi } from "@/lib/api";
 import { useCategories } from "@/lib/categories";
 import { addLines, useCompany, useUserId } from "@/lib/discover";
@@ -140,7 +142,52 @@ function SizeCards({ sizes, selected, onSelect, loose }: { sizes: Product[]; sel
   );
 }
 
-function ProductDetail({ storeId, slug }: { storeId: string; slug: string }) {
+/**
+ * speed build (0152): the saved page's first paint, before the store's own product arrives: the photo,
+ * brand, name and description only (lib/described.ts). The price, sizes, stock and Add to cart are
+ * never saved; they show once read live, a moment later.
+ */
+function DescribedFirstPaint({ d }: { d: DescribedProduct }) {
+  return (
+    <article className="pt-4" aria-busy="true">
+      <div className="grid gap-6 md:grid-cols-2 md:gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-8">
+        <figure className="md:sticky md:top-56 md:self-start xl:top-40">
+          <Gallery images={d.images} name={d.name} isVeg={null} />
+          {d.images[0] && d.image_credit ? <figcaption className="text-center text-micro text-muted">{d.image_credit}</figcaption> : null}
+        </figure>
+        <div className="min-w-0">
+          {d.brand_name ? <p className="mt-1 text-caption font-semibold text-muted">{d.brand_name}</p> : null}
+          <h1 className="text-display font-black leading-tight lg:text-[2rem]">{d.name}</h1>
+          <p className="mt-4 flex items-center gap-2 text-caption text-muted"><Spinner /> Getting the price and stock at your store</p>
+          {d.description ? (
+            <section className="mt-4">
+              <h2 className="text-card-title font-extrabold">About this product</h2>
+              <p className="mt-1 text-body leading-relaxed text-muted">{d.description}</p>
+            </section>
+          ) : null}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+/**
+ * speed build (0152): the product's structured data for search engines, with the store's live price and
+ * stock (it used to be in the saved page; a price is never saved now).
+ */
+function LiveStructuredData({ product, size }: { product: Product; size: Product }) {
+  const settings = useCatalogSettings();
+  const url = productUrl(env.siteUrl, product.slug);
+  const data = productStructuredData({
+    id: product.id, slug: product.slug, name: product.name, description: product.description ?? null, unit_label: size.unit_label, brand_name: product.brand_name,
+    price: size.price, mrp: size.mrp, images: size.images.length ? size.images : product.images, rating_avg: product.rating_avg ?? null, rating_count: product.rating_count ?? 0,
+    in_stock: size.available > 0,
+  }, url, settings);
+  // Escaped: a product name can never close the script tag.
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />;
+}
+
+function ProductDetail({ storeId, slug, described }: { storeId: string; slug: string; described: DescribedProduct | null }) {
   const product = useQuery({ queryKey: queryKeys.product(storeId, slug), queryFn: () => catalogApi.product(storeId, slug) });
   const categories = useCategories();
   const p = product.data;
@@ -182,7 +229,8 @@ function ProductDetail({ storeId, slug }: { storeId: string; slug: string }) {
   const similarItems = similar.data ?? [];
   const names = useLocalNames([...alsoItems, ...similarItems].map((x) => x.id));
 
-  if (product.isLoading) return <div className="py-20 text-center"><Spinner /></div>;
+  // speed build (0152): the saved description while the live product loads.
+  if (product.isLoading) return described ? <DescribedFirstPaint d={described} /> : <div className="py-20 text-center"><Spinner /></div>;
   if (!p) {
     return store
       ? <Empty title="Not available at your store" body="This product is not stocked at the store serving your location." action="Back to home" href="/" />
@@ -227,6 +275,7 @@ function ProductDetail({ storeId, slug }: { storeId: string; slug: string }) {
 
   return (
     <article className="pt-4">
+      <LiveStructuredData product={p} size={sel} />
       {path.length ? (
         <nav aria-label="Breadcrumb" className="mb-3 text-caption text-muted">
           <Link href="/" className="hover:text-primary-ink">Home</Link>
@@ -375,7 +424,9 @@ function ProductDetail({ storeId, slug }: { storeId: string; slug: string }) {
   );
 }
 
-export function ProductClient() {
+export function ProductClient({ described = null }: { described?: DescribedProduct | null }) {
   const { slug } = useParams<{ slug: string }>();
-  return <StoreGate explore>{(storeId) => <ProductDetail storeId={storeId} slug={slug} />}</StoreGate>;
+  // speed build (0152): the saved description shows while the page gets ready, instead of a spinner.
+  const first = described ? <DescribedFirstPaint d={described} /> : undefined;
+  return <StoreGate explore loading={first}>{(storeId) => <ProductDetail storeId={storeId} slug={slug} described={described} />}</StoreGate>;
 }

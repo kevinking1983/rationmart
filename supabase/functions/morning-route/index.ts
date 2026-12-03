@@ -10,6 +10,7 @@ import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.t
 import { adminClient } from "../_shared/supabase.ts";
 import { travelMatrix } from "../plan-two-day/travel.ts";
 import { doorOrder } from "./route.ts";
+import { timed } from "../_shared/timing.ts";
 
 interface StoreDoors {
   store_id: string;
@@ -18,7 +19,7 @@ interface StoreDoors {
   doors: { order_id: string; lat: number; lng: number }[];
 }
 
-Deno.serve(async (req) => {
+Deno.serve(timed("morning-route", async (req) => {
   const options = handleOptions(req);
   if (options) return options;
   try {
@@ -46,4 +47,4 @@ Deno.serve(async (req) => {
   } catch (e) {
     return errorResponse(e);
   }
-});
+}));

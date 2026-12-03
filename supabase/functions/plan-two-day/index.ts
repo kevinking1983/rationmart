@@ -21,6 +21,7 @@ import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.t
 import { adminClient, requireUser } from "../_shared/supabase.ts";
 import { makePlan, moveOrder, type Plan, PlanError, type PlanInput } from "./planner.ts";
 import { travelMatrix } from "./travel.ts";
+import { timed } from "../_shared/timing.ts";
 
 type Db = ReturnType<typeof adminClient>;
 
@@ -82,7 +83,7 @@ const planSlot = async (db: Db, storeId: string, slotStart: string, actor: strin
   return { plan_id: id, travel: matrix.source, unplanned: plan.unplanned.length };
 };
 
-Deno.serve(async (req) => {
+Deno.serve(timed("plan-two-day", async (req) => {
   const options = handleOptions(req);
   if (options) return options;
   try {
@@ -138,4 +139,4 @@ Deno.serve(async (req) => {
   } catch (e) {
     return errorResponse(e);
   }
-});
+}));

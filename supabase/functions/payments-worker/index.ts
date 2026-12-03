@@ -10,8 +10,9 @@ import { gatewayConfigs } from "../_shared/gateway.ts";
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { type Db, processDueRefunds, reconcileUnpaidOrders } from "../_shared/payments.ts";
 import { adminClient } from "../_shared/supabase.ts";
+import { timed } from "../_shared/timing.ts";
 
-Deno.serve(async (req) => {
+Deno.serve(timed("payments-worker", async (req) => {
   const options = handleOptions(req);
   if (options) return options;
   try {
@@ -26,4 +27,4 @@ Deno.serve(async (req) => {
   } catch (e) {
     return errorResponse(e);
   }
-});
+}));

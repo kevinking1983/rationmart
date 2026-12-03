@@ -107,3 +107,5 @@ export * from "./reportsNext";
 export * from "./firstList";
 // heavy build (0150): the floor and the lift on an address, the order's weight and the rider's line.
 export * from "./floors";
+// speed build (0152): the speed targets, the screen timer and Reports > Speed.
+export * from "./speed";

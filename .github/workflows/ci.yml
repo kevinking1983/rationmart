@@ -104,6 +104,10 @@ jobs:
       - name: The What-if simulation (reports)
         working-directory: supabase/functions
         run: deno test --allow-env what-if/
+      # speed build (0152): the server's timing on every function, and telling Cloudflare to forget changed catalogue pages.
+      - name: Server timing and the catalogue purge (speed build)
+        working-directory: supabase/functions
+        run: deno check cloudflare-purge/index.ts && deno test --allow-env _shared/timing.test.ts cloudflare-purge/
 
   vision:
     name: Vision service (its logic, with fake models)
@@ -420,6 +424,9 @@ jobs:
       # heavy build (0150): the floor and the lift, the order's weight, the heavy-order rule and vehicles.
       - name: Heavy items to the door (0150; floor and lift, the order's weight, the heavy rule)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/heavy.sql
+      # speed build (0152): the speed targets, timings, Reports > Speed, the slow-question list, the catalogue purge queue, category tags.
+      - name: Speed targets, timings, the slow-question list and catalogue purges (0152)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/speed.sql
 
   e2e:
     name: End-to-end on the open-source stack
@@ -472,6 +479,19 @@ jobs:
       - name: Customer and delivery app journeys
         if: ${{ !cancelled() }}
         run: node --experimental-transform-types --test tests/apps/journeys.test.mjs
+      # speed build (0152): a timing pass on a slowed phone (CPU 4x slower, 4G): Home, search, a product
+      # page and the checkout, kept as the "speed-timings" artifact. It never fails the build.
+      - name: Timing pass on a slowed phone (speed build)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: E2E_SPEED=1 npx playwright test tests/e2e/speed.spec.ts --output speed-timings/run
+      - name: Keep the slowed-phone timings (speed build)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: speed-timings
+          path: speed-timings
+          if-no-files-found: ignore
       - name: Show service logs on failure
         if: failure()
         run: |

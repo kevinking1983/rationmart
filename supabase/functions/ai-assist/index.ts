@@ -75,6 +75,7 @@ import { listToOrder, type Outcome, photoSearch, readImage, smartSearch, voiceOr
 import { type ModelInput, supportSituationReply, supportSummary, supportTranslate, supportTriage } from "./support.ts";
 import { hasIndicScript, type Json, redact } from "./util.ts";
 import { documentText, forProvider, HttpVision, lensSearch, photoReading, visionFromEnv, withDocumentText } from "./vision.ts";
+import { timed } from "../_shared/timing.ts";
 
 const SERVICE_VERSION = "ai-assist 6";
 /** RATION's own vision service (services/vision), when VISION_URL is set: reading photos and Lens. */
@@ -270,7 +271,7 @@ const status = async () => {
   };
 };
 
-Deno.serve(async (req) => {
+Deno.serve(timed("ai-assist", async (req) => {
   const options = handleOptions(req);
   if (options) return options;
   try {
@@ -340,4 +341,4 @@ Deno.serve(async (req) => {
   } catch (e) {
     return errorResponse(e);
   }
-});
+}));

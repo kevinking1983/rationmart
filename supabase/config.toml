@@ -160,3 +160,8 @@ verify_jwt = false
 # service key (it checks the key itself).
 [functions.morning-route]
 verify_jwt = false
+
+# speed build (0152): telling Cloudflare to forget changed catalogue pages, called by the database with
+# the service key (it checks the key itself).
+[functions.cloudflare-purge]
+verify_jwt = false

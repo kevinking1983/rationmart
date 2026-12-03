@@ -1,8 +1,9 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useIsFetching, useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
+import { useEffect } from "react";
 
 import { StoreGate } from "@/components/catalog/StoreGate";
 import { BackToTop, BrandSlip, Promises, RequestIt, ViewCartPill } from "@/components/home/ending";
@@ -13,6 +14,7 @@ import { MorningCard } from "@/components/home/morning";
 import { FeaturedShelves } from "@/components/home/ShelfRail";
 import { EntryCards, SeasonCard, SignInCard, TodayForYou } from "@/components/home/tiles";
 import { catalogApi, queryKeys } from "@/lib/api";
+import { homeReady } from "@/lib/speed";
 import { useAuth } from "@/stores/auth";
 
 /** The store's banners, only when there are any (after Order your way). */
@@ -39,6 +41,11 @@ function Banners({ storeId }: { storeId: string }) {
  */
 function Storefront({ storeId }: { storeId: string }) {
   const signedIn = useAuth((s) => s.status === "signed_in");
+  // speed build (0152): Home ready (opened on Home, every row answered once), for Reports > Speed.
+  const fetching = useIsFetching();
+  useEffect(() => {
+    if (fetching === 0) homeReady();
+  }, [fetching]);
   return (
     <div className="pb-4">
       <OrderYourWay />

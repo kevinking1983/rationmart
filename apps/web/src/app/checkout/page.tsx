@@ -25,6 +25,7 @@ import { useBusinessProfile } from "@/lib/b2b";
 import { useMyDues } from "@/lib/door";
 import { openCheckout, usePaymentOptions } from "@/lib/payments";
 import { shareMessage, shareNote, type ShareResult } from "@/lib/share";
+import { webTimer } from "@/lib/speed";
 import { useWalletOn } from "@/lib/wallet";
 import { useAppearance } from "@/stores/appearance";
 import { useAuth } from "@/stores/auth";
@@ -248,6 +249,8 @@ export default function CheckoutPage() {
 
   const place = useMutation({
     mutationFn: async (): Promise<{ orderId: string; paid: boolean }> => {
+      // speed build (0152): checkout to payment, from pressing Pay to the payment page (or the order page).
+      webTimer.start("checkout_to_payment");
       if (!store || (!addressId && !pending)) throw new Error("Choose a saved delivery address first.");
       if (twoDay && !slot) throw new Error("Choose a delivery slot.");
       if (!method) throw new Error("Choose how to pay.");
@@ -280,6 +283,7 @@ export default function CheckoutPage() {
         // The order exists now. Paid: done. Failed or cancelled: the server closed it (nothing was
         // taken) and the cart stays for another try. Not sure yet: never place it again from here;
         // the order page shows its payment state (audit X-H3).
+        webTimer.done("checkout_to_payment"); // speed build (0152): the gateway's page opens now.
         const sheetResult = await openCheckout(result.order_id, result.checkout);
         const outcome = await settlePayment(ordersApi, result.order_id, sheetResult);
         // The order closed: a wallet part went back to the wallet with it.
@@ -301,8 +305,11 @@ export default function CheckoutPage() {
       if (ownBefore.current) void setLocation(ownBefore.current);
       ownBefore.current = null;
       router.replace(`/account/orders/${orderId}?${paid ? "placed=1" : "checking=1"}`);
+      // speed build (0152): no online payment (cash, the wallet): the order page is the payment step.
+      webTimer.done("checkout_to_payment");
     },
     onError: (e) => {
+      webTimer.cancel("checkout_to_payment"); // speed build (0152): a refused order is not a payment page.
       // A payment that failed has its own code, so the Usage report can count failed payments.
       analytics.track({ event: "checkout_error", section, store_id: store?.id ?? null, payload: { code: e instanceof PaymentFailedError ? "PAYMENT_FAILED" : e instanceof OrderError ? e.code : "other" } });
       setError(e instanceof PaymentFailedError ? e.message || PAYMENT_FAILED_MESSAGE : describeOrderError(e));
