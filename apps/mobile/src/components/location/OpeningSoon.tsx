@@ -2,6 +2,7 @@ import { OPENING_SOON_JOIN, openingSoonTitle } from "@ration/api";
 import { View } from "react-native";
 
 import { AreaWaitlist } from "@/components/location/AreaWaitlist";
+import { OpenWaitlistForm } from "@/components/location/OpenWaitlist";
 import { Typography } from "@/components/ui";
 import { radius, spacing } from "@/constants/theme";
 import { useTheme } from "@/lib/theme";
@@ -21,7 +22,8 @@ export function OpeningSoonNotice({ at, boxed = true }: { at?: { lat: number; ln
     <View style={boxed ? { gap: spacing.xs, padding: spacing.md, borderRadius: radius.md, backgroundColor: c.mint } : { gap: spacing.xs }} accessibilityLiveRegion="polite">
       <Typography variant="label" weight="semibold" style={{ color: c.primaryInk }}>{openingSoonTitle({ city })}</Typography>
       <Typography variant="caption">{OPENING_SOON_JOIN}</Typography>
-      {at ? <AreaWaitlist at={at} /> : null}
+      {/* waitlist build: with no place chosen yet, the waitlist without a login (name, phone and area). */}
+      {at ? <AreaWaitlist at={at} /> : <OpenWaitlistForm />}
     </View>
   );
 }

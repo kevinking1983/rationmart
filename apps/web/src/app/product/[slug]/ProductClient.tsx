@@ -1,6 +1,6 @@
 "use client";
 
-import { buildCategoryTree, categoryPath, productUrl, promiseLabel, shareText, storeIdOf, unitPriceText, type CategoryNode, type Product } from "@ration/api";
+import { buildCategoryTree, categoryPath, openingSoonLine, productUrl, promiseLabel, shareText, storeIdOf, unitPriceText, type CategoryNode, type Product } from "@ration/api";
 import { brandMark, formatInr } from "@ration/shared";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -54,6 +54,9 @@ function ShareButton({ name, unit, price, slug }: { name: string; unit: string; 
 function useDeliveryWhen(): string | null {
   const section = useLocation((s) => s.section);
   const store = useLocation((s) => s.store);
+  // Honest while Opening soon (waitlist build).
+  const soon = useLocation((s) => s.openingSoon);
+  if (soon?.on && section !== "b2b") return openingSoonLine(soon);
   return section === "two_day" ? "2 days" : section === "ten_min" && store ? promiseLabel(store, "mins") : null;
 }
 

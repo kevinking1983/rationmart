@@ -50,7 +50,8 @@ export function StoreGate({ children, explore = false }: { children: (storeId: s
   if (list) {
     return (
       <>
-        {soon && location ? <OpeningSoonNotice className="mt-4 rounded-xl bg-mint p-3 text-sm" at={{ lat: location.lat, lng: location.lng, label: location.label, pincode: location.pincode }} /> : null}
+        {/* waitlist build: with no place chosen too, so every visitor can join the list while Opening soon is on. */}
+        {soon ? <OpeningSoonNotice className="mt-4 rounded-xl bg-mint p-3 text-sm" at={location ? { lat: location.lat, lng: location.lng, label: location.label, pincode: location.pincode } : null} /> : null}
         {sectionStatus.has_access ? null : <div className="mt-4"><InviteOnlyNotice status={sectionStatus} compact /></div>}
         {children(list)}
       </>

@@ -1,6 +1,6 @@
 "use client";
 
-import { FOR_WHOM_CHOICES, deliveryPromise, describeForOthersError, firstName, locationRequestMessage, locationRequestUrl, type Address, type ForWhom, type MyLocationRequest, type Section, type ServingStore } from "@ration/api";
+import { FOR_WHOM_CHOICES, deliveryPromise, honestPromise, describeForOthersError, firstName, locationRequestMessage, locationRequestUrl, type Address, type ForWhom, type MyLocationRequest, type Section, type ServingStore } from "@ration/api";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 
@@ -12,6 +12,7 @@ import { forOthersApi, storesApi } from "@/lib/api";
 import { env } from "@/lib/env";
 import type { GeoPoint } from "@/lib/maps";
 import { shareMessage, shareNote, whatsappLink, type ShareResult } from "@/lib/share";
+import { useLocation } from "@/stores/location";
 
 import { receiverProblem, type Receiver } from "./checkoutRules";
 
@@ -80,9 +81,11 @@ function AddressPick({ a, title, selected, onPick }: { a: Address; title: string
 function ServedLine({ point, section }: { point: GeoPoint; section: Section }) {
   const served = useQuery({ queryKey: ["served-at", point.lat.toFixed(5), point.lng.toFixed(5)], queryFn: () => storesApi.findServingAll(point.lat, point.lng), staleTime: 60_000 });
   const store = (served.data as Partial<Record<Section, ServingStore>> | undefined)?.[section];
+  // Honest while Opening soon (waitlist build).
+  const soon = useLocation((s) => s.openingSoon);
   if (served.isLoading) return <span className="text-caption text-muted">Checking we deliver there…</span>;
   if (!served.data) return null;
-  return store ? <span className="text-caption font-extrabold text-mint-ink">✓ {deliveryPromise(section, store)}</span> : <span className="text-caption font-extrabold text-danger-ink">We don&apos;t deliver there yet</span>;
+  return store ? <span className="text-caption font-extrabold text-mint-ink">✓ {honestPromise(soon, deliveryPromise(section, store))}</span> : <span className="text-caption font-extrabold text-danger-ink">We don&apos;t deliver there yet</span>;
 }
 
 /** "Ask Ravi for their location": the link to share, then waiting for the answer (polled every 5 seconds). */

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useSyncExternalStore } from "react";
 
 import { useAppDownload } from "@/components/layout/GetTheApp";
+import { useLocation } from "@/stores/location";
 
 // forothers build (0120), restyled by w-account: a shared order (/track/<token>) or "Ask them for
 // their location" (/where/<token>) opened in a browser. Both need the RationMart app (no SMS, no web
@@ -17,6 +18,8 @@ const useIsIphone = () => useSyncExternalStore(noop, () => visitorDevice(navigat
 export function OpenInApp({ path, title, body, eyebrow }: { path: string; title: string; body: string; eyebrow?: string }) {
   const { on, link } = useAppDownload();
   const iphone = useIsIphone();
+  // Honest while Opening soon (waitlist build).
+  const soon = useLocation((s) => s.openingSoon);
   return (
     <div className="mx-auto max-w-md space-y-5 py-10 text-center">
       <div className="rounded-tile bg-primary-dark px-5 pb-6 pt-7 text-on-primary">
@@ -40,7 +43,7 @@ export function OpenInApp({ path, title, body, eyebrow }: { path: string; title:
         </div>
       )}
       <p className="text-body text-muted">
-        Meanwhile, <Link href="/" className="font-bold text-primary-ink underline">look around RationMart</Link>: daily needs in minutes, monthly ration in two days.
+        Meanwhile, <Link href="/" className="font-bold text-primary-ink underline">look around RationMart</Link>{soon?.on ? `: ${soon.city}'s daily needs and monthly ration, opening soon.` : ": daily needs in minutes, monthly ration in two days."}
       </p>
     </div>
   );

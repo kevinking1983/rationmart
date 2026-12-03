@@ -1,6 +1,6 @@
 "use client";
 
-import type { Address } from "@ration/api";
+import { openingSoonLine, type Address } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
@@ -180,6 +180,7 @@ export function LocationModal() {
   const box = useDialog(isOpen, location || family ? finish : null);
   // Opening soon (0116): an area no store serves yet says so, with the waitlist.
   const soon = useOpeningSoonOn();
+  const soonCity = useLocation((s) => s.openingSoon?.city ?? "Hyderabad");
   if (!isOpen) return null;
   // Serviceable when any section delivers here: a dark store (10 min) or a godown (2 day).
   const quick = stores.ten_min;
@@ -263,7 +264,7 @@ export function LocationModal() {
               <OpeningSoonNotice className="rounded-box bg-mint p-3 text-body" at={{ lat: location.lat, lng: location.lng, label: location.label, pincode: location.pincode }} />
             ) : (
             <div className={`rounded-box p-3 text-body ${serviceable ? "bg-mint" : "bg-danger-tint"}`}>
-              {status === "resolving" ? "Checking if we deliver here…" : serviceable ? <><b className="text-mint-ink">We deliver here.</b> {quick ? `10-minute delivery from ${quick.name}` : "10-minute delivery is not here yet"}{stores.two_day ? " · 2-day delivery" : ""}</> : <><b className="text-danger-ink">Not serviceable yet.</b> Try another location.</>}
+              {status === "resolving" ? "Checking if we deliver here…" : serviceable && soon ? <><b className="text-mint-ink">{openingSoonLine({ city: soonCity })}.</b> You can try ordering here before we open.</> : serviceable ? <><b className="text-mint-ink">We deliver here.</b> {quick ? `10-minute delivery from ${quick.name}` : "10-minute delivery is not here yet"}{stores.two_day ? " · 2-day delivery" : ""}</> : <><b className="text-danger-ink">Not serviceable yet.</b> Try another location.</>}
               {status !== "resolving" && !serviceable ? <AreaWaitlist at={{ lat: location.lat, lng: location.lng, label: location.label, pincode: location.pincode }} /> : null}
             </div>
             )}

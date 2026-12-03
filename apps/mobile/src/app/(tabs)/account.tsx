@@ -103,8 +103,11 @@ export default function AccountScreen() {
 
   // The referral reward is wallet money: offered only while the wallet is On (0114).
   const code = profile?.referral_code ?? "";
+  const soonOn = useLocation((st) => !!st.openingSoon?.on);
+  const soonCity = useLocation((st) => st.openingSoon?.city ?? "Hyderabad");
   const shareCode = () =>
-    void Share.share({ message: `Get groceries in minutes with RationMart. Use my code ${code} for ₹50 off your first order.` }).catch(() => undefined);
+    // Honest while Opening soon (waitlist build): no "in minutes" before a store opens.
+    void Share.share({ message: `${soonOn ? `RationMart is opening soon in ${soonCity}.` : "Get groceries in minutes with RationMart."} Use my code ${code} for ₹50 off your first order.` }).catch(() => undefined);
 
   const appearanceRow = (
     <SettingRow

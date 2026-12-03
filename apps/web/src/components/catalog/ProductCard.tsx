@@ -1,6 +1,6 @@
 "use client";
 
-import { hasSizes, LOCAL_ITEM_NAMES_SHOWN, promiseLabel, type LocalLang, type Product } from "@ration/api";
+import { hasSizes, LOCAL_ITEM_NAMES_SHOWN, openingSoonLine, promiseLabel, type LocalLang, type Product } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
@@ -178,8 +178,10 @@ const FEW_LEFT = 5;
 export function useCardDelivery(p: Pick<Product, "available" | "orderable">): string | null {
   const section = useLocation((s) => s.section);
   const store = useLocation((s) => s.store);
+  // Honest while Opening soon (waitlist build): no delivery time while no store has opened.
+  const soon = useLocation((s) => s.openingSoon);
   if (p.orderable === false || p.available <= 0) return null;
-  const when = section === "two_day" ? "2 days" : section === "ten_min" && store ? promiseLabel(store, "mins") : null;
+  const when = soon?.on && section !== "b2b" ? openingSoonLine(soon) : section === "two_day" ? "2 days" : section === "ten_min" && store ? promiseLabel(store, "mins") : null;
   const stock = store ? (p.available <= FEW_LEFT ? `${p.available} left` : "In stock") : null;
   return [when, stock].filter(Boolean).join(" · ") || null;
 }

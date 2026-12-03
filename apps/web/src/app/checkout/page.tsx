@@ -1,6 +1,6 @@
 "use client";
 
-import { OrderError, cartIssuesBlock, newOrderTry, closedNotice, codBlockedText, deliveryPromise, describeForOthersError, describeOrderError, firstName, formatSlot, forWhomOfKind, gstinValid, PAYMENT_FAILED_MESSAGE, PaymentFailedError, priceChangedTotal, ridersPaused, settlePayment, shopOrderPromise, slotLabel, storeIdOf, walletSplit, type Address, type ForWhom, type PlaceOrderResult } from "@ration/api";
+import { OrderError, cartIssuesBlock, newOrderTry, closedNotice, codBlockedText, deliveryPromise, honestPromise, openingSoonLine, describeForOthersError, describeOrderError, firstName, formatSlot, forWhomOfKind, gstinValid, PAYMENT_FAILED_MESSAGE, PaymentFailedError, priceChangedTotal, ridersPaused, settlePayment, shopOrderPromise, slotLabel, storeIdOf, walletSplit, type Address, type ForWhom, type PlaceOrderResult } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -53,6 +53,8 @@ export default function CheckoutPage() {
   const { location, store, status, section, selectSavedAddress, setLocation } = useLocation();
   // Opening soon (0116): no store serves yet; checking out says so, with the waitlist.
   const openingSoon = useOpeningSoonOn();
+  // Honest while Opening soon (waitlist build): no delivery time before a store opens.
+  const soonInfo = useLocation((s) => s.openingSoon);
   const sectionStatus = useSectionStatus(section);
   // Opening the cart with items goes to the demand report (checkouts that never became an order).
   const viewed = useRef(false);
@@ -307,7 +309,7 @@ export default function CheckoutPage() {
       <div className="mx-auto flex max-w-md flex-col items-center gap-3 py-16 text-center">
         <span aria-hidden className="grid h-16 w-16 place-items-center rounded-full bg-mint text-primary-ink"><Icon name="bag" size={30} /></span>
         <h1 className="text-title font-extrabold">Your cart is empty</h1>
-        <p className="text-body text-muted">Daily needs in minutes, your monthly ration in two days. Add a few things and come back.</p>
+        <p className="text-body text-muted">{openingSoon ? `${openingSoonLine({ city: soonInfo?.city ?? "Hyderabad" })}. Look around and add a few things.` : "Daily needs in minutes, your monthly ration in two days. Add a few things and come back."}</p>
         <div className="flex flex-wrap justify-center gap-2">
           <Link href="/" className="rounded-xl bg-primary px-4 py-2.5 font-extrabold text-on-primary hover:bg-primary-dark">Start shopping</Link>
           <Link href="/account/buy-again" className="rounded-xl border-[1.5px] border-primary-ink px-4 py-2.5 font-extrabold text-primary-ink hover:bg-mint">Order again</Link>
@@ -316,7 +318,7 @@ export default function CheckoutPage() {
     );
   }
 
-  const promise = store ? deliveryPromise(section, store) : null;
+  const promise = store ? honestPromise(soonInfo, deliveryPromise(section, store)) : null;
   const deliverable = !!addressId || pending;
   const placeDisabled = !deliverable || status !== "ready" || !!issues || (twoDay && !slot) || b2bBlocked || !!closedNotice(store) || method === null || (!split.covers && pay === "cod" && codOff);
   const placeLabel = b2b ? "Send order to the shop" : online ? "Pay and place order" : "Place order";
