@@ -218,3 +218,26 @@ Deno.test("test-mode refunds count only for a demo store order's refund", async 
   await handleCashfreeWebhook(demo.store, SECRET, await signedWith(TEST_SECRET, refundEvent), TEST_SECRET);
   assertEquals(demo.calls.map((c) => c.fn), ["record_refund_event"]);
 });
+
+// morning build (0144): a morning-deliveries payment is recorded against its booking payment.
+Deno.test("morning deliveries (0144): recorded against the booking's payment, never as an order's; test-signed ignored", async () => {
+  const { store, calls } = fakeStore();
+  const pay = "5a1c2b3a-0000-4000-8000-000000000001";
+  const tagged = JSON.stringify({
+    type: "PAYMENT_SUCCESS_WEBHOOK",
+    data: { order: { order_id: "MORN-5a1c2b3a0000_abc", order_tags: { ration_morning_payment_id: pay } }, payment: { cf_payment_id: 41, payment_status: "SUCCESS", payment_amount: 1008, payment_group: "upi" } },
+  });
+  await handleCashfreeWebhook(store, SECRET, await signed(tagged));
+  assertEquals(calls[0], {
+    fn: "confirm_morning_payment",
+    args: { p_provider_order_id: "MORN-5a1c2b3a0000_abc", p_provider_payment_id: "41", p_amount: 100800, p_method: "upi", p_raw: { cf_payment_id: 41, payment_status: "SUCCESS", payment_amount: 1008, payment_group: "upi" } },
+  });
+  const untagged = JSON.stringify({ type: "PAYMENT_SUCCESS_WEBHOOK", data: { order: { order_id: "MORN-5a1c2b3a0000_def" }, payment: { cf_payment_id: 42, payment_status: "SUCCESS", payment_amount: 50 } } });
+  await handleCashfreeWebhook(store, SECRET, await signed(untagged));
+  assertEquals(calls[1].fn, "confirm_morning_payment");
+  assertEquals(calls.some((c) => c.fn === "confirm_payment" || c.fn === "confirm_dues_payment"), false);
+  const test = fakeStore();
+  test.store.isTestOrder = () => Promise.resolve(true);
+  await handleCashfreeWebhook(test.store, SECRET, await signedWith(TEST_SECRET, tagged), TEST_SECRET);
+  assertEquals(test.calls.length, 0);
+});

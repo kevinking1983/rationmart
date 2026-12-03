@@ -11,7 +11,7 @@
  */
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { adminClient } from "../_shared/supabase.ts";
-import { areaOpenMessage, followsOrderUpdates, newOrderMessage, orderMessage, orderUpdatesOn, photoMessage, productAddedMessage } from "./messages.ts";
+import { areaOpenMessage, followsOrderUpdates, morningEndsMessage, morningOrderMessage, newOrderMessage, orderMessage, orderUpdatesOn, photoMessage, productAddedMessage } from "./messages.ts";
 import { waitingMessages, type WaitingStage } from "./waiting.ts";
 import { riderAlert, type RiderAlertKind } from "./riderAlert.ts";
 import { sendSms, type SmsKind } from "../_shared/sms.ts";
@@ -21,6 +21,8 @@ import { type NudgeSend, sendNudges } from "./nudge.ts";
 
 interface OrderRow {
   id: string;
+  /** morning build (0144): "morning" orders have their own messages. */
+  channel?: string;
   user_id: string;
   rider_id: string | null;
   order_number: string;
@@ -88,6 +90,13 @@ interface ProductAddedPayload {
 interface PhotoMessagePayload {
   type: "PHOTO_MESSAGE";
   record: { id: string; user_id: string; body: string };
+}
+
+/** morning build (0144): "Your morning deliveries end on Friday." two days before the last one. */
+interface MorningPayload {
+  type: "MORNING";
+  kind: "ends";
+  record: { booking_id: string; user_id: string; day_name: string };
 }
 
 /** A finished refund (triggers refunds_sms and wallet_refund_sms, migration 0111): "refund done" by SMS. */
@@ -212,7 +221,7 @@ Deno.serve(async (req) => {
     const auth = req.headers.get("Authorization") ?? "";
     if (auth !== `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`) throw new HttpError(401, "UNAUTHENTICATED");
 
-    const raw = (await req.json()) as WebhookPayload | SupportPayload | BackInStockPayload | ArrivedPayload | WaitingPayload | AreaOpenPayload | SmsPayload | ProductAddedPayload | PhotoMessagePayload | NudgePayload;
+    const raw = (await req.json()) as WebhookPayload | SupportPayload | BackInStockPayload | ArrivedPayload | WaitingPayload | AreaOpenPayload | SmsPayload | ProductAddedPayload | PhotoMessagePayload | NudgePayload | MorningPayload;
     // notify build (0143): the reminders (run_notifier).
     if (raw.type === "NUDGE") {
       const results = await nudge(adminClient(), raw.sends);
@@ -221,6 +230,11 @@ Deno.serve(async (req) => {
     if (raw.type === "PHOTO_MESSAGE") {
       const m = photoMessage(String(raw.record.body ?? ""));
       return json({ ok: true, sent: await sendTo(adminClient(), raw.record.user_id, m.title, m.body, { photo_request_id: raw.record.id, role: "customer" }) });
+    }
+    // morning build (0144): the message before a booking's last delivery.
+    if (raw.type === "MORNING") {
+      const m = morningEndsMessage(String(raw.record.day_name ?? ""));
+      return json({ ok: true, sent: await sendTo(adminClient(), raw.record.user_id, m.title, m.body, { booking_id: raw.record.booking_id, role: "customer" }) });
     }
     if (raw.type === "SMS") {
       const r = raw;
@@ -299,6 +313,13 @@ Deno.serve(async (req) => {
     }
     if (payload.type !== "UPDATE" || !old_record) return json({ ok: true, skipped: true });
 
+    // morning build (0144): a morning order is quiet (the rider took the round themselves; no doorbell,
+    // no SMS at 5:30 am): only the bag at the door, while order updates are on.
+    if (record.channel === "morning") {
+      const m = old_record.status !== record.status ? morningOrderMessage(record.status) : null;
+      if (!m || !(await wantsOrderUpdates(db, record.user_id))) return json({ ok: true, skipped: true });
+      return json({ ok: true, sent: await sendTo(db, record.user_id, m.title, m.body, { order_id: record.id, status: record.status }) });
+    }
     // Rider alerts: a new assignment (to accept in time), or an order becoming ready for pickup.
     const alert = riderAlert(record, old_record, record.rider_id && record.rider_id !== old_record.rider_id ? await riderAlertKind(db, record.id, record.rider_id) : "offer");
     if (alert && record.rider_id) {

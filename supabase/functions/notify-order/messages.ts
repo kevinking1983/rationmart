@@ -85,3 +85,18 @@ export const photoMessage = (body: string): { title: string; body: string } => {
   const text = body.replace(/\s+/g, " ").trim();
   return { title: "A message about your list", body: text.length > 178 ? `${text.slice(0, 177)}…` : text || "Your store has a question about your list. Open the app to answer." };
 };
+
+// morning build (0144) ----------------------------------------------------------------------------
+
+/**
+ * A morning-deliveries order (channel "morning"): no doorbell, so no "on the way" at 5:30 am; only
+ * the bag at the door (a message the customer waits for: says what happened).
+ */
+export const morningOrderMessage = (status: string): OrderMessage | null =>
+  status === "delivered" ? { title: "Left at your door", body: "Your morning delivery is at your door. The rider's photo is in the app." } : null;
+
+/** The one message two days before a booking's last delivery (run_morning_jobs, 0144). No renewal. */
+export const morningEndsMessage = (dayName: string): OrderMessage => ({
+  title: "Morning deliveries",
+  body: `Your morning deliveries end on ${dayName.trim() || "the day after tomorrow"}. Book the next ones anytime.`,
+});

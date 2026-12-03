@@ -11,6 +11,7 @@ import { CatalogSettingsCard } from "@/components/browse";
 import { CloudServerSettingsCard } from "@/components/cloud-server";
 // discover build (0118): the home rows (on or off, minimums, combo names).
 import { HomeRowsSettingsCard } from "@/components/home-rows";
+import { MorningSettingsCard } from "@/components/morning";
 import { LoginCodesCard, MissingItemsCard, PaymentOptionsCard, StockLevelSettingsCard, WalletCreditCard } from "@/components/console-controls";
 // forothers build (0120): orders for someone else.
 import { ForOthersSettingsCard } from "@/components/for-others";
@@ -144,6 +145,8 @@ export default function SettingsPage() {
         // familycart build (0122): the family cart's limits.
         { id: "family-cart", title: "Family cart", el: <FamilyCartSettingsCard /> },
         { id: "missing-item-refunds", title: "Missing-item refunds", el: <MissingItemsCard /> },
+        // morning build (0144): the window, the cut-off, when the orders are made, the stores, the end message.
+        { id: "morning-deliveries", title: "Morning deliveries", el: <MorningSettingsCard /> },
       ],
     },
     {

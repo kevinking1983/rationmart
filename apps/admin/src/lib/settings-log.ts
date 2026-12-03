@@ -79,6 +79,9 @@ export const SETTING_LABEL: Record<string, string> = {
   account_deletion: "Account deletions",
   // SMS messages ready for DLT (numbers build, 0111).
   sms_messages: "SMS messages",
+  // morning build (0144).
+  morning_deliveries: "Morning deliveries",
+  morning_items: "Items on the morning list",
   sms_sender: "SMS sender ID",
   // opensoon build (0116).
   opening_soon: "Opening soon",

@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { ActivityIndicator, Alert, Linking, RefreshControl, ScrollView, StyleSheet, Switch, View } from "react-native";
 
 import { OrderTile } from "@/components/OrderTile";
+import { MorningRoundsCard } from "@/components/MorningRoundsCard";
 import { PhoneChecks } from "@/components/PhoneChecks";
 import { TodayCard } from "@/components/TodayCard";
 import { Button, Card, Screen, TopBar, Typography } from "@/components/ui";
@@ -70,7 +71,9 @@ export default function DeliveriesScreen() {
 
   const s = summary.data;
   const firstName = profile?.full_name?.split(" ")[0];
-  const count = active.data?.length ?? 0;
+  // morning build (0144): morning doors are worked from their round, not from this list.
+  const list = (active.data ?? []).filter((o) => o.channel !== "morning");
+  const count = list.length;
   return (
     <Screen padded={false} edges={[]}>
       <TopBar
@@ -122,6 +125,8 @@ export default function DeliveriesScreen() {
           ))}
         </View>
         <TodayCard refreshKey={active.dataUpdatedAt} />
+        {/* morning build (0144): morning rounds (their doors are on the round's own screen). */}
+        <MorningRoundsCard />
         <View style={st.head}>
           <Typography variant="heading" accessibilityRole="header" style={st.flex}>Your deliveries</Typography>
           {count ? <Typography variant="label" weight="bold" tone="muted">{count} in hand</Typography> : null}
@@ -135,7 +140,7 @@ export default function DeliveriesScreen() {
             <Button title="Try again" onPress={() => void refresh()} />
           </Card>
         ) : count ? (
-          active.data?.map((o) => <OrderTile key={o.id} order={o} />)
+          list.map((o) => <OrderTile key={o.id} order={o} />)
         ) : (
           <Card style={st.empty}>
             <Typography tone="muted" center>{online ? "No deliveries yet. Orders near you are assigned automatically, or pick one from the Available tab." : "Go online to receive deliveries."}</Typography>

@@ -24,4 +24,6 @@ export const PRIVATE_PATHS = [
   "/family",
   // w-shop build: the customer's own picks.
   "/for-you",
+  // morning build (0144): the delivery app's photo at the door (a one-time upload link).
+  "/door-photo",
 ];
