@@ -159,7 +159,10 @@ requireLines("ask_data.ts", askDataTsSource, [
   "const clampDays = (v: unknown) => Math.max(1, Math.min(365, Math.round(Number(v) || 30)));",
   "const from = isDay(r.from) ? r.from! : new Date(Date.parse(to) - 29 * 86400_000).toISOString().slice(0, 10);",
   "const to = isDay(r.to) ? r.to! : today();",
-  "const unchecked = uncheckedFigures(answer.figures, reports);",
+  // console build (R27): the check also reads the numbers written in the answer's sentence (figures.ts numbersNotIn);
+  // report_digest's own check already holds training answers to that.
+  "...uncheckedFigures(answer.figures, reports),",
+  '...numbersNotIn(`${answer.answer}\\n${answer.caveats ?? ""}`, { reports, question, figures: answer.figures.map((f) => f.value) }).map((n) => `in the answer: ${n}`),',
   // Ask your data's reports from the admin assistant's figures (sales, failed deliveries, expiring batches...).
   "const slots = { ...EMPTY_ADMIN_SLOTS, from: isDay(r.from) ? r.from : null, to: isDay(r.to) ? r.to : null, days: r.days ? clampDays(r.days) : null,",
   'period: isDay(r.from) || isDay(r.to) ? null : ("last_7_days" as const) };',

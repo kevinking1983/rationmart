@@ -50,14 +50,13 @@ const readCommand = async <T>({ providers, skipped, body }: ShopCtx, subjectType
   // The fixed rules are sure: no AI, nothing recorded (the app records nothing either).
   if (rules) return { ...subject, inputSummary: {}, output: { ...rules, by: "rules" }, provider: null, attempts: [] };
   try {
-    const user = `<said>\n${text}\n</said>`;
-    const res = await route(providers, skipped, (p) => ask<unknown>(p, { system: r.system, text: user }, r.schema, 600), {
+    const res = await route(providers, skipped, (p) => ask<unknown>(p, { system: r.system, text: `<said>\n${text}\n</said>` }, r.schema, 600), {
       skip: languageSkip(providers, lang),
     });
     return {
       ...subject, inputSummary: { characters: text.length, language: lang }, output: { ...r.clean(res.value), by: "ai" }, provider: res.provider, attempts: res.attempts,
       // console build (R28): the request as the model saw it, for the owner's training-data switch.
-      modelInput: { prompt: r.prompt, params: [], user, answer: res.value },
+      modelInput: { prompt: r.prompt, params: [], user: `<said>\n${text}\n</said>`, answer: res.value },
     };
   } catch (e) {
     if (!(e instanceof NoProviderAnswered)) throw e;
@@ -67,10 +66,10 @@ const readCommand = async <T>({ providers, skipped, body }: ShopCtx, subjectType
 };
 
 export const PACKER_READER: Reader<ReturnType<typeof cleanPackerRead>> = {
-  rule: packerRule, clean: cleanPackerRead, system: PACKER_SYSTEM, prompt: "PACKER_SYSTEM", schema: PACKER_SCHEMA, unknown: { intent: "unknown", slots: { ...EMPTY_PACKER_SLOTS }, unclear: [] },
+  rule: packerRule, clean: cleanPackerRead, system: PACKER_SYSTEM, schema: PACKER_SCHEMA, prompt: "PACKER_SYSTEM", unknown: { intent: "unknown", slots: { ...EMPTY_PACKER_SLOTS }, unclear: [] },
 };
 export const RIDER_READER: Reader<ReturnType<typeof cleanRiderRead>> = {
-  rule: riderRule, clean: cleanRiderRead, system: RIDER_SYSTEM, prompt: "RIDER_SYSTEM", schema: RIDER_SCHEMA, unknown: { intent: "unknown", slots: { ...EMPTY_RIDER_SLOTS }, unclear: [] },
+  rule: riderRule, clean: cleanRiderRead, system: RIDER_SYSTEM, schema: RIDER_SCHEMA, prompt: "RIDER_SYSTEM", unknown: { intent: "unknown", slots: { ...EMPTY_RIDER_SLOTS }, unclear: [] },
 };
 
 // ---------------------------------------------------------------------------------------------

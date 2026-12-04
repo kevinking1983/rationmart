@@ -225,13 +225,12 @@ export const adminAssistant = async (ctx: AdminCtx): Promise<Outcome> => {
     read = { intent: "read_document", topic: docChoice ?? "supplier_bill", slots: { ...EMPTY_ADMIN_SLOTS }, unclear: [] };
   } else {
     try {
-      const user = `<request>\n${said}\n</request>`;
-      const r = await route(ctx.providers, ctx.skipped, (p) => ask<Record<string, unknown>>(p, { system: ADMIN_SYSTEM(today), text: user }, ADMIN_SCHEMA, 800));
+      const r = await route(ctx.providers, ctx.skipped, (p) => ask<Record<string, unknown>>(p, { system: ADMIN_SYSTEM(today), text: `<request>\n${said}\n</request>` }, ADMIN_SCHEMA, 800));
       read = cleanAdminRead(r.value);
       classifier = r.provider;
       attempts = r.attempts;
       // console build (R28): the request as the model saw it, for the owner's training-data switch.
-      modelInput = { prompt: "ADMIN_SYSTEM", params: [today], user, answer: r.value };
+      modelInput = { prompt: "ADMIN_SYSTEM", params: [today], user: `<request>\n${said}\n</request>`, answer: r.value };
     } catch (e) {
       if (!(e instanceof NoProviderAnswered)) throw e;
       read = adminRuleRead(said);
