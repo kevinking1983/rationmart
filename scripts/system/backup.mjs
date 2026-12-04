@@ -435,6 +435,68 @@ export const resetSequencesSql = (schemas = RESTORE_SCHEMAS) => `do $$ declare r
 end $$;
 `;
 
+// ---------------------------------------------------------------------------
+// Order numbers after a restore (runner build, R60)
+// ---------------------------------------------------------------------------
+// Order numbers come from a hidden count (core.order_counter, 0090) that is a table, so a restore
+// brought it back to the backup's value and the next orders took the numbers of the orders lost
+// with the restore (the same day gives the same number). The count now never goes back: before the
+// load the database's own count is noted (in the same transaction), and the 10-minute check keeps
+// the highest count it saw in <work>/order-counter.json, outside the restored data, for a database
+// that could not be read any more. After the load the count moves past the highest of them. A
+// server lost with its folder has neither: the count then starts from the backup's (see the report).
+
+/** The file the 10-minute check keeps the highest order count in. */
+export const orderCounterFile = (profile) => path.join(profile.dirs.work, "order-counter.json");
+
+/** The highest order count kept for this system (0 when none). */
+export const orderHighWater = (profile) => {
+  try {
+    const n = Number(JSON.parse(fs.readFileSync(orderCounterFile(profile), "utf8")).high);
+    return Number.isSafeInteger(n) && n > 0 ? n : 0;
+  } catch {
+    return 0;
+  }
+};
+
+/** Keeps the database's order count in the file when it is higher than the one kept; never lowers it. Returns the count kept. */
+export const noteOrderCounter = (profile, { psqlFn = psql, now = new Date() } = {}) => {
+  try {
+    const out = psqlFn(profile, "select case when to_regclass('core.order_counter') is null then '-' else (select coalesce(max(last_value), 0)::text from core.order_counter) end;", { rows: true }).trim();
+    const n = Number(out);
+    if (out === "-" || !Number.isSafeInteger(n)) return orderHighWater(profile);
+    const kept = orderHighWater(profile);
+    if (n <= kept) return kept;
+    fs.mkdirSync(profile.dirs.work, { recursive: true });
+    fs.writeFileSync(`${orderCounterFile(profile)}.new`, `${JSON.stringify({ high: n, at: now.toISOString() })}\n`);
+    fs.renameSync(`${orderCounterFile(profile)}.new`, orderCounterFile(profile));
+    return n;
+  } catch {
+    return orderHighWater(profile);
+  }
+};
+
+/** Before the load (same transaction): the order count the database has now, and the one kept outside it. */
+export const noteCounterSql = (highWater = 0) => `create temp table restore_order_count on commit drop as select ${Number.isSafeInteger(highWater) && highWater > 0 ? highWater : 0}::bigint as v;
+do $$ begin
+  if to_regclass('core.order_counter') is not null then
+    execute 'update restore_order_count set v = greatest(v, coalesce((select max(last_value) from core.order_counter), 0))';
+  end if;
+end $$;
+`;
+
+/** After the load: the order count moves past every count handed out (the noted ones and the restored orders'), never back. */
+export const moveCounterSql = () => `do $$ declare v bigint; begin
+  if to_regclass('core.order_counter') is null then return; end if;
+  select max(r.v) into v from restore_order_count r;
+  if to_regclass('core.order_counts') is not null then
+    execute 'select greatest($1, coalesce((select max(order_count) from core.order_counts), 0))' into v using coalesce(v, 0);
+  end if;
+  execute 'insert into core.order_counter (id, last_value) values (true, $1)
+           on conflict (id) do update set last_value = greatest(core.order_counter.last_value, excluded.last_value)' using coalesce(v, 0);
+end $$;
+`;
+
 /**
  * The migration versions a backup was made with: its supabase_migrations.schema_migrations rows, as
  * pg_restore writes them (first column only, see restore). Null when the backup has none.
@@ -717,13 +779,24 @@ export const restore = async (sys, nameArg, { start, stopServing = () => {}, yes
   };
   let safety = null;
   let error = null;
+  say("Saving the current data first");
+  const saved = await safetyBackup({ backupFn: () => backup(sys), askFn: ask, yes });
+  if (!saved.go) {
+    run("docker", cmd.cleanup, { check: false, quiet: true });
+    say("Nothing was restored: starting again with the data as it was");
+    try {
+      await start();
+    } catch (e) {
+      console.log(`  Starting again failed (${e instanceof Error ? e.message.split("\n")[0] : e}): ${profile.cli} start`);
+    }
+    fail(`Nothing was changed: the current data could not be saved first (${saved.why}).`);
+  }
+  safety = saved.safety;
   try {
-    say("Saving the current data first");
-    safety = await backup(sys);
     say(`Restoring ${base}`);
     toContainer("restore.list", filterRestoreList(run("docker", ["exec", db, "pg_restore", "-l", "/tmp/restore.dump"], { quiet: true })));
-    toContainer("restore-empty.sql", noteTriggersSql() + truncateSql());
-    toContainer("restore-counters.sql", resetSequencesSql() + putBackTriggersSql());
+    toContainer("restore-empty.sql", noteTriggersSql() + noteCounterSql(orderHighWater(profile)) + truncateSql());
+    toContainer("restore-counters.sql", resetSequencesSql() + moveCounterSql() + putBackTriggersSql());
     run("docker", cmd.script, { quiet: true });
     // Only psql's error lines are shown: a failing row is quoted after them, and rows hold customers' details.
     const res = runStatus("docker", cmd.load, { quiet: true });
@@ -748,7 +821,29 @@ export const restore = async (sys, nameArg, { start, stopServing = () => {}, yes
   }
   say("Restarting so everything picks up the restored data");
   await start();
-  console.log(`\nRestored ${base}. Everyone logs in again. If anything looks wrong, the data from just before is in backup ${safety}.`);
+  console.log(`\nRestored ${base}. Everyone logs in again. ${safety ? `If anything looks wrong, the data from just before is in backup ${safety}.` : "The data from before was not saved (as you confirmed)."}`);
+};
+
+/** What the person types to restore when the current data cannot be saved first. */
+export const WITHOUT_COPY = "RESTORE WITHOUT A COPY";
+
+/**
+ * The safety backup before a restore (runner build, R59). A broken or full database cannot be saved,
+ * and that once stopped the restore that was meant to save the day. Now it says why and asks for a
+ * second, plain confirmation that the current data is replaced with no copy of it; anything else,
+ * or a restore that was not asked in person (--yes), changes nothing. Returns { go, safety, why }.
+ */
+export const safetyBackup = async ({ backupFn, askFn, yes = false, log = console.log }) => {
+  try {
+    return { go: true, safety: await backupFn(), why: null };
+  } catch (e) {
+    const why = e instanceof Error ? e.message.split("\n")[0] : String(e);
+    if (yes) return { go: false, safety: null, why };
+    log(`\n  The current data could not be saved first: ${why}`);
+    log("  (A database that is broken or a disk that is full cannot be saved.) You can still restore, but the current data is then replaced for good, with no copy of it.");
+    const answer = await askFn(`  Type ${WITHOUT_COPY} to restore anyway, or anything else to stop: `);
+    return answer === WITHOUT_COPY ? { go: true, safety: null, why } : { go: false, safety: null, why };
+  }
 };
 
 // ---------------------------------------------------------------------------
@@ -779,9 +874,10 @@ export const ALONE = ["functions", "website", "console"];
  * command (a start, an update, a restore) is busy with it. When everything is up but the website
  * was built for another public address than the tunnel has now (built while Tailscale was not
  * connected, or the machine got a new name), it starts it again so it is rebuilt for the right one.
+ * While the database answers it also keeps the highest order count (R60, see noteOrderCounter).
  * Every check is written to .logs/watch.log.
  */
-export const watch = async (sys, { start, restartParts = null, dbCheck = () => databaseAnswers(sys.profile), noteCounter = () => {} }) => {
+export const watch = async (sys, { start, restartParts = null, dbCheck = () => databaseAnswers(sys.profile), noteCounter = () => noteOrderCounter(sys.profile) }) => {
   const { profile } = sys;
   const log = (line) => {
     fs.mkdirSync(profile.dirs.logs, { recursive: true });
