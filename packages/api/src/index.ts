@@ -23,6 +23,7 @@ export * from "./buyAgain";
 /** The bill for every order (0077): the server works out the numbers, these turn them into rows. */
 export * from "./bill";
 export * from "./profile";
+export * from "./helpFaq";
 export * from "./status";
 export * from "./admin";
 export * from "./tracking";

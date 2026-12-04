@@ -1,11 +1,12 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { hasSizes, openingSoonLine, promiseLabel } from "@ration/api";
+import { cardStockLine, hasSizes, openingSoonLine, promiseLabel } from "@ration/api";
+import { useQuery } from "@tanstack/react-query";
 import { formatInr } from "@ration/shared";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Tag, type TagTone } from "@/components/ui";
-import type { Product } from "@/lib/api/catalog";
+import { catalogApi, type Product } from "@/lib/api/catalog";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useLocation } from "@/stores/location";
 
@@ -19,8 +20,6 @@ export const isOutOfStock = (p: Pick<Product, "available" | "orderable">) => p.o
 
 export const discountPercent = (p: Pick<Product, "mrp" | "price">) => (p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0);
 
-/** "N left" from this many down (the size picker's "Few left" uses Console > Sizes; a card stays simple). */
-const FEW_LEFT = 5;
 
 /**
  * The card's last line, "10 mins · 4 left": how fast (the store's promise; 2 days for 2-day) and
@@ -32,9 +31,11 @@ export function useCardDelivery(p: Pick<Product, "available" | "orderable">): st
   const store = useLocation((s) => s.store);
   // Honest while Opening soon (waitlist build): no delivery time while no store has opened.
   const soon = useLocation((s) => s.openingSoon);
+  // customer build (r1): "N left" from Console > Sizes' "Few left" number, as the size cards (5 while it loads).
+  const fewLeftAt = useQuery({ queryKey: ["few-left-at"], queryFn: catalogApi.fewLeftAt, staleTime: 60 * 60_000 }).data;
   if (p.orderable === false || p.available <= 0) return null;
   const when = soon?.on && section !== "b2b" ? openingSoonLine(soon) : section === "two_day" ? "2 days" : section === "ten_min" && store ? promiseLabel(store, "mins") : null;
-  const stock = store ? (p.available <= FEW_LEFT ? `${p.available} left` : "In stock") : null;
+  const stock = store ? cardStockLine(p.available, fewLeftAt) : null;
   return [when, stock].filter(Boolean).join(" · ") || null;
 }
 

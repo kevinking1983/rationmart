@@ -7,8 +7,8 @@
 //
 // Camera, photos, microphone and speech recognition: what each is for, in the words the phone shows
 // when it asks. The microphone and speech recognition are for the shopping assistant only, and
-// "Hey RATION" listens only while the app is open on screen and only after the customer switches it
-// on. expo-speech-recognition is native code: the app must be rebuilt (EAS) for it, and for expo-speech.
+// the wake word "Mira" listens only while the app is open on screen and only after the customer switches
+// it on. expo-speech-recognition is native code: the app must be rebuilt (EAS) for it, and for expo-speech.
 const permissionPlugins = [
   [
     "expo-image-picker",
@@ -21,7 +21,7 @@ const permissionPlugins = [
   [
     "expo-speech-recognition",
     {
-      microphonePermission: "RationMart uses the microphone when you talk to the shopping assistant (tap the microphone, or say \"Hey RationMart\" if you switched it on). It listens only while the app is open on your screen.",
+      microphonePermission: "RationMart uses the microphone when you talk to the shopping assistant (tap the microphone, or say \"Mira\" if you switched it on). It listens only while the app is open on your screen.",
       speechRecognitionPermission: "RationMart turns what you say to the shopping assistant into text, on your phone where it can, to find items for your cart. You confirm every item.",
       // Google's speech service, so Android phones without it as the default can still listen.
       androidSpeechServicePackages: ["com.google.android.googlequicksearchbox", "com.google.android.as"],

@@ -239,7 +239,7 @@ export default function SizesPage() {
         <Tabs label="Groups" value={filter} onChange={setFilter} tabs={FILTERS.map(([f, label]) => ({ value: f, label, count: count(f) }))} />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, brand or item ID" aria-label="Search groups" className="ml-auto h-10 rounded-btn border border-line bg-card px-3 text-sm" />
         <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); saveFew.mutate(); }}>
-          <Field label="“Few left” at" value={few ?? String(starting.data?.few_left_at ?? "")} onChange={(e) => setFew(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className="w-24" />
+          <Field label="“Few left” at" title="Size cards say Few left, and product cards say how many are left, at this number or fewer." value={few ?? String(starting.data?.few_left_at ?? "")} onChange={(e) => setFew(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className="w-24" />
           {few !== null ? <Button type="submit" size="sm" loading={saveFew.isPending}>Save</Button> : null}
         </form>
       </div>

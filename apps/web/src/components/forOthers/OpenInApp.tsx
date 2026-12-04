@@ -8,10 +8,10 @@ import { useSyncExternalStore } from "react";
 import { useAppDownload } from "@/components/layout/GetTheApp";
 import { useLocation } from "@/stores/location";
 
-// forothers build (0120), restyled by w-account: a shared order (/track/<token>) or "Ask them for
-// their location" (/where/<token>) opened in a browser. "Ask for location" needs the RationMart app,
-// so its page only says so: open it in the app, or get the app first. A shared order (livemap) shows
-// its live map and status on the website too, with the same app buttons under it (AppButtons).
+// forothers build (0120), restyled by w-account: a shared order (/track/<token>) opened in a browser: open
+// it in the app, or get the app first. A shared order (livemap) shows its live map and status on the
+// website too, with the same app buttons under it (AppButtons). "Ask them for their location"
+// (/where/<token>) is answered on the website itself since the customer build (WhereAnswer).
 
 const noop = () => () => undefined;
 const useIsIphone = () => useSyncExternalStore(noop, () => visitorDevice(navigator.userAgent, navigator.maxTouchPoints ?? 0) === "ios", () => false);

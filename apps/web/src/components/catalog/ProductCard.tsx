@@ -1,12 +1,12 @@
 "use client";
 
-import { hasSizes, LOCAL_ITEM_NAMES_SHOWN, openingSoonLine, promiseLabel, type LocalLang, type Product } from "@ration/api";
+import { cardStockLine, hasSizes, LOCAL_ITEM_NAMES_SHOWN, openingSoonLine, promiseLabel, type LocalLang, type Product } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 
-import { uspApi } from "@/lib/api";
+import { catalogApi, uspApi } from "@/lib/api";
 import { useDialog } from "@/lib/dialog";
 import { env } from "@/lib/env";
 import { canOptimize } from "@/lib/images";
@@ -168,8 +168,6 @@ export function useLocalNames(ids: string[]): Record<string, string> {
   return lang === "en" ? {} : (names.data ?? {});
 }
 
-/** "N left" from this many down. */
-const FEW_LEFT = 5;
 
 /**
  * The card's last line, "10 mins · 4 left": how fast (the store's promise; 2 days for 2-day) and stock
@@ -180,9 +178,11 @@ export function useCardDelivery(p: Pick<Product, "available" | "orderable">): st
   const store = useLocation((s) => s.store);
   // Honest while Opening soon (waitlist build): no delivery time while no store has opened.
   const soon = useLocation((s) => s.openingSoon);
+  // customer build (r1): "N left" from Console > Sizes' "Few left" number, as the size cards (5 while it loads).
+  const fewLeftAt = useQuery({ queryKey: ["few-left-at"], queryFn: catalogApi.fewLeftAt, staleTime: 60 * 60_000 }).data;
   if (p.orderable === false || p.available <= 0) return null;
   const when = soon?.on && section !== "b2b" ? openingSoonLine(soon) : section === "two_day" ? "2 days" : section === "ten_min" && store ? promiseLabel(store, "mins") : null;
-  const stock = store ? (p.available <= FEW_LEFT ? `${p.available} left` : "In stock") : null;
+  const stock = store ? cardStockLine(p.available, fewLeftAt) : null;
   return [when, stock].filter(Boolean).join(" · ") || null;
 }
 

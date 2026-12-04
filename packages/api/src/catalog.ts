@@ -230,6 +230,15 @@ const bySize = (rows: ProductRow[]) => [...rows].sort((a, b) => (a.size_sort ?? 
  * dropped. The card is the default size, or the first size in stock when the default is out; it
  * carries every size and the lowest price. Products without sizes stay as they are.
  */
+/**
+ * customer build (r1): the stock part of a product card's last line, by the same Console value as the
+ * size cards' "Few left" (Console > Sizes, size_settings.few_left_at; 5 to start, and while it loads):
+ * "N left" at that number or fewer, else "In stock". (The words "N left" are To-discuss #180.)
+ */
+export const FEW_LEFT_AT_START = 5;
+export const cardStockLine = (available: number, fewLeftAt: number | null | undefined): string =>
+  available <= (fewLeftAt ?? FEW_LEFT_AT_START) ? `${available} left` : "In stock";
+
 export const groupSizes = (list: Product[], sizesByGroup: Map<string, Product[]>, fewLeftAt: number): Product[] => {
   const seen = new Set<string>();
   const out: Product[] = [];
@@ -333,6 +342,12 @@ export const createCatalogApi = (client: Client) => {
   };
 
   return {
+    /** customer build (r1): Console > Sizes' "Few left" number, for the product cards too (5 when unset). */
+    fewLeftAt: async (): Promise<number> => {
+      const { data, error } = await raw(client).from("size_settings").select("few_left_at").maybeSingle();
+      if (error) throw error;
+      return (data as { few_left_at: number } | null)?.few_left_at ?? FEW_LEFT_AT_START;
+    },
     /**
      * The category tree for a location's customers: RATION's, or at a B2B shop the shop's own
      * arrangement (renamed, hidden and reordered categories, and its own). Without a location, RATION's.
