@@ -3,6 +3,7 @@ import { signOutOnPhone, startLogin } from "@ration/shared/src/phoneSafe";
 import type { Session } from "@supabase/supabase-js";
 import { create } from "zustand";
 
+import { stopPublishing } from "@/lib/location";
 import { unregisterPush } from "@/lib/push";
 import { safe } from "@/lib/safe";
 import { LOGIN_KEY, supabase } from "@/lib/supabase";
@@ -42,8 +43,12 @@ export const useAuth = create<AuthState>((set, get) => ({
         await get().signOut();
         return;
       }
-      // The login ended some other way (the server ended it): location sharing stops too (M11).
-      if (!session && get().status === "signed_in") await useRider.getState().goOfflineForLogout();
+      // The login ended some other way (the server ended it): location sharing stops too (M11). Only
+      // on the phone: without a login the server cannot be told, and signOut has told it already.
+      if (!session && get().status === "signed_in") {
+        await stopPublishing().catch(() => undefined);
+        useRider.setState({ online: false, position: null });
+      }
       set({ session, profile: profile ?? null, profileFailed: !!session && !profile, status: session ? "signed_in" : "signed_out" });
     };
     // riders build (R58): a login key past its hour is used at once and refreshed in the background, so

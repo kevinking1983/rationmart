@@ -122,7 +122,7 @@ test("M11: every way out of the delivery app stops sharing the location", () => 
   // The account gone at launch goes through signOut, and a login the server ended stops sharing too.
   const load = src.slice(src.indexOf("const load = async"), src.indexOf("startLogin("));
   assert.match(load, /await get\(\)\.signOut\(\)/);
-  assert.match(load, /goOfflineForLogout\(\)/);
+  assert.match(load, /stopPublishing\(\)/);
   // Not a partner's Log out uses the store's signOut.
   assert.match(read("apps/rider/src/app/not-partner.tsx"), /useAuth\(\(st\) => st\.signOut\)/);
 });
