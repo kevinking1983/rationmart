@@ -186,12 +186,25 @@ export const start = async (sys, { build = false } = {}) => {
 };
 
 /**
+ * The backup an update made just before it changed the code, while production still served (named
+ * for the first new migration): the start it runs finds it here and does not stop production to
+ * make the same backup again (runner build, R64).
+ */
+export const UPDATE_BACKUP_ENV = "RATION_UPDATE_BACKUP";
+
+/**
  * New migrations are about to change a database that holds data: its data is saved first, in a
  * backup named for the first of them that pruning never removes (a backup made before a migration
  * cannot be loaded into the database after it). Without that backup a production start stops.
+ * When the update that runs this start saved it already (UPDATE_BACKUP_ENV), that backup is used.
  */
-export const backupBeforeMigrations = async (sys, pending) => {
+export const backupBeforeMigrations = async (sys, pending, { env = process.env } = {}) => {
   const { profile } = sys;
+  const made = String(env[UPDATE_BACKUP_ENV] ?? "");
+  if (made.startsWith(`${profile.backupPrefix}-before-${pending[0]}-`) && fs.existsSync(path.join(profile.dirs.backups, `${made}.dump`))) {
+    say(`New migrations (${pending.join(", ")}): the data was saved just before the update, in ${made}`);
+    return made;
+  }
   say(`New migrations (${pending.join(", ")}): saving the data first`);
   try {
     return await backup(sys, { label: `before-${pending[0]}` });

@@ -319,6 +319,20 @@ export const pendingMigrations = (profile) => {
   return codeMigrations(profile).filter((v) => !applied.includes(v));
 };
 
+/**
+ * What a failed migration did (runner build, R65): the CLI applies the new migrations one file at a
+ * time, so those before the failing one stay applied, and the data is then no longer as before the
+ * update. `applied` is the database's list after the failure (null when it cannot be asked).
+ */
+export const migrationFailedText = ({ title, pending, applied, saved = null }) => {
+  const done = applied ? pending.filter((v) => applied.includes(v)) : null;
+  const notStarted = `A migration failed (see above), so ${title} was not started on the new version.`;
+  if (done && !done.length) return `${notStarted} No new migration was applied: its data is as before the update.`;
+  const kept = saved ? ` The data from just before them is in backup ${saved}.` : "";
+  if (!done) return `${notStarted} Whether some of the new migrations (${pending.join(", ")}) were applied could not be checked, so its data may have changed.${kept} Ask the developer before starting it again.`;
+  return `${notStarted} ${done.length === 1 ? "Migration" : "Migrations"} ${done.join(", ")} ${done.length === 1 ? "was" : "were"} applied before the failure, so its data is no longer as before the update and the previous version cannot run on it.${kept} Ask the developer before starting it again.`;
+};
+
 /** Order notifications and background jobs: the database calls the edge functions through the API gateway (kong). */
 export const connectNotifications = (profile, st) =>
   psql(profile, `select public.set_notify_config('http://kong:8000/functions/v1', ${sqlText(st.SERVICE_ROLE_KEY)});`, { secret: true });
@@ -367,7 +381,8 @@ export const connectNumberKey = (sys, key = numberKeyOf(sys)) => {
 export const ensurePackages = (profile) => {
   if (fs.existsSync(path.join(profile.root, "node_modules"))) return;
   say(`Installing packages in ${shown(profile, profile.root) || "this folder"} (first time only)`);
-  run("npm", ["install"], { cwd: profile.root });
+  // Exactly what the lock file names, as CI installs them (runner build, R46).
+  run("npm", ["ci"], { cwd: profile.root });
 };
 
 // ---------------------------------------------------------------------------
@@ -449,12 +464,12 @@ export const startStack = async (sys, { beforeMigrations = null } = {}) => {
     fail(`${profile.title} was stopped again: ${problems.join("; ")}. Nothing else was started, and its data is kept. Ask the developer (the Supabase CLI may have changed how it reads config.toml).`);
   }
   const pending = pendingMigrations(profile);
-  if (pending.length && beforeMigrations) await beforeMigrations(pending);
+  const saved = pending.length && beforeMigrations ? await beforeMigrations(pending) : null;
   say("Applying any new migrations");
   try {
     supabase(sys, ["migration", "up"]);
   } catch {
-    if (profile.failOnMigrationError) fail(`A migration failed (see above), so ${profile.title} was not started on the new version. Its data is as before the update.`);
+    if (profile.failOnMigrationError) fail(migrationFailedText({ title: profile.title, pending, applied: appliedMigrations(profile), saved }));
     console.log("  (A migration reported an error; carrying on.)");
   }
   const st = stackStatus(sys);
