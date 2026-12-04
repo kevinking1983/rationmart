@@ -357,11 +357,13 @@ begin
     raise exception 'shared trip split: % / % (distances % and %)', to_jsonb(v_pa), to_jsonb(v_pb), v_da, v_db;
   end if;
   -- profit = items + fees + bags charged - discount - item costs - delivery cost - bags' cost
+  -- money build (0161, R4): less the GST to pay (these items are at 0 %: the carry-bag charge's 18 %, ₹0.76).
   if v_pa.items <> 49900 or v_pa.fees <> 0 or v_pa.bag_charge <> 500 or v_pa.item_cost <> 40000 or not v_pa.cost_known or v_pa.bag_cost <> 300
-     or v_pa.profit <> 49900 + 500 - 40000 - v_pa.delivery_cost - 300 then
+     or v_pa.sale_gst <> 76 or v_pa.cost_gst <> 0
+     or v_pa.profit <> 49900 + 500 - 40000 - v_pa.delivery_cost - 300 - 76 then
     raise exception 'true profit A: %', to_jsonb(v_pa);
   end if;
-  if v_pb.bag_charge <> 0 or v_pb.bag_cost <> 0 or v_pb.item_cost <> 80000 or v_pb.profit <> 99800 - 80000 - v_pb.delivery_cost then
+  if v_pb.bag_charge <> 0 or v_pb.bag_cost <> 0 or v_pb.item_cost <> 80000 or v_pb.sale_gst <> 0 or v_pb.profit <> 99800 - 80000 - v_pb.delivery_cost then
     raise exception 'true profit B: %', to_jsonb(v_pb);
   end if;
   -- A minimum top-up goes to its own order; a superseded plan is no trip.
