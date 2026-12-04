@@ -72,13 +72,15 @@ export interface ConsoleAlert {
 /** An alert that rings in the Console (0095). */
 export interface RingingAlert {
   id: string;
-  kind: "cold_wait" | "road_map" | "no_rider";
+  /** sos (riders build, 0163, R54): a rider's Emergency; id is the alert's own, rings until handled. */
+  kind: "cold_wait" | "road_map" | "no_rider" | "sos";
   store_id: string | null;
   store_code: string | null;
   store_name: string | null;
   /**
    * cold_wait: order_id, order_number, since, cold (chilled | frozen); road_map: why (off | down), slot_start;
-   * no_rider (checkout build, 0156): order_id, order_number, channel, since, minutes.
+   * no_rider (checkout build, 0156): order_id, order_number, channel, since, minutes;
+   * sos (riders build, 0163): rider (name), order_id, order_number, since.
    */
   details: Record<string, unknown>;
   opened_at: string;
