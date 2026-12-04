@@ -6,14 +6,35 @@
 --   2. R50  a failed refund opens a Console alert, is listed in Support > Failed refunds, and an admin
 --           tries it again or records it paid by bank or UPI transfer.
 --   3. R50, R39  the bill keeps a failed refund's line; the GSTIN of the delivery's state.
+--   4. r3   the payments worker asks the gateway about refunds left "submitted"; an unpaid order's
+--           grace counts from when paying started.
+--   5. R4, b1  true profit, the What-if's margin and the morning break-even without GST; no phone
+--           number as the What-if's "changed by".
+--   6. R1   open dues hold an account's deletion.
+--   7. R9, R18, R19  the erase blanks the AI report's note and the gateway's payment records; the
+--           deleted phone kept as a keyed code; people no longer read payments.raw.
+--   8. R40, R75  the referral reward is a setting (Wallet card), kept owed while the wallet is Off.
+--   9. P7   cash reconciliation compares times with the India day's start and end.
+--  10. b1   the notifier's AI sees a search only when 3 people made it.
 --
 -- Replaced (create or replace, from their latest definitions): public.order_totals_follow_lines (0070),
--- public.console_alerts_to_ring (0156), public.order_bill (0141).
+-- public.console_alerts_to_ring (0156), public.order_bill (0141), public.attach_provider_order (0065),
+-- public.report_admin_margin_report_core (0141), public.admin_whatif_inputs (0155),
+-- core.morning_break_even (0144), core.account_open_work (0112), public.admin_erase_account_now (0112),
+-- core.account_deletion_run (0112), core.account_erase (0146), public.reward_referral_on_delivery (0114),
+-- public.admin_wallet_settings (0114), public.cash_reconciliation (0020), public.ai_notify_context (0143).
+-- Dropped and made again (their columns change): public.stale_unpaid_orders (0065: payment_started_at),
+-- core.order_true_profit (0141: sale_gst, cost_gst).
 -- Altered: refunds (status check with 'paid_outside'; resolved_by, resolved_at, resolve_note,
--- paid_reference; trigger refunds_failed_alert), console_alerts (kind and close_reason checks; index
--- console_alerts_open_refund).
+-- paid_reference; index refunds_failed_idx; trigger refunds_failed_alert), console_alerts (kind and
+-- close_reason checks; index console_alerts_open_refund), payments (provider_order_at; select on every
+-- column but raw for authenticated, none for anon), wallet_settings (referral_reward; trigger
+-- wallet_settings_pay_owed_rewards), account_deletions (phone_hash comment; plain codes keyed in place).
 -- New: core.order_free_delivery, core.refund_failed_alert, core.failed_refund_json, core.gstin_state_rank,
--- public.admin_failed_refunds, public.admin_refund_retry, public.admin_refund_paid_outside.
+-- public.admin_failed_refunds, public.admin_refund_retry, public.admin_refund_paid_outside,
+-- public.claim_submitted_refunds, core.fee_gst, core.hmac_sha256, core.phone_key, core.phone_keyed_code,
+-- core.phone_keyed, core.phone_deleted_before, table referral_rewards_owed, core.pay_referral_reward,
+-- core.pay_owed_referral_rewards, public.referral_reward, public.admin_update_referral_reward.
 
 -- ---------------------------------------------------------------------------------------------
 -- 1. R49: a free-delivery coupon is not taken off the items again
