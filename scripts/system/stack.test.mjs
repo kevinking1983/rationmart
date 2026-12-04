@@ -86,6 +86,9 @@ test("config.toml for production: its own project and ports, no seed data, no fi
   assert.match(text, /SMS_SENDING=off until MSG91 keys are set in production.env/);
   for (const off of ["studio", "inbucket", "analytics", "db.pooler"]) assert.equal(tomlValue(text, off, "enabled"), "false", `${off} is off`);
   assert.match(configToml({ profile: production, urls, secrets, otps: [], smsOn: true }), /MSG91 is configured/);
+  // runner build (R24): the database API only; the unused GraphQL endpoint is not exposed.
+  assert.equal(tomlValue(text, "api", "schemas"), '["public"]');
+  assert.doesNotMatch(text, /graphql_public/);
 });
 
 test("config.toml: no anonymous sign-ins (the event code was removed in 0132)", () => {

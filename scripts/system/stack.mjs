@@ -26,7 +26,9 @@ project_id = ${toml(profile.project)}
 [api]
 enabled = true
 port = ${ports.api}
-schemas = ["public", "graphql_public"]
+# Only the database API: nothing uses GraphQL, and its endpoint listed every table and column to
+# anyone with the public app key (runner build, R24).
+schemas = ["public"]
 extra_search_path = ["public", "extensions"]
 max_rows = 1000
 
