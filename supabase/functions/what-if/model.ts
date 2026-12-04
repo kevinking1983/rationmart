@@ -28,9 +28,24 @@
  *     store's weekly costs), on time %.
  * Results: for each figure, where 8 in 10 simulated weeks landed (10th to 90th percentile), the
  * middle, and "now" (the middle under today's values). Estimates only: nothing here changes anything.
+ *
+ * B2B (b2bbill build, 0155; simulateB2B): the B2B shops' business customers. Per shop in scope, a week:
+ *  1. Orders expected = businesses in its area (b2b_businesses_per_area) x orders a business places a week
+ *     (b2b_orders_per_week, weighed by the saved businesses' types; all types alike while none is saved) x the
+ *     week's swing. standing_share % of them come from standing orders, the rest are one-off orders.
+ *  2. One-off orders react to the fees like 10-minute orders (fee_sensitivity per Rs 10 more on average);
+ *     standing orders are agreed ahead and do not (in a simulated week). The minimum and the delivery fee
+ *     change only on our own deliveries: a shop that delivers itself keeps its own.
+ *  3. Each order: a basket from basket_b2b; a price change on a group scales its part (group's share of B2B
+ *     sales, item_price_sensitivity). Below the minimum, standing orders are made up to it (the business
+ *     set them up that way), one-off orders top up minimum_top_up % of the time, the rest do not order.
+ *  4. On time: inside the receiving hours on_time_base % of the time; standing orders are planned the
+ *     day before, so their late share is half.
+ * Results: orders, average basket, sales (items and fees the shops take a week) and on time. No profit:
+ * the margin on a B2B order is the shop's, not ours, until the marketplace's terms say otherwise.
  */
 
-export const MODEL_VERSION = "1";
+export const MODEL_VERSION = "2"; // 2: B2B (b2bbill build, 0155)
 export const SERVICE = "whatif-sim";
 
 export interface Fees {
@@ -63,6 +78,11 @@ export interface Assumptions {
   store_week_cost: number;
   item_margin_pct: number;
   order_hours: number[];
+  // B2B (b2bbill build, 0155): absent before 0155, then the B2B change is refused (NO_STORES).
+  b2b_businesses_per_area?: { shop: number; stores?: Record<string, number> };
+  b2b_orders_per_week?: Record<string, number>;
+  basket_b2b?: { low: number; high: number };
+  standing_share?: number;
 }
 
 export interface StoreIn {
@@ -79,18 +99,40 @@ export interface Real {
   /** Margin on what sold with a known cost (last 28 days); used when costed_lines >= REAL_MARGIN_LINES. */
   margin_pct: number | null;
   costed_lines: number;
+  /** The saved businesses by type (b2bbill build, 0155): the mix B2B orders a week are weighed with. */
+  b2b_types?: Record<string, number>;
+}
+
+/** A B2B shop (b2bbill build, 0155). self_delivery: it delivers itself and keeps its own minimum and fee. */
+export interface ShopIn {
+  id: string;
+  name: string;
+  self_delivery: boolean;
+  fees: Fees;
+}
+
+/** A tried change for the B2B shops: our deliveries' minimum and fee, prices of a group, standing orders' share. */
+export interface B2BChange {
+  type: "b2b";
+  store_id: string | null;
+  values: { min_order?: number; delivery_fee?: number };
+  group: { category_id: string; category_name: string; pct: number; share: number | null } | null;
+  standing_share: number | null;
 }
 
 export type Change =
   | { type: "fees"; section: "ten_min" | "two_day"; store_id: string | null; values: Partial<Fees> }
   | { type: "riders"; store_id: string | null; from_hour: number; to_hour: number; extra: number }
   | { type: "new_store"; name: string; households: number; riders: number }
-  | { type: "prices"; category_id: string; category_name: string; pct: number; share: number | null };
+  | { type: "prices"; category_id: string; category_name: string; pct: number; share: number | null }
+  | B2BChange;
 
 export interface ModelInput {
   assumptions: Assumptions;
   real: Real;
   stores: StoreIn[];
+  /** The B2B shops (b2bbill build, 0155). */
+  shops?: ShopIn[];
   change: Change;
   weeks: number;
   seed?: number;
@@ -106,13 +148,17 @@ export interface Range {
 export interface ModelResult {
   orders: Range;
   basket: Range;
-  profit: Range;
+  /** null for B2B: the margin is the shop's (see sales). */
+  profit: Range | null;
   on_time: Range;
   /** Orders lost a week (below the minimum, not topped up), middle. */
   lost_orders: { mid: number; now: number };
   stores: string[];
   weeks: number;
-  margin_source: "real" | "assumption";
+  margin_source: "real" | "assumption" | null;
+  /** B2B (b2bbill build, 0155): the section, and items and fees the shops take a week. */
+  section?: "b2b";
+  sales?: Range;
 }
 
 /** Real cost prices replace the margin assumption once this many sold lines have a cost. */
@@ -225,8 +271,20 @@ export const scopeOf = (input: ModelInput): StoreIn[] => {
   }
   if (c.type === "riders") return input.stores.filter((s) => s.kind === "dark_store" && (!c.store_id || s.id === c.store_id));
   if (c.type === "new_store") return input.stores.filter((s) => s.kind === "dark_store");
+  if (c.type === "b2b") return [];
   return input.stores;
 };
+
+/** The B2B shops a B2B change is tried on (all, or the one chosen). */
+export const shopsOf = (input: ModelInput): ShopIn[] => {
+  const c = input.change;
+  if (c.type !== "b2b") return [];
+  return (input.shops ?? []).filter((s) => !c.store_id || s.id === c.store_id);
+};
+
+/** Whether a B2B change changes anything for these shops (a fee change only for shops we deliver for). */
+export const b2bApplies = (c: B2BChange, shops: ShopIn[]): boolean =>
+  shops.length > 0 && (c.group !== null || c.standing_share !== null || shops.some((s) => !s.self_delivery));
 
 const build = (input: ModelInput, tried: boolean): Scenario => {
   const a = input.assumptions;
@@ -356,6 +414,7 @@ const simulateWeek = (input: ModelInput, sc: Scenario, base: Scenario, r: () => 
 
 /** Runs the tried change and today's values over the same simulated weeks. */
 export const simulate = (input: ModelInput): ModelResult => {
+  if (input.change.type === "b2b") return simulateB2B(input, input.change);
   const weeks = Math.max(10, Math.min(2000, Math.round(input.weeks)));
   const tried = build(input, true);
   const today = build(input, false);
@@ -384,6 +443,124 @@ export const simulate = (input: ModelInput): ModelResult => {
     stores: [...tried.areas.map((x) => x.id)],
     weeks,
     margin_source: input.real.costed_lines >= REAL_MARGIN_LINES && input.real.margin_pct !== null ? "real" : "assumption",
+  };
+};
+
+// ---------------------------------------------------------------------------------------------
+// B2B (b2bbill build, 0155): see the top of the file.
+// ---------------------------------------------------------------------------------------------
+
+/** Orders a business places a week, weighed by the saved businesses' types (all types alike while none is saved). */
+export const b2bOrdersPerBusiness = (perWeek: Record<string, number>, types: Record<string, number> = {}): number => {
+  const keys = Object.keys(perWeek);
+  if (!keys.length) return 0;
+  const weighed = Object.entries(types).filter(([t, n]) => n > 0 && perWeek[t] !== undefined);
+  const total = weighed.reduce((x, [, n]) => x + n, 0);
+  if (!total) return keys.reduce((x, k) => x + (perWeek[k] ?? 0), 0) / keys.length;
+  return weighed.reduce((x, [t, n]) => x + (perWeek[t] ?? 0) * n, 0) / total;
+};
+
+interface B2BScenario {
+  shops: { id: string; businesses: number; fees: Fees; was: Fees }[];
+  standing: number; // 0..1
+  basketFactor: (b: number) => number;
+}
+
+const buildB2B = (input: ModelInput, c: B2BChange, tried: boolean): B2BScenario => {
+  const a = input.assumptions;
+  const per = a.b2b_businesses_per_area ?? { shop: 0 };
+  const g = c.group ? Math.max(0, Math.min(1, (c.group.share ?? a.group_share) / 100)) : 0;
+  const p = tried && c.group ? c.group.pct / 100 : 0;
+  const valueF = Math.pow(1 + p, 1 - a.item_price_sensitivity);
+  const shops = shopsOf(input).map((s) => {
+    const values = Object.fromEntries(Object.entries(c.values).filter(([, v]) => typeof v === "number"));
+    const fees = tried && !s.self_delivery ? { ...s.fees, ...values } as Fees : s.fees;
+    return { id: s.id, businesses: per.stores?.[s.id] ?? per.shop, fees, was: s.fees };
+  });
+  const standing = Math.max(0, Math.min(100, tried && c.standing_share !== null ? c.standing_share : a.standing_share ?? 0)) / 100;
+  return { shops, standing, basketFactor: (b) => b * (1 - g) + b * g * valueF };
+};
+
+interface B2BWeek {
+  orders: number;
+  basket: number;
+  sales: number;
+  onTime: number;
+  lost: number;
+}
+
+const simulateB2BWeek = (input: ModelInput, sc: B2BScenario, r: () => number): B2BWeek => {
+  const a = input.assumptions;
+  const shape = a.basket_b2b ?? { low: 250000, high: 1200000 };
+  const perBusiness = b2bOrdersPerBusiness(a.b2b_orders_per_week ?? {}, input.real.b2b_types);
+  const { mu, sigma } = basketShape(shape);
+  const swing = Math.exp(0.08 * normal(r));
+  const late = 1 - a.on_time_base / 100;
+  let orders = 0;
+  let items = 0;
+  let sales = 0;
+  let lateCount = 0;
+  let lost = 0;
+  for (const shop of sc.shops) {
+    const expected = shop.businesses * perBusiness * swing;
+    const feeDelta = feeLoad(shape, shop.fees) - feeLoad(shape, shop.was);
+    const feeFactor = Math.max(0, Math.pow(1 - a.fee_sensitivity / 100, feeDelta / 1000));
+    const standing = poisson(r, expected * sc.standing);
+    const oneOff = poisson(r, expected * (1 - sc.standing) * feeFactor);
+    const f = shop.fees;
+    for (let i = 0; i < standing + oneOff; i++) {
+      const isStanding = i < standing;
+      let b = sc.basketFactor(Math.exp(mu + sigma * normal(r)));
+      const topUp = r();
+      if (f.min_order > 0 && b < f.min_order) {
+        if (isStanding || topUp < a.minimum_top_up / 100) b = f.min_order + r() * 2000;
+        else {
+          lost++;
+          continue;
+        }
+      }
+      const fee = f.free_delivery_from <= 0 || b < f.free_delivery_from ? f.delivery_fee : 0;
+      orders++;
+      items += b;
+      sales += b + fee;
+      if (r() < (isStanding ? late / 2 : late)) lateCount++;
+    }
+  }
+  return { orders, basket: orders ? items / orders : 0, sales, onTime: orders ? ((orders - lateCount) * 100) / orders : 100, lost };
+};
+
+/** The B2B change tried and today's values over the same simulated weeks. */
+export const simulateB2B = (input: ModelInput, c: B2BChange): ModelResult => {
+  const weeks = Math.max(10, Math.min(2000, Math.round(input.weeks)));
+  const tried = buildB2B(input, c, true);
+  const today = buildB2B(input, c, false);
+  const seed = input.seed ?? 20261203;
+  const t: B2BWeek[] = [];
+  const b: B2BWeek[] = [];
+  for (let w = 0; w < weeks; w++) {
+    t.push(simulateB2BWeek(input, tried, rng(seed + w * 7919)));
+    b.push(simulateB2BWeek(input, today, rng(seed + w * 7919)));
+  }
+  const range = (k: keyof B2BWeek, round: (x: number) => number): Range => ({
+    low: round(quantile(t.map((x) => x[k]), 0.1)),
+    mid: round(quantile(t.map((x) => x[k]), 0.5)),
+    high: round(quantile(t.map((x) => x[k]), 0.9)),
+    now: round(quantile(b.map((x) => x[k]), 0.5)),
+  });
+  const whole = (x: number) => Math.round(x);
+  const money = (x: number) => Math.round(x / 100) * 100;
+  const pct = (x: number) => Math.round(x * 10) / 10;
+  return {
+    section: "b2b",
+    orders: range("orders", whole),
+    basket: range("basket", money),
+    sales: range("sales", money),
+    profit: null,
+    on_time: range("onTime", pct),
+    lost_orders: { mid: whole(quantile(t.map((x) => x.lost), 0.5)), now: whole(quantile(b.map((x) => x.lost), 0.5)) },
+    stores: tried.shops.map((x) => x.id),
+    weeks,
+    margin_source: null,
   };
 };
 
@@ -429,6 +606,32 @@ export const readChange = (raw: unknown): Change | null => {
     const name = typeof c.category_name === "string" ? c.category_name.slice(0, 80) : "";
     if (!cat || pct === null || pct === 0 || (c.share !== null && c.share !== undefined && share === null)) return null;
     return { type: "prices", category_id: cat, category_name: name, pct, share };
+  }
+  if (c.type === "b2b") {
+    // b2bbill build (0155): any of our deliveries' minimum and fee, a group's prices, standing orders' share.
+    const store = id(c.store_id);
+    const v = (c.values ?? {}) as Record<string, unknown>;
+    const values: B2BChange["values"] = {};
+    for (const k of ["min_order", "delivery_fee"] as const) {
+      if (v[k] === undefined || v[k] === null) continue;
+      const n = num(v[k], 0, 10_000_000);
+      if (n === null) return null;
+      values[k] = Math.round(n);
+    }
+    if (Object.keys(v).some((k) => k !== "min_order" && k !== "delivery_fee")) return null;
+    let group: B2BChange["group"] = null;
+    if (c.group !== null && c.group !== undefined) {
+      const g = c.group as Record<string, unknown>;
+      const cat = id(g.category_id);
+      const pct = num(g.pct, -50, 50);
+      const share = g.share === null || g.share === undefined ? null : num(g.share, 0, 100);
+      if (!cat || pct === null || pct === 0 || (g.share !== null && g.share !== undefined && share === null)) return null;
+      group = { category_id: cat, category_name: typeof g.category_name === "string" ? g.category_name.slice(0, 80) : "", pct, share };
+    }
+    const standing = c.standing_share === null || c.standing_share === undefined ? null : num(c.standing_share, 0, 100);
+    if (c.standing_share !== null && c.standing_share !== undefined && standing === null) return null;
+    if (store === undefined || (!Object.keys(values).length && !group && standing === null)) return null;
+    return { type: "b2b", store_id: store, values, group, standing_share: standing };
   }
   return null;
 };
