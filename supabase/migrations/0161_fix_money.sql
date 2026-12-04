@@ -545,3 +545,15 @@ returns integer language sql immutable set search_path = public as $$
     else 2 end;
 $$;
 revoke execute on function core.gstin_state_rank(text, text, text) from public, anon, authenticated, service_role;
+
+-- ---------------------------------------------------------------------------------------------
+-- Grants (as 0062: nothing without a login; the helpers only inside the database)
+-- ---------------------------------------------------------------------------------------------
+revoke execute on function core.refund_failed_alert(), core.failed_refund_json(public.refunds)
+  from public, anon, authenticated, service_role;
+revoke execute on function public.admin_failed_refunds(), public.admin_refund_retry(uuid, text), public.admin_refund_paid_outside(uuid, text, text)
+  from public, anon;
+grant execute on function public.admin_failed_refunds(), public.admin_refund_retry(uuid, text), public.admin_refund_paid_outside(uuid, text, text)
+  to authenticated;
+revoke execute on function public.console_alerts_to_ring() from public, anon, service_role;
+grant execute on function public.console_alerts_to_ring() to authenticated;

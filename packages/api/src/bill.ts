@@ -61,7 +61,8 @@ export interface BillAfterLine {
   amount: number;
   to: "original" | "wallet" | "manual" | "coupon" | null;
   method: PaymentMethod | null;
-  state: "done" | "on_the_way";
+  /** failed (0161): a refund the gateway could not make; shown, not counted, until a person settles it. */
+  state: "done" | "on_the_way" | "failed";
   /** false: shown only, not in net paid. */
   counts: boolean;
   /** -1 money back, +1 money paid. */
@@ -263,6 +264,7 @@ export const refundSplitText = (online: number, method: PaymentMethod | null | u
  * gateway confirms it, then done on the day it was confirmed (order_bill carries that time, 0083).
  */
 const refundState = (a: BillAfterLine): string | null => {
+  if (a.state === "failed") return "did not go through: our team will send it to you";
   if (a.to !== "original") return a.state === "on_the_way" ? "on its way" : null;
   if (a.state === "on_the_way") return "on its way, usually 5 to 7 working days";
   const day = billDay(a.at);
@@ -280,6 +282,7 @@ const afterRow = (a: BillAfterLine): BillRow => {
     a.to === "original" ? `To your ${a.method ? BILL_METHOD_LABEL[a.method] : "payment"}`
     : a.to === "wallet" ? (a.sign < 0 ? "To your RationMart wallet" : "From your RationMart wallet")
     : a.to === "coupon" ? "Use it on a later order (not taken off net paid)"
+    : a.to === "manual" && a.kind === "refund" ? "By bank or UPI transfer"
     : a.kind === "owed" ? "Still to pay: Account > Dues"
     : a.kind === "waived" ? "Not charged"
     : a.kind === "charge" && !a.counts ? "Already taken from the refund"

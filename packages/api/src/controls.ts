@@ -72,13 +72,15 @@ export interface ConsoleAlert {
 /** An alert that rings in the Console (0095). */
 export interface RingingAlert {
   id: string;
-  kind: "cold_wait" | "road_map" | "no_rider";
+  // money build (0161): refund_failed, a refund the gateway could not make (admins).
+  kind: "cold_wait" | "road_map" | "no_rider" | "refund_failed";
   store_id: string | null;
   store_code: string | null;
   store_name: string | null;
   /**
    * cold_wait: order_id, order_number, since, cold (chilled | frozen); road_map: why (off | down), slot_start;
    * no_rider (checkout build, 0156): order_id, order_number, channel, since, minutes.
+   * refund_failed (money build, 0161): refund_id, order_id, order_number, amount, error.
    */
   details: Record<string, unknown>;
   opened_at: string;

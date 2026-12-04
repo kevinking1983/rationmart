@@ -1,6 +1,7 @@
 "use client";
 
 import type { ConsoleAlert } from "@ration/api";
+import { formatInr } from "@ration/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -51,9 +52,22 @@ export function StoreOpsAlerts({ alerts, onSeen, busy }: { alerts: ConsoleAlert[
   const cold = all.filter((a) => a.kind === "cold_wait");
   // checkout build (0156): orders still without a rider past the setting.
   const riderless = all.filter((a) => a.kind === "no_rider");
-  if (!road.length && !cold.length && !riderless.length) return null;
+  // money build (0161): refunds the gateway could not make (admins); they close once settled.
+  const refunds = all.filter((a) => a.kind === "refund_failed");
+  if (!road.length && !cold.length && !riderless.length && !refunds.length) return null;
   return (
     <div className="space-y-2">
+      {refunds.length ? (
+        <div className="rounded-lg bg-danger-tint p-2">
+          <b>{refunds.length === 1 ? "A refund failed" : `${refunds.length} refunds failed`}.</b> The customer is still owed the money:{" "}
+          {refunds.slice(0, 5).map((a, i) => {
+            const d = a.details as { order_id?: string; order_number?: string; amount?: number };
+            return <span key={a.id}>{i ? ", " : ""}<Link href={`/orders/${d.order_id}`} className="font-semibold text-primary-ink">#{d.order_number}</Link>{typeof d.amount === "number" ? ` ${formatInr(d.amount)}` : ""}</span>;
+          })}
+          {refunds.length > 5 ? ` and ${refunds.length - 5} more` : ""}.{" "}
+          <Link href="/support/refunds" className="font-semibold text-primary-ink">Failed refunds</Link>
+        </div>
+      ) : null}
       {road.map((a) => {
         const d = a.details as { why?: string; slot_start?: string };
         return (
