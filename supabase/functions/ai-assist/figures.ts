@@ -31,3 +31,13 @@ export const uncheckedFigures = (figures: { label: string; value: string }[], re
   const nums = numbersIn(reports);
   return figures.filter((f) => numbersInValue(f.value).some((x) => !inReports(x, nums))).map((f) => `${f.label}: ${f.value}`);
 };
+
+/**
+ * console build (R27): numbers written in an answer's sentences that are in none of the sources (the
+ * reports read, the question asked), with the same matching as the figures. Signs are ignored, so a
+ * date or a range written with hyphens ("1-7 Nov") is compared as its numbers.
+ */
+export const numbersNotIn = (text: string, sources: unknown): number[] => {
+  const known = numbersIn(sources).map(Math.abs);
+  return [...new Set(numbersInValue(text).map(Math.abs))].filter((x) => !inReports(x, known));
+};

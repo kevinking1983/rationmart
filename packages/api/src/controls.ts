@@ -13,6 +13,20 @@ const call = async <T>(client: Client, fn: string, args?: Record<string, unknown
   return data as T;
 };
 
+/** console build (r4): the support limits a Settings card changes (admin_update_support_rules). */
+export type SupportRulesPatch = Partial<{
+  approval_above: number;
+  goodwill_limit: number;
+  approve_full_order: boolean;
+  repeat_claims: number;
+  repeat_claims_days: number;
+  first_response_minutes: number;
+  resolution_hours: number;
+}>;
+
+/** console build (R26): the lists of customers' details the Console exports, each recorded (console_export_log). */
+export type ExportKind = "orders" | "morning_bookings" | "morning_pick" | "waitlist" | "area_waitlist";
+
 export interface StockLevelSettings {
   /** N: days of sales a level covers, on top of the supplier's lead time. */
   cover_days: number;
@@ -241,6 +255,11 @@ export const createControlsApi = (client: Client) => ({
       call(client, "admin_update_login_code_settings", { p_patch: patch }),
   },
 
+  /** console build (r4, 0165): the support limits (paise; times in minutes and hours). Returns the settings as saved. */
+  supportRules: (patch: SupportRulesPatch): Promise<Record<string, unknown>> => call(client, "admin_update_support_rules", { p_patch: patch }),
+  /** console build (R26, 0165): an export of customers' details, recorded before the file is made (names of the filters only). */
+  recordExport: (what: ExportKind, rows: number, filters?: Record<string, unknown>): Promise<void> =>
+    call(client, "console_record_export", { p_what: what, p_rows: rows, p_filters: filters ?? null }),
   /** Missing-item claims (this many in these days) after which an admin decides. */
   missingItemRules: (claims: number, days: number): Promise<void> => call(client, "admin_update_missing_item_rules", { p_claims: claims, p_days: days }),
 });

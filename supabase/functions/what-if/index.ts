@@ -31,6 +31,11 @@ Deno.serve(timed("what-if", async (req) => {
       auth: { persistSession: false },
     });
     const answer = await handleWhatIf(await req.json().catch(() => null), {
+      // console build (R29): the limits every AI feature has, before the simulation runs.
+      begin: async () => {
+        const { error } = await db.rpc("ai_begin", { p_feature: "what_if" });
+        if (error) throw new HttpError(error.message.startsWith("AI_TOO_FAST") || error.message.startsWith("AI_LIMIT_REACHED") ? 429 : 403, error.message.split(":")[0] || "FORBIDDEN");
+      },
       inputs: async () => {
         const { data, error } = await db.rpc("admin_whatif_inputs");
         if (error) throw new HttpError(error.message.startsWith("FORBIDDEN") ? 403 : 400, error.message.split(":")[0] || "FORBIDDEN");

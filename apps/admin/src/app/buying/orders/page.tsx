@@ -155,7 +155,8 @@ function BillPhotos({ poId }: { poId: string }) {
 function Receive({ po, onDone }: { po: PurchaseOrderRow; onDone: () => void }) {
   const qc = useQueryClient();
   const open = (po.purchase_order_lines ?? []).filter((l) => l.quantity_received + l.quantity_rejected < l.quantity_ordered);
-  const [rows, setRows] = useState(() => open.map((l) => ({ line_id: l.id, product_id: l.product_id, name: l.products?.name ?? "", unit: l.products?.unit_label ?? "", due: l.quantity_ordered - l.quantity_received - l.quantity_rejected, received: String(l.quantity_ordered - l.quantity_received - l.quantity_rejected), rejected: "", price: l.unit_price ? rupees(l.unit_price) : "", batch: "", expiry: "", cold: "" })));
+  // console build (R8): the boxes start empty (what is due is in its own column), so nothing is recorded as arrived unless it is typed.
+  const [rows, setRows] = useState(() => open.map((l) => ({ line_id: l.id, product_id: l.product_id, name: l.products?.name ?? "", unit: l.products?.unit_label ?? "", due: l.quantity_ordered - l.quantity_received - l.quantity_rejected, received: "", rejected: "", price: l.unit_price ? rupees(l.unit_price) : "", batch: "", expiry: "", cold: "" })));
   // Cold chain (0088): each cold line says whether it arrived cold; refused units are rejected.
   const coldOf = useQuery({ queryKey: ["po-cold", po.id], queryFn: () => productsCold(open.map((l) => l.product_id)) });
   const [bill, setBill] = useState("");
@@ -204,6 +205,7 @@ function Receive({ po, onDone }: { po: PurchaseOrderRow; onDone: () => void }) {
     mutationFn: () => {
       const missingCold = rows.find((r) => coldOf.data?.has(r.product_id) && (Number(r.received) || 0) > 0 && !r.cold);
       if (missingCold) throw new Error(`${missingCold.name} is a cold item: say whether it arrived cold.`);
+      if (!rows.some((r) => (Number(r.received) || 0) > 0 || (Number(r.rejected) || 0) > 0)) throw new Error("Type what arrived (or was rejected) on at least one line.");
       const lines: (ReceiveLineInput & { arrived_cold?: boolean | null })[] = rows.map((r) => ({ line_id: r.line_id, received: Number(r.received) || 0, rejected: Number(r.rejected) || 0, unit_price: r.price.trim() ? toPaise(r.price) : null, batch_code: r.batch.trim() || null, expiry: r.expiry || null,
         arrived_cold: r.cold ? r.cold === "yes" : null }));
       return purchasing.orders.receive(po.id, lines, bill);
@@ -276,7 +278,7 @@ function Receive({ po, onDone }: { po: PurchaseOrderRow; onDone: () => void }) {
               <tr key={r.line_id}>
                 <td className="py-1.5">{r.name} <span className="text-xs text-muted">· {r.unit}</span></td>
                 <td>{r.due}</td>
-                <td><input value={r.received} onChange={(e) => set(i, "received", e.target.value.replace(/\D/g, ""))} className="h-8 w-16 rounded border border-line px-2" inputMode="numeric" aria-label={`Received ${r.name}`} /></td>
+                <td><input value={r.received} onChange={(e) => set(i, "received", e.target.value.replace(/\D/g, ""))} placeholder="0" className="h-8 w-16 rounded border border-line px-2" inputMode="numeric" aria-label={`Received ${r.name}`} /></td>
                 <td><input value={r.rejected} onChange={(e) => set(i, "rejected", e.target.value.replace(/\D/g, ""))} className="h-8 w-16 rounded border border-line px-2" inputMode="numeric" aria-label={`Rejected ${r.name}`} /></td>
                 <td><input value={r.price} onChange={(e) => set(i, "price", e.target.value)} className="h-8 w-20 rounded border border-line px-2" inputMode="decimal" aria-label={`Price of ${r.name}`} /></td>
                 <td><input value={r.batch} onChange={(e) => set(i, "batch", e.target.value)} className="h-8 w-24 rounded border border-line px-2" aria-label={`Batch of ${r.name}`} /></td>

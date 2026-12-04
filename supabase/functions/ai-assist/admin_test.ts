@@ -200,6 +200,8 @@ Deno.test("navigate: opens a page with the location and dates; nothing else is r
   assertEquals(db.calls.map((c) => c.fn), ["ai_admin_context"]);
   assertEquals(out.subjectType, "assistant");
   assertEquals(out.keep, false);
+  // console build (R28): the request as the model saw it, for the owner's training-data switch.
+  assertEquals([out.modelInput?.prompt, out.modelInput?.params, out.modelInput?.user], ["ADMIN_SYSTEM", [TODAY], "<request>\nshow today's failed deliveries at RC01\n</request>"]);
   // A location the person does not have, and a page their role does not open.
   assertEquals((await run({ who: STAFF, classify: read("navigate", null, { page: "orders", location: "GD01" }) })).output.kind, "refusal");
   const staff = await run({ who: STAFF, text: "open margin report", classify: read("navigate", null, { page: "margin" }) });

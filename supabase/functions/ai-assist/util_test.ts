@@ -117,3 +117,15 @@ Deno.test("asksVeg: veg, vegetarian, eggless, Jain and the scripts' words; never
   for (const t of ["veg snacks", "Pure Veg thali", "vegetarian biryani", "eggless cake", "no egg please", "Jain food", "सिर्फ़ वेज", "వెజ్ మాత్రమే", "shakahari khana"]) assertEquals(asksVeg(t), true, t);
   for (const t of ["things for a birthday party", "fresh vegetables", "non-veg starters", "Non Veg biryani", "नॉन वेज", "good sugar"]) assertEquals(asksVeg(t), false, t);
 });
+
+// console build (r4): addresses and names in free text; the same cases as supabase/tests/fix-console.sql (ai_redact).
+Deno.test("redact: street addresses and people's names in free text", () => {
+  for (const [said, sent] of [
+    ["My name is Ravi Kumar, H.No 8-2-293/82/A, Road No. 12, Banjara Hills 500034, call 9848022338", "My name is [name], [address], [address], Banjara Hills [pin], call [number]"],
+    ["Flat No. 302 and flat 405, plot 45, flat 20% off, Block C-12, room 4", "[address] and [address], [address], flat 20% off, [address], [address]"],
+    ["Mr. Suresh Reddy and my brother Arjun will collect; Lakshmi garu, Sharma ji", "[name] and my brother [name] will collect; [name], [name]"],
+    ["Amul Butter 500 g, This is Amul Butter, Dr Oetker, #12-3-45 and item #2", "Amul Butter 500 g, This is Amul Butter, Dr Oetker, [address] and item #2"],
+    ["order RT26482910365571, 3rd cross, door no 4-5, D.No 7/12, house 12", "order RT26482910365571, 3rd cross, [address], [address], [address]"],
+    ["mera naam ravi hai, name: Sita Devi", "mera naam [name] hai, name: [name]"],
+  ]) assertEquals(redact(said), sent, said);
+});

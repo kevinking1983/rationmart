@@ -790,6 +790,10 @@ export const describeReportsError = (e: unknown): string => {
   const m = errorMessage(e);
   if (m.startsWith("FORBIDDEN")) return "Only admins can see this page.";
   if (m.startsWith("AI_OFF")) return "What-if is switched off in AI features.";
+  // console build (R29): What-if's limits, as every AI feature's.
+  if (m.startsWith("AI_TOO_FAST")) return "Too many tries in a minute. Wait a moment and try again.";
+  if (m.startsWith("AI_LIMIT_REACHED")) return "You have used What-if a lot today. Try again tomorrow.";
+  if (m.startsWith("AI_BUDGET_REACHED")) return "What-if has used its budget for the month (AI features).";
   if (m.startsWith("BAD_VALUE")) return "That value is outside what this setting allows.";
   if (m.startsWith("UNKNOWN_VALUE")) return "That setting does not exist.";
   if (m.startsWith("NO_STORES")) {

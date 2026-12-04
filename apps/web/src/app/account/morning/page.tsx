@@ -9,6 +9,7 @@ import {
   MORNING_DAY_LABEL,
   MORNING_PATTERNS,
   morningDate,
+  morningMonths,
   patternDates,
   patternLabel,
   WEEKDAY_SHORT,
@@ -131,18 +132,6 @@ function PhotoSheet({ day, onClose }: { day: MorningDay | null; onClose: () => v
   );
 }
 
-const monthsOf = (days: MorningDay[], openFrom: string): string[] => {
-  const all = [openFrom, ...days.map((d) => d.on_date)].sort();
-  const out: string[] = [];
-  const d = new Date(`${all[0].slice(0, 7)}-01T00:00:00Z`);
-  const last = all[all.length - 1].slice(0, 7);
-  while (d.toISOString().slice(0, 7) <= last && out.length < 4) {
-    out.push(d.toISOString().slice(0, 7));
-    d.setUTCMonth(d.getUTCMonth() + 1);
-  }
-  return out;
-};
-
 function Calendar({ b, cutoff }: { b: MorningBooking; cutoff: string }) {
   const qc = useQueryClient();
   const userId = useAuth((s) => s.session?.user.id ?? "");
@@ -176,7 +165,7 @@ function Calendar({ b, cutoff }: { b: MorningBooking; cutoff: string }) {
     <div className="space-y-4">
       <p className="text-muted">{b.deliveries} deliveries · {patternLabel(b.pattern).toLowerCase()}{extras ? ` · + ${extras} extra ${extras === 1 ? "day" : "days"}` : ""} · {MORNING_BOOKING_LABEL[b.status]}</p>
       <div className="grid gap-4 sm:grid-cols-2">
-        {monthsOf(b.days, b.open_from).map((m) => <Month key={m} month={m} byDate={byDate} picked={picked} onPick={(d) => { setPicked(d); setNote(null); }} />)}
+        {morningMonths(b.days, b.open_from).map((m) => <Month key={m} month={m} byDate={byDate} picked={picked} onPick={(d) => { setPicked(d); setNote(null); }} />)}
       </div>
       <ul className="flex flex-wrap gap-3 text-caption text-muted" aria-label="What the colours mean">
         <li className="flex items-center gap-1"><span className="h-3 w-3 rounded bg-mint" />delivered</li>

@@ -32,6 +32,26 @@ export const patternLabel = (days: readonly number[]): string => {
   return named ? named.label : sorted.map((d) => WEEKDAY_SHORT[d as Weekday]).join(", ");
 };
 
+/**
+ * The months a booking's calendar shows ("2026-12", "2027-01", ...): from the first day that can be
+ * booked to the booking's last morning. console build (b2): the apps stopped after 4 months, so a long
+ * booking's later mornings (and the days moved to the end) were not on the calendar. At most
+ * MORNING_MONTHS_MAX months, a guard against a wrong date only.
+ */
+export const MORNING_MONTHS_MAX = 24;
+export const morningMonths = (days: readonly { on_date: string }[], openFrom: string): string[] => {
+  const all = [openFrom, ...days.map((d) => d.on_date)].filter(Boolean).sort();
+  if (!all.length) return [];
+  const out: string[] = [];
+  const d = new Date(`${all[0].slice(0, 7)}-01T00:00:00Z`);
+  const last = all[all.length - 1].slice(0, 7);
+  while (d.toISOString().slice(0, 7) <= last && out.length < MORNING_MONTHS_MAX) {
+    out.push(d.toISOString().slice(0, 7));
+    d.setUTCMonth(d.getUTCMonth() + 1);
+  }
+  return out;
+};
+
 export interface MorningItem {
   product_id: string;
   name: string;

@@ -63,7 +63,8 @@ function Targets({ r }: { r: SpeedReport }) {
       </Table>
       <p className="mt-3 text-xs text-muted">
         Screens are timed on customers&apos; phones and browsers (only the time, the screen, the app version and the network type; nothing personal). The server is
-        the edge functions&apos; own time for each answer. Lab numbers on a slowed-down phone come from CI&apos;s timing pass (its &ldquo;speed-timings&rdquo; file).
+        the edge functions&apos; own time for the answers customers wait for (placing and cancelling an order, payment options and paying, the delivery time, logging in,
+        morning and dues payments, the area waitlist); background jobs, the payment gateways&apos; calls, the AI, What-if and the Console&apos;s own functions are left out. Lab numbers on a slowed-down phone come from CI&apos;s timing pass (its &ldquo;speed-timings&rdquo; file).
       </p>
     </Card>
   );

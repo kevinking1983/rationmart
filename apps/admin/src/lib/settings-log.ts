@@ -54,7 +54,8 @@ export const SETTING_LABEL: Record<string, string> = {
   wallet: "Wallet (On / Off for customers, referral reward)",
   // photocall build (0121).
   photo_orders: "Handwritten lists (try again after no answer)",
-  support: "Support rules (missing-item refunds)",
+  // console build (r4): the support limits card too.
+  support: "Support rules (refund and goodwill limits, reply times, missing-item refunds)",
   stock_levels: "Low-stock levels",
   cold_chain: "Cold chain",
   busy_rule: "When riders are busy",
@@ -96,6 +97,8 @@ export const SETTING_LABEL: Record<string, string> = {
   banned_goods: "Banned goods (the word lists)",
   // discover build (0118).
   home_rows: "Home rows",
+  // console build (r4): the hero card by day (0148) had no label.
+  home_hero_days: "Home hero by day (festival, new month, morning, weekend)",
   combo_names: "Combo names",
   // forothers build (0120).
   for_others: "Order for someone else",

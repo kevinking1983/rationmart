@@ -76,6 +76,8 @@ const MESSAGES: Record<string, string> = {
   OPEN_REFUNDS: "A refund is still being paid. The account can be deleted once it is done.",
   OPEN_DUES: "Dues from a failed delivery are still to pay. The account can be deleted once they are paid or waived.",
   NOT_WAITING: "This request is no longer waiting.",
+  // console build (0165, R23).
+  SECOND_ADMIN: "You filed this request for them, so another admin deletes it now. Otherwise it is deleted after the grace days.",
   USER_NOT_FOUND: "No RationMart account uses that number.",
   FORBIDDEN: "Only admins can do this.",
   BAD_REQUEST: "Check the details and try again.",

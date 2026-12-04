@@ -20,7 +20,8 @@ const ok = async <T>(p: PromiseLike<{ data: unknown; error: unknown }>): Promise
 export type SpeedTargetKey = "server" | "home" | "reopen" | "search" | "add_to_cart" | "checkout_to_payment" | "web_first_page";
 
 export const SPEED_TARGETS: readonly { key: SpeedTargetKey; label: string; how: string }[] = [
-  { key: "server", label: "Server answer", how: "Slowest 5% of answers, with 400 people at once (the edge functions' own timing)" },
+  // console build (P5, 0165): only the answers customers wait for (no background jobs, AI or Console functions).
+  { key: "server", label: "Server answer", how: "Slowest 5% of the answers customers wait for (placing an order, paying, delivery time, login), with 400 people at once (the edge functions' own timing)" },
   { key: "home", label: "App Home ready", how: "From opening the app to Home showing the store (mid-range Android on 4G)" },
   { key: "reopen", label: "App opened a second time", how: "From opening the app again to Home showing what it showed last time" },
   { key: "search", label: "Search results", how: "From the moment typing stops to the results on screen (app and website)" },

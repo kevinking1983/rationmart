@@ -1,6 +1,6 @@
 "use client";
 
-import type { ConsoleAlert, LoginCodeSettings, PaymentSettings, StockLevelSettings, WalletCreditSettings } from "@ration/api";
+import type { ConsoleAlert, LoginCodeSettings, PaymentSettings, StockLevelSettings, SupportRulesPatch, WalletCreditSettings } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -266,6 +266,67 @@ function MissingItemsForm({ claims0, days0, onSaved }: { claims0: number; days0:
         <Button size="sm" loading={save.isPending} onClick={() => save.mutate()}>Save</Button>
       </div>
       {save.error ? <p className="mt-2 text-sm text-danger-ink">{describeControlError(save.error)}</p> : null}
+    </>
+  );
+}
+
+/**
+ * console build (r4, 0165): Settings > Support limits: what support may pay alone and how fast it
+ * answers (support_settings, fixed rules the team sets; logged as "Support rules"). The defaults are
+ * the owner's: refunds above ₹200 a ticket and every whole-order refund go to an admin, goodwill up
+ * to ₹50 an order, 3 claims in 30 days go to an admin, first reply within 15 minutes, sorted within 24 hours.
+ */
+export function SupportLimitsCard() {
+  const qc = useQueryClient();
+  const s = useQuery({ queryKey: ckey.supportSettings, queryFn: supportApi.settings });
+  return (
+    <Card title="Support limits">
+      <p className="mb-3 text-xs text-muted">What an agent may pay alone before an admin approves, and the reply times the help desk works to. Customers see the first reply time on their help request.</p>
+      {!s.data ? <Spinner /> : (
+        <SupportLimitsForm
+          key={JSON.stringify([s.data.approval_above, s.data.goodwill_limit, s.data.approve_full_order, s.data.repeat_claims, s.data.repeat_claims_days, s.data.first_response_minutes, s.data.resolution_hours])}
+          v={{
+            approval_above: s.data.approval_above, goodwill_limit: s.data.goodwill_limit ?? 5000, approve_full_order: s.data.approve_full_order,
+            repeat_claims: s.data.repeat_claims, repeat_claims_days: s.data.repeat_claims_days, first_response_minutes: s.data.first_response_minutes, resolution_hours: s.data.resolution_hours,
+          }}
+          onSaved={() => void qc.invalidateQueries({ queryKey: ckey.supportSettings })}
+        />
+      )}
+      <SettingChanges setting="support" />
+    </Card>
+  );
+}
+
+type SupportLimits = Required<SupportRulesPatch>;
+
+function SupportLimitsForm({ v, onSaved }: { v: SupportLimits; onSaved: () => void }) {
+  const [ticket, setTicket] = useState(rupees(v.approval_above));
+  const [goodwill, setGoodwill] = useState(rupees(v.goodwill_limit));
+  const [whole, setWhole] = useState(v.approve_full_order);
+  const [claims, setClaims] = useState(String(v.repeat_claims));
+  const [claimDays, setClaimDays] = useState(String(v.repeat_claims_days));
+  const [firstReply, setFirstReply] = useState(String(v.first_response_minutes));
+  const [resolution, setResolution] = useState(String(v.resolution_hours));
+  const save = useMutation({
+    mutationFn: () => controls.supportRules({
+      approval_above: toPaise(ticket), goodwill_limit: toPaise(goodwill), approve_full_order: whole,
+      repeat_claims: Number(claims), repeat_claims_days: Number(claimDays), first_response_minutes: Number(firstReply), resolution_hours: Number(resolution),
+    }),
+    onSuccess: onSaved,
+  });
+  return (
+    <>
+      <div className="space-y-2">
+        <NumberRow label="Refunds an agent pays alone, a ticket" value={ticket} onChange={setTicket} unit="₹" hint="above it, an admin approves" />
+        <NumberRow label="Goodwill an agent pays alone, an order" value={goodwill} onChange={setGoodwill} unit="₹" hint="money not for items; 0: always an admin" />
+        <Checkbox label="A whole-order refund always needs an admin" checked={whole} onChange={(e) => setWhole(e.target.checked)} />
+        <NumberRow label="Claims that need an admin" value={claims} onChange={setClaims} hint="this many claims by one customer ..." />
+        <NumberRow label="... within these days" value={claimDays} onChange={setClaimDays} />
+        <NumberRow label="First reply within (minutes)" value={firstReply} onChange={setFirstReply} hint="the help desk's countdown; customers see it" />
+        <NumberRow label="Sorted within (hours)" value={resolution} onChange={setResolution} hint="the help desk marks tickets open longer" />
+        <Button size="sm" loading={save.isPending} onClick={() => save.mutate()}>Save</Button>
+      </div>
+      {save.error ? <p className="mt-2 text-sm text-danger-ink">{describeControlError(save.error)}</p> : save.isSuccess ? <p className="mt-2 text-sm text-mint-ink">Saved.</p> : null}
     </>
   );
 }

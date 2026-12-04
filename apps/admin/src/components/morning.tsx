@@ -22,7 +22,7 @@ import { useDialog } from "@/components/dialog";
 import { EmptyState, NotForRole, PageHead, StatGrid, Tag } from "@/components/page-head";
 import { ProductPicker } from "@/components/product-picker";
 import { SettingChanges } from "@/components/setting-changes";
-import { downloadCsv } from "@/lib/csv";
+import { recordedCsv } from "@/lib/export-log";
 import { supabase } from "@/lib/supabase";
 import { isAdmin, isStaff, useAuth } from "@/stores/auth";
 
@@ -90,10 +90,12 @@ function MorningBody({ v, store }: { v: MorningView; store: string }) {
     return b.booking_number.toLowerCase().replace(/[\s-]/g, "").includes(needle.replace(/-/g, "")) || (b.phone ?? "").includes(needle.replace(/\D/g, "") || "~");
   });
   const s = v.stats;
-  const csv = () => downloadCsv(`ration-morning-bookings-${v.today}.csv`, [
+  // console build (R26): the file is made only once its export is recorded.
+  const [csvError, setCsvError] = useState<string | null>(null);
+  const csv = () => void recordedCsv("morning_bookings", `ration-morning-bookings-${v.today}.csv`, [
     ["Booking", "Customer", "Store", "Pattern", "Delivered", "Of", "Next", "Last", "Each morning (₹)", "Delivery", "Paid (₹)", "Status"],
     ...rows.map((b) => [b.booking_number, b.customer ?? "", b.store, patternLabel(b.pattern), b.done, b.all, b.next ?? "", b.last ?? "", b.each_morning / 100, feeText(b), b.paid / 100, MORNING_BOOKING_LABEL[b.status]]),
-  ]);
+  ], { status, find: needle }).then(() => setCsvError(null), (e: unknown) => setCsvError(err(e)));
   return (
     <>
       <StatGrid cols={5}>
@@ -106,6 +108,7 @@ function MorningBody({ v, store }: { v: MorningView; store: string }) {
 
       <Card title="Bookings" actions={<Button size="sm" variant="secondary" disabled={!rows.length} onClick={csv}>Download CSV</Button>}>
         <div className="space-y-3">
+          {csvError ? <p className="text-sm text-danger-ink">{csvError}</p> : null}
           <div className="flex flex-wrap items-end gap-3">
             <div className="w-56"><Select label="Status" value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
               <option value="open">Active and ending soon</option>
@@ -212,6 +215,7 @@ export function MorningPickListPage({ initialStore }: { initialStore?: string | 
   const stores = useQuery({ queryKey: viewKey(""), queryFn: () => api.admin.view(null), enabled: isStaff(profile) });
   const [day, setDay] = useState<string | null>(null);
   const [store, setStore] = useState<string | null>(initialStore ?? null);
+  const [csvError, setCsvError] = useState<string | null>(null);
   const tomorrow = stores.data?.tomorrow ?? null;
   const storeId = store ?? stores.data?.stores[0]?.id ?? null;
   const theDay = day ?? tomorrow;
@@ -230,18 +234,20 @@ export function MorningPickListPage({ initialStore }: { initialStore?: string | 
           {(stores.data?.stores ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </Select></div>
         <Button variant="secondary" disabled={!p?.rounds.length} onClick={() => window.print()}>Print the bag labels</Button>
-        <Button variant="secondary" disabled={!p?.rounds.length} onClick={() => p && pickCsv(p)}>Download CSV</Button>
+        <Button variant="secondary" disabled={!p?.rounds.length} onClick={() => p && void pickCsv(p).then(() => setCsvError(null), (e: unknown) => setCsvError(err(e)))}>Download CSV</Button>
       </div>
+      {csvError ? <p className="text-sm text-danger-ink">{csvError}</p> : null}
       {stores.error ? <p className="text-sm text-danger-ink">{err(stores.error)}</p> : null}
       {!p ? (q.error ? <p className="text-sm text-danger-ink">{err(q.error)}</p> : storeId || stores.isLoading ? <Spinner /> : <EmptyState title="No dark store to show" />) : <PickBody p={p} />}
     </div>
   );
 }
 
-const pickCsv = (p: MorningPickList) => downloadCsv(`ration-morning-pick-${p.day}.csv`, [
+// console build (R26): names and doors, so the file is made only once its export is recorded.
+const pickCsv = (p: MorningPickList) => recordedCsv("morning_pick", `ration-morning-pick-${p.day}.csv`, [
   ["Round", "Stop", "Bag", "For", "Door", "Items", "Order", "Booking"],
   ...p.rounds.flatMap((r) => r.doors.map((d) => [r.round, d.seq, d.bag, d.for, d.door, itemsLine(d.items), d.order_number, d.booking_number])),
-]);
+], { day: p.day });
 
 /** rv-money (0145): Missing is the store's short pick, only while the bags are packed (before the round leaves). */
 const PACKING = ["accepted", "packing", "ready"];

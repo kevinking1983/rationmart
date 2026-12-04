@@ -5,9 +5,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { EmptyState, LinkButton, NotForRole, PageHead, Tag } from "@/components/page-head";
-import { AiBadge, Badge, Button, Card, Field, Select, Spinner, Table, fmtDate } from "@/components/ui";
+import { AiBadge, Badge, Button, Card, Checkbox, Field, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { SettingChanges } from "@/components/setting-changes";
-import { ai, aiReports, describeError } from "@/lib/api";
+import { ai, aiReports, describeError, ownerSettings, qk } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 import { indiaDay } from "@ration/shared";
 
@@ -126,13 +126,15 @@ function ModelPicker({ label, value, available, disabled, onPick, onType }: { la
   );
 }
 
-function FeatureCard({ f, stats, status }: { f: AiFeatureRow; stats?: AiFeatureStats; status?: AiProvidersStatus }) {
+function FeatureCard({ f, stats, status, owner: isOwnerUser }: { f: AiFeatureRow; stats?: AiFeatureStats; status?: AiProvidersStatus; owner: boolean }) {
   const qc = useQueryClient();
   const [owner, setOwner] = useState(f.owner ?? "");
   const [budget, setBudget] = useState(String(f.monthly_budget_usd));
   const [notes, setNotes] = useState(f.notes ?? "");
   const [localModel, setLocalModel] = useState(f.local_model);
   const [geminiModel, setGeminiModel] = useState(f.gemini_model);
+  // console build (r4): no model is chosen for Anthropic until someone types one here (0165 cleared the default).
+  const [anthropicModel, setAnthropicModel] = useState(f.model ?? "");
   const [allowance, setAllowance] = useState(f.daily_allowance === null || f.daily_allowance === undefined ? "" : String(f.daily_allowance));
   const [error, setError] = useState<string | null>(null);
   const save = useMutation({
@@ -141,6 +143,15 @@ function FeatureCard({ f, stats, status }: { f: AiFeatureRow; stats?: AiFeatureS
       setError(null);
       void qc.invalidateQueries({ queryKey: ["ai-features"] });
       void qc.invalidateQueries({ queryKey: ["ai-modes"] });
+    },
+    onError: (e) => setError(describeError(e)),
+  });
+  // console build (r4): the owner's training-data switch (owner_set_ai_training, in the settings log under AI features).
+  const training = useMutation({
+    mutationFn: (on: boolean) => ai.setTraining(f.key, on),
+    onSuccess: () => {
+      setError(null);
+      void qc.invalidateQueries({ queryKey: ["ai-features"] });
     },
     onError: (e) => setError(describeError(e)),
   });
@@ -203,12 +214,26 @@ function FeatureCard({ f, stats, status }: { f: AiFeatureRow; stats?: AiFeatureS
               }}
               onType={setGeminiModel}
             />
+            {f.route.includes("anthropic") ? (
+              <Field label="Anthropic model (empty: Anthropic is skipped)" value={anthropicModel} onChange={(e) => setAnthropicModel(e.target.value)} placeholder="Model name, saved with Save" />
+            ) : null}
           </div>
         </div>}
         <p className="text-xs text-muted">{ROUTE_HINT[f.key]}</p>
         <Field label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
+        {IN_DATABASE.has(f.key) ? null : (
+          <div>
+            <Checkbox
+              label="Keep training data (the request as the model saw it, and the person's final version)"
+              checked={Boolean(f.keep_for_training)}
+              disabled={!isOwnerUser || training.isPending}
+              onChange={(e) => training.mutate(e.target.checked)}
+            />
+            <p className="text-xs text-muted">{isOwnerUser ? "Only the owner switches this; each change is in the settings log. The privacy notice must cover it (DPDP)." : "Only the owner switches this."}</p>
+          </div>
+        )}
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" loading={save.isPending} onClick={() => save.mutate({ owner, monthly_budget_usd: Number(budget) || 0, notes, local_model: localModel.trim(), gemini_model: geminiModel.trim(), daily_allowance: allowance ? Math.min(5000, Math.max(1, Number(allowance))) : null })}>Save</Button>
+          <Button size="sm" loading={save.isPending} onClick={() => save.mutate({ owner, monthly_budget_usd: Number(budget) || 0, notes, local_model: localModel.trim(), gemini_model: geminiModel.trim(), ...(anthropicModel.trim() ? { model: anthropicModel.trim() } : {}), daily_allowance: allowance ? Math.min(5000, Math.max(1, Number(allowance))) : null })}>Save</Button>
           <Button size="sm" variant="ghost" onClick={() => save.mutate({ last_reviewed: indiaDay() })}>Mark reviewed today</Button>
         </div>
         {error ? <p className="text-danger-ink">{error}</p> : null}
@@ -223,6 +248,8 @@ export default function AiFeaturesPage() {
   const [filter, setFilter] = useState<AiFeature | "">("");
   const features = useQuery({ queryKey: ["ai-features"], queryFn: ai.features, enabled: adminUser });
   const stats = useQuery({ queryKey: ["ai-stats"], queryFn: () => ai.stats(30), enabled: adminUser });
+  // console build (r4): the training-data switch is the owner's (owner_set_ai_training); other admins see it read-only.
+  const isOwner = useQuery({ queryKey: qk.isOwner, queryFn: ownerSettings.isOwner, enabled: adminUser });
   const recent = useQuery({ queryKey: ["ai-recent", filter], queryFn: () => ai.recent(filter || undefined, 50), enabled: adminUser });
   const status = useQuery({ queryKey: ["ai-status"], queryFn: ai.status, enabled: adminUser, staleTime: 60_000 });
   const reportsNew = useQuery({ queryKey: ["ai-reports", "new"], queryFn: () => aiReports.list("new", 300), enabled: adminUser });
@@ -244,7 +271,7 @@ export default function AiFeaturesPage() {
       {features.isLoading ? <Spinner /> : (
         // console3 build (p30): every feature's card, two across on a wide window, each as tall as it needs.
         <div className="grid items-start gap-4 xl:grid-cols-2">
-          {(features.data ?? []).map((f) => <FeatureCard key={f.key} f={f} stats={stats.data?.find((s) => s.feature === f.key)} status={status.data} />)}
+          {(features.data ?? []).map((f) => <FeatureCard key={f.key} f={f} stats={stats.data?.find((s) => s.feature === f.key)} status={status.data} owner={isOwner.data === true} />)}
         </div>
       )}
       <Card title="Recent suggestions" actions={

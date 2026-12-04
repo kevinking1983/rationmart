@@ -172,9 +172,10 @@ begin
   end if;
   begin
     perform public.admin_erase_account_now(v_id);
-    -- The smoke customer may have open orders; if not, it was erased: both are right.
+    -- The smoke customer may have open orders; if not, it was erased: both are right. Console build
+    -- (0165, R23): the admin who filed it for them does not erase it at once (SECOND_ADMIN).
   exception when others then
-    if sqlerrm not in ('OPEN_ORDERS', 'OPEN_REFUNDS') then raise; end if;
+    if sqlerrm not in ('OPEN_ORDERS', 'OPEN_REFUNDS', 'SECOND_ADMIN') then raise; end if;
     perform public.admin_cancel_account_deletion(v_id);
     if (select (status, cancelled_by) is distinct from ('cancelled'::text, v_admin) from public.account_deletions where id = v_id) then
       raise exception 'C: cancel';

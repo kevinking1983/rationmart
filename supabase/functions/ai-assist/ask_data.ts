@@ -8,7 +8,7 @@ import { HttpError } from "../_shared/http.ts";
 import { figuresFor } from "./admin.ts";
 import { EMPTY_ADMIN_SLOTS } from "./admin_intents.ts";
 import { demandSummary, marginSummary, stockSummary } from "./digests.ts";
-import { uncheckedFigures } from "./figures.ts";
+import { numbersNotIn, uncheckedFigures } from "./figures.ts";
 import { NameLabels } from "./names.ts";
 import { ASK_ANSWER_SCHEMA, ASK_ANSWER_SYSTEM, ASK_PLAN_SCHEMA, ASK_PLAN_SYSTEM } from "./prompts.ts";
 import { ask, type Attempt, type Provider, route } from "./providers.ts";
@@ -71,6 +71,17 @@ export const fetchReport = async (call: Call, r: Plan["reports"][number], people
   }
 };
 
+/**
+ * The figures, and (console build, R27) the numbers written in the answer and its caveats, that are not
+ * in the reports read (or the question asked, or today's date): a model could write a wrong amount in the sentence and
+ * still be shown as checked.
+ */
+const notInReports = (answer: Answer, reports: unknown, question: string): string[] => [
+  ...uncheckedFigures(answer.figures, reports),
+  // A number that is also one of the figures is checked (and named) with the figure.
+  ...numbersNotIn(`${answer.answer}\n${answer.caveats ?? ""}`, { reports, question, figures: answer.figures.map((f) => f.value) }).map((n) => `in the answer: ${n}`),
+];
+
 export const askData = async ({ call, providers, skipped, body, today }: AskCtx): Promise<Outcome> => {
   const question = redact(String(body.question ?? "").slice(0, 1000)).trim();
   if (!question) throw new HttpError(400, "BAD_REQUEST");
@@ -95,16 +106,16 @@ export const askData = async ({ call, providers, skipped, body, today }: AskCtx)
       const text = Object.entries(reports).map(([name, data]) => `<report name="${name}">\n${JSON.stringify(data).slice(0, share)}\n</report>`).join("\n")
         + `\n\n<question>\n${people.hide(question)}\n</question>`;
       const answer = await ask<Answer>(p, { system: ASK_ANSWER_SYSTEM(today()), text }, ASK_ANSWER_SCHEMA, 3000);
-      return { answer, reports };
+      return { answer, reports, text };
     },
     {
       check: ({ answer, reports }) => {
-        const unchecked = uncheckedFigures(answer.figures, reports);
+        const unchecked = notInReports(answer, reports, `${question} ${today()}`);
         return unchecked.length ? `figures not found in the reports: ${unchecked.join("; ")}` : null;
       },
     },
   );
-  const unchecked = r.problem ? uncheckedFigures(r.value.answer.figures, r.value.reports) : [];
+  const unchecked = r.problem ? notInReports(r.value.answer, r.value.reports, `${question} ${today()}`) : [];
   const answer = people.show(r.value.answer);
   const output: Json = {
     ...answer,
@@ -124,5 +135,7 @@ export const askData = async ({ call, providers, skipped, body, today }: AskCtx)
     output,
     provider: r.provider,
     attempts: r.attempts,
+    // console build (R28): the answer's request as the model saw it (names as labels), for the training-data switch.
+    modelInput: { prompt: "ASK_ANSWER_SYSTEM", params: [today()], user: r.value.text, answer: r.value.answer },
   };
 };

@@ -17,6 +17,7 @@ import { admin, ai, describeError, qk } from "@/lib/api";
 import {
   applyMerges, applyPrices, applyReceive, applyReorder, applyRider, applySupplierCosts, applyTicketPriority, type Applied, priceOffMrp, saveDescription, saveProductName,
 } from "@/lib/assistant-apply";
+import { rupeesText, typedRupees } from "@/lib/typed-price";
 import { isAdmin, useAuth } from "@/stores/auth";
 
 /**
@@ -462,8 +463,8 @@ function RecommendationBody({ rec, edit, rider, setRider, locked }: { rec: Admin
             <tbody>{rec.lines.map((l, i) => (
               <tr key={l.product_id} className={l.change_pct !== null && Math.abs(l.change_pct) > 5 ? "text-gold-ink" : ""}><td>{l.name} {l.unit_label} <span className="text-muted">({l.as_printed})</span></td>
                 <td className="text-center">{rs(l.old_price)}</td>
-                <td className="text-center"><input type="number" min={0} step="0.01" disabled={locked} value={l.new_price / 100} aria-label={`New price of ${l.name}`} className="h-7 w-24 rounded-lg border border-line px-1 text-right"
-                  onChange={(e) => edit({ ...rec, lines: rec.lines.map((x, j) => (j !== i ? x : { ...x, new_price: Math.max(1, Math.round(Number(e.target.value || 0) * 100)) })) })} /></td>
+                <td className="text-center"><PriceBox paise={l.new_price} locked={locked} label={`New price of ${l.name}`} className="w-24"
+                  onPrice={(p) => edit({ ...rec, lines: rec.lines.map((x, j) => (j !== i ? x : { ...x, new_price: p })) })} /></td>
                 <td className="text-center">{l.change_pct === null ? "new" : `${l.change_pct > 0 ? "+" : ""}${l.change_pct}%`}</td></tr>
             ))}</tbody>
           </table>
@@ -471,6 +472,23 @@ function RecommendationBody({ rec, edit, rider, setRider, locked }: { rec: Admin
         </div>
       );
   }
+}
+
+/**
+ * console build (b2): a price box that keeps what is typed (lib/typed-price.ts). A valid amount goes to
+ * the suggestion as it is typed; the saved price shows again when the box loses focus.
+ */
+function PriceBox({ paise, label, locked, className, onPrice }: { paise: number; label: string; locked: boolean; className: string; onPrice: (paise: number) => void }) {
+  const [text, setText] = useState<string | null>(null);
+  return (
+    <input type="text" inputMode="decimal" disabled={locked} value={text ?? rupeesText(paise)} aria-label={label} className={`h-7 rounded-lg border border-line px-1 text-right ${className}`}
+      onChange={(e) => {
+        setText(e.target.value);
+        const p = typedRupees(e.target.value);
+        if (p !== null) onPrice(p);
+      }}
+      onBlur={() => setText(null)} />
+  );
 }
 
 function PriceLines({ items, onChange, locked }: { items: AdminPriceItem[]; onChange: (items: AdminPriceItem[]) => void; locked: boolean }) {
@@ -481,8 +499,8 @@ function PriceLines({ items, onChange, locked }: { items: AdminPriceItem[]; onCh
       <tbody>{items.map((i, k) => (
         <tr key={`${i.store_id}-${i.product_id}`}><td>{i.name} {i.unit_label} <span className="text-muted">at {i.store_code}</span></td>
           <td className="text-center">{rs(i.mrp)}</td><td className="text-center">{rs(i.price_now)}</td>
-          <td className="text-center"><input type="number" min={1} step="1" disabled={locked} value={i.new_price / 100} aria-label={`New price of ${i.name}`} className="h-7 w-20 rounded-lg border border-line px-1 text-right"
-            onChange={(e) => onChange(items.map((x, j) => (j !== k ? x : { ...x, new_price: priceOffMrp(x.mrp, Math.max(0, 100 - (Math.round(Number(e.target.value || 0) * 100) * 100) / x.mrp)) })))} />
+          <td className="text-center"><PriceBox paise={i.new_price} locked={locked} label={`New price of ${i.name}`} className="w-20"
+            onPrice={(p) => onChange(items.map((x, j) => (j !== k ? x : { ...x, new_price: priceOffMrp(x.mrp, Math.max(0, 100 - (p * 100) / x.mrp)) })))} />
             {i.unit_cost !== null && i.new_price < i.unit_cost ? <span className="block text-danger-ink">below cost {rs(i.unit_cost)}</span> : null}</td>
           <td className="text-muted">{i.why}</td>
           <td>{locked ? null : <button type="button" className="text-danger-ink" onClick={() => onChange(items.filter((_, j) => j !== k))}>Leave out</button>}</td></tr>

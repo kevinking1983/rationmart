@@ -7,6 +7,7 @@ import {
   MORNING_DAY_LABEL,
   MORNING_PATTERNS,
   morningDate,
+  morningMonths,
   patternDates,
   patternLabel,
   WEEKDAY_SHORT,
@@ -61,18 +62,6 @@ export default function MorningCalendarScreen() {
   );
 }
 
-const monthsOf = (days: MorningDay[], openFrom: string): string[] => {
-  const all = [openFrom, ...days.map((d) => d.on_date)].sort();
-  const out: string[] = [];
-  const d = new Date(`${all[0].slice(0, 7)}-01T00:00:00Z`);
-  const last = all[all.length - 1].slice(0, 7);
-  while (d.toISOString().slice(0, 7) <= last && out.length < 4) {
-    out.push(d.toISOString().slice(0, 7));
-    d.setUTCMonth(d.getUTCMonth() + 1);
-  }
-  return out;
-};
-
 function Calendar({ b, cutoff, initialPanel }: { b: MorningBooking; cutoff: string; initialPanel: Panel }) {
   const s = useStyles();
   const qc = useQueryClient();
@@ -107,7 +96,7 @@ function Calendar({ b, cutoff, initialPanel }: { b: MorningBooking; cutoff: stri
   return (
     <ScrollView contentContainerStyle={s.list}>
       <Typography variant="caption" tone="muted">{b.deliveries} deliveries · {patternLabel(b.pattern).toLowerCase()}{extras ? ` · + ${extras} extra ${extras === 1 ? "day" : "days"}` : ""}</Typography>
-      {monthsOf(b.days, b.open_from).map((m) => <Month key={m} month={m} byDate={byDate} picked={picked} onPick={(d) => { setPicked(d); setNote(null); }} />)}
+      {morningMonths(b.days, b.open_from).map((m) => <Month key={m} month={m} byDate={byDate} picked={picked} onPick={(d) => { setPicked(d); setNote(null); }} />)}
       <Legend />
       {note ? <Typography tone={note.ok ? "mint" : "danger"} accessibilityLiveRegion="polite">{note.text}</Typography> : null}
       {picked ? (

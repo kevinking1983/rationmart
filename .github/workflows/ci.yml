@@ -488,6 +488,9 @@ jobs:
       # runner build (0164): a failed nightly backup warns in the Console; the timed jobs' history cleared after 14 days; every job scheduled at each start.
       - name: Runner fixes (0164; backup age warning, cron history clean-up, jobs at every start)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/runner.sql
+      # console build (0165): no model named in AI defaults, addresses and names redacted, support limits, What-if limits, exports recorded, transfers keep batches, a second admin erases, reminders handed over again, the speed target, a duplicate index.
+      - name: Console and AI fixes (0165, build console)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/fix-console.sql
 
   e2e:
     name: End-to-end on the open-source stack

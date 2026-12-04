@@ -109,6 +109,8 @@ Deno.test("a command the rules are not sure of: the AI reads only the words (pho
   assertStringIncludes(p.seen[0].text, "<said>\naunty ne scan karke bhej diya [number]\n</said>");
   assertEquals(p.seen[0].system, RIDER_SYSTEM, "the same prompt whatever the app's language (English only)");
   assert(!JSON.stringify(p.seen[0]).includes("6f1d0c7e"), "the order id is not sent");
+  // console build (R28): the request as the model saw it goes with the suggestion (kept only where the owner keeps training data).
+  assertEquals(out.modelInput, { prompt: "RIDER_SYSTEM", params: [], user: p.seen[0].text, answer: { intent: "delivered", slots: { collected_via: "upi", order_number: null }, unclear: [] } });
 });
 
 Deno.test("Indian languages skip the local model when a stronger one is on the route; no AI: unknown, the buttons work", async () => {

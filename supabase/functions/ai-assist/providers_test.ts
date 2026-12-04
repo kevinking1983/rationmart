@@ -86,3 +86,11 @@ Deno.test("build pay (R10): a Gemini key is used only with its prices, or marked
   const env = new Map([["GEMINI_API_KEY", "key"], ["GEMINI_PRICES", "free"]]);
   assertEquals(buildProviders(cfg, { get: (k) => env.get(k) }).providers.map((p) => p.name), ["gemini"]);
 });
+
+// console build (r4): the cloud route's model comes from the AI features page, never a default in code.
+Deno.test("the cloud route is skipped without a model chosen", () => {
+  const env = { get: (k: string) => (k === "ANTHROPIC_API_KEY" ? "key" : undefined) };
+  const none = buildProviders({ route: ["anthropic"], local_model: "x", gemini_model: "x", model: null }, env);
+  assertEquals([none.providers.length, none.skipped], [0, [{ provider: "anthropic", error: "no model chosen (AI features page)" }]]);
+  assertEquals(buildProviders({ route: ["anthropic"], local_model: "x", gemini_model: "x", model: "typed-by-admin" }, env).providers.map((p) => p.name), ["anthropic"]);
+});

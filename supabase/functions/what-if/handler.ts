@@ -36,6 +36,11 @@ export interface RunRecord {
 }
 
 export interface Deps {
+  /**
+   * console build (R29): ai_begin('what_if'), as every AI feature: the mode, 12 tries a minute and the
+   * daily allowance per person. It throws (AI_OFF, AI_TOO_FAST, AI_LIMIT_REACHED...) before anything runs.
+   */
+  begin: () => Promise<unknown>;
   inputs: () => Promise<unknown>;
   /** Records the try; answers the recommendation's id. */
   record: (run: RunRecord) => Promise<string>;
@@ -72,6 +77,7 @@ export const handleWhatIf = async (body: unknown, deps: Deps) => {
   const weeks = typeof b.weeks === "number" && Number.isInteger(b.weeks) && b.weeks >= 10 && b.weeks <= 1000 ? b.weeks : null;
   const label = typeof b.label === "string" ? b.label.trim().slice(0, 200) : "";
   if (!change || weeks === null || !label) throw new HttpError(400, "BAD_REQUEST");
+  await deps.begin();
   const db = (await deps.inputs()) as DbInputs;
   if (!db?.open) throw new HttpError(403, "AI_OFF", "What-if is switched off in AI features.");
   const input = toModelInput(db, change, weeks);

@@ -61,6 +61,11 @@ export interface NudgeDeps {
   post: (messages: ReturnType<typeof nudgeMessages>) => Promise<(string | null)[]>;
   /** Removes tokens Expo says are gone. */
   forget: (tokens: string[]) => Promise<void>;
+  /**
+   * console build (P3): records one reminder's result in the database as soon as it is known, so a
+   * batch cut short (pg_net waits 5 seconds) keeps what was already sent; the rest is handed over again.
+   */
+  confirm?: (result: NudgeResult) => Promise<void>;
 }
 
 /**
@@ -69,22 +74,29 @@ export interface NudgeDeps {
  */
 export const sendNudges = async (sends: NudgeSend[], deps: NudgeDeps): Promise<NudgeResult[]> => {
   const out: NudgeResult[] = [];
+  const done = async (r: NudgeResult) => {
+    out.push(r);
+    // A failed record is only logged: the reminder was sent; it shows as queued until the 2-hour limit.
+    if (deps.confirm) await deps.confirm(r).catch((e) => console.log(`notify-order: reminder sent but not recorded (${e instanceof Error ? e.message : e})`));
+  };
   for (const s of sends) {
     if (!s?.id || !s.user_id || !s.body) continue;
+    let r: NudgeResult;
     try {
       const tokens = await deps.tokensOf(s.user_id);
       if (!tokens.length) {
-        out.push({ id: s.id, devices: 0, error: "no phone" });
-        continue;
+        r = { id: s.id, devices: 0, error: "no phone" };
+      } else {
+        const errors = await deps.post(nudgeMessages(tokens, s));
+        const dead = tokens.filter((_, i) => errors[i] === "DeviceNotRegistered");
+        if (dead.length) await deps.forget(dead);
+        const reached = tokens.filter((_, i) => !errors[i]).length;
+        r = reached ? { id: s.id, devices: reached } : { id: s.id, devices: 0, error: errors.find((e) => e) ?? "not delivered" };
       }
-      const errors = await deps.post(nudgeMessages(tokens, s));
-      const dead = tokens.filter((_, i) => errors[i] === "DeviceNotRegistered");
-      if (dead.length) await deps.forget(dead);
-      const reached = tokens.filter((_, i) => !errors[i]).length;
-      out.push(reached ? { id: s.id, devices: reached } : { id: s.id, devices: 0, error: errors.find((e) => e) ?? "not delivered" });
     } catch (e) {
-      out.push({ id: s.id, devices: 0, error: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200) });
+      r = { id: s.id, devices: 0, error: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200) };
     }
+    await done(r);
   }
   return out;
 };
