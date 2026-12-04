@@ -264,7 +264,7 @@ export const createPartnerApi = (client: Client) => ({
 
   /** The shop's own category: a department (no parent) or under a category, three levels at most. */
   addCategory: async (storeId: string, parentId: string | null, name: string): Promise<string> => {
-    const { data, error } = await client.rpc("partner_add_category", { p_store_id: storeId, p_parent_id: parentId ?? undefined, p_name: name });
+    const { data, error } = await client.rpc("partner_add_category", { p_store_id: storeId, p_parent_id: parentId as string, /* customer build: null = a department (the argument has no default, so it must be sent) */ p_name: name });
     if (error) throw error;
     return data as string;
   },

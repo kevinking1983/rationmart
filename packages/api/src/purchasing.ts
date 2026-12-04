@@ -207,7 +207,7 @@ export const createPurchasingApi = (client: Client) => ({
       (await ok(client.from("purchase_orders").select(`*, suppliers(name), stores(name, code), purchase_order_lines(*, ${PRODUCT})`).eq("id", id).maybeSingle())) as unknown as PurchaseOrderRow | null,
     /** Creates (id null) or replaces a draft. Prices default to the supplier's last price. */
     save: (id: string | null, supplierId: string, storeId: string, lines: { product_id: string; quantity: number; unit_price?: number | null }[], expectedAt?: string | null, notes?: string | null) =>
-      ok(client.rpc("admin_save_purchase_order", { p_id: id ?? undefined, p_supplier_id: supplierId, p_store_id: storeId, p_lines: lines as unknown as Json, p_expected_at: expectedAt || undefined, p_notes: notes || undefined })) as Promise<string>,
+      ok(client.rpc("admin_save_purchase_order", { p_id: id as string /* customer build: null = a new order (no default in SQL, so it must be sent) */, p_supplier_id: supplierId, p_store_id: storeId, p_lines: lines as unknown as Json, p_expected_at: expectedAt || undefined, p_notes: notes || undefined })) as Promise<string>,
     setStatus: (id: string, status: "sent" | "cancelled" | "received") => ok(client.rpc("admin_set_purchase_order_status", { p_id: id, p_status: status })),
     receive: async (id: string, lines: ReceiveLineInput[], billReference?: string, note?: string): Promise<ReceiveResult> =>
       (await ok(client.rpc("admin_receive_purchase_order", { p_id: id, p_lines: lines as unknown as Json, p_bill_reference: billReference || undefined, p_note: note || undefined }))) as unknown as ReceiveResult,
