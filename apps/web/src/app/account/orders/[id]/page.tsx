@@ -14,6 +14,7 @@ import { useLocationModal } from "@/components/location/LocationModal";
 import { PenaltyNote } from "@/components/door/PenaltyNote";
 import { ShareOrder } from "@/components/forOthers/ShareOrder";
 import { OrderBill } from "@/components/orders/OrderBill";
+import { TaxInvoiceButton } from "@/components/orders/TaxInvoice";
 import { OrderWait } from "@/components/orders/OrderWait";
 import { reorderLines } from "@/components/orders/reorder";
 import { OrderCold } from "@/components/orders/OrderCold";
@@ -262,6 +263,8 @@ function OrderDetail() {
       </div>
       <aside className="space-y-3 lg:sticky lg:top-24 lg:self-start">
         <OrderBill orderId={o.id} />
+        {/* b2bbill build (0155): the shop's GST tax invoice of a B2B order (off until delivered). */}
+        <TaxInvoiceButton order={o} />
         <Button full onClick={() => void reorder()}>Reorder these items</Button>
         {o.status !== "pending_payment" ? (
           <Card>
