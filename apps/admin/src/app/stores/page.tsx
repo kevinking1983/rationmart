@@ -159,6 +159,14 @@ function StoreForm({ initial, onDone }: { initial: Partial<StoreRow>; onDone: ()
       <div className="flex flex-col gap-2 md:col-span-3">
         {initial.id ? null : <Checkbox label="Open for orders once saved" checked={f.is_open ?? true} onChange={(e) => setF({ ...f, is_open: e.target.checked })} />}
         {kind === "dark_store" ? <Checkbox label="Assign riders automatically when packing starts (nearest free online rider)" checked={f.auto_assign_riders ?? true} onChange={(e) => setF({ ...f, auto_assign_riders: e.target.checked })} /> : null}
+        {/* b2bfix (0162): a shop too, once saved as a shop (a new shop starts with it off); its own delivery partners when it delivers itself. */}
+        {kind === "retailer" && initial.id && initial.kind === "retailer" ? (
+          <Checkbox
+            label={`Assign riders automatically when packing starts (nearest free online ${(f.delivery_mode ?? "ration") === "self" ? "delivery partner of the shop" : "RATION rider"}; from Settings > Business orders' time before the delivery time)`}
+            checked={!!f.auto_assign_riders}
+            onChange={(e) => setF({ ...f, auto_assign_riders: e.target.checked })}
+          />
+        ) : null}
         {/* opensoon build (0116): the store Google's and Cashfree's reviewers order from. */}
         {kind !== "retailer" ? <Checkbox label="Demo for reviewers: only the reviewer logins see it (Settings > Reviewer logins); online payments in Cashfree's test mode, no real money or delivery" checked={!!f.is_demo} onChange={(e) => setF({ ...f, is_demo: e.target.checked })} /> : null}
         {kind === "godown" && initial.kind !== "godown" ? <p className="text-sm text-muted">Save the godown, then edit it again to add its delivery slot windows.</p> : null}

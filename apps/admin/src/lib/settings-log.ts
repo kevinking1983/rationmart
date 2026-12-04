@@ -131,6 +131,8 @@ const FIELD_LABEL: Record<string, string> = {
   cold_wait_min: "Cold items wait at most (min)",
   // checkout build (0156).
   no_rider_alert_min: "Alert when an order has no rider for (min)",
+  // b2bfix build (0162).
+  rider_before_min: "Business order: look for a rider from (min before its delivery time)",
   max_credit: "Most credit at once",
   confirm_above: "Second confirmation above",
   per_hour: "Codes per hour",

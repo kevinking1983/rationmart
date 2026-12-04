@@ -180,12 +180,14 @@ export default function CheckoutPage() {
   const showNewQuestion = !!isNew.data && !addressId && !pending && !b2b && askedNew !== pointKey;
 
   // The coupons offered here (store, area and customer targeting, 0087); a private code the customer
-  // typed is looked up on its own (it is never listed).
-  const coupons = useQuery({ queryKey: [...queryKeys.coupons, store?.id ?? ""], queryFn: () => couponsApi.list(store?.id ?? null) });
+  // typed is looked up on its own (it is never listed). b2bfix: with the delivery point's PIN code (a saved
+  // address's, or the receiver's), so a coupon aimed at PIN codes is found as the order will be.
+  const couponPin = location?.pincode || null;
+  const coupons = useQuery({ queryKey: [...queryKeys.coupons, store?.id ?? "", couponPin ?? ""], queryFn: () => couponsApi.list(store?.id ?? null, couponPin) });
   const listed = useMemo(() => coupons.data?.find((c) => c.code.toUpperCase() === (couponCode ?? "").toUpperCase()) ?? null, [coupons.data, couponCode]);
   const typed = useQuery({
-    queryKey: ["coupon-code", couponCode, store?.id ?? ""],
-    queryFn: () => couponsApi.lookup(couponCode ?? "", store?.id ?? null),
+    queryKey: ["coupon-code", couponCode, store?.id ?? "", couponPin ?? ""],
+    queryFn: () => couponsApi.lookup(couponCode ?? "", store?.id ?? null, couponPin),
     enabled: !!couponCode && coupons.isSuccess && !listed,
   });
   const coupon = listed ?? typed.data ?? null;
@@ -490,7 +492,7 @@ export default function CheckoutPage() {
             <Coupons coupons={coupons.data ?? []} applied={bill.coupon_code ?? (couponCode && !bill.b2b_coupon_error ? couponCode : null)} error={bill.b2b_coupon_error ?? null}
               onApply={(code) => { setError(null); setCoupon(code); }} onRemove={() => setCoupon(null)}
               onCode={async (code) => {
-                const m = coupons.data?.find((c) => c.code.toUpperCase() === code) ?? (await couponsApi.lookup(code, store?.id ?? null).catch(() => null));
+                const m = coupons.data?.find((c) => c.code.toUpperCase() === code) ?? (await couponsApi.lookup(code, store?.id ?? null, couponPin).catch(() => null));
                 if (m) setCoupon(m.code);
                 return !!m;
               }} />
@@ -521,7 +523,7 @@ export default function CheckoutPage() {
               <Coupons coupons={coupons.data ?? []} applied={bill.coupon_code ?? (couponCode && !bill.coupon_error ? couponCode : null)} error={bill.coupon_error}
                 onApply={(code) => { setError(null); setCoupon(code); }} onRemove={() => setCoupon(null)}
                 onCode={async (code) => {
-                  const m = coupons.data?.find((c) => c.code.toUpperCase() === code) ?? (await couponsApi.lookup(code, store?.id ?? null).catch(() => null));
+                  const m = coupons.data?.find((c) => c.code.toUpperCase() === code) ?? (await couponsApi.lookup(code, store?.id ?? null, couponPin).catch(() => null));
                   if (m) setCoupon(m.code);
                   return !!m;
                 }} />

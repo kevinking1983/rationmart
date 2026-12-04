@@ -139,12 +139,14 @@ export default function CartScreen() {
   const idempotencyKey = useRef(newIdempotencyKey());
 
   // The coupons offered here (store, area and customer targeting, 0087); a private code the customer
-  // typed is looked up on its own (it is never listed).
-  const coupons = useQuery({ queryKey: [...queryKeys.coupons, store?.id ?? ""], queryFn: () => couponsApi.list(store?.id ?? null) });
+  // typed is looked up on its own (it is never listed). b2bfix: with the delivery address's PIN code (a
+  // one-time receiver's, or the saved one's), so a coupon aimed at PIN codes is found as the order will be.
+  const couponPin = (oneTime ? oneTime.point.pincode : location?.pincode) || null;
+  const coupons = useQuery({ queryKey: [...queryKeys.coupons, store?.id ?? "", couponPin ?? ""], queryFn: () => couponsApi.list(store?.id ?? null, couponPin) });
   const listed = useMemo(() => coupons.data?.find((x) => x.code.toUpperCase() === (couponCode ?? "").toUpperCase()) ?? null, [coupons.data, couponCode]);
   const typed = useQuery({
-    queryKey: ["coupon-code", couponCode, store?.id ?? ""],
-    queryFn: () => couponsApi.lookup(couponCode ?? "", store?.id ?? null),
+    queryKey: ["coupon-code", couponCode, store?.id ?? "", couponPin ?? ""],
+    queryFn: () => couponsApi.lookup(couponCode ?? "", store?.id ?? null, couponPin),
     enabled: !!couponCode && coupons.isSuccess && !listed,
   });
   const coupon = listed ?? typed.data ?? null;
@@ -350,7 +352,7 @@ export default function CartScreen() {
   /** A code from the offers sheet: listed here, or looked up (private codes). Null once applied. */
   const applyCoupon = async (code: string): Promise<string | null> => {
     const inList = coupons.data?.find((x) => x.code.toUpperCase() === code);
-    const match = inList ?? (await couponsApi.lookup(code, store?.id ?? null).catch(() => null));
+    const match = inList ?? (await couponsApi.lookup(code, store?.id ?? null, couponPin).catch(() => null));
     if (!match) return "That coupon code is not valid here.";
     setCoupon(match.code);
     return null;

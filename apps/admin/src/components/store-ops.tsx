@@ -44,14 +44,16 @@ export function StoreOpsSettingsCard() {
   );
 }
 
-/** Dashboard > Alerts: packed cold orders waiting, orders without a rider (0156), and the road-map engine being off (2-day plans). */
+/** Dashboard > Alerts: packed cold orders waiting, orders without a rider (0156), unpaid standing orders of businesses with dues (0162), and the road-map engine being off (2-day plans). */
 export function StoreOpsAlerts({ alerts, onSeen, busy }: { alerts: ConsoleAlert[]; onSeen: (id: string) => void; busy: boolean }) {
   const all = alerts as (Omit<ConsoleAlert, "kind"> & { kind: string })[];
   const road = all.filter((a) => a.kind === "road_map");
   const cold = all.filter((a) => a.kind === "cold_wait");
   // checkout build (0156): orders still without a rider past the setting.
   const riderless = all.filter((a) => a.kind === "no_rider");
-  if (!road.length && !cold.length && !riderless.length) return null;
+  // b2bfix (0162): a business with open dues whose prepaid standing order is still unpaid on its delivery day.
+  const dues = all.filter((a) => a.kind === "b2b_dues");
+  if (!road.length && !cold.length && !riderless.length && !dues.length) return null;
   return (
     <div className="space-y-2">
       {road.map((a) => {
@@ -77,6 +79,29 @@ export function StoreOpsAlerts({ alerts, onSeen, busy }: { alerts: ConsoleAlert[
                 <li key={a.id} className={`flex flex-wrap items-center gap-2 px-3 py-1.5 ${a.seen_at ? "opacity-60" : ""}`}>
                   <span className="min-w-0 flex-1">
                     <Link href={`/orders/${d.order_id}`} className="font-bold text-primary-ink">#{d.order_number}</Link> · no rider since {d.since ? fmtTime(d.since) : "—"}
+                    <span className="text-muted"> · {a.store_code}</span>
+                  </span>
+                  {a.seen_at ? <span className="text-xs text-muted">seen</span> : <Button size="sm" variant="ghost" loading={busy} onClick={() => onSeen(a.id)}>Seen</Button>}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
+      {dues.length ? (
+        <div>
+          <p className="mb-1 text-xs text-muted">
+            Standing orders not paid online on the delivery day, from businesses with open dues: paying at the door is off for them, so each waits for
+            its online payment until its delivery time, then is cancelled as unpaid. Each closes once the order is paid or closed.
+          </p>
+          <ul className="divide-y divide-line-soft rounded-lg border border-line">
+            {dues.map((a) => {
+              const d = a.details as { order_id?: string; order_number?: string; business?: string; deliver_from?: string };
+              return (
+                <li key={a.id} className={`flex flex-wrap items-center gap-2 px-3 py-1.5 ${a.seen_at ? "opacity-60" : ""}`}>
+                  <span className="min-w-0 flex-1">
+                    <Link href={`/orders/${d.order_id}`} className="font-bold text-primary-ink">#{d.order_number}</Link> · {d.business ?? "Business"} · unpaid, dues open
+                    {d.deliver_from ? ` · delivery ${fmtDate(d.deliver_from)}` : ""}
                     <span className="text-muted"> · {a.store_code}</span>
                   </span>
                   {a.seen_at ? <span className="text-xs text-muted">seen</span> : <Button size="sm" variant="ghost" loading={busy} onClick={() => onSeen(a.id)}>Seen</Button>}
