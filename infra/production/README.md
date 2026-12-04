@@ -423,8 +423,11 @@ scp infra\production\linux\server-setup.sh root@<server's IP>:
 **3. Run it** (the repository's address is on github.com > the repository > **Code** > **SSH**):
 
 ```
-ssh root@<server's IP> "bash server-setup.sh --repo git@github.com:<account>/<repository>.git"
+ssh -t root@<server's IP> "bash server-setup.sh --repo git@github.com:<account>/<repository>.git"
 ```
+
+`-t` gives the script a window to wait in: without it the script cannot wait for the deploy key below,
+and it prints the key and stops instead ("run this command again").
 
 It installs everything (Docker, Node.js 22, Cloudflare's tunnel, Tailscale, the firewall, security
 updates, swap), then stops twice for you:
@@ -437,7 +440,7 @@ updates, swap), then stops twice for you:
 
 From then on SSH works only over Tailscale: `ssh root@ration-server` (from this laptop, with
 Tailscale on). If the setup says SSH is still open from the internet, run step 3 again over Tailscale
-(`ssh root@ration-server "bash server-setup.sh --repo ..."`); it closes it.
+(`ssh -t root@ration-server "bash server-setup.sh --repo ..."`); it closes it.
 
 **4. Bring production's keys and data** (on the laptop; production keeps running here meanwhile):
 

@@ -141,3 +141,22 @@ test("R66: Please update compares each build's own number, not the version text 
   assert.match(consoleCard, /label="Lowest build that may be used"/);
   assert.match(consoleCard, /isBuildNumber\(f\.min_version\)/);
 });
+
+test("R47, R72, R73: the developer docs say what is true", () => {
+  const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
+  const readme = read("README.md");
+  assert.doesNotMatch(readme, /groceries in minutes|Cloudflare Pages|RazorpayX|^- `app`:|^- `web`:/m);
+  assert.match(readme, /monthly ration/);
+  assert.match(readme, /^- `production`: what production runs/m);
+  assert.match(readme, /Cashfree \(main/);
+  assert.match(readme, /Never set roles with SQL on production or the test\s+system/);
+  // The server set-up waits for the deploy key only with a terminal (server-setup.sh: [ -t 0 ]).
+  const guide = read("infra/production/README.md");
+  assert.doesNotMatch(guide, /ssh root@[^\n"]*"bash server-setup\.sh/);
+  assert.match(guide, /ssh -t root@<server's IP> "bash server-setup\.sh --repo/);
+  assert.match(read("infra/production/linux/server-setup.sh"), /if \[ -t 0 \]; then/);
+  // The PC is dead: a new tunnel by name (the old one's key file is on the dead PC).
+  const playbook = read("docs/production/go-live.md");
+  assert.match(playbook, /cloudflare-setup --name rationmart-prod-2 --replace-dns/);
+  assert.doesNotMatch(playbook, /`npm run prod -- cloudflare-setup --replace-dns`/);
+});

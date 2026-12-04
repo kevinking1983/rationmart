@@ -1,6 +1,10 @@
 # RATION
 
-Quick-commerce platform (groceries in minutes) for India. Monorepo with the customer mobile app, customer website, admin panel, shared packages and the Supabase backend.
+RationMart: grocery delivery for India, built around the monthly ration of India's middle class
+(2-day delivery), with daily needs delivered in minutes as a supporting service. Monorepo with the
+customer and delivery apps, the customer website, Console 1 (the staff panel), shared packages and
+the Supabase backend. Console 2 (the owner's tools) and the test system live in their own private
+repositories.
 
 ## Layout
 
@@ -19,9 +23,10 @@ scripts/system   The runner every system on the owner's computer uses (productio
 
 ## Branches
 
-- `main`: integration branch; always releasable.
-- `app`: mobile app work. Merges from `main` often.
-- `web`: website and admin work. Merges from `main` often.
+- `main`: the integration branch; every piece of work is merged and tested here.
+- `production`: what production runs. It only moves forward, from `main`, when a release is approved;
+  `npm run prod -- update` takes it, and only its newest commit goes to real phones (App update) and
+  store builds (Android apps).
 
 ## Stack
 
@@ -29,8 +34,8 @@ scripts/system   The runner every system on the owner's computer uses (productio
 |---|---|---|
 | Backend | Supabase: Postgres + PostGIS, phone OTP auth, storage, realtime, edge functions | Supabase CLI local stack |
 | Mobile | Expo SDK 58, Expo Router, TypeScript | same |
-| Web / admin | Next.js 16 + Tailwind on Cloudflare Pages | same |
-| Payments | Razorpay (UPI, cards, netbanking, wallets, COD); RazorpayX for payouts | `mock-gateway` with the same endpoints and signatures |
+| Web / admin | Next.js 16 + Tailwind, run by the production runner (`scripts/system`); the website through a Cloudflare tunnel, Console 1 only on the private Tailscale network | same |
+| Payments | Cashfree (main; UPI first) with Razorpay as a switchable backup (`PAYMENT_PROVIDER`); cash on delivery when switched on | `mock-gateway` imitating Razorpay's endpoints and signatures |
 | OTP SMS | MSG91 through the Supabase send-SMS auth hook | fixed test OTPs + OTP sink |
 | Maps | Ola Maps (geocoding, search, vector tiles) | OpenStreetMap: Nominatim, Photon, OSM tiles on MapLibre |
 | Live tracking | MapLibre map with rider position over Supabase realtime | same, plus `simulate-rider.mjs` |
@@ -83,15 +88,21 @@ them, and each part's guide is in its own folder. Until market launch one system
 
 ## Staff access
 
-Everyone signs up as a customer. Promote your own account once with SQL (Studio or `psql`):
+Everyone signs up as a customer. Only the company owner changes people's roles (the database checks
+`public.is_owner`), and the owner is recorded only by the database owner, never from an app: on
+production `npm run prod -- owner PHONE` (every system's runner has the same `owner` command). The
+owner then gives roles in Console 1 (People). Never set roles with SQL on production or the test
+system.
+
+On a local database of your own (`npm run db:start`, nothing real in it), record yourself the way
+the `owner` command does, in Studio's SQL editor, after logging in once with that number:
 
 ```sql
+insert into public.owners (user_id) select id from public.profiles where phone = '91XXXXXXXXXX';
 update public.profiles set role = 'admin' where phone = '91XXXXXXXXXX';
 ```
 
-After that, only the company owner changes roles (the database checks `public.is_owner`; production
-records the owner with `npm run prod -- owner PHONE`). Delivery partners are customers given the
-`rider` role; the partner app refuses any other role.
+Delivery partners are customers given the `rider` role; the delivery app refuses any other role.
 
 ## Quality gates
 
