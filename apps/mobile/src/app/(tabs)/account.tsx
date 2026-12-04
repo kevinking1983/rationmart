@@ -19,7 +19,7 @@ import { useMyDues } from "@/lib/api/door";
 import { accountKeys, familyCartApi, myAccountApi } from "@/lib/api/myAccount";
 import { useSections } from "@/lib/api/sections";
 import { b2bOrdersApi, businessDetailsComplete, businessTypeLabel, useBusinessProfile, type BusinessProfile } from "@/lib/api/b2b";
-import { useWalletOn } from "@/lib/api/wallet";
+import { useReferralReward, useWalletOn } from "@/lib/api/wallet";
 import { askLogin } from "@/lib/login";
 import { registerForPush, usePushAllowed } from "@/lib/push";
 import { makeStyles, useLightStatusBar, useTheme } from "@/lib/theme";
@@ -107,11 +107,14 @@ export default function AccountScreen() {
 
   // The referral reward is wallet money: offered only while the wallet is On (0114).
   const code = profile?.referral_code ?? "";
+  // money build (0161): the reward is a setting (Console > Settings > Wallet).
+  const rewardPaise = useReferralReward();
+  const reward = rewardPaise ? formatInr(rewardPaise) : "a reward";
   const soonOn = useLocation((st) => !!st.openingSoon?.on);
   const soonCity = useLocation((st) => st.openingSoon?.city ?? "Hyderabad");
   const shareCode = () =>
     // Honest while Opening soon (waitlist build): no "in minutes" before a store opens.
-    void Share.share({ message: `${soonOn ? `RationMart is opening soon in ${soonCity}.` : "Get groceries in minutes with RationMart."} Use my code ${code} for ₹50 off your first order.` }).catch(() => undefined);
+    void Share.share({ message: `${soonOn ? `RationMart is opening soon in ${soonCity}.` : "Get groceries in minutes with RationMart."} Use my code ${code} for ${reward} off your first order.` }).catch(() => undefined);
 
   const appearanceRow = (
     <SettingRow
@@ -273,7 +276,7 @@ export default function AccountScreen() {
             <SettingRow icon="receipt-outline" title="Dues" subtitle="Nothing due now" onPress={() => router.push("/account/dues")} />
           ) : null}
           {!easyMode && walletOn && code ? (
-            <SettingRow icon="gift-outline" title="Refer friends" subtitle={`Code ${code}: they get ₹50 off, you get ₹50 after their first order`} onPress={shareCode} accessibilityHint="Opens the share menu" />
+            <SettingRow icon="gift-outline" title="Refer friends" subtitle={`Code ${code}: they get ${reward} off, you get ${reward} after their first order`} onPress={shareCode} accessibilityHint="Opens the share menu" />
           ) : null}
         </Group>
 

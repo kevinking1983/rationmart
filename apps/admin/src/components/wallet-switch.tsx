@@ -3,13 +3,14 @@
 import { WALLET_SWITCH_STALE_MS, createWalletApi, describeWalletError, type WalletSettings } from "@ration/api";
 import { formatInr } from "@ration/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 
 import { describeError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { isAdmin, useAuth } from "@/stores/auth";
 
 import { SettingChanges } from "./setting-changes";
-import { Button, Card, Spinner, fmtDate } from "./ui";
+import { Button, Card, Field, Spinner, fmtDate, rupees, toPaise } from "./ui";
 import { useDialog } from "@/components/dialog";
 
 // The Wallet switch (0114, decided 26 Nov 2026): a fixed setting the team controls (not AI). Built once
@@ -77,6 +78,40 @@ function WalletSwitchForm({ v }: { v: WalletSettings }) {
       </p>
       <Button variant={v.is_on ? "secondary" : "primary"} loading={save.isPending} onClick={() => void flip()}>{v.is_on ? "Switch Off" : "Switch On"}</Button>
       {save.error ? <p className="text-sm text-danger">{describeWalletError(save.error) ?? describeError(save.error)}</p> : null}
+      <ReferralRewardForm v={v} />
+    </div>
+  );
+}
+
+/**
+ * money build (0161): the referral reward (was fixed at ₹50 in the code), to the friend and to the
+ * customer who referred them at the friend's first delivery. Logged with the wallet's changes. While
+ * the wallet is Off a reward earned is kept owed and paid when the wallet is switched On.
+ */
+function ReferralRewardForm({ v }: { v: WalletSettings }) {
+  const qc = useQueryClient();
+  const [text, setText] = useState(rupees(v.referral_reward));
+  const paise = toPaise(text);
+  const valid = text.trim() !== "" && Number.isFinite(paise) && paise >= 0 && paise <= 100_000;
+  const save = useMutation({
+    mutationFn: () => walletApi.updateReferralReward(paise),
+    onSuccess: (next) => {
+      qc.setQueryData(settingsKey, next);
+      void qc.invalidateQueries({ queryKey: ["setting-changes"] });
+    },
+  });
+  return (
+    <div className="mt-3 space-y-2 border-t border-line-soft pt-3">
+      <p className="font-bold">Referral reward</p>
+      <p className="text-xs text-muted">
+        Each side gets this in the wallet at the friend&apos;s first delivered order (₹0 to ₹1,000; ₹0 stops the reward). The website and apps show the amount.
+        {v.referral_owed ? ` ${v.referral_owed} reward${v.referral_owed === 1 ? "" : "s"} earned while the wallet was Off (${formatInr(v.referral_owed_amount)} in all) ${v.is_on ? "are" : "will be"} paid when the wallet is switched On.` : ""}
+      </p>
+      <div className="flex items-end gap-2">
+        <div className="w-32"><Field label="₹ to each side" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} error={valid ? null : "₹0 to ₹1,000"} /></div>
+        <Button size="sm" disabled={!valid || paise === v.referral_reward} loading={save.isPending} onClick={() => save.mutate()}>Save</Button>
+      </div>
+      {save.error ? <p className="text-sm text-danger">{describeError(save.error)}</p> : null}
     </div>
   );
 }

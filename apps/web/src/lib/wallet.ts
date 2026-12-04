@@ -18,3 +18,9 @@ export const useWalletOn = (): boolean => {
   const q = useQuery({ queryKey: walletSwitchKey, queryFn: walletApi.isOn, staleTime: WALLET_SWITCH_STALE_MS });
   return q.data === true;
 };
+
+/** money build (0161): the referral reward each side gets, in paise (Console > Settings > Wallet); null until read. */
+export const useReferralReward = (): number | null => {
+  const q = useQuery({ queryKey: ["referral-reward"], queryFn: walletApi.referralReward, staleTime: WALLET_SWITCH_STALE_MS });
+  return q.data ?? null;
+};
