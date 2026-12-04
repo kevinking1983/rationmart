@@ -20,7 +20,7 @@ const ckey = {
   supportSettings: ["support-settings-controls"] as const,
 };
 
-/** Dashboard > Alerts: low stock (the store's staff and admins) and login codes (admins). */
+/** Dashboard > Alerts: low stock (the store's staff and admins), login codes and payments (admins). */
 export function AlertsCard({ storeId }: { storeId: string | null }) {
   const qc = useQueryClient();
   const profile = useAuth((s) => s.profile);
@@ -30,10 +30,12 @@ export function AlertsCard({ storeId }: { storeId: string | null }) {
   if (!allowed || !alerts.data?.length) return null;
   const stock = alerts.data.filter((a) => a.kind === "low_stock");
   const codes = alerts.data.filter((a) => a.kind === "login_codes");
+  const money = alerts.data.filter((a) => a.kind === "extra_payment");
   return (
     <Card title={`Alerts (${alerts.data.length})`} actions={isAdmin(profile) ? <Link href="/inventory/levels" className="text-sm font-semibold text-primary-ink">Low-stock levels</Link> : null}>
       <div className="space-y-3 text-sm">
         {codes.map((a) => <LoginCodeAlert key={a.id} a={a} onSeen={() => seen.mutate(a.id)} busy={seen.isPending} />)}
+        {money.map((a) => <PaymentAlert key={a.id} a={a} onSeen={() => seen.mutate(a.id)} busy={seen.isPending} />)}
         <StoreOpsAlerts alerts={alerts.data} onSeen={(id) => seen.mutate(id)} busy={seen.isPending} />
         {stock.length ? (
           <div>
@@ -68,6 +70,30 @@ function LoginCodeAlert({ a, onSeen, busy }: { a: ConsoleAlert; onSeen: () => vo
       <span className="min-w-0 flex-1">
         <b>{WHY[d.why ?? ""] ?? "Login codes need a look."}</b> {d.last_hour ?? 0} in the last hour, ceiling {d.ceiling ?? "—"}{d.usual ? `, usually about ${d.usual}` : ""} ({fmtDate(a.updated_at)}).{" "}
         <Link href="/reports/login-codes" className="font-semibold text-primary-ink">Login codes</Link>
+      </span>
+      <Button size="sm" variant="ghost" loading={busy} onClick={onSeen}>Seen</Button>
+    </div>
+  );
+}
+
+// build pay (0160): money that came in and that we could not use. Refunds go back by themselves
+// (the payments worker); money for an order this system does not have waits for a person.
+const PAY_WHY: Record<string, (ref: string) => string> = {
+  order_short: (ref) => `Order ${ref} was paid less than it costs. Nothing was placed; the money goes back in full and the order still waits for its payment.`,
+  morning_twice: (ref) => `Morning booking ${ref} was paid twice. The second payment goes back in full.`,
+  morning_amount: (ref) => `Morning booking ${ref} was paid with another amount. It goes back in full; the booking still waits for its payment.`,
+  dues_extra: (ref) => `Dues for order ${ref} were paid more than once. What was extra goes back.`,
+  no_order: (ref) => `A payment came in for an order this system does not have${ref ? ` (${ref})` : ""}. Nothing goes back by itself: check it in the gateway's dashboard, then refund it there or make the order again.`,
+  refund_failed: (ref) => `Money back for ${ref || "an extra payment"} failed after several tries. Refund it in the gateway's dashboard.`,
+};
+
+function PaymentAlert({ a, onSeen, busy }: { a: ConsoleAlert; onSeen: () => void; busy: boolean }) {
+  const d = a.details as { what?: string; ref?: string | null; paid?: number; refund?: number };
+  const why = PAY_WHY[d.what ?? ""]?.(d.ref ?? "") ?? "A payment needs a look.";
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-lg bg-danger-tint p-2">
+      <span className="min-w-0 flex-1">
+        <b>{why}</b> Paid ₹{rupees(d.paid ?? 0)}{d.refund ? `, going back ₹${rupees(d.refund)}` : ""} ({fmtDate(a.opened_at)}).
       </span>
       <Button size="sm" variant="ghost" loading={busy} onClick={onSeen}>Seen</Button>
     </div>

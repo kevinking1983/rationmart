@@ -52,7 +52,8 @@ export interface StockLevels {
 
 export interface ConsoleAlert {
   id: string;
-  kind: "low_stock" | "login_codes";
+  /** extra_payment (build pay, 0160): money that came in and needs a look (details.what). */
+  kind: "low_stock" | "login_codes" | "extra_payment";
   store_id: string | null;
   store_code: string | null;
   store_name: string | null;
@@ -62,7 +63,11 @@ export interface ConsoleAlert {
   unit_label: string | null;
   free: number | null;
   level: number | null;
-  /** Login codes: why (half | unusual | ceiling), last_hour, ceiling, usual. */
+  /**
+   * Login codes: why (half | unusual | ceiling), last_hour, ceiling, usual. Payments (extra_payment):
+   * what (order_short | morning_twice | morning_amount | dues_extra | no_order | refund_failed), ref,
+   * paid and refund in paise, due (order_short).
+   */
   details: Record<string, unknown>;
   opened_at: string;
   updated_at: string;
