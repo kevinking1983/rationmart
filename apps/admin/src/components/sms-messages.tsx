@@ -168,7 +168,8 @@ function MessageForm({ m }: { m: SmsMessage }) {
         {textError ? <span className="text-xs text-danger-ink">{textError}</span> : null}
       </label>
       <p className="text-xs text-muted">
-        Variables, in order: {m.variables.map((x, i) => `${i + 1}. ${x}`).join("; ")}.
+        {/* customer build (0166): the waitlist texts have none. */}
+        {m.variables.length ? `Variables, in order: ${m.variables.map((x, i) => `${i + 1}. ${x}`).join("; ")}.` : "No variables: the same text for everyone."}
         {textChanged && m.dlt_template_id ? " A changed text needs a new DLT approval: paste its new template ID." : ""}
       </p>
       <div className="flex flex-wrap items-end gap-3">

@@ -488,6 +488,9 @@ jobs:
       # runner build (0164): a failed nightly backup warns in the Console; the timed jobs' history cleared after 14 days; every job scheduled at each start.
       - name: Runner fixes (0164; backup age warning, cron history clean-up, jobs at every start)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/runner.sql
+      # customer build (0166): "We're now open" by SMS, a waitlist push that reached nobody waits again, one list per area however typed, veg replacements.
+      - name: Customer fixes (0166; waitlist messages, area spellings, veg replacements)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/fix-customer.sql
 
   e2e:
     name: End-to-end on the open-source stack

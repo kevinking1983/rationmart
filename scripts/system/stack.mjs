@@ -498,7 +498,8 @@ export const startStack = async (sys, { beforeMigrations = null } = {}) => {
  * Every minute, the riders for orders still waiting for one (checkout build, 0156; the retry and the
  * Console's no-rider alert). The two-day plan, the morning jobs and the B2B jobs (0068, 0144, 0151; once
  * scheduled only by their migrations) and, nightly, the timed jobs' own run history older than 14 days
- * cleared (runner build, 0164: P4).
+ * cleared (runner build, 0164: P4). Every minute, "We're now open" by SMS to the waitlist once its text is
+ * ready (customer build, 0166: R36).
  * Scheduling again replaces the jobs of the same
  * name, so a start never doubles them.
  */
@@ -517,6 +518,7 @@ select public.schedule_speed_jobs();
 select public.schedule_rider_assign_job();
 select public.schedule_delivery_jobs();
 select public.schedule_cron_history_job();
+select public.schedule_waitlist_sms_job();
 `;
 export const scheduleJobs = (profile) => {
   try {

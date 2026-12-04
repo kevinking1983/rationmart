@@ -323,7 +323,8 @@ test("every timed job a migration schedules is scheduled again at every start, b
   const atStart = new Set(called.flatMap((fn) => [...latest[fn].matchAll(/cron\.schedule\(\s*'([^']+)'/g)].map((m) => m[1])));
   const missing = [...jobs].filter((j) => !atStart.has(j));
   assert.deepEqual(missing, [], "jobs scheduled only by a migration");
-  for (const j of ["ration-two-day-plan", "ration-morning-jobs", "ration-b2b-jobs", "ration-cron-history"]) assert.ok(atStart.has(j), j);
+  // customer build (0166, R36): "We're now open" by SMS, every minute.
+  for (const j of ["ration-two-day-plan", "ration-morning-jobs", "ration-b2b-jobs", "ration-cron-history", "ration-waitlist-sms"]) assert.ok(atStart.has(j), j);
 });
 
 test("config.toml: authenticator apps on for the admins' two-step login, no SMS second step", () => {

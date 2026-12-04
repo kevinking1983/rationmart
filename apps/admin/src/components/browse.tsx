@@ -139,7 +139,8 @@ export function AreaWaitlistCard({ canEdit }: { canEdit: boolean }) {
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const notify = useMutation({
     mutationFn: (id: string) => browse.admin.notifyArea(id),
-    onSuccess: (n) => { setMessage({ text: n ? `Sent "we deliver here now" to ${n} ${n === 1 ? "person" : "people"}.` : "Nobody was waiting inside this store's area.", ok: true }); void qc.invalidateQueries({ queryKey: ["area-waitlist-admin"] }); },
+    // customer build (0166, R37): anyone the push cannot reach (no app on their phone) is put back to waiting.
+    onSuccess: (n) => { setMessage({ text: n ? `Sending "we deliver here now" to ${n} ${n === 1 ? "person" : "people"}. Anyone it cannot reach (no RationMart app on their phone) stays waiting.` : "Nobody was waiting inside this store's area.", ok: true }); void qc.invalidateQueries({ queryKey: ["area-waitlist-admin"] }); },
     onError: (e) => setMessage({ text: describeError(e), ok: false }),
   });
   if (!canEdit) return null;

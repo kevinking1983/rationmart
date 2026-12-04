@@ -20,5 +20,7 @@ export const smsValues = (kind: SmsKind, orderNumber: string, values?: unknown):
   if (kind === "refund_done") {
     return Array.isArray(values) && values.length === 2 && values.every((v) => typeof v === "string") ? (values as string[]) : null;
   }
+  // customer build (0166, R36): the waitlist texts have no values (the same words for every area).
+  if (kind === "waitlist_open" || kind === "business_open") return [];
   return kind === "login_otp" ? null : [orderNumber];
 };

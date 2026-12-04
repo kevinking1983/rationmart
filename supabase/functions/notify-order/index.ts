@@ -18,6 +18,7 @@ import { sendSms, type SmsKind } from "../_shared/sms.ts";
 import { orderSmsKind, smsValues } from "./sms.ts";
 import { neverFails } from "./push.ts";
 import { type NudgeSend, sendNudges } from "./nudge.ts";
+import { sendWaitlistSms } from "./waitlistSms.ts";
 import { timed } from "../_shared/timing.ts";
 import { isServiceCall } from "../_shared/serviceKey.ts";
 
@@ -75,11 +76,20 @@ interface WaitingPayload {
   to: string[];
 }
 
-/** An admin notified the waitlist for a store's area (admin_notify_area_waitlist, migration 0084). Sent once. */
+/**
+ * An admin notified the waitlist for a store's area (admin_notify_area_waitlist, migration 0084). Sent once;
+ * customer build (0166, R37): a sign-up (id) the push reached on no phone goes back to waiting.
+ */
 interface AreaOpenPayload {
   type: "AREA_OPEN";
   table: "area_waitlist";
-  record: { user_id: string; store_id: string; kind: string; area: string | null };
+  record: { id?: string; user_id: string; store_id: string; kind: string; area: string | null };
+}
+
+/** customer build (0166, R36): "We're now open" by SMS to the waitlist without a login (run_open_waitlist_sms). */
+interface WaitlistSmsPayload {
+  type: "WAITLIST_SMS";
+  sends: unknown;
 }
 
 
@@ -232,7 +242,7 @@ Deno.serve(timed("notify-order", async (req) => {
     const auth = req.headers.get("Authorization") ?? "";
     if (!isServiceCall(auth, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"))) throw new HttpError(401, "UNAUTHENTICATED");
 
-    const raw = (await req.json()) as WebhookPayload | SupportPayload | BackInStockPayload | ArrivedPayload | WaitingPayload | AreaOpenPayload | SmsPayload | ProductAddedPayload | PhotoMessagePayload | NudgePayload | MorningPayload | StandingPayload;
+    const raw = (await req.json()) as WebhookPayload | SupportPayload | BackInStockPayload | ArrivedPayload | WaitingPayload | AreaOpenPayload | SmsPayload | ProductAddedPayload | PhotoMessagePayload | NudgePayload | MorningPayload | StandingPayload | WaitlistSmsPayload;
     // notify build (0143): the reminders (run_notifier).
     if (raw.type === "NUDGE") {
       const results = await nudge(adminClient(), raw.sends);
@@ -252,6 +262,17 @@ Deno.serve(timed("notify-order", async (req) => {
       const m = standingEveningMessage(raw.record);
       return json({ ok: true, sent: await sendTo(adminClient(), raw.record.user_id, m.title, m.body, { standing_order_id: raw.record.standing_order_id, role: "customer" }) });
     }
+    // customer build (0166, R36): "We're now open" by SMS; what went is reported back.
+    if (raw.type === "WAITLIST_SMS") {
+      const db = adminClient();
+      const results = await sendWaitlistSms(raw.sends, (kind, phone) => sendSms(db, kind, phone, []));
+      for (const r of results) if (r.result !== "sent") console.log(`notify-order: waitlist SMS not sent (${r.result})`);
+      if (results.length) {
+        const { error } = await db.rpc("open_waitlist_sms_sent", { p_results: results });
+        if (error) console.log(`notify-order: waitlist SMS sent but not recorded (${error.message})`);
+      }
+      return json({ ok: true, sent: results.filter((r) => r.result === "sent").length, of: results.length });
+    }
     if (raw.type === "SMS") {
       const r = raw;
       return json({ ok: true, sms: await smsTo(adminClient(), r.user_id, r.kind, smsValues(r.kind, "", r.values)) });
@@ -270,7 +291,13 @@ Deno.serve(timed("notify-order", async (req) => {
     if (raw.type === "AREA_OPEN") {
       const r = raw.record;
       const m = areaOpenMessage(r.kind, r.area);
-      const sent = await sendTo(adminClient(), r.user_id, m.title, m.body, { store_id: r.store_id, role: "customer" });
+      const db = adminClient();
+      const sent = await sendTo(db, r.user_id, m.title, m.body, { store_id: r.store_id, role: "customer" });
+      // customer build (0166, R37): reached no phone (no app, or the push failed): it waits again.
+      if (!sent && r.id) {
+        const { error } = await db.rpc("area_waitlist_not_reached", { p_id: r.id, p_store_id: r.store_id });
+        if (error) console.log(`notify-order: an area message reached nobody and could not be put back (${error.message})`);
+      }
       return json({ ok: true, sent });
     }
     if (raw.type === "ARRIVED") {
