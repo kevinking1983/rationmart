@@ -240,7 +240,7 @@ begin
     if sqlerrm <> 'FORBIDDEN' then raise; end if;
   end;
   execute 'reset role';
-  -- The AI functions' key (as _shared/aiKey.ts works it out): recorded; a negative cost is refused.
+  -- The AI functions' key (as aiRecordKey in _shared/serviceKey.ts works it out): recorded; a negative cost is refused.
   perform set_config('request.headers', jsonb_build_object('x-ration-service', 'ai',
     'x-ration-ai-key', encode(sha256(convert_to('pay-test-service-key:ai-record', 'UTF8')), 'hex'))::text, true);
   execute 'set local role ai_service';
