@@ -1,11 +1,12 @@
 "use client";
 
-import { searchHints } from "@ration/api";
+import { businessHints, searchHints } from "@ration/api";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { useAiFeature } from "@/components/ai";
 import { AiBadge } from "@/components/ui";
+import { useBusinessPackage } from "@/lib/b2bHome";
 import { useStorePackage } from "@/lib/homePackage";
 import { useCatalogSource } from "@/stores/location";
 
@@ -13,11 +14,13 @@ import { useCatalogSource } from "@/stores/location";
  * Home's search hint (home build, 0148): it turns every few seconds through what sells here, and one
  * shows the assistant ("Ask for 'breakfast for 4'", only while smart search is on). Null off Home.
  */
-export function useTurningHint(on: boolean, smart: boolean): string | null {
+export function useTurningHint(on: boolean, smart: boolean, business = false): string | null {
   const source = useCatalogSource();
   // The same query as Home (one request between them).
-  const pkg = useStorePackage(on ? source : null).data;
-  const hints = on ? searchHints(pkg).filter((h) => smart || !h.startsWith("Ask for")) : [];
+  const pkg = useStorePackage(on && !business ? source : null).data;
+  // b2bhome build (0154): on the Business Home, its type's ("Search for 'idli rava 25 kg'").
+  const mine = useBusinessPackage(on && business ? source : null).data;
+  const hints = !on ? [] : business ? businessHints(mine) : searchHints(pkg).filter((h) => smart || !h.startsWith("Ask for"));
   const [i, setI] = useState(0);
   useEffect(() => {
     if (!on) return;

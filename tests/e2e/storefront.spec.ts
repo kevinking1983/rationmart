@@ -121,6 +121,10 @@ test("business customer orders from a B2B shop and waits for it to confirm stock
   await expect(page.getByRole("heading", { name: "Wholesale shops near you" })).toBeVisible();
   await page.getByRole("button", { name: "Shop here" }).first().click();
   await expect(page.getByText(/Shopping at/)).toBeVisible();
+  // b2bhome build (0154): the Business Home shows the rows of the business's type (a tea stall's are not dals),
+  // so the dal comes from Search at the same shop.
+  await page.getByLabel("Search products").fill("Toor Dal");
+  await page.getByLabel("Search products").press("Enter");
   await addToCart(page, "Toor Dal", 1);
   await page.getByRole("button", { name: /^Cart, 1 item/ }).click();
   await page.getByRole("link", { name: "Go to checkout" }).click();
