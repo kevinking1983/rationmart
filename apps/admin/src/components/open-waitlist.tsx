@@ -18,7 +18,7 @@ import { useMemo, useState } from "react";
 import { useDialog } from "@/components/dialog";
 import { EmptyState, NotForRole, PageHead, StatGrid, Tag } from "@/components/page-head";
 import { SettingChanges } from "@/components/setting-changes";
-import { downloadCsv } from "@/lib/csv";
+import { recordedCsv } from "@/lib/export-log";
 import { supabase } from "@/lib/supabase";
 import { isAdmin, useAuth } from "@/stores/auth";
 
@@ -61,6 +61,9 @@ function WaitlistBody({ v }: { v: OpenWaitlistView }) {
   const [phone, setPhone] = useState("");
   const done = (text: string) => { setMessage({ text, ok: true }); void qc.invalidateQueries({ queryKey: viewKey }); };
   const failed = (e: unknown) => setMessage({ text: describeOpenWaitlistAdminError(e), ok: false });
+  // console build (R26): the file is made only once its export is recorded.
+  const exportCsv = (name: string, rows: (string | number | null | undefined)[][], filters?: object) =>
+    recordedCsv("area_waitlist", name, rows, filters).then(() => setMessage(null), failed);
   const queue = useMutation({
     mutationFn: (a: { area: string; business: boolean }) => api.queue(a.area, a.business),
     onSuccess: (n, a) => done(n ? `${a.business ? `"Business delivery is open"` : `"We're now open"`} queued for ${n} ${n === 1 ? "number" : "numbers"} in ${a.area}. They are sent once SMS works.` : `Nobody in ${a.area}${a.business ? "'s business list" : ""} was waiting.`),
@@ -104,7 +107,7 @@ function WaitlistBody({ v }: { v: OpenWaitlistView }) {
       </StatGrid>
       {message ? <p className={`text-sm ${message.ok ? "text-mint-ink" : "text-danger-ink"}`} role="status">{message.text}</p> : null}
 
-      <Card title="By area" actions={<Button size="sm" variant="secondary" disabled={!v.signups.length} onClick={() => downloadCsv(fileName("all"), openWaitlistCsv(v.signups))}>Download all (CSV)</Button>}>
+      <Card title="By area" actions={<Button size="sm" variant="secondary" disabled={!v.signups.length} onClick={() => void exportCsv(fileName("all"), openWaitlistCsv(v.signups))}>Download all (CSV)</Button>}>
         <div className="space-y-3">
           <div className="w-72"><Field label="Find an area or pincode" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Kondapur or 500084" /></div>
           {areas.length ? (
@@ -119,7 +122,7 @@ function WaitlistBody({ v }: { v: OpenWaitlistView }) {
                   <td className="px-2 py-2 text-muted">{a.last_at ? fmtDate(a.last_at) : "—"}</td>
                   <td className="px-2 py-2">
                     <div className="flex flex-wrap justify-end gap-2">
-                      <Button size="sm" variant="ghost" disabled={!a.total} onClick={() => downloadCsv(fileName(a.business ? `${a.area} business` : a.area), openWaitlistCsv(rowsOf(a.area, !!a.business)))}>Download</Button>
+                      <Button size="sm" variant="ghost" disabled={!a.total} onClick={() => void exportCsv(fileName(a.business ? `${a.area} business` : a.area), openWaitlistCsv(rowsOf(a.area, !!a.business)), { area: a.area })}>Download</Button>
                       {a.business ? (
                         <Button size="sm" variant="secondary" disabled={!a.waiting} loading={queue.isPending && queue.variables?.area === a.area && queue.variables.business}
                           onClick={async () => {

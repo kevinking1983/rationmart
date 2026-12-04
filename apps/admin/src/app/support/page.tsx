@@ -9,8 +9,9 @@ import { useState } from "react";
 import { PRIORITY_LABEL, SOURCE_LABEL, age, useDeskRefs } from "@/components/support";
 import { EmptyState, LinkButton, PageHead, Tabs } from "@/components/page-head";
 import { Badge, Card, Checkbox, Spinner, Table } from "@/components/ui";
-import { admin, describeDeskError, desk, qk } from "@/lib/api";
+import { admin, describeDeskError, desk, qk, supportApi } from "@/lib/api";
 import { countdown, useNow } from "@/lib/live";
+import { openTooLong } from "@/lib/support-times";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/stores/auth";
 
@@ -37,12 +38,16 @@ const recentlyResolved = async (assignee: string | null, kind: TicketKind | null
   return (data ?? []) as unknown as InboxRow[];
 };
 
-/** Time left to the first reply; red once the deadline has passed without one. */
-function FirstResponse({ t, now }: { t: InboxRow; now: number }) {
-  if (t.first_response_at) return <span className="text-mint-ink">Answered</span>;
+/**
+ * Time left to the first reply; red once the deadline has passed without one. console build (R77): a
+ * ticket still open after Settings > Support limits' "sorted within" hours says so under it.
+ */
+function FirstResponse({ t, now, resolutionHours }: { t: InboxRow; now: number; resolutionHours?: number }) {
+  const late = openTooLong(t, resolutionHours, now) ? <span className="block text-xs font-semibold text-danger-ink">Open over {resolutionHours} h</span> : null;
+  if (t.first_response_at) return <><span className="text-mint-ink">Answered</span>{late}</>;
   if (t.status === "resolved" || t.status === "closed") return <span className="text-muted">—</span>;
   const overdue = new Date(t.first_response_due).getTime() <= now;
-  return <span className={overdue ? "font-semibold text-danger-ink" : "text-muted"}>{countdown(t.first_response_due, now)}</span>;
+  return <><span className={overdue ? "font-semibold text-danger-ink" : "text-muted"}>{countdown(t.first_response_due, now)}</span>{late}</>;
 }
 
 export default function SupportInboxPage() {
@@ -52,6 +57,7 @@ export default function SupportInboxPage() {
   const [mine, setMine] = useState(false);
   const [kind, setKind] = useState<TicketKind | null>(null);
   const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list, staleTime: 5 * 60_000 });
+  const rules = useQuery({ queryKey: qk.supportSettings, queryFn: supportApi.settings, staleTime: 5 * 60_000 });
   const now = useNow();
   const { playbookTitle, agentName } = useDeskRefs();
   const statuses = TABS.find((t) => t.key === tab)!.statuses;
@@ -96,7 +102,7 @@ export default function SupportInboxPage() {
                 <td className="px-3 py-2">{SOURCE_LABEL[t.source]}</td>
                 <td className="px-3 py-2">{t.priority === "normal" ? <span className="text-muted">Normal</span> : <Badge value={t.priority} label={PRIORITY_LABEL[t.priority]} />}</td>
                 <td className="px-3 py-2 text-muted">{age(t.created_at, now)}</td>
-                <td className="px-3 py-2"><FirstResponse t={t} now={now} /></td>
+                <td className="px-3 py-2"><FirstResponse t={t} now={now} resolutionHours={rules.data?.resolution_hours} /></td>
                 <td className="px-3 py-2 text-muted">{t.assignee_id ? (t.assignee_id === userId ? "Me" : (agentName(t.assignee_id) ?? "Agent")) : "—"}</td>
               </tr>
             ))}

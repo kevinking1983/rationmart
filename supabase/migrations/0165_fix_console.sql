@@ -15,7 +15,7 @@
 -- 4. R29: What-if now goes through ai_begin like every AI feature (12 a minute, the daily allowance,
 --    the mode). ai_begin refuses a feature whose monthly budget is 0, and What-if costs nothing, so
 --    its budget is set to US$1 where it was still 0 (as market prices, 0076); it never spends it.
--- 5. R26: exports of customers' details (Orders history, morning bookings, the waitlists) are recorded:
+-- 5. R26: exports of customers' details (Orders history, morning bookings and pick lists, the waitlists) are recorded:
 --    who, when, which list, how many rows and which filters were used (their names only, never the
 --    values: a typed phone number stays out). console_record_export; console_export_log (admins read).
 -- 6. R6: a stock transfer between locations kept the units but not their batch and expiry: the

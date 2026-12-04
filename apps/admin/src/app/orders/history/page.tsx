@@ -11,7 +11,7 @@ import { CHANNEL_LABEL, PAYMENT_LABEL, admin, describeError, qk } from "@/lib/ap
 import { allOrders, searchOrders, type OrderFilters, type OrderSearchRow } from "@/lib/console-a";
 // b2border build (0151): the Standing tag and the chosen delivery time on B2B rows.
 import { B2bOrderTimes, useB2bOrderBits } from "@/components/b2b-orders";
-import { downloadCsv } from "@/lib/csv";
+import { recordedCsv } from "@/lib/export-log";
 import { isAdmin, useAuth } from "@/stores/auth";
 import { formatInr, indiaDay, type OrderStatus, type PaymentMethod } from "@ration/shared";
 import { useUrlFilters } from "@/lib/url-filters";
@@ -91,7 +91,7 @@ export default function OrderHistoryPage() {
     setError(null);
     try {
       const all = await allOrders(filters);
-      downloadCsv(`orders-${indiaDay()}.csv`, exportRows(all));
+      await recordedCsv("orders", `orders-${indiaDay()}.csv`, exportRows(all), filters);
     } catch (e) {
       setError(describeError(e));
     } finally {

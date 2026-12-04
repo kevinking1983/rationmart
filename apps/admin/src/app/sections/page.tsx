@@ -9,7 +9,7 @@ import { useDialog } from "@/components/dialog";
 import { EmptyState, PageHead, StatGrid } from "@/components/page-head";
 import { Button, Card, Checkbox, Field, Select, Spinner, Stat, Table, fmtDate } from "@/components/ui";
 import { admin, describeError, qk } from "@/lib/api";
-import { downloadCsv } from "@/lib/csv";
+import { recordedCsv } from "@/lib/export-log";
 import { useAuth } from "@/stores/auth";
 import { indiaDay } from "@ration/shared";
 
@@ -121,10 +121,11 @@ function Waitlist({ sections, canEdit }: { sections: SectionRow[]; canEdit: bool
     onError: (e) => setError(describeError(e)),
   });
   const toggle = (id: string, on: boolean) => setSelected((cur) => { const next = new Set(cur); if (on) next.add(id); else next.delete(id); return next; });
-  const csv = () => downloadCsv(`ration-waitlist${channel ? `-${channel}` : ""}-${indiaDay()}.csv`, [
+  // console build (R26): the file is made only once its export is recorded.
+  const csv = () => void recordedCsv("waitlist", `ration-waitlist${channel ? `-${channel}` : ""}-${indiaDay()}.csv`, [
     ["phone", "name", "section", "pincode", "lat", "lng", "joined", "notified"],
     ...rows.map((w) => [w.profiles?.phone ?? "", w.profiles?.full_name ?? "", names.get(w.channel) ?? w.channel, w.pincode, w.lat, w.lng, w.created_at, w.notified_at]),
-  ]);
+  ], { section: channel }).then(() => setError(null), (e: unknown) => setError(describeError(e)));
   return (
     <Card title="Waitlist" actions={<Button size="sm" variant="secondary" onClick={csv} disabled={!rows.length}>Download CSV</Button>}>
       <div className="space-y-4">

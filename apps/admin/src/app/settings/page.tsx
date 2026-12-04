@@ -16,7 +16,7 @@ import { MorningSettingsCard } from "@/components/morning";
 import { B2bOrdersSettingsCard } from "@/components/b2b-orders";
 // b2bhome build (0154): Business Home (its words and numbers; the starting profiles per type of business).
 import { B2bHomeSettingsCard } from "@/components/b2b-home";
-import { LoginCodesCard, MissingItemsCard, PaymentOptionsCard, StockLevelSettingsCard, WalletCreditCard } from "@/components/console-controls";
+import { LoginCodesCard, MissingItemsCard, PaymentOptionsCard, StockLevelSettingsCard, SupportLimitsCard, WalletCreditCard } from "@/components/console-controls";
 // forothers build (0120): orders for someone else.
 import { ForOthersSettingsCard } from "@/components/for-others";
 import { FamilyCartSettingsCard } from "@/components/family-cart";
@@ -153,6 +153,8 @@ export default function SettingsPage() {
         // familycart build (0122): the family cart's limits.
         { id: "family-cart", title: "Family cart", el: <FamilyCartSettingsCard /> },
         { id: "missing-item-refunds", title: "Missing-item refunds", el: <MissingItemsCard /> },
+        // console build (r4, 0165): refund and goodwill limits, repeat claims, reply times.
+        { id: "support-limits", title: "Support limits", el: <SupportLimitsCard /> },
         // morning build (0144): the window, the cut-off, when the orders are made, the stores, the end message.
         { id: "morning-deliveries", title: "Morning deliveries", el: <MorningSettingsCard /> },
         // b2border build (0151): the evening message, the cut-off and the delivery times offered at checkout.

@@ -54,8 +54,10 @@ export interface AiFeatureRow {
   route: AiProvider[];
   local_model: string;
   gemini_model: string;
-  /** Anthropic model. */
-  model: string;
+  /** Anthropic model: typed by an admin; empty: that provider is skipped (console build, 0165: no default). */
+  model: string | null;
+  /** The owner's switch (DPDP): keep the request as the model saw it, for training (0057). */
+  keep_for_training?: boolean;
   last_reviewed: string | null;
   notes: string | null;
   /** Uses per person per day; null: 30 (agents and admins at least 200). Also at most 12 a minute. */
@@ -575,6 +577,11 @@ export const createAiApi = (client: Client) => ({
     patch: Partial<Pick<AiFeatureRow, "mode" | "owner" | "monthly_budget_usd" | "success_measure" | "fallback" | "last_reviewed" | "notes" | "route" | "local_model" | "gemini_model" | "model" | "daily_allowance">>,
   ) => {
     await ok(client.rpc("admin_update_ai_feature", { p_key: key, p_patch: patch }));
+  },
+  /** console build (r4): the owner's training-data switch, on the AI features page (owner only, in the settings log). */
+  setTraining: async (key: AiFeature, on: boolean): Promise<void> => {
+    const { error } = await (client as unknown as { rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ error: unknown }> }).rpc("owner_set_ai_training", { p_key: key, p_on: on });
+    if (error) throw error;
   },
   stats: async (days = 30): Promise<AiFeatureStats[]> => (await ok(client.rpc("admin_ai_feature_stats", { p_days: days }))) as unknown as AiFeatureStats[],
   recent: async (feature?: AiFeature, limit = 50): Promise<AiRecommendationRow[]> => {
