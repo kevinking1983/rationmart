@@ -7,9 +7,10 @@
  * accepting goes through the normal action a person takes (the agent sends the reply, the customer
  * adds to their cart, the admin records the goods received).
  *
- * The function holds no service key. It calls the database with the asking person's token and the
- * header "x-ration-service: ai", which runs the request as the database role ai_service: it can
- * read only the context functions it needs and write only ai_record_recommendation (migration 0040).
+ * The function does not call the database with the service key. It calls it with the asking person's
+ * token and the header "x-ration-service: ai", which runs the request as the database role
+ * ai_service: it can read only the context functions it needs and write only ai_record_recommendation
+ * (migration 0040), which also wants the AI functions' key (x-ration-ai-key, 0160).
  *
  *   { feature: "support_reply_draft", ticket_id }
  *   { feature: "list_to_cart", store_id, text?, image?: { media_type, data }, assistant?: true }
@@ -39,11 +40,12 @@
  * order, and customers' list photos only if they send them to the store as a photo order.
  *
  * Secrets: GEMINI_API_KEY, OLLAMA_URL (and OLLAMA_IMAGES=on to let the local model read photos),
- * VISION_URL (RATION's vision service: reading photos, Lens), ANTHROPIC_API_KEY, DATA_GOV_IN_API_KEY (Agmarknet mandi prices); GEMINI_PRICES="in,out" (US$ per million tokens) once on a paid Gemini key.
+ * VISION_URL (RATION's vision service: reading photos, Lens), ANTHROPIC_API_KEY, DATA_GOV_IN_API_KEY (Agmarknet mandi prices); GEMINI_PRICES="in,out" (US$ per million tokens) on a paid Gemini key, or "free" on the free tier (without it the key is not used).
  */
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
+import { aiRecordKey } from "../_shared/serviceKey.ts";
 import { requireUser } from "../_shared/supabase.ts";
 import { adminAssistant } from "./admin.ts";
 import { askData } from "./ask_data.ts";
@@ -53,6 +55,7 @@ import {
   type Attempt,
   buildProviders,
   GeminiProvider,
+  geminiPrices,
   LocalProvider,
   NoProviderAnswered,
   type Provider,
@@ -87,12 +90,26 @@ type Feature = "support_reply_draft" | "list_to_cart" | "bill_reader" | "ask_dat
 type Begin = (feature: string) => Promise<{ providers: Provider[]; skipped: Attempt[] }>;
 type Ctx = { db: SupabaseClient; providers: Provider[]; skipped: Attempt[]; body: Json; begin: Begin };
 
-/** Database client acting as the asking person, switched to the ai_service role. */
-const aiDatabase = (token: string): SupabaseClient =>
+/**
+ * Database client acting as the asking person, switched to the ai_service role. It carries the AI
+ * functions' key (build pay, M2): without it the database refuses to record AI work, so a person who
+ * sends the AI header themselves cannot write AI records or costs.
+ */
+const aiDatabase = (token: string, aiKey: string): SupabaseClient =>
   createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_ANON_KEY") ?? "", {
-    global: { headers: { Authorization: `Bearer ${token}`, "x-ration-service": "ai" } },
+    global: { headers: { Authorization: `Bearer ${token}`, "x-ration-service": "ai", "x-ration-ai-key": aiKey } },
     auth: { persistSession: false },
   });
+
+/** Whether the asking person is an admin (their own profile, read with their own login). */
+const isAdminLogin = async (token: string, userId: string): Promise<boolean> => {
+  const db = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_ANON_KEY") ?? "", {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { persistSession: false },
+  });
+  const { data } = await db.from("profiles").select("role").eq("id", userId).maybeSingle();
+  return (data as { role?: string } | null)?.role === "admin";
+};
 
 const rpc = async <T>(db: SupabaseClient, fn: string, args: Json = {}): Promise<T> => {
   const { data, error } = await db.rpc(fn, args);
@@ -265,7 +282,13 @@ const status = async () => {
   const gemini = Deno.env.get("GEMINI_API_KEY");
   return {
     local: { configured: !!ollama, reads_photos: Deno.env.get("OLLAMA_IMAGES") === "on", ...(ollama ? await LocalProvider.status(ollama) : { reachable: false, models: [] }) },
-    gemini: { configured: !!gemini, paid_prices: !!Deno.env.get("GEMINI_PRICES"), models: gemini ? await GeminiProvider.models(gemini) : [] },
+    // build pay (R10): paid_prices only with real prices; prices_missing: a key not used for want of them.
+    gemini: {
+      configured: !!gemini,
+      paid_prices: (geminiPrices(Deno.env.get("GEMINI_PRICES"))?.some((n) => n > 0)) ?? false,
+      prices_missing: !!gemini && !geminiPrices(Deno.env.get("GEMINI_PRICES")),
+      models: gemini ? await GeminiProvider.models(gemini) : [],
+    },
     anthropic: { configured: !!Deno.env.get("ANTHROPIC_API_KEY") },
     vision: Deno.env.get("VISION_URL") ? { configured: true, ...(await HttpVision.status(Deno.env.get("VISION_URL") ?? "")) } : { configured: false, reachable: false, reader: null, embedder: null },
   };
@@ -276,14 +299,18 @@ Deno.serve(timed("ai-assist", async (req) => {
   if (options) return options;
   try {
     if (req.method !== "POST") throw new HttpError(405, "METHOD_NOT_ALLOWED");
-    await requireUser(req);
+    const user = await requireUser(req);
     const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
     const body = (await req.json()) as Json;
-    if (body.action === "status") return json(await status());
+    // The AI features page only (build pay): each status makes outside calls and lists the setup.
+    if (body.action === "status") {
+      if (!(await isAdminLogin(token, user.id))) throw new HttpError(403, "FORBIDDEN");
+      return json(await status());
+    }
     const feature = String(body.feature ?? "") as Feature;
     if (!(feature in FEATURES)) throw new HttpError(400, "BAD_REQUEST");
 
-    const db = aiDatabase(token);
+    const db = aiDatabase(token, await aiRecordKey(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")));
     // Mode, budget, allowance and route, and that this request really runs as the AI role.
     const cfg = await rpc<RouteConfig>(db, "ai_begin", { p_feature: feature });
     const { providers, skipped } = buildProviders(cfg, Deno.env);

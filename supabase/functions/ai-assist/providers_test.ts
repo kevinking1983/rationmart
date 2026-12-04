@@ -1,6 +1,6 @@
 import { assertEquals, assertRejects } from "jsr:@std/assert@1.0.14";
 
-import { ask, buildProviders, LocalProvider, NoProviderAnswered, route } from "./providers.ts";
+import { ask, buildProviders, geminiPrices, LocalProvider, NoProviderAnswered, route } from "./providers.ts";
 import { LIST_SCHEMA } from "./prompts.ts";
 
 /** A stand-in for Ollama on this computer that answers with the given message content. */
@@ -68,4 +68,21 @@ Deno.test("an answer that fails the check is tried elsewhere, and kept with its 
   } finally {
     await one.close();
   }
+});
+
+Deno.test("build pay (R10): a Gemini key is used only with its prices, or marked free", () => {
+  assertEquals(geminiPrices("0.3,2.5"), [0.3, 2.5]);
+  assertEquals(geminiPrices(" free "), [0, 0]);
+  assertEquals(geminiPrices(undefined), null);
+  assertEquals(geminiPrices(""), null);
+  assertEquals(geminiPrices("abc"), null);
+  assertEquals(geminiPrices("0,0"), null, "zero prices: say free");
+  assertEquals(geminiPrices("1"), null);
+  assertEquals(geminiPrices("-1,2"), null);
+  const cfg = { route: ["gemini"] as ("gemini")[], local_model: "a", gemini_model: "g", model: "m" };
+  const noPrices = buildProviders(cfg, { get: (k) => (k === "GEMINI_API_KEY" ? "key" : undefined) });
+  assertEquals(noPrices.providers.length, 0);
+  assertEquals(noPrices.skipped[0].error.startsWith("no prices (GEMINI_PRICES"), true);
+  const env = new Map([["GEMINI_API_KEY", "key"], ["GEMINI_PRICES", "free"]]);
+  assertEquals(buildProviders(cfg, { get: (k) => env.get(k) }).providers.map((p) => p.name), ["gemini"]);
 });
