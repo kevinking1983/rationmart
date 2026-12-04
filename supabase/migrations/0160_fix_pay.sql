@@ -20,7 +20,7 @@
 -- Replaced (from their latest definitions): public.confirm_payment (0065), public.confirm_morning_payment
 -- (0144), public.confirm_dues_payment (0073), public.record_refund_event (0011), public.console_alert_seen
 -- (0156), public.ai_record_recommendation (0042).
--- Altered: public.console_alerts (kind and close_reason checks: 'extra_payment').
+-- Altered: public.console_alerts (kind check: 'extra_payment').
 -- New: table public.extra_payments; functions core.pay_alert, core.extra_payment_record,
 -- public.record_unmatched_payment, public.claim_extra_refunds, public.record_extra_refund_attempt,
 -- core.ai_recorder_ok.
