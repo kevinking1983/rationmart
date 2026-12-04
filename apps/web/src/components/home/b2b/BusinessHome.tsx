@@ -41,7 +41,7 @@ import { OrderYourWay } from "../OrderYourWay";
 import { Eyebrow, NOT_EASY, RowSkeleton, Thumb, TileButton } from "../parts";
 import { BrandTile } from "../rows";
 import { Sheet } from "../Sheet";
-import { Banners, CategoriesGrid, Chips, EndLine, Hero, SideCard } from "../next/HomeNext";
+import { BackToTopPill, Banners, CategoriesGrid, Chips, EndLine, Hero, SideCard } from "../next/HomeNext";
 
 const href = (link: string | null | undefined) => (link ? homeLinkForWeb(link) : undefined);
 
@@ -275,6 +275,7 @@ export function BusinessHome({ storeId, shop, mine, loading, failed, onRetry, ev
       })}
       {rows < 3 ? <section aria-label="More to explore">{everyday(4)}</section> : null}
       <EndLine />
+      <BackToTopPill />
     </>
   );
 }
