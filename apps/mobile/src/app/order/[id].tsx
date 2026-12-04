@@ -20,6 +20,7 @@ import { OrderWait } from "@/components/orders/OrderWait";
 import { PenaltyNote } from "@/components/orders/PenaltyNote";
 import { RateDelivery } from "@/components/orders/RateDelivery";
 import { RateItem } from "@/components/orders/RateItem";
+import { TaxInvoiceButton } from "@/components/orders/TaxInvoice";
 import { reorder } from "@/components/orders/reorder";
 import { isActive, STATUS_LABEL } from "@/components/orders/status";
 import { Timeline } from "@/components/orders/Timeline";
@@ -346,6 +347,8 @@ export default function OrderScreen() {
           </View>
 
           <OrderBill orderId={o.id} />
+          {/* b2bbill build (0155): the shop's GST tax invoice of a B2B order (off until delivered). */}
+          <TaxInvoiceButton order={o} />
 
           <Button title="Order these again" fullWidth onPress={() => void reorder(o)} style={{ marginTop: 8 }} />
           {openTickets.map((t) => (

@@ -118,3 +118,5 @@ export * from "./speed";
 export * from "./b2bHome";
 // checkout build (0156): the cart re-checks the busy rule every minute, and the payment page is made ready early.
 export * from "./checkoutReady";
+// b2bbill build (0155): the GST tax invoice of a B2B order (download, the shop's invoice details).
+export * from "./taxInvoice";

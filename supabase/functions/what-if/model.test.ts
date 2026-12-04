@@ -2,7 +2,23 @@ import { assert, assertAlmostEquals, assertEquals, assertRejects } from "jsr:@st
 
 import { HttpError } from "../_shared/http.ts";
 import { type DbInputs, handleWhatIf } from "./handler.ts";
-import { type Assumptions, basketMean, feeLoad, lateShare, type ModelInput, MODEL_VERSION, poisson, readChange, rng, shareBelow, simulate, type StoreIn } from "./model.ts";
+import {
+  type Assumptions,
+  type B2BChange,
+  b2bApplies,
+  b2bOrdersPerBusiness,
+  basketMean,
+  feeLoad,
+  lateShare,
+  type ModelInput,
+  MODEL_VERSION,
+  poisson,
+  readChange,
+  rng,
+  shareBelow,
+  simulate,
+  type StoreIn,
+} from "./model.ts";
 
 // The starting assumptions as migration 0142 seeds them (the test set's patterns and the owner's judgement).
 const SEED: Assumptions = {
@@ -71,7 +87,7 @@ Deno.test("the same input gives the same answer; today's values tried give today
   assertEquals(simulate(same), simulate(same));
   const r = simulate(same);
   assertEquals(r.orders.mid, r.orders.now);
-  assertEquals(r.profit.mid, r.profit.now);
+  assertEquals(r.profit!.mid, r.profit!.now);
   assert(r.orders.low <= r.orders.mid && r.orders.mid <= r.orders.high);
   assertEquals(r.weeks, 200);
   assertEquals(r.stores.length, 2); // 10-minute: the two dark stores
@@ -104,7 +120,7 @@ Deno.test("extra riders where riders are short: more on time, at a cost", () => 
   // Nothing short: extra riders only cost money.
   const calm = simulate(input({ type: "riders", store_id: STORES[0].id, from_hour: 10, to_hour: 12, extra: 1 }));
   assertEquals(calm.on_time.mid, calm.on_time.now);
-  assert(calm.profit.mid < calm.profit.now);
+  assert(calm.profit!.mid < calm.profit!.now);
 });
 
 Deno.test("a new store's area adds its orders and its weekly costs", () => {
@@ -161,3 +177,105 @@ Deno.test("the request: checked, switched off in AI features, recorded as the se
   assertEquals(out.saved, false);
   assertEquals(out.results.weeks, 50);
 });
+
+// ---------------------------------------------------------------------------------------------
+// B2B (b2bbill build, 0155)
+// ---------------------------------------------------------------------------------------------
+const B2B_SEED: Assumptions = {
+  ...SEED,
+  b2b_businesses_per_area: { shop: 100, stores: {} },
+  b2b_orders_per_week: { kirana: 1, restaurant: 1.5, tiffin: 2, bakery: 1.5, tea_cafe: 1, caterer: 1, hostel_pg: 1, office_pantry: 0.5, other: 1 },
+  basket_b2b: { low: 250000, high: 1200000 },
+  standing_share: 30,
+};
+const B2B_FEES = { min_order: 150000, small_cart_fee: 0, small_cart_below: 0, delivery_fee: 5000, free_delivery_from: 500000 };
+const SHOPS = [
+  { id: "44444444-4444-4444-8444-444444444444", name: "Sri Balaji Wholesale", self_delivery: false, fees: B2B_FEES },
+  { id: "55555555-5555-4555-8555-555555555555", name: "Laxmi Traders", self_delivery: true, fees: { ...B2B_FEES, delivery_fee: 0 } },
+];
+const b2b = (over: Partial<B2BChange> = {}): B2BChange => ({ type: "b2b", store_id: null, values: {}, group: null, standing_share: null, ...over });
+const b2bInput = (change: B2BChange, over: Partial<ModelInput> = {}): ModelInput => ({ assumptions: B2B_SEED, real: REAL, stores: STORES, shops: SHOPS, change, weeks: 200, ...over });
+
+Deno.test("B2B: orders a business places, weighed by the saved types", () => {
+  const per = B2B_SEED.b2b_orders_per_week!;
+  assertAlmostEquals(b2bOrdersPerBusiness(per), 10.5 / 9, 1e-9);
+  assertEquals(b2bOrdersPerBusiness(per, { tiffin: 3, kirana: 1 }), 1.75);
+  assertEquals(b2bOrdersPerBusiness(per, { unknown: 5 }), b2bOrdersPerBusiness(per));
+  assertEquals(b2bOrdersPerBusiness({}), 0);
+});
+
+Deno.test("B2B: today's values tried give today's figures; no profit, sales instead", () => {
+  const r = simulate(b2bInput(b2b({ values: { delivery_fee: 5000 } })));
+  assertEquals(r.section, "b2b");
+  assertEquals(r.profit, null);
+  assertEquals(r.margin_source, null);
+  assertEquals(r.orders.mid, r.orders.now);
+  assertEquals(r.sales!.mid, r.sales!.now);
+  assertEquals(r.stores, SHOPS.map((s) => s.id));
+  assert(r.orders.mid > 150 && r.orders.mid < 300, `orders ${r.orders.mid}`); // 2 shops x 100 businesses x ~1.17
+  assertEquals(simulate(b2bInput(b2b({ values: { delivery_fee: 5000 } }))), r);
+});
+
+Deno.test("B2B: a higher minimum or fee loses one-off orders, only where we deliver", () => {
+  const fee = simulate(b2bInput(b2b({ values: { delivery_fee: 15000 } })));
+  assert(fee.orders.mid < fee.orders.now, `fee ${fee.orders.mid} vs ${fee.orders.now}`);
+  const min = simulate(b2bInput(b2b({ values: { min_order: 500000 } })));
+  assert(min.orders.mid < min.orders.now);
+  assert(min.lost_orders.mid > min.lost_orders.now);
+  assert(min.basket.mid > min.basket.now);
+  // The shop that delivers itself keeps its own minimum and fee: nothing changes there.
+  const own = simulate(b2bInput(b2b({ store_id: SHOPS[1].id, values: { min_order: 500000 } })));
+  assertEquals(own.orders.mid, own.orders.now);
+  assertEquals(b2bApplies(b2b({ values: { min_order: 1 } }), [SHOPS[1]]), false);
+  assertEquals(b2bApplies(b2b({ standing_share: 50 }), [SHOPS[1]]), true);
+});
+
+Deno.test("B2B: more standing orders, fewer lost below the minimum and better on time", () => {
+  const more = simulate(b2bInput(b2b({ standing_share: 80 })));
+  assert(more.on_time.mid > more.on_time.now, `on time ${more.on_time.mid} vs ${more.on_time.now}`);
+  assert(more.lost_orders.mid < more.lost_orders.now);
+});
+
+Deno.test("B2B: dearer group, larger sales on the same orders", () => {
+  const g = simulate(b2bInput(b2b({ group: { category_id: "66666666-6666-4666-8666-666666666666", category_name: "Oils", pct: 10, share: 30 } })));
+  assert(g.basket.mid > g.basket.now);
+  assert(g.sales!.mid > g.sales!.now);
+});
+
+Deno.test("B2B: changes the function accepts and refuses", () => {
+  assertEquals(readChange({ type: "b2b", store_id: null, values: { min_order: 200000 } }), b2b({ values: { min_order: 200000 } }));
+  assertEquals(readChange({ type: "b2b", standing_share: 50 }), b2b({ standing_share: 50 }));
+  assertEquals(
+    readChange({ type: "b2b", group: { category_id: "66666666-6666-4666-8666-666666666666", category_name: "Oils", pct: -5 } }),
+    b2b({ group: { category_id: "66666666-6666-4666-8666-666666666666", category_name: "Oils", pct: -5, share: null } }),
+  );
+  assertEquals(readChange({ type: "b2b" }), null);
+  assertEquals(readChange({ type: "b2b", values: { small_cart_fee: 100 } }), null);
+  assertEquals(readChange({ type: "b2b", values: { min_order: -1 } }), null);
+  assertEquals(readChange({ type: "b2b", standing_share: 120 }), null);
+  assertEquals(readChange({ type: "b2b", group: { category_id: "x", pct: 5 } }), null);
+  assertEquals(readChange({ type: "b2b", group: { category_id: "66666666-6666-4666-8666-666666666666", pct: 0 } }), null);
+});
+
+Deno.test("B2B: the request needs a shop it applies to", async () => {
+  const deps = { inputs: () => Promise.resolve(DB_B2B), record: () => Promise.resolve("rec-2") };
+  const out = await handleWhatIf({ change: { type: "b2b", values: { min_order: 200000 } }, weeks: 50, label: "B2B minimum" }, deps);
+  assertEquals(out.results.section, "b2b");
+  await assertRejects(
+    () => handleWhatIf({ change: { type: "b2b", store_id: SHOPS[1].id, values: { min_order: 200000 } }, weeks: 50, label: "x" }, deps),
+    HttpError,
+    "no B2B shop",
+  );
+  await assertRejects(
+    () => handleWhatIf({ change: { type: "b2b", standing_share: 50 }, weeks: 50, label: "x" }, { ...deps, inputs: () => Promise.resolve({ ...DB_B2B, b2b_shops: [] }) }),
+    HttpError,
+    "no B2B shop",
+  );
+});
+
+const DB_B2B: DbInputs = {
+  ...DB,
+  assumptions: Object.entries(B2B_SEED).map(([key, value]) => ({ key, value, source: "test_set" })),
+  real: { ...DB.real, b2b: { types: { tiffin: 2, kirana: 1 } } },
+  b2b_shops: SHOPS.map((s) => ({ ...s, fees: { ...s.fees } })),
+};

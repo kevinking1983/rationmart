@@ -112,6 +112,10 @@ jobs:
       - name: Picking the rider just after the order (checkout build)
         working-directory: supabase/functions
         run: deno check assign-riders/index.ts && deno test --allow-env assign-riders/
+      # b2bbill build (0155): the GST tax invoice's PDF (words, figures, CGST/SGST or IGST columns, a well-formed file) and its request.
+      - name: The tax invoice PDF (b2bbill)
+        working-directory: supabase/functions
+        run: deno check tax-invoice/index.ts && deno test --allow-env tax-invoice/
 
   vision:
     name: Vision service (its logic, with fake models)
@@ -443,6 +447,9 @@ jobs:
       # checkout build (0156): the rider picked just after the order, the retry every minute and the 5-minute alert; the busy gate still refuses.
       - name: Rider assignment after the order (0156; retry, the no-rider alert, the busy gate)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/checkout.sql
+      # b2bbill build (0155): the GST tax invoice (numbers per shop and year, CGST/SGST or IGST), the scorecard's B2B shops, What-if B2B inputs.
+      - name: B2B tax invoice, scorecard and What-if (0155)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/b2b-bill.sql
 
   e2e:
     name: End-to-end on the open-source stack

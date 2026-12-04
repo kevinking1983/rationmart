@@ -14,6 +14,7 @@ import { B2bOrderTimes, useB2bOrderBits } from "@/components/b2b-orders";
 import { downloadCsv } from "@/lib/csv";
 import { isAdmin, useAuth } from "@/stores/auth";
 import { formatInr, indiaDay, type OrderStatus, type PaymentMethod } from "@ration/shared";
+import { useUrlFilters } from "@/lib/url-filters";
 
 const PAGE = 50;
 const OPEN: OrderStatus[] = ["awaiting_confirmation", "awaiting_customer", "pending_payment", "placed", "accepted", "packing", "ready", "picked_up", "out_for_delivery"];
@@ -63,6 +64,8 @@ export default function OrderHistoryPage() {
   const [applied, setApplied] = useState("");
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // b2bbill build (0155): the scorecard's "This shop's orders and log ›" opens this list for the shop's Business orders.
+  useUrlFilters({ store: setStoreId, view: (v) => { if (v === "b2b") setChannel("b2b"); } });
 
   const filters: OrderFilters = {
     q: applied,

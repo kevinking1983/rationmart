@@ -1,7 +1,7 @@
 // The What-if request without the server around it (tested in model.test.ts): checks the body,
 // turns the database's inputs into the model's, runs it, and records the try.
 import { HttpError } from "../_shared/http.ts";
-import { type Assumptions, type ModelInput, MODEL_VERSION, readChange, type Real, SERVICE, simulate, type StoreIn } from "./model.ts";
+import { type Assumptions, b2bApplies, type ModelInput, MODEL_VERSION, readChange, type Real, SERVICE, type ShopIn, shopsOf, simulate, type StoreIn } from "./model.ts";
 
 /** admin_whatif_inputs, as the function reads it. */
 export interface DbInputs {
@@ -13,8 +13,12 @@ export interface DbInputs {
     bag_cost: number | null;
     margin_pct: number | null;
     costed_lines: number;
+    /** b2bbill build (0155). */
+    b2b?: { types?: Record<string, number> | null } | null;
   };
   stores: { id: string; name: string; kind: "dark_store" | "godown"; fees: Record<string, number | null> }[];
+  /** The B2B shops (b2bbill build, 0155). */
+  b2b_shops?: { id: string; name: string; self_delivery: boolean; fees: Record<string, number | null> }[];
 }
 
 /** What the service records with ai_record_recommendation (as every AI service). */
@@ -41,26 +45,25 @@ const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : Num
 
 export const toModelInput = (db: DbInputs, change: ModelInput["change"], weeks: number): ModelInput => {
   const a = Object.fromEntries(db.assumptions.map((x) => [x.key, x.value])) as unknown as Assumptions;
-  const stores: StoreIn[] = db.stores.map((s) => ({
-    id: s.id,
-    name: s.name,
-    kind: s.kind,
-    fees: {
-      min_order: n(s.fees.min_order),
-      small_cart_fee: n(s.fees.small_cart_fee),
-      small_cart_below: n(s.fees.small_cart_below),
-      delivery_fee: n(s.fees.delivery_fee),
-      free_delivery_from: n(s.fees.free_delivery_from),
-    },
-  }));
+  const fees = (f: Record<string, number | null>) => ({
+    min_order: n(f.min_order),
+    small_cart_fee: n(f.small_cart_fee),
+    small_cart_below: n(f.small_cart_below),
+    delivery_fee: n(f.delivery_fee),
+    free_delivery_from: n(f.free_delivery_from),
+  });
+  const stores: StoreIn[] = db.stores.map((s) => ({ id: s.id, name: s.name, kind: s.kind, fees: fees(s.fees) }));
+  // b2bbill build (0155): the B2B shops and the saved businesses' types.
+  const shops: ShopIn[] = (db.b2b_shops ?? []).map((s) => ({ id: s.id, name: s.name, self_delivery: s.self_delivery === true, fees: fees(s.fees) }));
   const real: Real = {
     rider_pay: { per_drop: n(db.real.rider_pay?.per_drop), per_km: n(db.real.rider_pay?.per_km) },
     bag_fee: n(db.real.bag_fee),
     bag_cost: n(db.real.bag_cost),
     margin_pct: db.real.margin_pct === null || db.real.margin_pct === undefined ? null : n(db.real.margin_pct),
     costed_lines: n(db.real.costed_lines),
+    b2b_types: Object.fromEntries(Object.entries(db.real.b2b?.types ?? {}).map(([k, v]) => [k, n(v)])),
   };
-  return { assumptions: a, real, stores, change, weeks };
+  return { assumptions: a, real, stores, shops, change, weeks };
 };
 
 export const handleWhatIf = async (body: unknown, deps: Deps) => {
@@ -72,7 +75,12 @@ export const handleWhatIf = async (body: unknown, deps: Deps) => {
   const db = (await deps.inputs()) as DbInputs;
   if (!db?.open) throw new HttpError(403, "AI_OFF", "What-if is switched off in AI features.");
   const input = toModelInput(db, change, weeks);
-  if (change.type !== "new_store" && !input.stores.some((s) => (change.type === "fees" ? s.kind === (change.section === "ten_min" ? "dark_store" : "godown") : true))) {
+  if (change.type === "b2b") {
+    // b2bbill build (0155): a shop to try it on (a minimum or fee change: one we deliver for), and the B2B assumptions.
+    if (!b2bApplies(change, shopsOf(input)) || !input.assumptions.b2b_orders_per_week) {
+      throw new HttpError(400, "NO_STORES", "There is no B2B shop this change applies to.");
+    }
+  } else if (change.type !== "new_store" && !input.stores.some((s) => (change.type === "fees" ? s.kind === (change.section === "ten_min" ? "dark_store" : "godown") : true))) {
     throw new HttpError(400, "NO_STORES", "There is no store this change applies to.");
   }
   const started = Date.now();
@@ -83,7 +91,12 @@ export const handleWhatIf = async (body: unknown, deps: Deps) => {
     weeks: results.weeks,
     // Every try rests on the assumptions until real orders replace them (the owner sets them from real figures after launch).
     on_assumptions: true,
-    inputs: { assumptions: Object.fromEntries(db.assumptions.map((x) => [x.key, { value: x.value, source: x.source }])), real: input.real, stores: input.stores },
+    inputs: {
+      assumptions: Object.fromEntries(db.assumptions.map((x) => [x.key, { value: x.value, source: x.source }])),
+      real: input.real,
+      stores: input.stores,
+      ...(change.type === "b2b" ? { shops: input.shops } : {}),
+    },
   };
   const id = await deps.record({
     p_feature: "what_if",

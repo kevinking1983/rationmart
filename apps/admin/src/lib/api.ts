@@ -23,6 +23,8 @@ import { createDishesAdminApi, describeDishesError } from "@ration/api";
 import { createPricingApi } from "@ration/api";
 // reports build (0142).
 import { createReportsNextApi } from "@ration/api";
+// b2bbill build (0155)
+import { createTaxInvoiceApi } from "@ration/api";
 // speed build (0152): Settings > Speed targets, Reports > Speed, the catalogue purge alert.
 import { createSpeedApi } from "@ration/api";
 
@@ -300,3 +302,6 @@ export const reportsNext = createReportsNextApi(supabase);
 // speed build (0152): Settings > Speed targets, Reports > Speed (the slowest 5% this week against the
 // targets, the report pages' times, the slow-question list) and the catalogue purge alert.
 export const speed = createSpeedApi(supabase);
+
+// b2bbill build (0155): the GST tax invoice of a B2B order (download on the order page) and the shop's invoice details.
+export const taxInvoices = createTaxInvoiceApi(supabase);

@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { PageHead } from "@/components/page-head";
+import { ShopTaxInvoiceCard } from "@/components/tax-invoice";
 import { Button, Card, Checkbox, Field, Select, Spinner, rupees, toPaise } from "@/components/ui";
 import { describeWorkError, partner, qk } from "@/lib/api";
 import { useMyShops } from "@/lib/shop";
@@ -121,6 +122,8 @@ export default function ShopSettingsPage() {
     <div className="max-w-4xl space-y-4">
       <PageHead crumbs={["Shop"]} title="Shop settings" sub={<>{shop.name} · {shop.code}</>} />
       <SettingsForm key={`${shop.id}:${shop.is_open}:${shop.closed_by ?? ""}:${shop.min_order_amount}:${shop.order_mode}:${shop.delivery_mode}:${shop.confirm_minutes}`} shop={shop} />
+      {/* b2bbill build (0155): the legal name and the invoice number prefix on the shop's GST tax invoices. */}
+      <ShopTaxInvoiceCard storeId={shop.id} />
     </div>
   );
 }

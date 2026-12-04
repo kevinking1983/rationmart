@@ -4,7 +4,10 @@
  * and approve (docs/TODO.md, "Legal page drafts for the lawyer", 26 Nov 2026). Not legal advice.
  * One text for the website and the app, so they never drift apart.
  *
- * - B2B (wholesale shops) is left out until the marketplace decision; the pages get a B2B part then.
+ * - B2B (business orders from the shops on RationMart): the terms and the privacy policy have a part for it
+ *   (GSTIN and business data, standing orders, the shop's tax invoice), drafted 4 Dec 2026 (b2bbill build)
+ *   and marked `review`: new text the lawyer has not read yet. Whether RationMart also appears on the
+ *   invoice as the marketplace waits on the marketplace decision; the part changes with it.
  * - Sections marked `wallet` are about the RationMart wallet: the wallet build shows them only while
  *   Console > Settings > Wallet is On (pass `wallet: false` to leave them out).
  * - The company's details (registered office, CIN, GSTIN, grievance officer) come from Console >
@@ -19,6 +22,8 @@ export interface LegalSection {
   body: string[];
   /** About the wallet: shown only while the Wallet switch is On. */
   wallet?: boolean;
+  /** b2bbill build (0155): new text marked for the lawyer's review (it says so in its first line too). */
+  review?: boolean;
 }
 
 export type LegalPageKey = "terms" | "privacy" | "refunds" | "shipping";
@@ -33,7 +38,7 @@ export interface LegalPage {
 }
 
 export const LEGAL_PAGE_KEYS: LegalPageKey[] = ["terms", "privacy", "refunds", "shipping"];
-export const LEGAL_UPDATED = "3 December 2026";
+export const LEGAL_UPDATED = "4 December 2026"; // b2bbill build: the B2B parts
 /** Shown on every page until the lawyer approves the text. */
 export const LEGAL_DRAFT_NOTE = "Draft for review by our lawyer before launch. The final text may change.";
 
@@ -138,6 +143,20 @@ const terms = (c: Company): LegalSection[] => [
       "We may limit quantities, pause cash on delivery, or close an account that breaks these terms, and we tell you why.",
     ],
   },
+  // b2bbill build (0155): business orders, drafted for the lawyer's review.
+  {
+    id: "b2b",
+    heading: "Business orders (B2B)",
+    review: true,
+    body: [
+      "This part is a new draft for review by our lawyer.",
+      "A business (for example a kirana, restaurant, tiffin centre, bakery, caterer, hostel or office pantry) can buy from the shops listed under Business on RationMart. To order, the business gives its GSTIN, its business and legal name, its billing address and state, its type of business and the hours it can receive deliveries. We check that the GSTIN is well formed and that its state matches the billing state.",
+      `The shop is the seller of what a business orders. ${c.brand} provides the app and website the order is made on and, for shops that use our riders, the delivery. The shop sets its prices and its stock; for orders our riders deliver, our minimum order and delivery fee apply, and a shop that delivers itself sets its own.`,
+      "A shop may accept an order, or change it (fewer, removed or replaced items) and send the change to the business to accept. An order the shop does not answer in time is cancelled. You choose a delivery time inside your receiving hours.",
+      "Standing orders: a business can set orders that repeat on chosen days. We message the amount the evening before; the order is made at the cut-off time that evening, and until then you can change or skip that day. You can also pause or stop a standing order.",
+      "Tax invoice: when an order is delivered, the shop issues a GST tax invoice in its own name, made on RationMart, with your GSTIN, legal name and billing address. Download it from the order in the app or on the website. The business is responsible for its GSTIN and details being correct: we cannot change an invoice once issued.",
+    ],
+  },
   {
     heading: "Deleting your account",
     body: [
@@ -192,6 +211,21 @@ const privacy = (c: Company): LegalSection[] => [
       "Before we deliver in your area you can join our waitlist on the website or in the app without an account: you give your name, your mobile number and your area, and tick that we may message you.",
       "We use them only to send you one message when we open in that area. We do not use them for anything else, and we do not share them except with our SMS provider to send that message.",
       "We delete your name and number when you ask us to (write to us from Help or by e-mail), once we have sent you that message, and in any case within 12 months. To stop people adding numbers that are not theirs, we also keep a scrambled record of which phone, computer or internet connection added a number, for 2 days.",
+    ],
+  },
+  // b2bbill build (0155): business data, drafted for the lawyer's review.
+  {
+    id: "b2b",
+    heading: "Business orders (B2B): GSTIN and business data",
+    review: true,
+    body: [
+      "This part is a new draft for review by our lawyer.",
+      "What we collect when a business orders: its business and legal name, GSTIN, billing address and state, type of business, receiving hours, delivery address, the standing orders it sets, and its orders and tax invoices. Business details can identify a person (for example the owner of a one-person business), so we protect them as personal data.",
+      "Why: to check that the business can order, to let the shop deliver inside the receiving hours, to make the GST tax invoice in the shop's name, and to keep the tax records the law requires.",
+      "Who sees it: the shop the business orders from (its business details, GSTIN, billing and delivery address and the order, to accept, deliver and invoice it); our riders when we deliver (as for any order); tax authorities when the law requires.",
+      "On your phone: the app keeps none of it. Business details, standing orders and invoices are read from our servers each time; a tax invoice opens through a link that works for 5 minutes.",
+      "Our planning reports count businesses by type and add up order totals; they do not use a business's name, GSTIN or address.",
+      "How long: tax invoices and the orders behind them for 8 years, as Indian tax and accounts law requires, also after the account is deleted. Business details while the account is open.",
     ],
   },
   {

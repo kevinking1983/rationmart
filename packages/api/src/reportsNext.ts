@@ -15,6 +15,8 @@ import { formatInr } from "@ration/shared";
 import type { Client } from "./client";
 import { errorMessage } from "./errors";
 import type { PricingKey, PricingProposal } from "./pricing";
+// b2bbill build (0155): the business types' names for the What-if B2B assumptions.
+import { BUSINESS_TYPES } from "./b2bOrders";
 
 type Rpc = (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }>;
 // The what-if function's errors in the same shape as the database's ("AI_OFF:…"), as invokeAdmin does
@@ -200,8 +202,40 @@ export interface ScorecardStore {
   counts: { green: number; amber: number; red: number };
 }
 
+// b2bbill build (0155): the B2B shops' five measures (Reports > Store scorecard, "B2B shops").
+export type B2BScorecardKey = "b2b_confirm_minutes" | "b2b_fill_pct" | "b2b_on_time_pct" | "b2b_standing_pct" | "b2b_cancelled_pct";
+/** Every measure with a target in Settings > Reports. */
+export type ScorecardTargetKey = ScorecardKey | B2BScorecardKey;
+
+export interface ScorecardShopWeek {
+  week_start: string;
+  /** Business orders placed that week, and delivered. */
+  orders: number;
+  delivered: number;
+  b2b_confirm_minutes: number | null;
+  b2b_fill_pct: number | null;
+  b2b_on_time_pct: number | null;
+  b2b_standing_pct: number | null;
+  b2b_cancelled_pct: number | null;
+}
+
+/** A B2B shop on the scorecard (b2bbill build, 0155). */
+export interface ScorecardShop {
+  store_id: string;
+  name: string;
+  code: string;
+  kind: "retailer";
+  delivery_mode: string | null;
+  order_mode: string | null;
+  weeks: ScorecardShopWeek[];
+  last: Record<B2BScorecardKey, { value: number | null; status: ScorecardStatus | null }>;
+  counts: { green: number; amber: number; red: number };
+}
+
 export interface ScorecardTarget {
-  key: ScorecardKey;
+  key: ScorecardTargetKey;
+  /** A B2B shops' measure (b2bbill build, 0155). */
+  b2b?: boolean;
   target: number;
   amber: number;
   lower_better: boolean;
@@ -217,6 +251,8 @@ export interface ScorecardReport {
   lists: boolean;
   targets: ScorecardTarget[];
   stores: ScorecardStore[];
+  /** The B2B shops (b2bbill build, 0155): all, the one chosen, or none when a store is chosen. */
+  shops?: ScorecardShop[];
 }
 
 export const SCORECARD_MEASURES: { key: ScorecardKey; label: string; what: string }[] = [
@@ -229,10 +265,19 @@ export const SCORECARD_MEASURES: { key: ScorecardKey; label: string; what: strin
   { key: "busy_pauses", label: "Busy pauses", what: "times a week" },
 ];
 
+// b2bbill build (0155): the B2B shops' measures; targets in Settings > Reports (the B2B rows).
+export const B2B_SCORECARD_MEASURES: { key: B2BScorecardKey; label: string; what: string }[] = [
+  { key: "b2b_confirm_minutes", label: "Confirm time", what: "median minutes to answer an order" },
+  { key: "b2b_fill_pct", label: "Fill rate", what: "% of lines delivered as ordered" },
+  { key: "b2b_on_time_pct", label: "On time in receiving hours", what: "% inside the time the business chose" },
+  { key: "b2b_standing_pct", label: "Standing orders that came", what: "% of standing order days due" },
+  { key: "b2b_cancelled_pct", label: "Cancelled by the shop", what: "% of orders placed" },
+];
+
 /** "4.2 min", "94 %", "1.4 %", "₹120", "3", "—". */
-export const formatMeasure = (key: ScorecardKey, v: number | null | undefined): string => {
+export const formatMeasure = (key: ScorecardTargetKey, v: number | null | undefined): string => {
   if (v === null || v === undefined) return "—";
-  if (key === "packing_minutes") return `${Number(v.toFixed(1))} min`;
+  if (key === "packing_minutes" || key === "b2b_confirm_minutes") return `${Number(v.toFixed(1))} min`;
   if (key === "cash_diff") return formatInr(v);
   if (key === "busy_pauses") return String(v);
   return `${Number(v.toFixed(key === "wastage_pct" ? 2 : 1))} %`;
@@ -272,7 +317,7 @@ export const parseLevelInput = (unit: "paise" | "number", text: string): number 
 };
 export const levelInputText = (unit: "paise" | "number", v: number | null): string => (v === null ? "" : unit === "paise" ? String(v / 100) : String(v));
 export const morningLevelUnit = (key: MorningKey): "paise" | "number" => (unitOf(key) === "paise" ? "paise" : "number");
-export const scorecardUnit = (key: ScorecardKey): "paise" | "number" => (key === "cash_diff" ? "paise" : "number");
+export const scorecardUnit = (key: ScorecardTargetKey): "paise" | "number" => (key === "cash_diff" ? "paise" : "number");
 
 // ---------------------------------------------------------------------------------------------
 // What-if
@@ -285,7 +330,20 @@ export type WhatIfChange =
   | { type: "fees"; section: WhatIfSection; store_id: string | null; values: Partial<WhatIfFees> }
   | { type: "riders"; store_id: string | null; from_hour: number; to_hour: number; extra: number }
   | { type: "new_store"; name: string; households: number; riders: number }
-  | { type: "prices"; category_id: string; category_name: string; pct: number; share: number | null };
+  | { type: "prices"; category_id: string; category_name: string; pct: number; share: number | null }
+  | WhatIfB2BChange;
+
+/**
+ * A change for the B2B shops (b2bbill build, 0155): our own deliveries' minimum and fee (a shop that delivers
+ * itself keeps its own), a price change on a group, standing orders' share. Any of them, at least one.
+ */
+export interface WhatIfB2BChange {
+  type: "b2b";
+  store_id: string | null;
+  values: { min_order?: number; delivery_fee?: number };
+  group: { category_id: string; category_name: string; pct: number; share: number | null } | null;
+  standing_share: number | null;
+}
 
 export interface WhatIfRange {
   low: number;
@@ -296,12 +354,16 @@ export interface WhatIfRange {
 export interface WhatIfResults {
   orders: WhatIfRange;
   basket: WhatIfRange;
-  profit: WhatIfRange;
+  /** null for B2B (b2bbill build, 0155): the margin on a B2B order is the shop's; sales instead. */
+  profit: WhatIfRange | null;
   on_time: WhatIfRange;
   lost_orders: { mid: number; now: number };
   stores: string[];
   weeks: number;
-  margin_source: "real" | "assumption";
+  margin_source: "real" | "assumption" | null;
+  section?: "b2b";
+  /** B2B: items and fees the shops take a week. */
+  sales?: WhatIfRange;
 }
 export interface WhatIfRun {
   id: string;
@@ -325,7 +387,9 @@ export type AssumptionKey =
   | "customers_per_area" | "ten_min_per_week" | "two_day_per_month" | "basket_ten_min" | "basket_two_day" | "fee_sensitivity"
   | "free_delivery_pull" | "minimum_top_up" | "small_cart_top_up" | "item_price_sensitivity" | "group_share" | "riders_per_hour"
   | "rider_deliveries_per_hour" | "on_time_base" | "late_loss" | "distance_km" | "extra_rider_hour_cost" | "bag_share"
-  | "store_week_cost" | "item_margin_pct" | "order_hours";
+  | "store_week_cost" | "item_margin_pct" | "order_hours"
+  // b2bbill build (0155)
+  | "b2b_businesses_per_area" | "b2b_orders_per_week" | "basket_b2b" | "standing_share";
 
 export interface WhatIfAssumption {
   key: AssumptionKey;
@@ -346,11 +410,25 @@ export interface WhatIfStore {
   orders_28d: number;
   avg_basket_28d: number | null;
 }
+// b2bbill build (0155): a B2B shop. self_delivery: it delivers itself and keeps its own minimum and fee.
+export interface WhatIfShop {
+  id: string;
+  name: string;
+  code: string;
+  kind: "retailer";
+  section: "b2b";
+  self_delivery: boolean;
+  fees: WhatIfFees;
+  orders_28d: number;
+  avg_basket_28d: number | null;
+}
 export interface WhatIfCategory {
   id: string;
   name: string;
   parent_name: string | null;
   share: number | null;
+  /** Of B2B sales (b2bbill build, 0155). */
+  b2b_share?: number | null;
 }
 export interface WhatIfInputs {
   open: boolean;
@@ -359,14 +437,18 @@ export interface WhatIfInputs {
     rider_pay: { per_drop: number; per_km: number; minimum: number; company_per_drop: number; company_per_km: number };
     bag_fee: number | null;
     bag_cost: number | null;
-    fees: Record<WhatIfSection, WhatIfFees>;
+    fees: Record<WhatIfSection, WhatIfFees> & { b2b?: WhatIfFees };
     cost_items: number;
     costed_lines: number;
     margin_pct: number | null;
     market_prices: number;
     market_prices_on: string | null;
+    /** b2bbill build (0155): saved businesses by type; B2B orders delivered in the last 28 days. */
+    b2b?: { types: Record<string, number>; orders_28d: number; avg_order_28d: number | null; standing_pct_28d: number | null };
   };
   stores: WhatIfStore[];
+  /** b2bbill build (0155). */
+  b2b_shops?: WhatIfShop[];
   categories: WhatIfCategory[];
 }
 
@@ -377,11 +459,14 @@ export interface AssumptionField {
   unit: "paise" | "number";
 }
 
-export const ASSUMPTIONS: { key: AssumptionKey; label: string; group: string; fields: (stores: Pick<WhatIfStore, "id" | "name" | "kind">[]) => AssumptionField[] }[] = [
+/** The stores and B2B shops an assumption's fields can name (the shops: b2bbill build, 0155). */
+type FieldPlace = { id: string; name: string; kind: string };
+
+export const ASSUMPTIONS: { key: AssumptionKey; label: string; group: string; fields: (stores: FieldPlace[]) => AssumptionField[] }[] = [
   { key: "customers_per_area", label: "Customers per area", group: "Customers", fields: (stores) => [
     { path: "dark_store", label: "A dark store's area (households that order)", unit: "number" },
     { path: "godown", label: "A godown's 2-day area", unit: "number" },
-    ...stores.map((s) => ({ path: `stores.${s.id}`, label: `${s.name} (empty: as above)`, unit: "number" as const })),
+    ...stores.filter((s) => s.kind !== "retailer").map((s) => ({ path: `stores.${s.id}`, label: `${s.name} (empty: as above)`, unit: "number" as const })),
   ] },
   { key: "ten_min_per_week", label: "How often they order: 10-minute", group: "Customers", fields: () => [{ path: "", label: "Orders a household places a week", unit: "number" }] },
   { key: "two_day_per_month", label: "How often they order: 2-day", group: "Customers", fields: () => [{ path: "", label: "Orders a household places a month", unit: "number" }] },
@@ -403,6 +488,15 @@ export const ASSUMPTIONS: { key: AssumptionKey; label: string; group: string; fi
   { key: "bag_share", label: "Carry bags taken", group: "Costs", fields: () => [{ path: "", label: "% of orders with carry bags", unit: "number" }] },
   { key: "store_week_cost", label: "A new store's own costs", group: "Costs", fields: () => [{ path: "", label: "Rent, staff and power a week (₹)", unit: "paise" }] },
   { key: "item_margin_pct", label: "Item margin until cost prices are known", group: "Costs", fields: () => [{ path: "", label: "% of sales", unit: "number" }] },
+  // b2bbill build (0155): the B2B shops' business customers.
+  { key: "b2b_businesses_per_area", label: "Businesses per B2B shop", group: "B2B shops", fields: (stores) => [
+    { path: "shop", label: "A B2B shop's area (businesses that order)", unit: "number" },
+    ...stores.filter((s) => s.kind === "retailer").map((s) => ({ path: `stores.${s.id}`, label: `${s.name} (empty: as above)`, unit: "number" as const })),
+  ] },
+  { key: "b2b_orders_per_week", label: "How often businesses order", group: "B2B shops", fields: () =>
+    BUSINESS_TYPES.map((t) => ({ path: t.value, label: `${t.label}: orders a week`, unit: "number" as const })) },
+  { key: "basket_b2b", label: "Order size: B2B", group: "B2B shops", fields: () => [{ path: "low", label: "Half the orders from (₹)", unit: "paise" }, { path: "high", label: "to (₹)", unit: "paise" }] },
+  { key: "standing_share", label: "Standing orders' share", group: "B2B shops", fields: () => [{ path: "", label: "% of B2B orders from standing orders", unit: "number" }] },
 ];
 
 const num = (v: unknown) => (typeof v === "number" ? v : Number(v ?? 0));
@@ -484,6 +578,20 @@ export const describeAssumption = (key: AssumptionKey, value: unknown, stores: P
     case "bag_share": return `${num(value)} % of orders`;
     case "store_week_cost": return `${rupees(num(value))} a week`;
     case "item_margin_pct": return `${num(value)} % of sales`;
+    // b2bbill build (0155)
+    case "b2b_businesses_per_area": {
+      const own = Object.entries((v.stores as Record<string, number>) ?? {}).map(([id, n]) => `${stores.find((s) => s.id === id)?.name ?? "a shop"} ${count(n)}`);
+      return `${count(num(v.shop))} businesses a shop's area${own.length ? `; ${own.join(" · ")}` : ""}`;
+    }
+    case "b2b_orders_per_week": {
+      const xs = BUSINESS_TYPES.filter((t) => v?.[t.value] !== undefined).map((t) => ({ n: num(v[t.value]), name: t.label.toLowerCase() }));
+      if (!xs.length) return "—";
+      const lo = xs.reduce((a, b) => (b.n < a.n ? b : a));
+      const hi = xs.reduce((a, b) => (b.n > a.n ? b : a));
+      return lo.n === hi.n ? `${lo.n} orders a week each` : `${lo.n} a week (${lo.name}) to ${hi.n} (${hi.name})`;
+    }
+    case "basket_b2b": return `half the orders between ${rupees(num(v.low))} and ${rupees(num(v.high))}`;
+    case "standing_share": return `${num(value)} % of B2B orders`;
   }
 };
 
@@ -518,11 +626,29 @@ export const whatIfLabel = (c: WhatIfChange, stores: Pick<WhatIfStore, "id" | "n
   }
   if (c.type === "riders") return `${c.extra === 1 ? "one more rider" : `${c.extra} more riders`} ${hourRange(c.from_hour, c.to_hour)}${where(c.store_id)}`;
   if (c.type === "new_store") return `new store area, ${c.name}`;
+  if (c.type === "b2b") {
+    // b2bbill build (0155): "B2B: minimum ₹2,000, Oils 5 % dearer, standing orders 50 %, Sri Balaji".
+    const parts = [
+      ...(c.values.min_order !== undefined ? [`minimum ${formatInr(c.values.min_order)}`] : []),
+      ...(c.values.delivery_fee !== undefined ? [`fee ${formatInr(c.values.delivery_fee)}`] : []),
+      ...(c.group ? [`${c.group.category_name || "a group"} ${Math.abs(c.group.pct)} % ${c.group.pct < 0 ? "cheaper" : "dearer"}`] : []),
+      ...(c.standing_share !== null ? [`standing orders ${c.standing_share} %`] : []),
+    ];
+    return `B2B: ${parts.join(", ")}${where(c.store_id)}`;
+  }
   return `${c.category_name || "a group"} ${Math.abs(c.pct)} % ${c.pct < 0 ? "cheaper" : "dearer"}`;
 };
 
 /** "Use this value": the Pricing and margins values a delivery-values change would set (only those that differ from today). */
 export const whatIfProposal = (c: WhatIfChange, today?: Partial<WhatIfFees>): PricingProposal[] => {
+  if (c.type === "b2b") {
+    // b2bbill build (0155): our deliveries' B2B minimum and fee (all shops we deliver for, or the one shop's own).
+    return (["min_order", "delivery_fee"] as const).flatMap((k) => {
+      const v = c.values[k];
+      if (v === undefined || (today && today[k] === v)) return [];
+      return [{ key: `b2b.${k}` as PricingKey, value: v, storeId: c.store_id }];
+    });
+  }
   if (c.type !== "fees") return [];
   return FEE_FIELDS.flatMap((f) => {
     const v = c.values[f.key];
@@ -532,11 +658,11 @@ export const whatIfProposal = (c: WhatIfChange, today?: Partial<WhatIfFees>): Pr
 };
 
 /** A range as the page shows it: "2,890 to 3,060". */
-export const formatRange = (kind: "orders" | "basket" | "profit" | "on_time", r: Pick<WhatIfRange, "low" | "high">): string => {
+export const formatRange = (kind: "orders" | "basket" | "profit" | "on_time" | "sales", r: Pick<WhatIfRange, "low" | "high">): string => {
   const f = (v: number) => (kind === "orders" ? count(v) : kind === "on_time" ? `${Number(v.toFixed(1))} %` : money(v));
   return r.low === r.high ? f(r.low) : `${f(r.low)} to ${f(r.high)}`;
 };
-export const formatNow = (kind: "orders" | "basket" | "profit" | "on_time", v: number): string =>
+export const formatNow = (kind: "orders" | "basket" | "profit" | "on_time" | "sales", v: number): string =>
   kind === "orders" ? count(v) : kind === "on_time" ? `${Number(v.toFixed(1))} %` : money(v);
 
 export interface ParsedWhatIf {
@@ -566,7 +692,10 @@ const hourIn = (s: string, pmDefault: boolean): number | null => {
  * Kondapur, fee ₹25", "2-day minimum 399", "one more rider 7 to 9 pm at Kondapur", "new store at
  * Kukatpally with 1500 households", "dals 3 % cheaper". null when nothing was understood.
  */
-export const parseWhatIfText = (text: string, ctx: { stores: Pick<WhatIfStore, "id" | "name" | "code" | "kind">[]; categories: Pick<WhatIfCategory, "id" | "name">[] }): ParsedWhatIf => {
+export const parseWhatIfText = (
+  text: string,
+  ctx: { stores: Pick<WhatIfStore, "id" | "name" | "code" | "kind">[]; categories: Pick<WhatIfCategory, "id" | "name">[]; shops?: Pick<WhatIfShop, "id" | "name" | "code">[] },
+): ParsedWhatIf => {
   const t = ` ${text.toLowerCase().replace(/\s+/g, " ")} `;
   const read: string[] = [];
   const storeNamed = ctx.stores.find((s) => {
@@ -601,12 +730,29 @@ export const parseWhatIfText = (text: string, ctx: { stores: Pick<WhatIfStore, "
   }
   // A price change on a group of items.
   const pm = t.match(/(\d+(?:\.\d+)?) ?% ?(cheaper|dearer|more expensive|off|less|more|up|down)/);
+  const cat = ctx.categories.find((c) => {
+    const n = c.name.toLowerCase();
+    const words = n.split(/[\s,&]+/).filter((w) => w.length > 3 && w !== "and");
+    return t.includes(n) || words.some((w) => t.includes(` ${w} `) || t.includes(` ${w.replace(/s$/, "")} `));
+  });
+  // b2bbill build (0155): a B2B change, "B2B minimum ₹2,000 at Sri Balaji", "standing orders 50 %", "B2B oils 5 % dearer".
+  if (/ b2b |business|standing order/.test(t)) {
+    const values: WhatIfB2BChange["values"] = {};
+    const min = t.match(/minimum(?: order)?(?: of| to| at| =)? ([₹rs. ]*\d[\d,.]*)/);
+    const fee = t.match(/(?:^| )(?:delivery )?fee(?: of| to| at| =)? ([₹rs. ]*\d[\d,.]*)/);
+    if (min && rupeesIn(min[1]) !== null) values.min_order = rupeesIn(min[1])!;
+    if (fee && rupeesIn(fee[1]) !== null) values.delivery_fee = rupeesIn(fee[1])!;
+    const st = t.match(/standing(?: orders?)?(?: share)?(?: of| to| at| =)? (\d+(?:\.\d+)?) ?%/);
+    const group = pm && cat ? { category_id: cat.id, category_name: cat.name, pct: Number(pm[1]) * (/cheaper|off|less|down/.test(pm[2]) ? -1 : 1), share: null } : null;
+    const standing = st ? Math.min(100, Number(st[1])) : null;
+    if (Object.keys(values).length || group || standing !== null) {
+      const shop = (ctx.shops ?? []).find((x) => t.includes(` ${x.code.toLowerCase()} `) || t.includes(x.name.toLowerCase())) ?? null;
+      const change: WhatIfB2BChange = { type: "b2b", store_id: shop?.id ?? null, values, group, standing_share: standing };
+      read.push(whatIfLabel(change, ctx.shops ?? []));
+      return { change, read };
+    }
+  }
   if (pm) {
-    const cat = ctx.categories.find((c) => {
-      const n = c.name.toLowerCase();
-      const words = n.split(/[\s,&]+/).filter((w) => w.length > 3 && w !== "and");
-      return t.includes(n) || words.some((w) => t.includes(` ${w} `) || t.includes(` ${w.replace(/s$/, "")} `));
-    });
     const down = /cheaper|off|less|down/.test(pm[2]);
     const pct = Number(pm[1]) * (down ? -1 : 1);
     if (cat) {
@@ -646,7 +792,10 @@ export const describeReportsError = (e: unknown): string => {
   if (m.startsWith("AI_OFF")) return "What-if is switched off in AI features.";
   if (m.startsWith("BAD_VALUE")) return "That value is outside what this setting allows.";
   if (m.startsWith("UNKNOWN_VALUE")) return "That setting does not exist.";
-  if (m.startsWith("NO_STORES")) return "There is no store this change applies to.";
+  if (m.startsWith("NO_STORES")) {
+    // b2bbill build (0155): a B2B minimum or fee changes only shops we deliver for.
+    return m.includes("B2B") ? "There is no B2B shop this change applies to (a minimum or fee: only shops we deliver for)." : "There is no store this change applies to.";
+  }
   if (m.startsWith("BAD_REQUEST")) return "Check the values: something is missing or outside what can be tried.";
   if (m.startsWith("NOT_FOUND")) return "That idea is no longer there.";
   if (m.startsWith("NOT_A_PRICE")) return "Only delivery values and minimums go to Pricing and margins.";
@@ -658,11 +807,11 @@ export const createReportsNextApi = (client: Client) => {
   return {
     /** The morning page for an India day (yesterday when not given), all stores or one. */
     morning: (day: string | null, storeId: string | null): Promise<MorningReport> => ok<MorningReport>(rpc("admin_morning", { p_day: day, p_store_id: storeId })),
-    /** The store scorecard: the last whole weeks (4 to 26), all stores or one. */
+    /** The store scorecard: the last whole weeks (4 to 26), all stores and B2B shops or one (b2bbill: a shop too). */
     scorecard: (weeks: number, storeId: string | null): Promise<ScorecardReport> => ok<ScorecardReport>(rpc("admin_store_scorecard", { p_weeks: weeks, p_store_id: storeId })),
     levels: (): Promise<ReportLevels> => ok<ReportLevels>(rpc("admin_report_levels")),
     setMorningLevel: (key: MorningKey, level: number | null): Promise<ReportLevels> => ok<ReportLevels>(rpc("admin_set_morning_level", { p_key: key, p_level: level })),
-    setScorecardTarget: (key: ScorecardKey, target: number, amber: number): Promise<ReportLevels> =>
+    setScorecardTarget: (key: ScorecardTargetKey, target: number, amber: number): Promise<ReportLevels> =>
       ok<ReportLevels>(rpc("admin_set_scorecard_target", { p_key: key, p_target: target, p_amber: amber })),
     whatIf: {
       inputs: (): Promise<WhatIfInputs> => ok<WhatIfInputs>(rpc("admin_whatif_inputs")),
