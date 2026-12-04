@@ -38,6 +38,8 @@ import { useWalletOn } from "@/lib/api/wallet";
 import { askLogin } from "@/lib/login";
 import { goBack } from "@/lib/nav";
 import { openCheckout, usePaymentOptions } from "@/lib/payments";
+// checkout build (point 26): the busy rule re-checked every minute; the payment page made ready early.
+import { useCartBusy, useWarmPaymentPage } from "@/lib/checkoutReady";
 import { appTimer } from "@/lib/speed";
 import { pricingApi } from "@/lib/api/pricing";
 import { queryKeys } from "@/lib/query";
@@ -223,6 +225,10 @@ export default function CartScreen() {
   const walletUsable = !guest && walletOn && walletBalance > 0;
   const split = walletSplit(payable, walletBalance, walletUsable && !walletOff);
   const method: PaymentMethod | null = split.covers && !b2b ? "ration_wallet" : pay;
+  // checkout build: the busy state when the cart opens and every minute (10-minute carts), and the
+  // phone's browser warmed for the payment page while an online way to pay is chosen.
+  const busyText = useCartBusy(lines.length);
+  useWarmPaymentPage(paymentOptions, { b2b, acceptsAtOnce, online: !split.covers && pay !== null && ONLINE.includes(pay) });
   const addressId = location?.addressId ?? null;
   const deliverReady = !!addressId || !!oneTime;
   // heavy build: the saved address's floor and lift ("3rd floor, no lift"), read fresh from the account (never kept on the phone).
@@ -360,6 +366,8 @@ export default function CartScreen() {
     ? "Set your delivery location to place your order. Your cart moves to your nearest store."
     : !serviceable
     ? "We do not deliver to this location right now. Change the delivery address."
+    : busyText
+      ? busyText
     : closed
       ? `${closed}. Your cart is saved: order when the store is open.`
       : soldOut

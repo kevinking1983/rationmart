@@ -1,6 +1,6 @@
 "use client";
 
-import { NO_ONLINE_PAYMENTS, isCashfree, type CashfreeCheckout, type PaymentCheckout, type RazorpayCheckout, type SheetResult } from "@ration/api";
+import { NO_ONLINE_PAYMENTS, PAYMENT_OPTIONS_KEY, PAYMENT_OPTIONS_STALE_MS, isCashfree, type CashfreeCheckout, type PaymentCheckout, type RazorpayCheckout, type SheetResult } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 
 import { ordersApi } from "./api";
@@ -33,6 +33,9 @@ const loadScript = (src: string, ready: () => boolean): Promise<void> =>
   });
 
 export const loadCashfree = () => loadScript("https://sdk.cashfree.com/js/v3/cashfree.js", () => !!window.Cashfree);
+/** Razorpay's checkout script (the backup gateway); the mock gateway of the open-source stack needs none. */
+export const loadRazorpayScript = (): Promise<void> =>
+  env.paymentProvider === "mock" ? Promise.resolve() : loadScript("https://checkout.razorpay.com/v1/checkout.js", () => !!window.Razorpay);
 
 export const PENDING_ORDER_KEY = "ration.pendingOrder";
 /**
@@ -63,7 +66,8 @@ export const APP_RETURN_KEY = "ration.appReturn";
  * must not show them as a choice (a choice made on them was redrawn once the answer came).
  */
 export const usePaymentOptions = () => {
-  const q = useQuery({ queryKey: ["payment-options"], queryFn: ordersApi.paymentOptions, staleTime: 60_000 });
+  // The cart drawer fetches the same query early (checkout build: lib/checkoutReady.ts).
+  const q = useQuery({ queryKey: [...PAYMENT_OPTIONS_KEY], queryFn: ordersApi.paymentOptions, staleTime: PAYMENT_OPTIONS_STALE_MS });
   return { ...(q.data ?? NO_ONLINE_PAYMENTS), loading: q.isPending };
 };
 
@@ -96,7 +100,7 @@ const openRazorpay = async (orderId: string, checkout: RazorpayCheckout, existin
     return new Promise(() => undefined); // navigation takes over
   }
   try {
-    await loadScript("https://checkout.razorpay.com/v1/checkout.js", () => !!window.Razorpay);
+    await loadRazorpayScript();
   } catch {
     return { kind: "closed" }; // nothing could be paid
   }

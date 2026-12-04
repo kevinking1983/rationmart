@@ -10,6 +10,8 @@ import { useLocation } from "@/stores/location";
 import { cartIssuesBlock, cartLineIssueText, deliveryPromise, honestPromise, openingSoonLine, storeIdOf } from "@ration/api";
 import { formatInr } from "@ration/shared";
 import { useDialog } from "@/lib/dialog";
+// checkout build (point 26): the busy rule re-checked while the cart shows; checkout made ready early.
+import { useCartBusy, usePrefetchCheckout } from "@/lib/checkoutReady";
 
 export function CartDrawer() {
   const { open, setOpen, increment, decrement, remove } = useCart();
@@ -21,6 +23,8 @@ export function CartDrawer() {
   // Honest while Opening soon (waitlist build).
   const soon = useLocation((s) => s.openingSoon);
   const box = useDialog<HTMLElement>(open, () => setOpen(false));
+  const busy = useCartBusy(lines.length, open);
+  usePrefetchCheckout(lines.length, open);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-40 flex justify-end bg-overlay" onClick={() => setOpen(false)}>
@@ -71,9 +75,17 @@ export function CartDrawer() {
               </div>
               {cartIssuesBlock(lines) ? <p className="mb-3 text-sm text-danger-ink" role="status">{cartIssuesBlock(lines)}</p> : null}
               {!store && section !== "b2b" ? <p className="mb-3 text-sm text-muted">You set your delivery address at checkout. Your cart then moves to your nearest store, at its prices.</p> : null}
-              <Link href="/checkout" onClick={() => setOpen(false)} className="block rounded-xl bg-primary py-3 text-center font-extrabold text-on-primary hover:bg-primary-dark">
-                Go to checkout
-              </Link>
+              {/* Riders busy (or none online): the reason, and Checkout greyed until the next minute's answer opens it. */}
+              {busy ? <p className="mb-3 text-sm font-semibold text-danger-ink" role="status">{busy}</p> : null}
+              {busy ? (
+                <span aria-disabled="true" className="block cursor-not-allowed rounded-xl bg-primary py-3 text-center font-extrabold text-on-primary opacity-50">
+                  Go to checkout
+                </span>
+              ) : (
+                <Link href="/checkout" onClick={() => setOpen(false)} className="block rounded-xl bg-primary py-3 text-center font-extrabold text-on-primary hover:bg-primary-dark">
+                  Go to checkout
+                </Link>
+              )}
             </div>
           </>
         )}

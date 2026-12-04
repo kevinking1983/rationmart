@@ -3,6 +3,8 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
+import { NoRiderOrdersCard, riderlessKey } from "@/components/no-rider";
+import { riderApp } from "@/components/riders-app";
 import { WaitingOrdersCard } from "@/components/order-wait";
 import { NotForRole, PageHead, Tag } from "@/components/page-head";
 import { AiBadge, Card, Spinner, fmtDate } from "@/components/ui";
@@ -49,6 +51,8 @@ export default function ControlRoomPage() {
   });
   // Orders nobody accepts have their own red card above (the same query as the card's).
   const waiting = useQuery({ queryKey: ["waiting-orders"], queryFn: waitingOrders, enabled: adminUser, refetchInterval: 30_000 });
+  // checkout build (0156): orders without a rider past the setting have their own red card (the same query as the card's).
+  const riderless = useQuery({ queryKey: riderlessKey, queryFn: riderApp.admin.riderless, enabled: adminUser, refetchInterval: 30_000 });
   if (!adminUser) return <NotForRole title="Control room" />;
   return (
     <div className="space-y-4">
@@ -59,8 +63,9 @@ export default function ControlRoomPage() {
         actions={<ExtensionStatsFilter report="controlRoom" />}
       />
       <WaitingOrdersCard />
+      <NoRiderOrdersCard />
       {room.error ? <p className="text-sm text-danger-ink">{describeError(room.error)}</p> : null}
-      {room.isLoading ? <Spinner /> : !room.data?.items.length ? (waiting.data?.length ? null : (
+      {room.isLoading ? <Spinner /> : !room.data?.items.length ? (waiting.data?.length || riderless.data?.length ? null : (
         <div className="rounded-box border border-mint bg-mint p-5"><p className="text-lg font-black text-primary-ink">All clear.</p><p className="text-sm text-muted">No late orders, waiting approvals, expiring batches or other problems right now.</p></div>
       )) : (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">

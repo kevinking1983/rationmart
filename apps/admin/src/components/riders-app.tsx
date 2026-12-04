@@ -28,9 +28,11 @@ const RULE_ROWS: { key: RuleKey; label: string; unit: string; hint: string }[] =
   { key: "offer_accept_s", label: "Seconds to accept an order given automatically", unit: "s", hint: "Not accepted in time, the order goes to the next rider (as a decline). Orders taken from Available, or a rider an admin chooses, need no accepting." },
   { key: "retrip_margin_pct", label: "Re-trip: weight above the vehicle's limit by", unit: "%", hint: "Staff can ask for a re-trip only when even a low estimate of the order's weight is above the vehicle's limit plus this margin." },
   { key: "rating_days", label: "Customers can rate a delivery for", unit: "days", hint: "Stars and quick tags after delivery. Riders see only their own average." },
+  // checkout build (0156): the rider is picked just after the order and tried again every minute.
+  { key: "no_rider_alert_min", label: "Alert when an order has no rider for", unit: "min", hint: "The rider is picked just after the order and tried again every minute. Past this time the order shows red in the control room and the Console rings (admins and the store's staff); the alert closes once a rider has it." },
 ];
 
-/** Delivery rules > Riders: the pool distance, the accept timer, the re-trip margin and the rating days. */
+/** Delivery rules > Riders: the pool distance, the accept timer, the re-trip margin, the rating days and the no-rider alert. */
 export function RiderRulesCard({ admin }: { admin: boolean }) {
   const qc = useQueryClient();
   const rules = useQuery({ queryKey: ["rider-rules"], queryFn: riderApp.admin.rules, enabled: admin });
