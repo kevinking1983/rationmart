@@ -192,7 +192,7 @@ The owner's decision (step 2) is the gate: builders and reviewers never decide f
 | Golden rule for To-discuss and the audit: To-discuss is drawn from the audit and from new points that come up as we work; finished discussing is scheduled or tagged and sent to the to-do list, then marked off in To-discuss (or once its scheduled work is done); a point discussed only in part stays in To-discuss rewritten to what is left, with the part dealt with marked off under it (stated in full 4 Dec) | 28 Nov, 4 Dec | docs/TODO.md |
 | To-discuss holds only points from things already built; the next-level doc is kept separate for ideas not built yet (each ends built, rejected, or sent to the to-do list with tags); a next-level point is never copied into To-discuss | 4 Dec | docs/TODO.md |
 | A question that comes up while we discuss is part of that point's decision: in the next-level doc it is a "Decision needed" line in the point; for something already built it goes into To-discuss in its place (who, kind, when), or under the point it belongs to as "Also to decide" | 4 Dec | docs/TODO.md |
-| Golden rule for documents: after every task update TODO, To-discuss, the audit csv and checklist, your-work and the two approval docs; downloads at the end of each pause | 28 Nov | docs/TODO.md |
+| Golden rule for documents: after every task update the To-do, To-discuss, the audit csv and checklist, the two approval docs and the state docs; downloads at the end of each pause or when the owner asks ("Your work, sorted" and "What was built" retired 4 Dec) | 28 Nov, 4 Dec | docs/TODO.md |
 | "Start" rule: building begins only when the owner says "start" | 30 Oct | PRODUCTION\_PLAN.md |
 | Builds follow only the owner's decisions; anything undecided keeps today's behaviour and goes to To-discuss | 29 Nov | build briefs (COMMON.md, REVIEW.md) |
 | Mockups and builds in the same pause; the owner reviews mockups after (changed 3 Dec from mockups first) | 27 Nov, 3 Dec | docs/TODO.md |
@@ -208,6 +208,45 @@ The owner's decision (step 2) is the gate: builders and reviewers never decide f
 | Owner documents never invent a decision, price, date or step, and never include secrets or personal details | 25 Nov | docs/final-todo/BRIEF.md |
 | A quarterly AI audit, the first before market launch | 23 Nov | docs/TODO.md |
 | Settings are not pushed until the DevOps decisions are made (DevOps is on hold while the owner collects information) | 30 Nov | docs/TODO.md |
+
+## How our documents work
+
+Set by the owner (28 Nov and 4 Dec 2026). Each document has one job; a point lives in one place at a time.
+
+**How a point moves**
+
+1. **Something is built**, or the audit finds a problem in what is built → it becomes a point in **To-discuss**.
+2. **A new idea** (from the owner's sample doc, a catalogue or our own research) → it becomes a point in the
+   **next-level review**. It is never copied into To-discuss.
+3. **We discuss the point.** Its questions are part of its decision: in the next-level review a "Decision needed" line
+   in the point; in To-discuss an "Also to decide" line under it, or a new point in its place (who, kind of work,
+   when).
+4. **The owner decides.** The point is scheduled, or tagged and sent to the **To-do list** (or, in the next-level
+   review, rejected). It is then marked off. If only part of it was dealt with, it stays, rewritten to what is left,
+   with the dealt part struck through under it.
+5. **The work is done** → ticked in the To-do list, and the state docs are brought up to date.
+
+**The documents** (the number is its file in the documents zip)
+
+| No. | Document | Its job | Where it lives | Fed by |
+| --- | --- | --- | --- | --- |
+| 1 | To discuss | Points about things already built that still need the owner's decision; sorted by who does the work, the kind of work, then when | docs/to-discuss.md (made by docs/build-to-discuss.py) | the audit, the to-do items with no tags yet, new points found as we work |
+| 2, 2b | Audit | Every problem found in the code, with its status (open, partly fixed, fixed) | docs/audit-findings.csv, docs/audit-checklist.md | code checks and bug hunts |
+| 3 | To-do list | The single source of truth: every decision with its date, every scheduled job with its tags and who does it | docs/TODO.md | To-discuss and the next-level review, once decided; bugs found in research |
+| 4 | Getting approved (OTP, Cashfree, Play Store) and the cloud server | What each approval needs, what is ready, the owner's steps | Claude Doc | builds and decisions on the approvals |
+| 4b | What reviewers could flag, and how we fix it | Each thing a reviewer could object to, and our fix; ticked once built | Claude Doc | the same |
+| 5 | Next-level review | Ideas not built yet; each ends built, rejected, or sent to the To-do list with tags | docs/next-level-review.md | the owner's sample doc, the speed catalogues, our research |
+| 7 | Where we stand | What is built, part by part, and how it works today | Claude Doc, copy in docs/where-we-stand.md | the code, after each pause |
+| 8 | The golden rules | The rules that win over everything else | Claude Doc, copy in docs/golden-rules.md | the owner's words only |
+| 9, 10, 11 | Research files (speed techniques; our own research; research by section) | The evidence behind new ideas and bugs | docs/performance-techniques.md, docs/own-research.md, docs/section-research.md | research rounds; their ideas go to the next-level review, their bugs to the To-do list |
+
+Retired on 4 Dec 2026 (owner): "Your work, sorted" (3b; every line was already in the To-do list or To-discuss, and
+To-discuss uses the same kinds of work) and "What was built" (6; Where we stand covers it). The numbers of the other
+files are kept.
+
+**After every task:** update the To-do list, To-discuss, the audit, the approval docs and the state docs that the task
+touched; commit and push; refresh the documents zip. The owner gets the downloads at the end of each pause, or
+whenever they ask.
 
 ## Automation rules and special permissions
 

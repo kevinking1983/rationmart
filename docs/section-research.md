@@ -44,7 +44,7 @@ I checked the main bug claims in the code myself. Nothing in the code was change
   order on the demo store right after an update, can go first.
 - **40** (orders never move between systems) contradicts the owner's approved rule that orders are pushed from the
   test system; the owner chooses (it could apply to the planned Release system only).
-- **45** is built (11 Nov, commit b801612); the TODO and your-work lines are stale (documents step).
+- **45** is built (11 Nov, commit b801612); the TODO line is stale (documents step).
 - **45 to 47** cite "rules 5, 6, 10" and "12 queries" from the owner's sample doc, which is not in the repo: they should
   be written into the review.
 - **48** is now spread over 34, 41, 88, 115, 116, 171 and 184; **170** is the money half of **47**; **55** is part of
@@ -92,7 +92,7 @@ that point (owner, 4 Dec 2026).
 4. Install and rehearse on the real server, privately (123, 93, 124, timing for 117).
 5. Cutover night (275), then retire the PC's production (278).
 6. The first week of watching (95, 124, 89, 126).
-7. Before applying: the Cashfree test rehearsal on the server (`docs/your-work.md:418`), review-check all ticked.
+7. Before applying: the Cashfree test rehearsal on the server (TODO, "Payment rehearsal, stage 1"), review-check all ticked.
 8. Launch: preview off, ordering open.
 
 ## The release process to aim for (section D, in short)
