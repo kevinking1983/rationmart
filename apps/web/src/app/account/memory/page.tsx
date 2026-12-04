@@ -22,6 +22,8 @@ export default function MemoryPage() {
     void qc.invalidateQueries({ queryKey: queryKeys.memory(userId) });
     void qc.invalidateQueries({ queryKey: queryKeys.preferences(userId) });
     void qc.invalidateQueries({ queryKey: ["never-substitute"] });
+    // rv-home (0159): Home's packages follow the switch and a cleared history at once (both start with "home").
+    void qc.invalidateQueries({ queryKey: ["home"] });
   };
   const save = useMutation({ mutationFn: preferencesApi.save, onSuccess: refresh });
   const unpin = useMutation({ mutationFn: (productId: string) => preferencesApi.setNeverSubstitute(productId, false), onSuccess: refresh });

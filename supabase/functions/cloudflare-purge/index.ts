@@ -4,8 +4,8 @@
  * purges are due (run_catalog_purge). Tells Cloudflare to forget those catalogue pages (purge.ts) so the
  * next visitor gets the new description at once; retries every 5 seconds for up to about 50 seconds,
  * then the next minute's run carries on (after 5 minutes unpurged the Console shows an alert). A page
- * purged once is purged again about 70 seconds later, once the website's own copy (kept up to 60
- * seconds) has refreshed.
+ * purged once is purged again about 70 seconds later, after asking the website for it once so its own
+ * copy (kept up to 60 seconds, made again on the next visit) is made from the new description (warmPages).
  *
  * Needs CLOUDFLARE_API_TOKEN (a token with Zone > Cache Purge for the domain; production's settings,
  * the owner adds it later; never in the code) and the site's address (CLOUDFLARE_PURGE_SITE, else
@@ -17,7 +17,7 @@
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { adminClient } from "../_shared/supabase.ts";
 import { timed } from "../_shared/timing.ts";
-import { type Due, findZone, purgeCalls, sendPurge, siteOrigin } from "./purge.ts";
+import { type Due, findZone, purgeCalls, sendPurge, siteOrigin, WARM_WAIT_MS, warmPages } from "./purge.ts";
 
 const RETRY_MS = 5000;
 const RUN_FOR_MS = 50_000;
@@ -58,6 +58,9 @@ Deno.serve(timed("cloudflare-purge", async (req) => {
         anyFailed = true;
         failed += due.length;
       } else {
+        // rv-home (0159): the second purge comes after the website has made the page again.
+        const second = due.filter((d) => d.second).map((d) => d.path);
+        if (second.length && (await warmPages(fetch, origin, second))) await new Promise((r) => setTimeout(r, WARM_WAIT_MS));
         for (const call of purgeCalls(due.map((d) => d.path), origin)) {
           const why = await sendPurge(fetch, token, zone, call.body);
           const callIds = call.paths.flatMap((p) => ids.get(p) ?? []);

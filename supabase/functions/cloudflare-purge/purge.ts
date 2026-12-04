@@ -66,6 +66,33 @@ export const findZone = async (fetcher: Fetch, token: string, origin: string): P
   return res.ok ? body?.result?.[0]?.id ?? null : null;
 };
 
+/** How long the website takes to make a page again after it was asked once (rv-home, 0159). */
+export const WARM_WAIT_MS = 3000;
+
+/**
+ * Before the second purge (rv-home, 0159): asks the website for each page once, so its own saved copy
+ * (Next.js keeps it 60 seconds, then makes it again in the background on the next visit while still
+ * answering that visit with the old copy) is made again from the database. Without this, the first
+ * visitor after the second purge got the website's old copy, and Cloudflare kept it 5 more minutes.
+ * The address carries a one-off query so Cloudflare passes it to the website (the page itself ignores
+ * it). Never fails: a page that cannot be reached is simply purged as before.
+ */
+export const warmPages = async (fetcher: Fetch, origin: string, paths: string[], stamp: number = Date.now()): Promise<number> => {
+  const unique = [...new Set(paths.filter((p) => p.startsWith("/product/") || p.startsWith("/category/")))];
+  const answers = await Promise.all(
+    unique.map(async (p) => {
+      try {
+        const res = await fetcher(`${origin}${encodedPath(p)}?_purge=${stamp}`, { headers: { "Cache-Control": "no-cache" }, signal: AbortSignal.timeout(8000) });
+        await res.body?.cancel().catch(() => undefined);
+        return 1;
+      } catch {
+        return 0;
+      }
+    }),
+  );
+  return answers.reduce<number>((a, b) => a + b, 0);
+};
+
 /** One purge call; "" when Cloudflare took it. */
 export const sendPurge = async (fetcher: Fetch, token: string, zone: string, body: PurgeBody): Promise<string> => {
   try {
