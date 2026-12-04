@@ -454,7 +454,7 @@ $$;
 -- The header "x-ration-service: ai" only narrows a request to the ai_service role, so anyone logged in
 -- may send it; that alone must not let them write AI records (a made-up cost used up or undid a
 -- feature's budget). A request through the API must also carry the AI functions' key: the SHA-256 of
--- the service key and ":ai-record" (_shared/aiKey.ts), which only the edge functions and the database
+-- the service key and ":ai-record" (aiRecordKey in _shared/serviceKey.ts), which only the edge functions and the database
 -- (its vault, set at every start by set_notify_config) know. The database's own sessions (no API
 -- request: the owner's psql, the tests) are not asked for it.
 create or replace function core.ai_recorder_ok()
