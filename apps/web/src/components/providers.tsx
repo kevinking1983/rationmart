@@ -16,6 +16,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const hydrated = useLocation((s) => s.hydrated);
 
   useEffect(() => initialise(), [initialise]);
+  // customer build (b2 apps): every way out of a login (Sign out, "Not now, log out" on the privacy
+  // notice, account deletion, the server ending it) drops the account's cached data from this tab.
+  useEffect(() => useAuth.subscribe((s, prev) => {
+    if (prev.status === "signed_in" && s.status === "signed_out") client.clear();
+  }), [client]);
   useEffect(() => markLocationHydrated(), []);
   useEffect(() => {
     if (hydrated) void refreshStore();

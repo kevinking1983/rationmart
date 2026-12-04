@@ -2,6 +2,7 @@
 
 import type { Profile } from "@ration/api";
 import type { Session } from "@supabase/supabase-js";
+import { endedByServer } from "@ration/shared/src/phoneSafe";
 import { create } from "zustand";
 
 import { profileApi } from "@/lib/api";
@@ -20,6 +21,21 @@ interface AuthState {
   signOut: () => Promise<void>;
 }
 
+/** customer build (b2 apps): set while signOut() runs, so its "signed out" event is not taken for the server's. */
+let signingOut = false;
+
+/**
+ * Logout leaves this browser clean (decided 23 Nov 2026): the cart and the delivery location go too;
+ * the account keeps its saved addresses. Point 20 (3 Dec 2026): everything else this site saved goes
+ * too; the language and theme stay. (The page's cached account data goes in Providers, which holds it.)
+ */
+const clearAccountFromBrowser = (): void => {
+  useCart.getState().reset();
+  useLocation.getState().clear();
+  usePendingPhoto.getState().set(null);
+  wipeBrowser();
+};
+
 export const useAuth = create<AuthState>((set, get) => ({
   status: "loading",
   session: null,
@@ -30,8 +46,12 @@ export const useAuth = create<AuthState>((set, get) => ({
       set({ session: data.session, status: data.session ? "signed_in" : "signed_out" });
       if (data.session) void get().refreshProfile();
     });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      // customer build (b2 apps): the server ended the login (account closed, login revoked): the
+      // same clean-up as Sign out.
+      const ended = endedByServer(event, !!get().session, signingOut);
       set({ session, status: session ? "signed_in" : "signed_out", profile: session ? get().profile : null });
+      if (ended) clearAccountFromBrowser();
       if (session) void get().refreshProfile();
     });
     return () => sub.subscription.unsubscribe();
@@ -50,15 +70,14 @@ export const useAuth = create<AuthState>((set, get) => ({
   },
 
   signOut: async () => {
-    await supabase.auth.signOut();
-    // Logout leaves this browser clean (decided 23 Nov 2026): the cart and the delivery location go
-    // too; the account keeps its saved addresses. A visitor's cart moved into the account at login
-    // simply by staying here.
-    useCart.getState().reset();
-    useLocation.getState().clear();
-    usePendingPhoto.getState().set(null);
-    // Point 20 (3 Dec 2026): everything else this site saved goes too; the language and theme stay.
-    wipeBrowser();
-    set({ session: null, profile: null, status: "signed_out" });
+    signingOut = true;
+    try {
+      await supabase.auth.signOut();
+      // A visitor's cart moved into the account at login simply by staying here.
+      clearAccountFromBrowser();
+      set({ session: null, profile: null, status: "signed_out" });
+    } finally {
+      signingOut = false;
+    }
   },
 }));

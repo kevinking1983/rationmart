@@ -1,5 +1,5 @@
 import { createProfileApi, type Profile } from "@ration/api";
-import { signOutOnPhone, startLogin } from "@ration/shared/src/phoneSafe";
+import { endedByServer, signOutOnPhone, startLogin } from "@ration/shared/src/phoneSafe";
 import type { Session } from "@supabase/supabase-js";
 import { create } from "zustand";
 
@@ -30,6 +30,23 @@ interface AuthState {
   signOut: () => Promise<void>;
 }
 
+/** customer build (b2 apps): set while the app's own signOut() runs, so its "signed out" event is not taken for the server's. */
+let signingOut = false;
+
+/**
+ * Logout leaves the phone clean (decided 23 Nov 2026): the cart and the delivery location go too (the
+ * account keeps its saved addresses for next time), and nothing of the account stays in memory. Point
+ * 20 (3 Dec 2026): everything else leaves the phone too (searches, the assistant's settings, the pin in
+ * the safe, the saved photos); only the language and the theme stay. Also when the server ends the login.
+ */
+const clearAccountFromPhone = async (): Promise<void> => {
+  useCart.getState().reset();
+  useLocation.getState().clear();
+  usePendingPhoto.getState().set(null);
+  queryClient.clear();
+  await wipePhone();
+};
+
 export const useAuth = create<AuthState>((set, get) => ({
   status: "loading",
   session: null,
@@ -49,7 +66,11 @@ export const useAuth = create<AuthState>((set, get) => ({
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       // The start is handled above (its "no login" after a failed refresh would log a kept person out).
       if (event === "INITIAL_SESSION") return;
+      // customer build (b2 apps): the server ended the login (account closed, login revoked): the same
+      // clean-up as Log out, so the next person on this phone finds nothing of this account.
+      const ended = endedByServer(event, !!get().session, signingOut);
       set({ session, status: session ? "signed_in" : "signed_out", profile: session ? get().profile : null });
+      if (ended) void clearAccountFromPhone().catch(() => undefined);
       if (session) void get().refreshProfile();
     });
     return () => sub.subscription.unsubscribe();
@@ -68,26 +89,23 @@ export const useAuth = create<AuthState>((set, get) => ({
   },
 
   signOut: async () => {
-    await unregisterPush();
-    // M12 (riders build): the login key leaves the safe first, even offline with an expired key
-    // (supabase-js alone kept it then, and the next launch logged the person in again); the server
-    // ends the login too when the key is still good.
-    await signOutOnPhone({
-      safe,
-      key: LOGIN_KEY,
-      signOut: () => supabase.auth.signOut({ scope: "local" }),
-      revoke: (token) => supabase.auth.admin.signOut(token, "local"),
-    });
-    // Logout leaves the phone clean (decided 23 Nov 2026): the cart and the delivery location go
-    // too (the account keeps its saved addresses for next time), and nothing of the account stays
-    // in memory. A visitor's cart moved into the account at login simply by staying on the phone.
-    useCart.getState().reset();
-    useLocation.getState().clear();
-    usePendingPhoto.getState().set(null);
-    queryClient.clear();
-    // Point 20 (3 Dec 2026): everything else leaves the phone too (searches, the assistant's
-    // settings, the pin in the safe, the saved photos); only the language and the theme stay.
-    await wipePhone();
-    set({ session: null, profile: null, status: "signed_out" });
+    signingOut = true;
+    try {
+      await unregisterPush();
+      // M12 (riders build): the login key leaves the safe first, even offline with an expired key
+      // (supabase-js alone kept it then, and the next launch logged the person in again); the server
+      // ends the login too when the key is still good.
+      await signOutOnPhone({
+        safe,
+        key: LOGIN_KEY,
+        signOut: () => supabase.auth.signOut({ scope: "local" }),
+        revoke: (token) => supabase.auth.admin.signOut(token, "local"),
+      });
+      // A visitor's cart moved into the account at login simply by staying on the phone.
+      await clearAccountFromPhone();
+      set({ session: null, profile: null, status: "signed_out" });
+    } finally {
+      signingOut = false;
+    }
   },
 }));
