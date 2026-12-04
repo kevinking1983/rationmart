@@ -3,7 +3,7 @@
 \set ON_ERROR_STOP on
 begin;
 -- Two customers of our own (a referrer and a friend for R40/R75).
-insert into auth.users (phone) select x from unnest(array['919999916101', '919999916102']) x
+insert into auth.users (phone) select x from unnest(array['919999916101', '919999916102', '919999916103', '919999916104', '919999916105', '919999916106']) x
  where not exists (select 1 from auth.users u where u.phone = x);
 
 -- ============================================================ R49: a free-delivery coupon and a line change
@@ -258,6 +258,192 @@ begin
     raise exception 'b1: a phone number in the What-if input';
   end if;
   perform set_config('request.jwt.claim.sub', '', true);
+end $$;
+
+-- ============================================================ P7: cash reconciliation by the India day's start and end
+do $$
+declare
+  v_admin uuid := (select id from public.profiles where phone = '919999900099');
+  v_rider uuid := (select id from public.profiles where phone = '919999916102');
+  v_store uuid := (select id from public.stores where code = 'FXM1');
+  v_pay uuid := (select g.id from public.payments g join public.orders o on o.id = g.order_id
+                  where o.user_id = (select id from public.profiles where phone = '919999916101') and g.provider = 'cod' order by o.created_at desc limit 1);
+  r record;
+begin
+  -- 00:10 IST on 1 Nov is in the day; the handover at 23:59 on 1 Nov in, the one at 00:00 on 2 Nov out.
+  update public.payments set collected_via = 'cash', collected_by = v_rider, collected_at = '2026-10-31 18:40:00+00' where id = v_pay;
+  insert into public.cash_handovers (store_id, rider_id, amount, received_by, created_at) values
+    (v_store, v_rider, 1000, v_admin, '2026-11-01 18:29:59+00'), (v_store, v_rider, 700, v_admin, '2026-11-01 18:30:00+00'),
+    (v_store, v_rider, 300, v_admin, '2026-10-31 18:29:59+00');
+  perform set_config('request.jwt.claim.sub', v_admin::text, true);
+  select * into r from public.cash_reconciliation('2026-11-01', v_store) c where c.rider_id = v_rider;
+  if r.orders <> 1 or r.cash_collected <> (select amount from public.payments where id = v_pay) or r.cash_handed_over <> 1000 then
+    raise exception 'P7: 1 Nov %', r;
+  end if;
+  select * into r from public.cash_reconciliation('2026-11-02', v_store) c where c.rider_id = v_rider;
+  if r.orders <> 0 or r.cash_handed_over <> 700 then raise exception 'P7: 2 Nov %', r; end if;
+  perform set_config('request.jwt.claim.sub', '', true);
+end $$;
+
+-- ============================================================ b1: the notifier's AI sees a search only when 3 people made it
+do $$
+declare
+  v_admin uuid := (select id from public.profiles where phone = '919999900099');
+  v jsonb;
+begin
+  insert into public.analytics_events (session_id, app, event, query, user_id)
+  select 'fixm-s' || n, 'app', 'search', q, null
+    from generate_series(1, 3) n, unnest(array['fixm alone', 'fixm three', '98765 43210']) q
+   where q <> 'fixm alone';
+  insert into public.analytics_events (session_id, app, event, query) select 'fixm-one', 'app', 'search', 'fixm alone' from generate_series(1, 5);
+  perform set_config('request.jwt.claim.sub', v_admin::text, true);
+  v := public.ai_notify_context();
+  if not exists (select 1 from jsonb_array_elements(v->'searches') q where q->>'query' = 'fixm three') then raise exception 'b1: 3 people searched: %', v->'searches'; end if;
+  if exists (select 1 from jsonb_array_elements(v->'searches') q where q->>'query' in ('fixm alone', '98765 43210')) then
+    raise exception 'b1: one person''s search or a number went to the AI: %', v->'searches';
+  end if;
+  perform set_config('request.jwt.claim.sub', '', true);
+end $$;
+
+-- ============================================================ R40, R75: the referral reward is a setting, owed while the wallet is Off
+do $$
+declare
+  v_admin uuid := (select id from public.profiles where phone = '919999900099');
+  v_referrer uuid := (select id from public.profiles where phone = '919999916102');
+  v_friend uuid := (select id from public.profiles where phone = '919999916104');
+  v_store uuid := (select id from public.stores where code = 'FXM1');
+  v_addr uuid;
+  v_o uuid;
+  v jsonb;
+  v_before bigint := (select wallet_balance from public.profiles where id = v_referrer);
+begin
+  insert into public.addresses select (jsonb_populate_record(null::public.addresses,
+    to_jsonb(a) || jsonb_build_object('id', gen_random_uuid(), 'user_id', v_friend))).* from public.addresses a where a.line1 = '1 Fix Lane' limit 1
+  returning id into v_addr;
+  update public.profiles set referred_by = v_referrer, role = 'customer' where id = v_friend;
+  update public.wallet_settings set is_on = false where id;
+  perform set_config('request.jwt.claim.sub', v_admin::text, true);
+  begin
+    perform public.admin_update_referral_reward(200000);
+    raise exception 'R40: a reward above ₹1,000 was taken';
+  exception when sqlstate 'P0001' then
+    if sqlerrm <> 'BAD_REQUEST' then raise; end if;
+  end;
+  v := public.admin_update_referral_reward(3000);
+  if (v->>'referral_reward')::bigint <> 3000 or public.referral_reward() <> 3000 then raise exception 'R40: setting %', v; end if;
+  if not exists (select 1 from public.admin_settings_log where setting = 'wallet' and admin_id = v_admin and after->>'referral_reward' = '3000') then
+    raise exception 'R40: the change is not logged';
+  end if;
+  perform set_config('request.jwt.claim.sub', '', true);
+  v := public.place_order(v_friend, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', (select id from public.products where slug = 'fixm-rice'), 'quantity', 1)),
+                          'cod', null, 0, null, null, null, false, false);
+  v_o := (v->>'order_id')::uuid;
+  update public.orders set status = 'delivered', delivered_at = now() where id = v_o;
+  -- The wallet is Off: nothing paid, the reward kept owed at the amount of the day.
+  if exists (select 1 from public.wallet_transactions where order_id = v_o and kind = 'referral')
+     or (select amount from public.referral_rewards_owed where order_id = v_o and paid_at is null) is distinct from 3000::bigint then
+    raise exception 'R75: the reward is not kept owed';
+  end if;
+  perform set_config('request.jwt.claim.sub', v_admin::text, true);
+  perform public.admin_update_referral_reward(5000);
+  v := public.admin_update_wallet_settings(true);
+  perform set_config('request.jwt.claim.sub', '', true);
+  if (select count(*) from public.wallet_transactions where order_id = v_o and kind = 'referral' and amount = 3000) <> 2
+     or (select paid_at from public.referral_rewards_owed where order_id = v_o) is null
+     or (select wallet_balance from public.profiles where id = v_referrer) <> v_before + 3000 then
+    raise exception 'R75: the owed reward was not paid when the wallet came On';
+  end if;
+  -- Off and On again pays nothing twice.
+  update public.wallet_settings set is_on = false where id;
+  update public.wallet_settings set is_on = true where id;
+  if (select count(*) from public.wallet_transactions where order_id = v_o and kind = 'referral') <> 2 then raise exception 'R75: paid twice'; end if;
+  update public.wallet_settings set is_on = false where id;
+end $$;
+
+-- ============================================================ R1, R9, R18, R19: deleting an account
+-- A stand-in for the Vault (the test database has none), dropped with the rollback.
+do $$
+begin
+  if to_regclass('vault.decrypted_secrets') is null then
+    execute 'create schema vault';
+    execute 'create table vault.decrypted_secrets (name text primary key, decrypted_secret text not null)';
+    execute $f$create function vault.create_secret(p_secret text, p_name text, p_description text default null) returns uuid
+                language sql as 'insert into vault.decrypted_secrets values (p_name, p_secret) returning gen_random_uuid()'$f$;
+  end if;
+end $$;
+
+do $$
+declare
+  v_admin uuid := (select id from public.profiles where phone = '919999900099');
+  v_c uuid := (select id from public.profiles where phone = '919999916103');
+  v_store uuid := (select id from public.stores where code = 'FXM1');
+  v_addr uuid;
+  v_o uuid;
+  v_del uuid;
+  v jsonb;
+  d public.account_deletions%rowtype;
+begin
+  -- HMAC-SHA256: RFC 4231, test case 2.
+  if encode(core.hmac_sha256(convert_to('Jefe', 'UTF8'), convert_to('what do ya want for nothing?', 'UTF8')), 'hex')
+     <> '5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843' then
+    raise exception 'R18: HMAC-SHA256 is wrong';
+  end if;
+  insert into public.addresses select (jsonb_populate_record(null::public.addresses,
+    to_jsonb(a) || jsonb_build_object('id', gen_random_uuid(), 'user_id', v_c))).* from public.addresses a where a.line1 = '1 Fix Lane' limit 1
+  returning id into v_addr;
+  update public.profiles set role = 'customer' where id = v_c;
+  v := public.place_order(v_c, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', (select id from public.products where slug = 'fixm-rice'), 'quantity', 1)),
+                          'upi', null, 0, null, null, null, false, false);
+  v_o := (v->>'order_id')::uuid;
+  update public.payments set raw = '{"payment_method": {"upi": {"upi_id": "fixm@upi"}}}' where order_id = v_o;
+  update public.orders set status = 'delivered', delivered_at = now() where id = v_o;
+  insert into public.customer_dues (user_id, order_id, order_number, reason, amount, breakdown, from_refund, owed, status)
+  select v_c, v_o, o.order_number, 'refused', 3000, '{}'::jsonb, 0, 3000, 'open' from public.orders o where o.id = v_o;
+  insert into public.ai_reports (feature, reporter_id, surface, reason, note, answer)
+  values ((select key from public.ai_features order by key limit 1), v_c, 'app', 'wrong', 'Call me on 9999916103', 'An answer');
+  insert into public.account_deletions (user_id, kind, source, requested_by, erase_after)
+  values (v_c, 'customer', 'app', v_c, now() - interval '1 minute') returning id into v_del;
+
+  -- R19: people read every payment column but the gateway's record.
+  if has_column_privilege('authenticated', 'public.payments', 'raw', 'select') or not has_column_privilege('authenticated', 'public.payments', 'amount', 'select')
+     or has_column_privilege('anon', 'public.payments', 'amount', 'select') then
+    raise exception 'R19: payments.raw is readable';
+  end if;
+
+  -- R1: open dues hold the erase.
+  if core.account_open_work(v_c) is distinct from 'dues' then raise exception 'R1: open work %', core.account_open_work(v_c); end if;
+  perform set_config('request.jwt.claim.sub', v_admin::text, true);
+  begin
+    perform public.admin_erase_account_now(v_del);
+    raise exception 'R1: erased with dues open';
+  exception when sqlstate 'P0001' then
+    if sqlerrm <> 'OPEN_DUES' then raise; end if;
+  end;
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform public.run_account_deletions();
+  select * into d from public.account_deletions where id = v_del;
+  if d.status <> 'waiting' or d.waiting_for <> 'dues' then raise exception 'R1: the timed erase did not wait: %', to_jsonb(d); end if;
+
+  -- Paid or waived: the erase goes ahead.
+  update public.customer_dues set status = 'waived', settled_at = now() where order_id = v_o;
+  perform public.run_account_deletions();
+  select * into d from public.account_deletions where id = v_del;
+  if d.status <> 'done' then raise exception 'R1: not erased after the dues were settled: %', to_jsonb(d); end if;
+
+  -- R18: a keyed code, not the plain SHA-256; the "came back" check still matches the number.
+  if d.phone_hash !~ '^k1:[0-9a-f]{64}$' or d.phone_hash = core.phone_one_way('919999916103')
+     or d.phone_hash <> core.phone_keyed_code(core.phone_one_way('919999916103')) then
+    raise exception 'R18: phone code %', d.phone_hash;
+  end if;
+  if not core.phone_deleted_before('+91 99999 16103') or not core.phone_deleted_before('09999916103') or core.phone_deleted_before('9999916104') then
+    raise exception 'R18: the came-back check does not match';
+  end if;
+
+  -- R9: the AI report's note goes and no longer points to the person.
+  if exists (select 1 from public.ai_reports where reporter_id = v_c or note like '%9999916103%') then raise exception 'R9: the AI report kept the note'; end if;
+  -- R19: the gateway's record is emptied.
+  if exists (select 1 from public.payments where order_id = v_o and raw is not null) then raise exception 'R19: payments.raw kept'; end if;
+  if not (d.summary->'erased' ? 'ai_reports' and d.summary->'erased' ? 'payment_records') then raise exception 'R9/R19: summary %', d.summary; end if;
 end $$;
 
 rollback;

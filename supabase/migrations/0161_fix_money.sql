@@ -955,6 +955,599 @@ $$;
 
 
 -- ---------------------------------------------------------------------------------------------
+-- 6. R1: open dues hold back an account's deletion
+-- ---------------------------------------------------------------------------------------------
+-- Dues from a failed delivery (customer_dues, 0073) did not count as open work, so an account that
+-- owed money was emptied after the grace days and the phone could start a fresh account. Now an open
+-- due with money owed holds the erase (waiting_for 'dues') until it is paid or waived, as an open
+-- order or refund does; an admin's "erase now" says OPEN_DUES.
+-- As 0112, with open dues (0161).
+create or replace function core.account_open_work(p_user uuid)
+returns text language sql stable security definer set search_path = public as $$
+  select case
+    when exists (select 1 from public.orders o
+                  where (o.user_id = p_user or o.rider_id = p_user)
+                    and o.status in ('pending_payment', 'awaiting_confirmation', 'awaiting_customer', 'placed', 'accepted',
+                                     'packing', 'ready', 'picked_up', 'out_for_delivery')) then 'open_orders'
+    when exists (select 1 from public.refunds r join public.payments p on p.id = r.payment_id join public.orders o on o.id = p.order_id
+                  where o.user_id = p_user and r.status in ('pending', 'processing', 'submitted')) then 'refunds'
+    -- 0161 (R1): dues from a failed delivery still to pay.
+    when exists (select 1 from public.customer_dues cd where cd.user_id = p_user and cd.status = 'open' and cd.owed > 0) then 'dues'
+  end;
+$$;
+
+-- As 0112, with OPEN_DUES (0161).
+create or replace function public.admin_erase_account_now(p_id uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  d public.account_deletions%rowtype;
+  v_open text;
+  v_summary jsonb;
+begin
+  if not public.is_admin() then
+    raise exception 'FORBIDDEN' using errcode = 'P0001';
+  end if;
+  select * into d from public.account_deletions where id = p_id;
+  if not found or d.status <> 'waiting' then
+    raise exception 'NOT_WAITING' using errcode = 'P0001';
+  end if;
+  if d.user_id = auth.uid() then
+    raise exception 'FORBIDDEN' using errcode = 'P0001';
+  end if;
+  v_open := core.account_open_work(d.user_id);
+  if v_open is not null then
+    raise exception '%', case v_open when 'refunds' then 'OPEN_REFUNDS' when 'dues' then 'OPEN_DUES' else 'OPEN_ORDERS' end using errcode = 'P0001';
+  end if;
+  v_summary := core.account_deletion_run(p_id, auth.uid());
+  if v_summary is null then
+    raise exception 'OPEN_ORDERS' using errcode = 'P0001';
+  end if;
+  return v_summary;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------------------------
+-- 7. Deleting an account: the AI report's note (R9), a keyed code of the phone (R18), the gateway's
+--    payment record (R19)
+-- ---------------------------------------------------------------------------------------------
+-- R18: account_deletions.phone_hash was the plain SHA-256 of the number. There are only about a
+-- billion Indian mobile numbers, so anyone who read the table could try them all in minutes and get
+-- the deleted person's number back. Now it is an HMAC-SHA256 with a key kept in the Vault
+-- ('ration_phone_key', made on first use, read as the other server secrets are), written 'k1:' and
+-- the hex code. The same number always gives the same code, so a "came back" check still matches:
+-- core.phone_deleted_before(phone). The plain codes already kept are keyed in place (the key is
+-- applied to the old code, which is why the key is applied to the SHA-256 of the number). Without a
+-- Vault (the test database) no code is kept at all. core.phone_one_way stays as it is for the SMS
+-- guard and the waitlist (their codes live for a day or two and are not kept after a deletion).
+
+-- HMAC-SHA256 (RFC 2104) on the built-in sha256 (no pgcrypto needed).
+create or replace function core.hmac_sha256(p_key bytea, p_data bytea)
+returns bytea language plpgsql immutable set search_path = public as $$
+declare
+  v_key bytea := p_key;
+  v_in bytea;
+  v_out bytea;
+  b integer;
+  n integer;
+begin
+  if length(v_key) > 64 then
+    v_key := sha256(v_key);
+  end if;
+  v_key := v_key || decode(repeat('00', 64 - length(v_key)), 'hex');
+  v_in := v_key;
+  v_out := v_key;
+  for n in 0 .. 63 loop
+    b := get_byte(v_key, n);
+    v_in := set_byte(v_in, n, b # 54);    -- 0x36
+    v_out := set_byte(v_out, n, b # 92);  -- 0x5c
+  end loop;
+  return sha256(v_out || sha256(v_in || p_data));
+end;
+$$;
+
+-- The key, from the Vault (made there on first use). Null without a Vault.
+create or replace function core.phone_key()
+returns bytea language plpgsql security definer set search_path = public as $$
+declare
+  v_key text;
+begin
+  if to_regclass('vault.decrypted_secrets') is null then
+    return null;
+  end if;
+  select decrypted_secret into v_key from vault.decrypted_secrets where name = 'ration_phone_key';
+  if v_key is null then
+    begin
+      perform vault.create_secret(replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''), 'ration_phone_key',
+                                  'Key for the one-way code of a deleted account''s phone number (0161)');
+    exception when unique_violation then
+      null;  -- made at the same moment by another call
+    end;
+    select decrypted_secret into v_key from vault.decrypted_secrets where name = 'ration_phone_key';
+  end if;
+  return case when v_key is not null then convert_to(v_key, 'UTF8') end;
+end;
+$$;
+
+-- The kept code of a plain SHA-256 code (as core.phone_one_way writes it).
+create or replace function core.phone_keyed_code(p_plain text)
+returns text language plpgsql security definer set search_path = public as $$
+declare
+  v_key bytea;
+begin
+  if p_plain is null then
+    return null;
+  end if;
+  v_key := core.phone_key();
+  return case when v_key is not null then 'k1:' || encode(core.hmac_sha256(v_key, convert_to(p_plain, 'UTF8')), 'hex') end;
+end;
+$$;
+
+-- The kept code of a phone number, however it is written (+91, 0, spaces): null for no number.
+create or replace function core.phone_keyed(p_phone text)
+returns text language sql security definer set search_path = public as $$
+  select case when length(regexp_replace(coalesce(p_phone, ''), '\D', '', 'g')) >= 10
+              then core.phone_keyed_code(core.phone_one_way('91' || right(regexp_replace(p_phone, '\D', '', 'g'), 10))) end;
+$$;
+
+-- "Came back": whether an account on this number was deleted before.
+create or replace function core.phone_deleted_before(p_phone text)
+returns boolean language sql security definer set search_path = public as $$
+  select coalesce((select exists (select 1 from public.account_deletions d
+                                   where d.status = 'done' and d.phone_hash = core.phone_keyed(p_phone))), false);
+$$;
+
+comment on column public.account_deletions.phone_hash is
+  'A keyed one-way code of the phone number (0161: ''k1:'' HMAC-SHA256, key in the Vault), kept for dues and the cash-on-delivery rule; matched with core.phone_deleted_before.';
+
+-- The plain codes kept until now: keyed in place, or blanked where there is no key.
+do $$
+begin
+  if exists (select 1 from public.account_deletions where phone_hash is not null and phone_hash not like 'k1:%') then
+    update public.account_deletions set phone_hash = core.phone_keyed_code(phone_hash)
+     where phone_hash is not null and phone_hash not like 'k1:%';
+  end if;
+end $$;
+
+-- As 0112, with the keyed code (0161, R18).
+create or replace function core.account_deletion_run(p_id uuid, p_by uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  d public.account_deletions%rowtype;
+  v_open text;
+  v_summary jsonb;
+begin
+  select * into d from public.account_deletions where id = p_id for update;
+  if not found or d.status <> 'waiting' then
+    return null;
+  end if;
+  v_open := core.account_open_work(d.user_id);
+  if v_open is not null then
+    update public.account_deletions set waiting_for = v_open where id = p_id and waiting_for is distinct from v_open;
+    return null;
+  end if;
+  update public.account_deletions set phone_hash = coalesce(phone_hash, core.phone_keyed((select phone from public.profiles where id = d.user_id)))
+   where id = p_id;
+  v_summary := core.account_erase(d.user_id, p_by);
+  update public.account_deletions set status = 'done', done_at = now(), done_by = p_by, waiting_for = null, summary = v_summary where id = p_id;
+  return v_summary;
+end;
+$$;
+
+-- R19: the gateway's full record of a payment (payments.raw: the UPI ID, the card's bank) was
+-- readable by everyone who can read the payment row: the customer, support, and a shop's and a
+-- location's people. No screen reads it; the payment workers (service key) and the database do. Now
+-- people read every column but raw, and the erase empties it (and a dues payment's) for the account.
+do $$
+declare
+  v_cols text;
+begin
+  select string_agg(quote_ident(attname), ', ' order by attnum) into v_cols
+    from pg_attribute where attrelid = 'public.payments'::regclass and attnum > 0 and not attisdropped and attname <> 'raw';
+  execute 'revoke select on table public.payments from anon, authenticated';
+  execute format('grant select (%s) on table public.payments to authenticated', v_cols);
+end $$;
+
+-- As 0146, with the AI report's note (R9) and the gateway's records (R19) (0161).
+create or replace function core.account_erase(p_user uuid, p_by uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_profile public.profiles%rowtype;
+  v_kind text;
+  v_erased jsonb := '{}'::jsonb;
+  v_kept jsonb;
+  v_n integer;
+  r_n integer;
+  v_auth boolean := true;
+  v_set text;
+  r record;
+  -- Kept: money, orders, the B2B buyer's tax details, ratings, staff tables, and tables handled below.
+  v_keep text[] := array['profiles', 'customer_dues', 'business_profiles', 'coupons', 'order_ratings', 'delivery_ratings',
+                         'owners', 'store_members', 'support_agents', 'admin_auto_work', 'two_step_resets', 'photo_requests'];
+begin
+  select * into v_profile from public.profiles where id = p_user for update;
+  if not found then
+    raise exception 'NOT_FOUND' using errcode = 'P0001';
+  end if;
+  v_kind := coalesce(core.account_kind(p_user), 'customer');
+
+  if v_kind = 'customer' then
+    -- The AI's readings of the person's handwritten lists hold their words, whoever asked for the
+    -- reading (often the store): the text goes, the counts stay (0127). Before the lists themselves
+    -- go, so the readings of deleted lists are found too.
+    update public.ai_recommendations a
+       set input_summary = null, output = null, final_output = null, text_deleted_at = coalesce(a.text_deleted_at, now())
+     where a.subject_type = 'photo_request'
+       and a.subject_id in (select pr.id::text from public.photo_requests pr where pr.user_id = p_user)
+       and (a.input_summary is not null or a.output is not null or a.final_output is not null);
+    get diagnostics v_n = row_count;
+    if v_n > 0 then v_erased := v_erased || jsonb_build_object('photo_readings', v_n); end if;
+    -- Photo orders that never became an order go; those that did keep their photos with the bill.
+    delete from public.photo_requests pr where pr.user_id = p_user and not exists (select 1 from public.orders o where o.photo_request_id = pr.id);
+    get diagnostics v_n = row_count;
+    if v_n > 0 then v_erased := v_erased || jsonb_build_object('photo_requests', v_n); end if;
+    -- Kept photo orders (they became orders): the customer's note and what was agreed on the
+    -- store's confirmation call (0121) are the person's own words, so they go.
+    update public.photo_requests set note = null, agreed_note = null
+     where user_id = p_user and (note is not null or agreed_note is not null);
+    get diagnostics v_n = row_count;
+    if v_n > 0 then v_erased := v_erased || jsonb_build_object('photo_request_notes', v_n); end if;
+    -- The words the store read from the kept lists (the lines themselves stay with the bill).
+    update public.photo_request_lines l set written = null
+      from public.photo_requests pr
+     where pr.id = l.request_id and pr.user_id = p_user and l.written is not null;
+    get diagnostics v_n = row_count;
+    if v_n > 0 then v_erased := v_erased || jsonb_build_object('photo_request_lines', v_n); end if;
+    -- The calls and messages on the person's photo orders (0121): the messages both ways and the
+    -- call outcomes' notes hold the person's words, so the rows go (the loop below would remove them
+    -- by user_id too; doing it here keeps it true if that column ever changes).
+    delete from public.photo_request_events where user_id = p_user;
+    get diagnostics v_n = row_count;
+    if v_n > 0 then v_erased := v_erased || jsonb_build_object('photo_request_events', v_n); end if;
+    -- Shopping history (views, searches, cart changes).
+    delete from public.analytics_events where user_id = p_user;
+    get diagnostics v_n = row_count;
+    if v_n > 0 then v_erased := v_erased || jsonb_build_object('analytics_events', v_n); end if;
+    -- Everything else that belongs only to the person (it would go with the profile): addresses, cart,
+    -- preferences, pairings, stock alerts, plans, reviews, push tokens, waitlists, sign-ups, and tables
+    -- added later that point to the person the same way.
+    for r in
+      select c.conrelid::regclass::text as tbl, a.attname::text as col
+        from pg_constraint c
+        join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+       where c.contype = 'f' and c.confdeltype = 'c' and array_length(c.conkey, 1) = 1
+         and c.confrelid in ('public.profiles'::regclass, 'auth.users'::regclass)
+         and a.attname = 'user_id'
+         and c.conrelid::regclass::text <> all (v_keep)
+       order by 1
+    loop
+      execute format('delete from %s where %I = $1', r.tbl, r.col) using p_user;
+      get diagnostics v_n = row_count;
+      if v_n > 0 then v_erased := v_erased || jsonb_build_object(r.tbl, v_n); end if;
+    end loop;
+    -- Past orders: the street address goes, the area and pincode stay. The delivery point stays only
+    -- where a rider was paid by the distance to it. A B2B order's buyer details stay (the invoice).
+    update public.orders o
+       set address_snapshot = jsonb_strip_nulls(jsonb_build_object(
+             'label', o.address_snapshot->'label', 'area', o.address_snapshot->'area', 'city', o.address_snapshot->'city',
+             'state', o.address_snapshot->'state', 'pincode', o.address_snapshot->'pincode', 'erased', true)
+             || case when o.rider_id is not null
+                       or exists (select 1 from public.rider_tab_lines l where l.order_id = o.id)
+                       or exists (select 1 from public.failed_deliveries f where f.order_id = o.id)
+                     then jsonb_strip_nulls(jsonb_build_object('lat', o.address_snapshot->'lat', 'lng', o.address_snapshot->'lng'))
+                     else '{}'::jsonb end),
+           customer_note = null
+     where o.user_id = p_user and o.business_snapshot is null and o.address_snapshot is not null
+       and not (o.address_snapshot ? 'erased');
+    get diagnostics v_n = row_count;
+    if v_n > 0 then v_erased := v_erased || jsonb_build_object('order_addresses', v_n); end if;
+    -- money build (0161, R19): the gateway's full record of each payment (it holds the UPI ID, the
+    -- card's bank and the like). The payment rows stay (amount, status, method, references).
+    update public.payments p set raw = null
+      from public.orders o
+     where o.id = p.order_id and o.user_id = p_user and p.raw is not null;
+    get diagnostics v_n = row_count;
+    update public.customer_dues_payments dp set raw = null
+      from public.customer_dues cd
+     where cd.id = dp.dues_id and cd.user_id = p_user and dp.raw is not null;
+    get diagnostics r_n = row_count;
+    v_n := v_n + r_n;
+    if v_n > 0 then v_erased := v_erased || jsonb_build_object('payment_records', v_n); end if;
+    update public.orders set customer_note = null where user_id = p_user and customer_note is not null;
+    update public.order_ratings set note = null where user_id = p_user and note is not null;
+    -- Help requests stay (refund approvals hang on them); the customer's own words go.
+    update public.support_messages set body = '(Removed when the account was deleted)', attachments = '{}'
+     where author_id = p_user and body is distinct from '(Removed when the account was deleted)';
+    get diagnostics v_n = row_count;
+    if v_n > 0 then v_erased := v_erased || jsonb_build_object('support_messages', v_n); end if;
+  else
+    -- A delivery partner: offline at once, live position and phones gone; pay records stay.
+    delete from public.rider_locations where rider_id = p_user;
+    delete from public.push_tokens where user_id = p_user;
+    update public.rider_offers set status = 'cancelled', closed_at = now() where rider_id = p_user and status = 'offered';
+  end if;
+
+  -- Anything the person wrote on another customer's photo order (a store message, a call note): the
+  -- words go, the record of the call stays for that order.
+  update public.photo_request_events set body = null where by_user = p_user and body is not null;
+  get diagnostics v_n = row_count;
+  if v_n > 0 then v_erased := v_erased || jsonb_build_object('photo_request_texts', v_n); end if;
+
+  -- Where the person shared their own location for someone else's order (0120): their point and,
+  -- when shared, their phone sit on the asker's request, so the request goes (an address made from
+  -- it keeps its own copy, as any address does).
+  delete from public.location_requests where answered_by = p_user;
+  get diagnostics v_n = row_count;
+  if v_n > 0 then v_erased := v_erased || jsonb_build_object('location_answers', v_n); end if;
+
+  -- What was asked of the AI (the text); the counts stay for the AI scorecard.
+  update public.ai_recommendations
+     set input_summary = null, output = null, final_output = null, text_deleted_at = coalesce(text_deleted_at, now())
+   where requested_by = p_user and (input_summary is not null or output is not null or final_output is not null);
+  get diagnostics v_n = row_count;
+  if v_n > 0 then v_erased := v_erased || jsonb_build_object('ai_texts', v_n); end if;
+
+  -- money build (0161, R9): a report the person made on an AI answer: their own note goes and the
+  -- report no longer points to them (what was asked and answered stays, already without phone numbers
+  -- or e-mail addresses, for the AI scorecard).
+  update public.ai_reports set note = null, reporter_id = null where reporter_id = p_user;
+  get diagnostics v_n = row_count;
+  if v_n > 0 then v_erased := v_erased || jsonb_build_object('ai_reports', v_n); end if;
+
+  -- rv-notify (0146): the waitlist without a login (0139) keeps a phone number, not an account, so
+  -- the loop above never reaches it: the sign-ups for this person's number go with the account, and
+  -- the record of tries for it (the log keeps only last digits, as for Remove a number).
+  if v_profile.phone is not null and right(regexp_replace(v_profile.phone, '\D', '', 'g'), 10) ~ '^[6-9][0-9]{9}$' then
+    delete from public.open_waitlist where phone = '91' || right(regexp_replace(v_profile.phone, '\D', '', 'g'), 10);
+    get diagnostics v_n = row_count;
+    delete from public.open_waitlist_tries where phone_hash = core.phone_one_way('91' || right(regexp_replace(v_profile.phone, '\D', '', 'g'), 10));
+    if v_n > 0 then v_erased := v_erased || jsonb_build_object('open_waitlist', v_n); end if;
+  end if;
+
+  update public.profiles
+     set full_name = case when v_kind = 'rider' then 'Deleted delivery partner' else 'Deleted customer' end,
+         phone = null, email = null, avatar_url = null, referral_code = null
+   where id = p_user;
+
+  -- The login: no phone, no e-mail, no way back in. Columns and tables are checked first (the test
+  -- database has a small copy of auth.users). Without the rights, the rest still counts and the
+  -- Console shows that the login needs removing by hand.
+  begin
+    select string_agg(format('%I = %s', c.column_name, case c.column_name when 'raw_user_meta_data' then '''{}''::jsonb'
+                                                                          when 'phone_change' then ''''''
+                                                                          when 'email_change' then ''''''
+                                                                          else 'null' end), ', ')
+      into v_set
+      from information_schema.columns c
+     where c.table_schema = 'auth' and c.table_name = 'users'
+       and c.column_name in ('phone', 'email', 'phone_change', 'email_change', 'raw_user_meta_data');
+    if v_set is not null then
+      execute format('update auth.users set %s where id = $1', v_set) using p_user;
+    end if;
+    if to_regclass('auth.identities') is not null then execute 'delete from auth.identities where user_id = $1' using p_user; end if;
+    if to_regclass('auth.sessions') is not null then execute 'delete from auth.sessions where user_id = $1' using p_user; end if;
+    if to_regclass('auth.refresh_tokens') is not null then execute 'delete from auth.refresh_tokens where user_id::text = $1::text' using p_user; end if;
+    if to_regclass('auth.mfa_factors') is not null then execute 'delete from auth.mfa_factors where user_id = $1' using p_user; end if;
+  exception when insufficient_privilege then
+    v_auth := false;
+  end;
+
+  v_kept := jsonb_strip_nulls(jsonb_build_object(
+    'orders', (select count(*) from public.orders where user_id = p_user or rider_id = p_user),
+    'wallet_balance', v_profile.wallet_balance,
+    'wallet_entries', (select count(*) from public.wallet_transactions where user_id = p_user),
+    'dues', (select count(*) from public.customer_dues where user_id = p_user),
+    'help_requests', (select count(*) from public.support_tickets where user_id = p_user),
+    'business_details', (select count(*) from public.business_profiles where user_id = p_user)));
+  return jsonb_build_object('kind', v_kind, 'erased', v_erased, 'kept', v_kept, 'login_removed', v_auth, 'by', p_by);
+end;
+$$;
+
+-- ---------------------------------------------------------------------------------------------
+-- 8. R40, R75 (part): the referral reward is a setting, and kept owed while the wallet is Off
+-- ---------------------------------------------------------------------------------------------
+-- The reward (₹50 to both sides at the friend's first delivery) was fixed in the code. Now it is
+-- wallet_settings.referral_reward (paise, default ₹50, the owner's decision), changed on the Wallet
+-- card in Console > Settings and logged with the wallet's other changes (label "wallet"). The apps
+-- read it with referral_reward(). While the wallet was Off the reward was skipped for good: now it is
+-- kept owed (referral_rewards_owed, at the amount of that day) and paid when the wallet is switched
+-- On. What happens to a reward after a full refund is not changed (To-discuss #181).
+alter table public.wallet_settings
+  add column referral_reward bigint not null default 5000 check (referral_reward between 0 and 100000);
+
+create table public.referral_rewards_owed (
+  -- The friend's first delivered order.
+  order_id uuid primary key references public.orders (id) on delete cascade,
+  friend_id uuid not null references public.profiles (id),
+  referrer_id uuid not null references public.profiles (id),
+  -- Paise, to each of the two.
+  amount bigint not null check (amount > 0),
+  created_at timestamptz not null default now(),
+  paid_at timestamptz
+);
+create index referral_rewards_owed_unpaid on public.referral_rewards_owed (created_at) where paid_at is null;
+alter table public.referral_rewards_owed enable row level security;
+create policy "referral_rewards_owed admin read" on public.referral_rewards_owed for select using (public.is_admin());
+revoke all on table public.referral_rewards_owed from public, anon, authenticated;
+grant select on table public.referral_rewards_owed to authenticated, service_role;
+comment on table public.referral_rewards_owed is
+  'Referral rewards earned while the wallet was Off (0161): paid to both sides when the wallet is switched On.';
+
+-- Pays one reward to both sides (the wallet must be On).
+create or replace function core.pay_referral_reward(p_order uuid, p_friend uuid, p_referrer uuid, p_amount bigint)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if p_amount is null or p_amount <= 0
+     or exists (select 1 from public.wallet_transactions where kind = 'referral' and order_id = p_order) then
+    return;
+  end if;
+  update public.profiles set wallet_balance = wallet_balance + p_amount where id in (p_friend, p_referrer);
+  insert into public.wallet_transactions (user_id, amount, kind, order_id, note) values
+    (p_friend, p_amount, 'referral', p_order, 'Welcome reward for using a referral code'),
+    (p_referrer, p_amount, 'referral', p_order, 'Reward for referring a friend');
+end;
+$$;
+
+-- As 0114, with the amount from the setting and the reward kept owed while the wallet is Off (0161).
+create or replace function public.reward_referral_on_delivery()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_referrer uuid;
+  v_reward bigint := coalesce((select referral_reward from public.wallet_settings where id), 5000);
+begin
+  if new.status <> 'delivered' or old.status = 'delivered' then return new; end if;
+  select referred_by into v_referrer from public.profiles where id = new.user_id;
+  if v_referrer is null then return new; end if;
+  -- only the first delivered order counts
+  if exists (select 1 from public.orders where user_id = new.user_id and status = 'delivered' and id <> new.id) then return new; end if;
+  if exists (select 1 from public.wallet_transactions where kind = 'referral' and order_id = new.id) then return new; end if;
+  if v_reward <= 0 then return new; end if;
+  -- The reward is wallet money (0114): while the wallet is Off it is kept owed and paid when it is On (0161).
+  if not core.wallet_on() then
+    insert into public.referral_rewards_owed (order_id, friend_id, referrer_id, amount)
+    values (new.id, new.user_id, v_referrer, v_reward) on conflict (order_id) do nothing;
+    return new;
+  end if;
+  perform core.pay_referral_reward(new.id, new.user_id, v_referrer, v_reward);
+  return new;
+end;
+$$;
+
+-- The wallet switched On: the rewards kept owed are paid.
+create or replace function core.pay_owed_referral_rewards()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare
+  r record;
+begin
+  for r in select * from public.referral_rewards_owed where paid_at is null order by created_at for update loop
+    perform core.pay_referral_reward(r.order_id, r.friend_id, r.referrer_id, r.amount);
+    update public.referral_rewards_owed set paid_at = now() where order_id = r.order_id;
+  end loop;
+  return null;
+end;
+$$;
+create trigger wallet_settings_pay_owed_rewards after update of is_on on public.wallet_settings
+  for each row when (new.is_on and not old.is_on) execute function core.pay_owed_referral_rewards();
+
+-- For everyone (no login needed, as wallet_is_on): the reward each side gets, in paise.
+create or replace function public.referral_reward()
+returns bigint language sql stable security definer set search_path = public as $$
+  select coalesce((select referral_reward from public.wallet_settings where id), 5000);
+$$;
+
+-- As 0114, with the referral reward and what is owed (0161).
+create or replace function public.admin_wallet_settings()
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then
+    raise exception 'FORBIDDEN' using errcode = 'P0001';
+  end if;
+  return (select jsonb_build_object('is_on', s.is_on, 'updated_at', s.updated_at,
+                                    'updated_by_name', (select p.full_name from public.profiles p where p.id = s.updated_by),
+                                    'customers_with_balance', (select count(*) from public.profiles where wallet_balance > 0),
+                                    'balances', coalesce((select sum(wallet_balance) from public.profiles where wallet_balance > 0), 0),
+                                    'wallet_by_default', (select count(*) from public.customer_preferences where refund_to = 'wallet'),
+                                    -- 0161
+                                    'referral_reward', s.referral_reward,
+                                    'referral_owed', (select count(*) from public.referral_rewards_owed where paid_at is null),
+                                    'referral_owed_amount', coalesce((select sum(2 * amount) from public.referral_rewards_owed where paid_at is null), 0))
+            from public.wallet_settings s where s.id);
+end;
+$$;
+
+-- Admins: the referral reward, logged under the admin (the wallet's log_setting_change trigger).
+create or replace function public.admin_update_referral_reward(p_amount bigint)
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then
+    raise exception 'FORBIDDEN' using errcode = 'P0001';
+  end if;
+  if p_amount is null or p_amount not between 0 and 100000 then
+    raise exception 'BAD_REQUEST' using errcode = 'P0001';
+  end if;
+  update public.wallet_settings set referral_reward = p_amount, updated_by = auth.uid(), updated_at = now()
+   where id and referral_reward is distinct from p_amount;
+  return public.admin_wallet_settings();
+end;
+$$;
+
+-- ---------------------------------------------------------------------------------------------
+-- 9. P7: cash reconciliation compares times with the day's start and end
+-- ---------------------------------------------------------------------------------------------
+-- Each collection and handover time was turned into an India date before comparing, so no index
+-- could be used. Now the times are compared with the India day's start and end: the same rows.
+-- As 0020 (0161).
+create or replace function public.cash_reconciliation(p_day date default null, p_store_id uuid default null)
+returns table (rider_id uuid, rider_name text, rider_phone text, orders integer, cash_collected bigint, upi_collected bigint, cash_handed_over bigint, cash_due bigint)
+language sql stable security definer set search_path = public as $$
+  with d as (select core.ist_day_start(p_day) as day_start,
+                    core.ist_day_start(coalesce(p_day, (now() at time zone 'Asia/Kolkata')::date) + 1) as day_end),
+  coll as (
+    select p.collected_by as rider_id, count(*)::integer as orders,
+           coalesce(sum(p.amount) filter (where p.collected_via = 'cash'), 0)::bigint as cash,
+           coalesce(sum(p.amount) filter (where p.collected_via = 'upi'), 0)::bigint as upi
+      from public.payments p join public.orders o on o.id = p.order_id, d
+     where p.provider = 'cod' and p.collected_at >= d.day_start and p.collected_at < d.day_end
+       and (p_store_id is null or o.store_id = p_store_id) and public.is_location_staff(o.store_id)
+     group by p.collected_by
+  ),
+  hand as (
+    select h.rider_id, sum(h.amount)::bigint as amount
+      from public.cash_handovers h, d
+     where h.created_at >= d.day_start and h.created_at < d.day_end and (p_store_id is null or h.store_id = p_store_id)
+       and public.is_location_staff(h.store_id)
+     group by h.rider_id
+  )
+  select r.id, r.full_name, r.phone, coalesce(c.orders, 0), coalesce(c.cash, 0), coalesce(c.upi, 0), coalesce(h.amount, 0),
+         coalesce(c.cash, 0) - coalesce(h.amount, 0)
+    from public.profiles r
+    left join coll c on c.rider_id = r.id
+    left join hand h on h.rider_id = r.id
+   where c.rider_id is not null or h.rider_id is not null
+   order by r.full_name;
+$$;
+
+-- ---------------------------------------------------------------------------------------------
+-- 10. b1: the notifier's AI sees a search only when 3 people made it
+-- ---------------------------------------------------------------------------------------------
+-- ai_notify_context passed on any search typed 3 times in 30 days, so one person searching their
+-- own name, number or address 3 times put it in front of the AI. Now a search counts only when 3
+-- different people (or sessions, before login) made it, and never one with 6 or more digits or an
+-- '@'. The festivals coming are counted from India's date. The rest as 0143.
+create or replace function public.ai_notify_context()
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare
+  v_today date := (now() at time zone 'Asia/Kolkata')::date;
+begin
+  perform core.notify_admin_only();
+  return jsonb_build_object(
+    'today', v_today,
+    'topics', coalesce((select jsonb_agg(jsonb_build_object('key', t.key, 'name', t.name, 'occasion', t.occasion, 'date_from', t.date_from, 'date_to', t.date_to,
+                                                         'mentions', t.mentions, 'status', t.status,
+                                                         'phrases', coalesce((select jsonb_agg(p.body order by p.created_at) from public.notify_phrases p
+                                                                               where p.topic_id = t.id and p.status = 'approved'), '[]'::jsonb))
+                                      order by t.sort_order) from public.notify_topics t), '[]'::jsonb),
+    'item_groups', coalesce((select jsonb_agg(jsonb_build_object('key', g.key, 'label', g.label) order by g.sort_order) from public.notify_item_groups g), '[]'::jsonb),
+    'festivals', coalesce((select jsonb_agg(jsonb_build_object('name', f.name, 'day', fd.day) order by fd.day)
+                             from public.festivals f join public.festival_dates fd on fd.festival_id = f.id
+                            where f.active and fd.day between v_today and v_today + 90), '[]'::jsonb),
+    'searches', coalesce((select jsonb_agg(jsonb_build_object('query', q.query, 'last_30_days', q.now_n, 'the_30_before', q.before_n) order by q.now_n desc)
+                            from (select lower(btrim(e.query)) as query,
+                                         count(*) filter (where e.created_at > now() - interval '30 days') as now_n,
+                                         count(*) filter (where e.created_at <= now() - interval '30 days') as before_n
+                                    from public.analytics_events e
+                                   where e.event = 'search' and e.created_at > now() - interval '60 days' and length(btrim(coalesce(e.query, ''))) between 2 and 40
+                                     and e.query !~ '[0-9]{6}' and e.query !~ '\d[\d -]{5,}\d' and position('@' in e.query) = 0
+                                   group by 1
+                                  having count(distinct coalesce(e.user_id::text, e.session_id)) filter (where e.created_at > now() - interval '30 days') >= 3
+                                   order by 2 desc limit 30) q), '[]'::jsonb));
+end;
+$$;
+
+-- ---------------------------------------------------------------------------------------------
 -- Grants (as 0062: nothing without a login; the helpers only inside the database)
 -- ---------------------------------------------------------------------------------------------
 revoke execute on function core.refund_failed_alert(), core.failed_refund_json(public.refunds)
@@ -971,3 +1564,11 @@ grant execute on function public.claim_submitted_refunds(integer, integer), publ
   public.attach_provider_order(uuid, text, text) to service_role;
 revoke execute on function core.fee_gst(bigint), core.order_true_profit(uuid[]) from public, anon, authenticated, service_role;
 revoke execute on function public.report_admin_margin_report_core(date, date, uuid, uuid[], uuid[]) from public, anon, authenticated, service_role;
+-- 0161 sections 7 to 10.
+revoke execute on function core.hmac_sha256(bytea, bytea), core.phone_key(), core.phone_keyed_code(text), core.phone_keyed(text),
+  core.phone_deleted_before(text), core.pay_referral_reward(uuid, uuid, uuid, bigint), core.pay_owed_referral_rewards()
+  from public, anon, authenticated, service_role;
+revoke execute on function public.referral_reward() from public;
+grant execute on function public.referral_reward() to anon, authenticated, service_role;
+revoke execute on function public.admin_update_referral_reward(bigint) from public, anon;
+grant execute on function public.admin_update_referral_reward(bigint) to authenticated, service_role;
