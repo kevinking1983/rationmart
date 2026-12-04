@@ -12,6 +12,7 @@ import { CheckItemsCard, LOCKED_BY_CHECK, useOrderCheck } from "@/components/che
 import { OrderDoorCard } from "@/components/door";
 import { OrderRetripCard } from "@/components/riders-app";
 import { OrderBillCard } from "@/components/order-bill";
+import { TaxInvoiceCard } from "@/components/tax-invoice";
 import { OrderProfitCard } from "@/components/order-profit";
 import { OrderNotesCard } from "@/components/order-notes";
 // discover build (0118): the customer's one-tap or star rating of the order and of the delivery.
@@ -187,6 +188,8 @@ export default function AdminOrderPage() {
         </Card>
         {canAct && check.data && (check.data.required || check.data.channel === "b2b") ? <CheckItemsCard check={check.data} onChanged={refresh} /> : null}
         <OrderBillCard orderId={id} />
+        {/* b2bbill build (0155): the GST tax invoice of a B2B order (off until delivered). */}
+        <TaxInvoiceCard order={o as { id: string; channel: string; status: string; delivered_at: string | null }} />
         {/* pricing build (0141): true profit, admins only (like costs). */}
         {isAdmin(profile) ? <OrderProfitCard orderId={id} /> : null}
         <Card title="Timeline">
