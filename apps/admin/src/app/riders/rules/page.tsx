@@ -63,7 +63,7 @@ const GROUPS: { title: string; hint: string; rows: Row[] }[] = [
   },
   {
     title: "2-day plan",
-    hint: "The plan is made at the cut-off and goes to the riders at the release time, unless staff release it earlier. Without the road map on the PC, travel is the straight line x the road factor at the average speed.",
+    hint: "The plan is made at the cut-off and goes to the riders at the release time, unless staff release it earlier. Plans use the road map on the PC only: while it is off or down no plan is saved or released, admins get an alert, and the plan is tried again while the slot has none.",
     rows: [
       { key: "release_time", label: "Plan goes to riders the day before at" },
       { key: "pickup_lead_min", label: "Riders leave the godown before the slot", unit: "min" },

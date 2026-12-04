@@ -149,7 +149,21 @@ export interface CashRow {
   cash_collected: number;
   upi_collected: number;
   cash_handed_over: number;
+  /** Includes cash_carried (riders build, 0163). */
   cash_due: number;
+  /** Cash still with the rider at the end of the day before (riders build, 0163, R11). */
+  cash_carried: number;
+}
+
+/** One handover on the cash sheet, with any admin corrections (riders build, 0163, R12). */
+export interface CashHandover {
+  id: string;
+  store_id: string;
+  amount: number;
+  note: string | null;
+  created_at: string;
+  received_by: string;
+  corrections: { old_amount: number; new_amount: number; reason: string; by: string; at: string }[];
 }
 
 export interface ProductImportRow {
@@ -450,6 +464,19 @@ export const createAdminApi = (client: Client) => ({
     assignRider: async (orderId: string, riderId: string | null): Promise<void> => {
       const { error } = await client.rpc("staff_assign_rider", { p_order_id: orderId, p_rider_id: riderId ?? undefined });
       if (error) throw error;
+    },
+    // riders build (0163, R16): "Acknowledge" on the Orders board kept on the server (untyped: not in the generated types yet).
+    /** Marks new orders acknowledged under the person (the first one counts). */
+    acknowledge: async (orderIds: string[]): Promise<void> => {
+      const { error } = await (client as unknown as { rpc: UntypedRpc }).rpc("staff_ack_orders", { p_order_ids: orderIds });
+      if (error) throw error;
+    },
+    /** Which of these orders someone has acknowledged. */
+    acknowledged: async (orderIds: string[]): Promise<string[]> => {
+      if (!orderIds.length) return [];
+      const { data, error } = await (client as unknown as { rpc: UntypedRpc }).rpc("staff_order_acks", { p_order_ids: orderIds });
+      if (error) throw error;
+      return (data ?? []) as string[];
     },
     cancel: async (orderId: string, reason: string): Promise<void> => {
       const { error } = await client.rpc("staff_cancel_order", { p_order_id: orderId, p_reason: reason });
@@ -810,6 +837,18 @@ export const createAdminApi = (client: Client) => ({
     },
     recordHandover: async (storeId: string, riderId: string, amount: number, note?: string): Promise<void> => {
       const { error } = await client.rpc("staff_record_handover", { p_store_id: storeId, p_rider_id: riderId, p_amount: amount, p_note: note || undefined });
+      if (error) throw error;
+    },
+    // riders build (0163, R12): not in the generated database types yet: narrow untyped calls.
+    /** One rider's handovers on a day (YYYY-MM-DD, India time) at a location (or all). */
+    handovers: async (day: string, riderId: string, storeId: string | null): Promise<CashHandover[]> => {
+      const { data, error } = await (client as unknown as { rpc: UntypedRpc }).rpc("staff_cash_handovers", { p_day: day, p_rider_id: riderId, p_store_id: storeId });
+      if (error) throw error;
+      return (data ?? []) as CashHandover[];
+    },
+    /** Admins: a handover corrected (0 when recorded by mistake), with a reason; logged under the admin. */
+    correctHandover: async (id: string, amount: number, reason: string): Promise<void> => {
+      const { error } = await (client as unknown as { rpc: UntypedRpc }).rpc("admin_correct_handover", { p_id: id, p_amount: amount, p_reason: reason });
       if (error) throw error;
     },
   },

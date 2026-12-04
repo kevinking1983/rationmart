@@ -11,7 +11,7 @@ import { useChimeOnce } from "@/lib/live";
 
 import { Button, fmtTime } from "./ui";
 
-// Cold-wait, road-map and no-rider (checkout build, 0156) alerts ring in the Console (0095): while any Console page is open, a new one
+// Cold-wait, road-map, no-rider (checkout build, 0156) and riders' Emergency (riders build, 0163) alerts ring in the Console (0095): while any Console page is open, a new one
 // plays the new-order chime once and shows a browser pop-up (or, without permission, a banner here).
 // Before, they showed only on the Dashboard's Alerts card, where nobody might be looking.
 
@@ -47,6 +47,15 @@ const notificationsSupported = () => typeof window !== "undefined" && "Notificat
 /** The words for an alert, the same as on the Dashboard's Alerts card. */
 const describe = (a: RingingAlert): { title: string; body: string; href: string } => {
   const d = a.details as { order_id?: string; order_number?: string; since?: string; cold?: string; why?: string; slot_start?: string; minutes?: number };
+  // riders build (0163, R54): a rider pressed Emergency; the red banner at the top has the details and Mark handled.
+  if (a.kind === "sos") {
+    const s = a.details as { rider?: string; order_number?: string | null };
+    return {
+      title: "Emergency from a rider",
+      body: `${s.rider ?? "A rider"} pressed Emergency at ${d.since ? fmtTime(d.since) : "—"}${s.order_number ? ` · order #${s.order_number}` : ""}. Call them now, then mark it handled.`,
+      href: d.order_id ? `/orders/${d.order_id}` : "/",
+    };
+  }
   // checkout build (0156): the rider is tried again every minute; past the setting the Console is told.
   if (a.kind === "no_rider") {
     return {
@@ -81,8 +90,13 @@ export function ConsoleAlertRinger() {
   const onAnswer = useRef<(open: RingingAlert[]) => void>(() => undefined);
   useEffect(() => {
     onAnswer.current = (open) => {
+      // riders build (0163, R54): a rider's Emergency chimes at every check until an admin marks it handled.
+      const emergency = open.some((a) => a.kind === "sos");
       const fresh = open.filter((a) => !alreadyRung(a.id));
-      if (!fresh.length) return;
+      if (!fresh.length) {
+        if (emergency) ring();
+        return;
+      }
       markRung(fresh.map((a) => a.id));
       ring();
       const toBanner: RingingAlert[] = [];
@@ -90,7 +104,7 @@ export function ConsoleAlertRinger() {
         for (const a of fresh.slice(0, 3)) {
           const t = describe(a);
           try {
-            const n = new Notification(t.title, { body: t.body, tag: `ration-alert-${a.id}`, icon: "/logo.png" }); // the trademark coin (Console has no /icon.png)
+            const n = new Notification(t.title, { body: t.body, tag: `ration-alert-${a.id}`, icon: "/logo.png", requireInteraction: a.kind === "sos" }); // the trademark coin (Console has no /icon.png)
             n.onclick = () => {
               window.focus();
               router.push(t.href);
@@ -105,7 +119,9 @@ export function ConsoleAlertRinger() {
       } else {
         toBanner.push(...fresh);
       }
-      if (toBanner.length) setBanner((b) => [...b, ...toBanner.filter((a) => !b.some((x) => x.id === a.id))]);
+      // An Emergency already has its own red banner on every page (SosBanner, with Mark handled).
+      const banners = toBanner.filter((a) => a.kind !== "sos");
+      if (banners.length) setBanner((b) => [...b, ...banners.filter((a) => !b.some((x) => x.id === a.id))]);
     };
   }, [ring, router]);
   // Polled in the background too, so it rings while the Console tab is behind others.
@@ -142,7 +158,7 @@ export function ConsoleAlertRinger() {
     <>
       {permission === "default" && !asked ? (
         <div className="flex flex-wrap items-center gap-3 border-b border-accent bg-accent-tint px-4 py-2 text-sm" role="region" aria-label="Alert pop-ups">
-          <span className="min-w-0 flex-1">Get a pop-up and a sound when cold items wait for a rider, an order has no rider yet or the road map is off, even while this tab is behind others?</span>
+          <span className="min-w-0 flex-1">Get a pop-up and a sound when a rider presses Emergency, cold items wait for a rider, an order has no rider yet or the road map is off, even while this tab is behind others?</span>
           <Button size="sm" onClick={() => void askPermission()}>Turn on pop-ups</Button>
           <Button size="sm" variant="ghost" onClick={noThanks}>No thanks</Button>
         </div>

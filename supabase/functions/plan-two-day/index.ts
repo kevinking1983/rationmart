@@ -20,6 +20,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { adminClient, requireUser } from "../_shared/supabase.ts";
 import { makePlan, moveOrder, type Plan, PlanError, type PlanInput } from "./planner.ts";
+import { isServiceCall } from "./service.ts";
 import { travelMatrix } from "./travel.ts";
 import { timed } from "../_shared/timing.ts";
 
@@ -93,7 +94,7 @@ Deno.serve(timed("plan-two-day", async (req) => {
     const db = adminClient();
 
     if (body.due === true) {
-      if (auth !== `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`) throw new HttpError(401, "UNAUTHENTICATED");
+      if (!isServiceCall(auth, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"))) throw new HttpError(401, "UNAUTHENTICATED");
       const due = await rpc<{ store_id: string; slot_start: string }[]>(db, "two_day_due_slots", {});
       const done = [];
       for (const s of due ?? []) {

@@ -1,4 +1,5 @@
 import type { Database } from "@ration/shared";
+import { loginKeyOf } from "@ration/shared/src/phoneSafe";
 import { createClient } from "@supabase/supabase-js";
 import { AppState } from "react-native";
 
@@ -27,3 +28,6 @@ AppState.addEventListener("change", (state) => {
     supabase.auth.stopAutoRefresh();
   }
 });
+
+/** Where supabase-js keeps the login in the safe (riders build: logout wipes it first, a cold start reads it). */
+export const LOGIN_KEY = loginKeyOf(env.supabaseUrl);

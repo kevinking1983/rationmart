@@ -342,3 +342,85 @@ export const upgradingStorage = (ls: { getItem(k: string): string | null; setIte
   setItem: (name: string, value: string): void => ls.setItem(name, value),
   removeItem: (name: string): void => ls.removeItem(name),
 });
+
+// ---------------------------------------------------------------------------------------------------
+// The login key (riders build, 5 Dec 2026): logout always leaves the safe without it (M12), and a cold
+// start on a weak network keeps the person logged in while the key is refreshed (R58). Nothing new is
+// stored: these only read or remove what supabase-js already keeps in the safe.
+// ---------------------------------------------------------------------------------------------------
+
+/** supabase-js's name for the login key in storage: "sb-<first part of the server's host>-auth-token". */
+export const loginKeyOf = (supabaseUrl: string): string => `sb-${new URL(supabaseUrl).hostname.split(".")[0]}-auth-token`;
+
+/** Every entry supabase-js keeps for a login: the key itself, the user beside it, a sign-in's code verifier. */
+export const loginEntries = (key: string): string[] => [key, `${key}-user`, `${key}-code-verifier`];
+
+/** The parts of a stored login the apps look at (the stored value is supabase-js's session). */
+export interface StoredLogin {
+  access_token: string;
+  refresh_token: string;
+  /** Seconds since 1970 when the access token runs out. */
+  expires_at: number;
+  user: { id: string };
+}
+
+/** The stored login, or null when there is none or it is not one. */
+export const storedLogin = (raw: string | null): StoredLogin | null => {
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw) as Partial<StoredLogin> | null;
+    return v && typeof v.access_token === "string" && typeof v.refresh_token === "string" && Number.isFinite(v.expires_at)
+      && typeof v.user?.id === "string"
+      ? (v as StoredLogin)
+      : null;
+  } catch {
+    return null;
+  }
+};
+
+/** supabase-js refreshes the access token this long before it runs out (its EXPIRY_MARGIN_MS). */
+export const LOGIN_REFRESH_MARGIN_MS = 90_000;
+
+/** Does opening with this login wait for a refresh over the network? */
+export const loginNeedsRefresh = (login: StoredLogin, now = Date.now()): boolean => login.expires_at * 1000 - now < LOGIN_REFRESH_MARGIN_MS;
+
+/**
+ * Logout on the phone (M12). The login key leaves the safe first, whatever the network does: with an
+ * expired key and no internet, supabase-js's own sign-out tried a refresh, failed, and left the key in
+ * the safe, so the next launch with internet logged the person in again. Then supabase-js signs out
+ * (it finds no key, so it needs no network and tells the app "signed out"), and, while the old access
+ * token is still good, the server is asked to end that login too (best effort, not waited for).
+ */
+export const signOutOnPhone = async (opts: {
+  safe: AsyncKeyValue;
+  key: string;
+  signOut: () => Promise<unknown>;
+  revoke?: (accessToken: string) => Promise<unknown>;
+  now?: number;
+}): Promise<void> => {
+  const login = storedLogin(await opts.safe.getItem(opts.key).catch(() => null));
+  for (const k of loginEntries(opts.key)) await opts.safe.removeItem(k).catch(() => undefined);
+  if (login && opts.revoke && !loginNeedsRefresh(login, opts.now)) void opts.revoke(login.access_token).catch(() => undefined);
+  await opts.signOut().catch(() => undefined);
+};
+
+/**
+ * A cold start (R58). With a login key past its hour, supabase-js refreshes it before answering, and on
+ * a weak network it tries for up to about 30 s, then answers "no login" (the key stays in the safe):
+ * the splash stayed up all that time, then the person was shown logged out. Now a stored login that
+ * needs a refresh is used at once ("kept"): the person stays logged in, supabase-js refreshes in the
+ * background and its events (token refreshed, or signed out when the server ended the login) reach
+ * the app as usual. Otherwise the answer is supabase-js's own.
+ */
+export const startLogin = async <S>(opts: {
+  readStored: () => Promise<string | null>;
+  getSession: () => Promise<S | null>;
+  now?: number;
+}): Promise<{ session: S | null; kept: boolean }> => {
+  const login = storedLogin(await opts.readStored().catch(() => null));
+  if (login && loginNeedsRefresh(login, opts.now)) {
+    void opts.getSession().catch(() => null);
+    return { session: login as unknown as S, kept: true };
+  }
+  return { session: await opts.getSession(), kept: false };
+};

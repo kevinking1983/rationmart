@@ -39,6 +39,8 @@ export default function ThrowOutPage() {
   const [note, setNote] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  // riders build (0163, R13): units placed orders hold that are no longer on the shelf after a throw-out.
+  const [short, setShort] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -62,6 +64,8 @@ export default function ThrowOutPage() {
     onSuccess: (r) => {
       setError(null);
       setDone(`${qty} × ${item?.name ?? "item"} thrown out (${REASON_LABEL[r.reason]}, held ${r.days_held} day${r.days_held === 1 ? "" : "s"}). Stock is updated.`);
+      const s = r.short_for_orders ?? 0;
+      setShort(s > 0 ? `Orders already placed need ${s} more ${item?.name ?? "of this item"} than is left. Tell the packers: those orders cannot be packed in full until new stock comes in.` : null);
       reset();
       void qc.invalidateQueries({ queryKey: ["throw-outs"] });
       void qc.invalidateQueries({ queryKey: ["throw-out-items"] });
@@ -82,6 +86,7 @@ export default function ThrowOutPage() {
           {locations.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </Select></div> : <Tag tone="mint">{store.name}</Tag>} />
       {done ? <p className="rounded-btn bg-mint px-3 py-2 text-sm font-semibold text-mint-ink" role="status">{done}</p> : null}
+      {done && short ? <p className="rounded-btn border border-danger-ink bg-danger-tint px-3 py-2 text-sm font-semibold text-danger-ink" role="alert">{short}</p> : null}
 
       <Card title="1. The item">
         {item ? (

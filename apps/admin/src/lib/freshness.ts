@@ -152,7 +152,7 @@ export const throwOuts = {
   items: (storeId: string, search: string) => rpc<ThrowOutItem[]>("staff_throw_out_items", { p_store_id: storeId, p_search: search || null }),
   batches: (storeId: string, productId: string) => rpc<ThrowOutBatch[]>("staff_throw_out_batches", { p_store_id: storeId, p_product_id: productId }),
   record: (batchId: string, quantity: number, reason: WasteReason, note: string | null, photoPath: string | null) =>
-    rpc<{ id: string; reason: WasteReason; days_held: number; quantity_left: number }>("staff_throw_out", {
+    rpc<{ id: string; reason: WasteReason; days_held: number; quantity_left: number; short_for_orders?: number }>("staff_throw_out", {
       p_batch_id: batchId, p_quantity: quantity, p_reason: reason, p_note: note, p_photo_path: photoPath,
     }),
   recent: (storeId: string | null, limit = 30) => rpc<ThrowOutRow[]>("staff_throw_outs", { p_store_id: storeId, p_limit: limit }),

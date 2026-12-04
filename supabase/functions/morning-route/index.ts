@@ -8,6 +8,7 @@
  */
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { adminClient } from "../_shared/supabase.ts";
+import { isServiceCall } from "../plan-two-day/service.ts";
 import { travelMatrix } from "../plan-two-day/travel.ts";
 import { doorOrder } from "./route.ts";
 import { timed } from "../_shared/timing.ts";
@@ -24,7 +25,7 @@ Deno.serve(timed("morning-route", async (req) => {
   if (options) return options;
   try {
     if (req.method !== "POST") throw new HttpError(405, "METHOD_NOT_ALLOWED");
-    if ((req.headers.get("Authorization") ?? "") !== `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`) throw new HttpError(401, "UNAUTHENTICATED");
+    if (!isServiceCall(req.headers.get("Authorization"), Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"))) throw new HttpError(401, "UNAUTHENTICATED");
     const body = await req.json().catch(() => ({}));
     const day = String(body.day ?? "");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new HttpError(400, "BAD_REQUEST");

@@ -31,7 +31,7 @@ export default function DashboardPage() {
         { label: "Orders today", value: String(stats.data.orders_today) },
         { label: "Revenue today", value: formatInr(stats.data.revenue_today) },
         { label: "Delivered today", value: String(stats.data.delivered_today) },
-        { label: "Low stock lines", value: stats.data.low_stock === null ? "—" : String(stats.data.low_stock), sub: "5 or fewer left", tone: stats.data.low_stock ? "cream" : "card" },
+        { label: "Low stock lines", value: stats.data.low_stock === null ? "—" : String(stats.data.low_stock), sub: "at or below their stock level", tone: stats.data.low_stock ? "cream" : "card" },
         { label: "Customers", value: stats.data.customers === null ? "—" : String(stats.data.customers) },
       ]
     : [];

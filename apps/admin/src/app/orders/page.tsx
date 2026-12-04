@@ -80,11 +80,21 @@ export default function OrdersBoardPage() {
   const orders = useQuery({ queryKey: qk.orders(storeId, true), queryFn: () => admin.orders.list({ storeId: storeId ?? undefined, active: true }), refetchInterval: 20_000, refetchIntervalInBackground: true });
   const riders = useQuery({ queryKey: qk.riders, queryFn: admin.people.riders });
   const orderedBy = useOrderedBy(orders.data);
-  // New orders ring until someone acknowledges them on this page (as the B2B partner page does).
-  const [acked, setAcked] = useState<ReadonlySet<string>>(new Set());
   // Only 10-minute orders: 2-day orders wait for their slot, and B2B shops ring on their own page.
   const fresh = useMemo(() => (orders.data ?? []).filter((o) => o.status === "placed" && o.channel === "ten_min"), [orders.data]);
-  const unacked = fresh.filter((o) => !acked.has(o.id));
+  // New orders ring until someone acknowledges them. riders build (0163, R16): kept on the server under
+  // the person, so a reload or a second screen does not ring again; this tab's own presses count at once.
+  const freshIds = useMemo(() => fresh.map((o) => o.id).sort(), [fresh]);
+  const ackedOnServer = useQuery({ queryKey: ["admin-order-acks", freshIds], queryFn: () => admin.orders.acknowledged(freshIds), enabled: freshIds.length > 0, refetchInterval: 20_000, refetchIntervalInBackground: true });
+  const [ackedHere, setAckedHere] = useState<ReadonlySet<string>>(new Set());
+  const acked = new Set([...ackedHere, ...(ackedOnServer.data ?? [])]);
+  // Until the server has answered, nothing rings (an order acknowledged elsewhere would ring for a moment).
+  const unacked = freshIds.length && !ackedOnServer.isSuccess && !ackedOnServer.isError ? [] : fresh.filter((o) => !acked.has(o.id));
+  const acknowledge = useMutation({
+    mutationFn: (ids: string[]) => admin.orders.acknowledge(ids),
+    onMutate: (ids) => setAckedHere(new Set([...ackedHere, ...ids])),
+    onSettled: () => void qc.invalidateQueries({ queryKey: ["admin-order-acks"] }),
+  });
   useAlertSound(unacked.length > 0);
   useEffect(() => {
     if (!fresh.length) return;
@@ -127,7 +137,7 @@ export default function OrdersBoardPage() {
         <div className="flex flex-wrap items-center gap-3 rounded-box border border-danger-ink bg-danger-tint px-4 py-3">
           <span className="font-semibold text-danger-ink">{unacked.length} new order{unacked.length === 1 ? "" : "s"} to accept</span>
           <span className="text-xs text-ink">No sound? Press <b>Turn on sounds</b> at the top; browsers only play sound after a click.</span>
-          <Button size="sm" variant="danger" className="ml-auto" onClick={() => setAcked(new Set([...acked, ...unacked.map((o) => o.id)]))}>Acknowledge</Button>
+          <Button size="sm" variant="danger" className="ml-auto" onClick={() => acknowledge.mutate(unacked.map((o) => o.id))}>Acknowledge</Button>
         </div>
       ) : null}
       <Toolbar right={<input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search an order, name or phone" aria-label="Search the board" className="h-10 w-64 rounded-lg border border-line bg-card px-3 text-sm outline-none focus:border-primary-ink focus:ring-1 focus:ring-primary-ink" />}>

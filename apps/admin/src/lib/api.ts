@@ -1,7 +1,7 @@
 "use client";
 
 import { createAdminApi, createBillApi, createCompanyAdminApi, createPrivacyNoticeApi, createDoorApi, createStoreControlApi, createAiApi, createOwnerSettingsApi, createDefaultListsApi, createUspApi, createAdminToolsApi, createPartnerApi, createPurchasingApi, createReportsApi, createSubstitutionsApi, describePurchasingError, createProfileApi, createSupportApi, createSupportDeskApi, describePartnerError, describeSupportError, errorMessage, type StoreRow, type TicketStatus } from "@ration/api";
-import type { PaymentMethod } from "@ration/shared";
+import { formatInr, type PaymentMethod } from "@ration/shared";
 import { createOpsApi } from "@ration/api";
 import { createAnalyticsApi } from "@ration/api";
 import { createSizesApi, describeSizesError } from "@ration/api";
@@ -236,12 +236,19 @@ export const describeError = (e: unknown): string => {
     LAST_ITEM: "That is the order's last item. Cancel the order instead.",
     BAD_HOURS: "Enter the opening and closing times as hours and minutes, for example 08:00 and 21:30.",
     ALREADY_CLOSED: "The shop is closed already. Open it first, or keep it closed.",
+    // riders build (0163): giving a rider by hand; correcting a handover.
+    ORDER_PICKED_UP: "The order has left the store with its rider: the rider can no longer be changed.",
+    RIDER_NOT_FOR_STORE: "That rider does not deliver for this store.",
+    NO_CHANGE: "That is the amount already recorded.",
   };
   if (/^ARRIVED_COLD_ASK:/.test(m)) return `${m.slice("ARRIVED_COLD_ASK:".length)} is a cold item: say whether it arrived cold.`;
   const hasRole = /^ALREADY_HAS_ROLE:(\w+)$/.exec(m);
   if (hasRole) return `That number already has the ${ROLE_LABEL[hasRole[1]] ?? hasRole[1]} role.`;
   const choice = /^CUSTOMER_CHOICE:(.+)$/.exec(m);
   if (choice) return `${choice[1]}. Call the customer, and tick "the customer agreed on the phone" if they say yes.`;
+  // riders build (0163, R12): a handover never more than the cash the rider holds.
+  const held = /^MORE_THAN_HELD:(\d+)$/.exec(m);
+  if (held) return `That is more than the cash this rider holds (${formatInr(Number(held[1]))}). Check the amount.`;
   const reserved = /^STOCK_BELOW_RESERVED:(\d+)$/.exec(m);
   if (reserved) return `Stock cannot go below ${reserved[1]}, the quantity held for open orders.`;
   if (/delivery_slot_windows_store_id_start_time_key/.test(m)) return "This godown already has a slot starting at that time.";

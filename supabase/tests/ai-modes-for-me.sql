@@ -49,7 +49,8 @@ begin
     raise exception 'customer modes wrong: %', m;
   end if;
 
-  -- An admin without an authenticator (the server counts them as an admin): admins only works.
+  -- An admin without an authenticator: riders build (0163, R22): no admin before the second step either,
+  -- so admins only reads as off (as with an authenticator, below).
   perform set_config('request.jwt.claim.sub', v_admin::text, true);
   perform set_config('request.jwt.claims', jsonb_build_object('sub', v_admin, 'role', 'authenticated', 'aal', 'aal1')::text, true);
   if to_regclass('auth.mfa_factors') is null then
@@ -59,7 +60,7 @@ begin
   end if;
   delete from auth.mfa_factors where user_id = v_admin;
   m := public.ai_feature_modes_for_me();
-  if m->>'voice_order' <> 'admins_only' or m->>'smart_search' <> 'on' then
+  if m->>'voice_order' <> 'off' or m->>'smart_search' <> 'on' then
     raise exception 'admin (no authenticator) modes wrong: %', m;
   end if;
 
