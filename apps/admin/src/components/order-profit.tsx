@@ -17,8 +17,8 @@ function Line({ label, value, sub, strong, minus }: { label: string; value: numb
 
 /**
  * Money on this order (review point 3; admins only, like costs): one true profit number. Sale
- * (items, delivery fee, small cart fee) plus the carry-bag charge, minus item costs, the delivery
- * cost (the rider's drop pay; a shared trip's km pay by this order's share of the distance), the
+ * (items, delivery fee, small cart fee) plus the carry-bag charge, minus item costs, the GST to pay
+ * (money build, 0161: the sale's GST less the GST in the item costs), the delivery cost (the rider's drop pay; a shared trip's km pay by this order's share of the distance), the
  * discount and the bags' cost. The tip goes to the rider in full; the payment fee is not in it yet.
  */
 export function OrderProfitCard({ orderId }: { orderId: string }) {
@@ -33,6 +33,7 @@ export function OrderProfitCard({ orderId }: { orderId: string }) {
           {p.bag_charge ? <Line label="Carry bags charged" value={p.bag_charge} /> : null}
           {p.discount ? <Line label="Discount" value={p.discount} minus /> : null}
           <Line label="Item costs" value={p.item_cost} minus sub={p.cost_known ? null : "Some items had no cost when sold: profit is higher than it really is."} />
+          {p.sale_gst - p.cost_gst ? <Line label="GST to pay" value={p.sale_gst - p.cost_gst} minus sub={`${formatInr(p.sale_gst)} in the sale, less ${formatInr(p.cost_gst)} in the item costs`} /> : null}
           <Line
             label="Delivery cost"
             value={p.delivery_cost}

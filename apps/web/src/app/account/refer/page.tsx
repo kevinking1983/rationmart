@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
+import { formatInr } from "@ration/shared";
 import { useState } from "react";
 
 import { PageHead, Skeleton } from "@/components/account/parts";
@@ -9,22 +10,25 @@ import { Button, TextField } from "@/components/ui";
 import { profileApi } from "@/lib/api";
 import { env } from "@/lib/env";
 import { shareMessage, shareNote, whatsappLink, type ShareResult } from "@/lib/share";
-import { useWalletOn } from "@/lib/wallet";
+import { useReferralReward, useWalletOn } from "@/lib/wallet";
 import { useAuth } from "@/stores/auth";
 
 /** Account > Refer friends: the reward is wallet money, so the page works only while the Wallet switch is On (0114). */
 export default function ReferPage() {
   useRequireLogin("/account/refer");
   const on = useWalletOn();
+  // money build (0161): the reward is a setting (Console > Settings > Wallet).
+  const rewardPaise = useReferralReward();
+  const reward = rewardPaise ? formatInr(rewardPaise) : "a reward";
   const profile = useAuth((s) => s.profile);
   const [code, setCode] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [shared, setShared] = useState<ShareResult | null>(null);
   const apply = useMutation({
     mutationFn: () => profileApi.applyReferral(code),
-    onSuccess: (ok) => setMsg(ok ? "Referral applied. You both get ₹50 after your first delivered order." : "That code isn't valid, or you've already used one."),
+    onSuccess: (ok) => setMsg(ok ? `Referral applied. You both get ${reward} after your first delivered order.` : "That code isn't valid, or you've already used one."),
   });
-  const invite = profile?.referral_code ? `Shop daily needs on RationMart and get ₹50 off your first order with my code ${profile.referral_code}: ${env.siteUrl}` : "";
+  const invite = profile?.referral_code ? `Shop daily needs on RationMart and get ${reward} off your first order with my code ${profile.referral_code}: ${env.siteUrl}` : "";
   return (
     <div className="mx-auto max-w-2xl space-y-4 py-6">
       <PageHead title="Refer friends" back="/account" />
@@ -35,7 +39,7 @@ export default function ReferPage() {
           <div className="rounded-tile bg-primary-dark p-5 text-on-primary">
             <p className="text-small font-extrabold uppercase tracking-wide text-gold-on-green">Your code</p>
             <p className="mt-1 text-display font-black tracking-wider">{profile.referral_code}</p>
-            <p className="mt-1 text-caption text-on-primary-muted">They get ₹50 off their first order, and you get ₹50 after it&apos;s delivered.</p>
+            <p className="mt-1 text-caption text-on-primary-muted">They get {reward} off their first order, and you get {reward} after it&apos;s delivered.</p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Button variant="accent" size="sm" onClick={async () => setShared(await shareMessage(invite))}>Share your code</Button>
               <a href={whatsappLink(invite)} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center rounded-xl bg-white/15 px-3 text-label font-extrabold text-on-primary hover:bg-white/25">WhatsApp</a>

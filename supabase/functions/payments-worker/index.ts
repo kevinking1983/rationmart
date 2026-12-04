@@ -3,12 +3,12 @@
  * Called with Authorization: Bearer <SUPABASE_SERVICE_ROLE_KEY> by the database: when a refund
  * is queued (trigger refunds_kick) and every 5 minutes (pg_cron job ration-payments-worker),
  * both through pg_net with the settings from set_notify_config (migration 0008).
- * Sends due refunds to the gateway that took the money (Cashfree or Razorpay) and settles online
- * orders left unpaid. verify_jwt = false in supabase/config.toml.
+ * Sends due refunds to the gateway that took the money (Cashfree or Razorpay), settles online
+ * orders left unpaid, and asks about refunds left "submitted" for hours (0161). verify_jwt = false in supabase/config.toml.
  */
 import { gatewayConfigs } from "../_shared/gateway.ts";
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
-import { type Db, processDueRefunds, reconcileUnpaidOrders } from "../_shared/payments.ts";
+import { checkSubmittedRefunds, type Db, processDueRefunds, reconcileUnpaidOrders } from "../_shared/payments.ts";
 import { adminClient } from "../_shared/supabase.ts";
 import { timed } from "../_shared/timing.ts";
 
@@ -23,7 +23,9 @@ Deno.serve(timed("payments-worker", async (req) => {
     const cfg = gatewayConfigs(Deno.env);
     const refunds = await processDueRefunds(db, cfg);
     const orders = await reconcileUnpaidOrders(db, cfg);
-    return json({ refunds, orders });
+    // money build (0161): refunds whose gateway answer never came.
+    const submitted = await checkSubmittedRefunds(db, cfg);
+    return json({ refunds, orders, submitted });
   } catch (e) {
     return errorResponse(e);
   }

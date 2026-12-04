@@ -219,7 +219,8 @@ $$;
 -- ---------------------------------------------------------------------------------------------
 alter table public.console_alerts drop constraint console_alerts_kind_check;
 alter table public.console_alerts add constraint console_alerts_kind_check
-  check (kind in ('low_stock', 'login_codes', 'cold_wait', 'road_map', 'no_rider', 'b2b_dues'));
+  -- refund_failed is the money build's (0161), kept here.
+  check (kind in ('low_stock', 'login_codes', 'cold_wait', 'road_map', 'no_rider', 'refund_failed', 'b2b_dues'));
 -- One open dues alert per order.
 create unique index console_alerts_open_b2b_dues on public.console_alerts ((details->>'order_id')) where kind = 'b2b_dues' and closed_at is null;
 

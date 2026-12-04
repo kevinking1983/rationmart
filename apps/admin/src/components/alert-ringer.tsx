@@ -1,6 +1,7 @@
 "use client";
 
 import type { RingingAlert } from "@ration/api";
+import { formatInr } from "@ration/shared";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,7 +12,7 @@ import { useChimeOnce } from "@/lib/live";
 
 import { Button, fmtTime } from "./ui";
 
-// Cold-wait, road-map, no-rider (checkout build, 0156) and riders' Emergency (riders build, 0163) alerts ring in the Console (0095): while any Console page is open, a new one
+// Cold-wait, road-map, no-rider (checkout build, 0156) riders' Emergency (riders build, 0163) and failed-refund (money build, 0161) alerts ring in the Console (0095): while any Console page is open, a new one
 // plays the new-order chime once and shows a browser pop-up (or, without permission, a banner here).
 // Before, they showed only on the Dashboard's Alerts card, where nobody might be looking.
 
@@ -46,7 +47,7 @@ const notificationsSupported = () => typeof window !== "undefined" && "Notificat
 
 /** The words for an alert, the same as on the Dashboard's Alerts card. */
 const describe = (a: RingingAlert): { title: string; body: string; href: string } => {
-  const d = a.details as { order_id?: string; order_number?: string; since?: string; cold?: string; why?: string; slot_start?: string; minutes?: number };
+  const d = a.details as { order_id?: string; order_number?: string; since?: string; cold?: string; why?: string; slot_start?: string; minutes?: number; amount?: number };
   // riders build (0163, R54): a rider pressed Emergency; the red banner at the top has the details and Mark handled.
   if (a.kind === "sos") {
     const s = a.details as { rider?: string; order_number?: string | null };
@@ -54,6 +55,14 @@ const describe = (a: RingingAlert): { title: string; body: string; href: string 
       title: "Emergency from a rider",
       body: `${s.rider ?? "A rider"} pressed Emergency at ${d.since ? fmtTime(d.since) : "—"}${s.order_number ? ` · order #${s.order_number}` : ""}. Call them now, then mark it handled.`,
       href: d.order_id ? `/orders/${d.order_id}` : "/",
+    };
+  }
+  // money build (0161): a refund the gateway could not make; settled on Support > Failed refunds.
+  if (a.kind === "refund_failed") {
+    return {
+      title: "A refund failed",
+      body: `${typeof d.amount === "number" ? formatInr(d.amount) : "A refund"} for order #${d.order_number ?? "—"} did not go through. Try it again or pay it by bank or UPI transfer.`,
+      href: "/support/refunds",
     };
   }
   // checkout build (0156): the rider is tried again every minute; past the setting the Console is told.

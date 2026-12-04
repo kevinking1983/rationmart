@@ -56,6 +56,8 @@ export interface OrderProfitRow {
   discount: number;
   item_cost: number;
   cost_known: boolean;
+  /** money build (0161): GST to pay on this order (on the sale, less the GST in the item costs). */
+  gst: number;
   delivery_cost: number;
   shared_trip: boolean;
   bag_cost: number;

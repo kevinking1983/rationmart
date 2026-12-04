@@ -174,6 +174,8 @@ const ADMIN_NAV: NavGroup[] = [
       ["/support", "Inbox"],
       ["/support/new", "New ticket"],
       ["/support/approvals", "Approvals"],
+      // money build (0161): refunds the gateway could not make, retried or paid by transfer (admins).
+      ["/support/refunds", "Failed refunds"],
       ["/support/agents", "Agents"],
     ],
   },
@@ -405,7 +407,7 @@ function Gate({ children }: { children: React.ReactNode }) {
     adminUser && adminView === "admin" ? true
     : area === "partner" ? inPartnerArea
       : area === "console" ? !inPartnerArea && STAFF_PATHS.test(pathname)
-        : area === "support" ? (inSupport && pathname !== "/support/approvals" && pathname !== "/support/agents") || readsOrders || pathname === "/assistant"
+        : area === "support" ? (inSupport && pathname !== "/support/approvals" && pathname !== "/support/agents" && pathname !== "/support/refunds") || readsOrders || pathname === "/assistant"
           : area === "books" ? inBooks
             : true;
   const misplaced = status === "signed_in" && twoStepDone && !allowed;

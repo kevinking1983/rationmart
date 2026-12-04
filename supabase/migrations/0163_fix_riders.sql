@@ -81,7 +81,7 @@ revoke execute on function public.run_rider_offer_jobs() from public, anon, auth
 -- ---------------------------------------------------------------------------------------------
 -- 2. R54: the rider's Emergency in the Console's ring
 -- ---------------------------------------------------------------------------------------------
--- As 0156, with the riders' open Emergency alerts for admins (kind 'sos', the alert's own id).
+-- As 0161 (0156 plus failed refunds), with the riders' open Emergency alerts for admins (kind 'sos', the alert's own id).
 create or replace function public.console_alerts_to_ring()
 returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare
@@ -96,7 +96,8 @@ begin
                                 'details', a.details, 'opened_at', a.opened_at) as j, a.opened_at as at
         from public.console_alerts a
         left join public.stores s on s.id = a.store_id
-       where a.closed_at is null and a.seen_at is null and a.kind in ('cold_wait', 'road_map', 'no_rider')
+       -- refund_failed rings for admins (money build, 0161), kept here.
+       where a.closed_at is null and a.seen_at is null and a.kind in ('cold_wait', 'road_map', 'no_rider', 'refund_failed')
          and (v_admin or (a.kind in ('cold_wait', 'no_rider') and public.is_location_staff(a.store_id)))
       union all
       -- riders build (0163): an Emergency rings until an admin marks it handled (admin_handle_sos).
@@ -200,21 +201,23 @@ create function public.cash_reconciliation(p_day date default null, p_store_id u
 returns table (rider_id uuid, rider_name text, rider_phone text, orders integer, cash_collected bigint, upi_collected bigint,
                cash_handed_over bigint, cash_due bigint, cash_carried bigint)
 language sql stable security definer set search_path = public as $$
-  with d as (select coalesce(p_day, (now() at time zone 'Asia/Kolkata')::date) as day),
+  -- money build (0161, P7), kept here: times are compared with the India day's start and end.
+  with d0 as (select coalesce(p_day, (now() at time zone 'Asia/Kolkata')::date) as day),
+  d as (select d0.day, core.ist_day_start(d0.day - 1) as prev_start, core.ist_day_start(d0.day) as day_start,
+               core.ist_day_start(d0.day + 1) as day_end from d0),
   coll as (
     select p.collected_by as rider_id, count(*)::integer as orders,
            coalesce(sum(p.amount) filter (where p.collected_via = 'cash'), 0)::bigint as cash,
            coalesce(sum(p.amount) filter (where p.collected_via = 'upi'), 0)::bigint as upi
       from public.payments p join public.orders o on o.id = p.order_id, d
-     where p.provider = 'cod' and p.collected_at is not null
-       and (p.collected_at at time zone 'Asia/Kolkata')::date = d.day
+     where p.provider = 'cod' and p.collected_at >= d.day_start and p.collected_at < d.day_end
        and (p_store_id is null or o.store_id = p_store_id) and public.is_location_staff(o.store_id)
      group by p.collected_by
   ),
   hand as (
     select h.rider_id, sum(h.amount)::bigint as amount
       from public.cash_handovers h, d
-     where (h.created_at at time zone 'Asia/Kolkata')::date = d.day and (p_store_id is null or h.store_id = p_store_id)
+     where h.created_at >= d.day_start and h.created_at < d.day_end and (p_store_id is null or h.store_id = p_store_id)
        and public.is_location_staff(h.store_id)
      group by h.rider_id
   ),
@@ -223,13 +226,12 @@ language sql stable security definer set search_path = public as $$
     select x.rider_id, greatest(0, sum(x.cash))::bigint as amount from (
       select p.collected_by as rider_id, p.amount as cash
         from public.payments p join public.orders o on o.id = p.order_id, d
-       where p.provider = 'cod' and p.collected_via = 'cash' and p.collected_at is not null
-         and (p.collected_at at time zone 'Asia/Kolkata')::date = d.day - 1
+       where p.provider = 'cod' and p.collected_via = 'cash' and p.collected_at >= d.prev_start and p.collected_at < d.day_start
          and (p_store_id is null or o.store_id = p_store_id) and public.is_location_staff(o.store_id)
       union all
       select h.rider_id, -h.amount
         from public.cash_handovers h, d
-       where (h.created_at at time zone 'Asia/Kolkata')::date = d.day - 1 and (p_store_id is null or h.store_id = p_store_id)
+       where h.created_at >= d.prev_start and h.created_at < d.day_start and (p_store_id is null or h.store_id = p_store_id)
          and public.is_location_staff(h.store_id)) x
      group by x.rider_id
     having sum(x.cash) > 0

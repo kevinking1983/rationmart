@@ -73,14 +73,16 @@ export interface ConsoleAlert {
 export interface RingingAlert {
   id: string;
   /** sos (riders build, 0163, R54): a rider's Emergency; id is the alert's own, rings until handled. */
-  kind: "cold_wait" | "road_map" | "no_rider" | "sos";
+  // money build (0161): refund_failed, a refund the gateway could not make (admins).
+  kind: "cold_wait" | "road_map" | "no_rider" | "sos" | "refund_failed";
   store_id: string | null;
   store_code: string | null;
   store_name: string | null;
   /**
    * cold_wait: order_id, order_number, since, cold (chilled | frozen); road_map: why (off | down), slot_start;
    * no_rider (checkout build, 0156): order_id, order_number, channel, since, minutes;
-   * sos (riders build, 0163): rider (name), order_id, order_number, since.
+   * sos (riders build, 0163): rider (name), order_id, order_number, since;
+   * refund_failed (money build, 0161): refund_id, order_id, order_number, amount, error.
    */
   details: Record<string, unknown>;
   opened_at: string;
