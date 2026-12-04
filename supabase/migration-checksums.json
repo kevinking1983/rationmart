@@ -1,0 +1,335 @@
+{
+  "about": "Checksums (sha256, Unix line endings) of every committed migration: scripts/migration-checksums.mjs. CI fails when a recorded one changes or goes; new files are allowed and recorded with `node scripts/migration-checksums.mjs record`. accepted_edits: migrations edited after they were committed, before this check (release build, 5 Dec 2026), accepted as they are today; each entry is an earlier text, the commit that brought it and the commit that replaced it, so a system that applied an earlier text can be recognised.",
+  "files": {
+    "0001_init.sql": "d45eeff973b4df6ee142674d7ef981bbe2414ceb757afe5ea91d46ca5a6eebb2",
+    "0002_lat_lng_columns.sql": "5d962af25e798045cbaabae4964e56b694249f753257c4e297179b724abed676",
+    "0003_orders_rpc.sql": "7b071e6475d57f992c85eb7d47d5fbbc6e079be8904f8e3e5e14efc316030641",
+    "0004_referrals_reviews_search.sql": "41702978704b67af0087fc1dba986d6ecc1bab26e4098503860ed844c36c53a2",
+    "0005_staff_rpcs.sql": "d6ce9b8edf5fbee24826ad53bfad438fa3880205c7e25fa75b0d988decef758f",
+    "0006_rider.sql": "ce1447b73439d614ddf09db50331a9a9c1c376e552333d60562f43fdd79becef",
+    "0007_auto_assign.sql": "e496d48a986bdfb9a90830b777dc85b3bb2b357a26b460a81ff6ae12d9a4fb1e",
+    "0008_notify_trigger.sql": "f12bab9820739096ab12e64d5ae5abf56db47354bc3003cdc53069af619a6970",
+    "0009_catalog_structure.sql": "8bb26cf3b490e9c83775712b99a19b9a3fa367a6c1b085edc539abc66b393fc6",
+    "0010_product_import.sql": "c93dee02da58fd5c92ecf929b05d6fdad0101e6e3fedd961f169a7a52e57a48e",
+    "0011_security_and_payments.sql": "e1d70292aa81c5538a38e0669e013ff2e6cd3c03e062745687125730f869c428",
+    "0012_group_foundations.sql": "6907e9554e51f06e4d6941e226c62d2a355536c6bf524491cdd15f7d7602986b",
+    "0013_locations_sections.sql": "652a9d40e008cc34e89aad4d7e5045ff86f4db4717772aafbec0cf788813ccf7",
+    "0014_status_values.sql": "7f082c3a909803e40b176615e0facd0ad02fd3aeed85a5d347d86ef0510aa9c3",
+    "0015_b2b_photo_orders.sql": "95d6e903730e0098726cc33b135c13bd4bbb8cb474f661592f02cc1f59df45a2",
+    "0016_support_role.sql": "3f64f371e59872a181c15412cccbf1c820b82ef30b95a85fa47ac0740c812ed2",
+    "0017_support.sql": "9d0b2dd8067fd0ccaf70915c06fdae0c17655b098cca6a1ca3d6e267597c279a",
+    "0018_add_people.sql": "c4c598b30511d2ac4080073c7374103c73dbe3d43de30f95402283948c4af9f4",
+    "0019_tester_codes.sql": "e5be835ac66325bdd2a401fb644235a8423eeb5b560d3fbc3af2a962605355dc",
+    "0020_staff_locations.sql": "8139c288cee253027ca67a0472e265e5ef75002228da65327d62f74d42498402",
+    "0021_support_queues.sql": "2d98366d7d49cbc11736d94dc1b6c4d0d44d9548394f7ce7664709b1d0a4cb96",
+    "0022_b2b_shops.sql": "0c295484c80ff3ff550ef012b6ac8205571c9c7cf439622fcb43b83dcf427747",
+    "0023_shop_riders.sql": "700f172e96ce74faa66cecebdc79d5955038de9a8083324333b18041cf3e3cfd",
+    "0024_admin_everywhere.sql": "0e085be6e801a89451b8dce978cc51ae12866b71c53b8c6b44bab255a01bc389",
+    "0025_admin_as_agent.sql": "855a3d3fa30afe818cb50c8835804db43917a1d4a290bb42df5435485f20024c",
+    "0026_admin_auto_work.sql": "e12c611f94c627aa6250e3984ba496642fd2d8c90caa5279da144a6afd4008e6",
+    "0027_admin_stock_no_reason.sql": "1b2f504fe5e68d579ea71935d6a4e7b6a8a19d9d574bbd6cd26b8a2da85ead5f",
+    "0028_shop_tools.sql": "f9aefb5b3c589db5a1b807795b0500fb2cc3f2dd35c41c9f5f3e18b5004b3d0f",
+    "0029_location_inventory.sql": "2eaf352be9ca7aca59a123acc0942768ccd747aa7962d707ad55538fa292c3e9",
+    "0030_admin_orders.sql": "32dce123e66382329af1f9c41700e111322709a6755312da59f4949c02cf222c",
+    "0031_sim_stock_item_codes_gstin.sql": "78a2abfb2f74c9bf520f5e8f2580adfed4b480736dbf699ab47dfbbac99479b0",
+    "0032_admin_edit_by_ticket.sql": "d215820cca8f25b2cd0dc13eccd5a8b38ed7bb06a4fb05f426e93655d1494908",
+    "0033_silent_edits_after_delivery.sql": "9f5eacd8a862b49fb62a4fa4227f7b6009bd01f7a5e11255625cf8cb94495c12",
+    "0034_support_order_edits.sql": "5b271c7598c05adb234a86ad4e21a3737e73abfbbbb812f9d93c952b2477f7d3",
+    "0035_data_groundwork.sql": "d48911e89937d17134213affa9b61a5a40faa714c534f15d5f556989528634c2",
+    "0036_store_accuracy.sql": "3cc4db1d29398b514dffcb31713ec334a8a3357f657d981f95d9d3e3e933c26f",
+    "0037_buying_stock.sql": "ab04778556854eb23a63d877fb637c3211fb5e6699339637deb6b38c8c0016eb",
+    "0038_substitutions_memory.sql": "cb8341253a7392d1e7658bf2aed5a40858cae92dba39381244096787587d714a",
+    "0039_reports_control_room.sql": "af964ddc970a523ef07ca288703f1acb86f0db9063d198826f7a2cc82022f25a",
+    "0040_ai_recommendations.sql": "a4c03c1473a5fdab80480a2fb6d68dd341a6d3b8d5567ca5c124873abf0f79c6",
+    "0041_usp.sql": "9ac23f39c48b3301e42b23d5666950dddc4afe3ce84f5f05146bd25b59bb02be",
+    "0042_ai_providers.sql": "948750a932380bede2540cff0f448de90f33b6e291cee471bbf1f6cd1a10e9c7",
+    "0043_default_lists.sql": "b60c9597bd1e2b598adb3c8d41305e7fe0ee3b959a730ecb71684e5bada79d44",
+    "0044_apply_default_list.sql": "1a850829e440218fc294799b8627473ecc1a8c4dd922324ec14b9cf332bb8e23",
+    "0045_loose_default_lists.sql": "3e95f94a6716ad44b5e5c779ce92fa0657d0275e2a75d45c3aa067a25ae4adbb",
+    "0046_order_rider.sql": "7d69bcef2fb2613e48d421123b4006c24cd9dc9bb4a5e7bc4d8687485155671b",
+    "0047_hold_images.sql": "617323be4950db95559d83587ea776ed127a35a17efd8538c4c7b9dd7e7b0f12",
+    "0048_store_category_covers.sql": "8fda7eb0f1c07f74d63ef6757fb99d6a1f145334f9e5ea43ff1cfcd75a08ea9f",
+    "0049_owner_split.sql": "a4148b2cc92cf60b46c06a3f24b9d97dff2a71606833561755475d6f3213d0b9",
+    "0050_function_grants.sql": "a24ad8b32798440960645a70eaac805780fa7deb4521fdfe91413efba18f03f9",
+    "0051_event_and_ordering.sql": "42cfd7abb302be806a520b5b176d4f803f545d85636748ad4224773d75e58e8a",
+    "0052_stock_rules.sql": "d3e9791e1bd08b9e865e9c2c35a8fb900826b9fcd14699733cbda234ab02af79",
+    "0053_shopping_assistant.sql": "ef413b5d04985bbb67b988706d38ed68fe2f89e36a5fba4c8915bca05fa98e79",
+    "0054_assistant_intents.sql": "84378241731e8ff8bfdfc46e712eba21aba75e35b81c1143c0dd687e52a9db03",
+    "0055_admin_assistant.sql": "cf23547de092a97663636396cbab709a2b681c1036b6b543b25046e973e14e01",
+    "0056_redact_document_numbers.sql": "fa1d8f4d7b6913aa92cc1fbbed100d77b411307ffe9b84cb2eb0484c646f81cc",
+    "0057_support_ai.sql": "929fab2f5be6e9247f50503a8e00be168bb17795e09cb366691b9d1324be45eb",
+    "0058_ops_assistants.sql": "bfad6deb5d0959365baf497c72eda0c422fa9aaba2be046201bb4d659e904d85",
+    "0059_forecast_alerts.sql": "f1b5f6aaf1d48fc8be4e7696a7fab39795f9328012f1f2474cf0535ea5b9eb5a",
+    "0060_rider_tabs.sql": "dbf46a6b93915bf3193ca67c854598c56db0c447ca62adbf0491a0a9f93e783a",
+    "0061_report_speed.sql": "c73af4e82977d87d44d5c9397513b4a80a8f815451a3239bc16e721ad05da1ce",
+    "0062_no_login_lockdown.sql": "4eaf6e14d088187c4855649eed9e20197abe2980ce44d978f1303fdb871f4c7c",
+    "0063_sms_guard.sql": "7555ef073ec428a96e10d8eda20be265c30462ba8ba962f54308d19a1d06b56c",
+    "0064_categories_follow_inventory.sql": "a68e086b182ead0c496ecd92d8ee040a9ffd983adbbf5704f3b4d815931eb6b4",
+    "0065_cashfree_payments.sql": "c8393796a44593d9c93f6302b84bfc54283bf242484402a6068959d36617788e",
+    "0066_store_control.sql": "6a455746b3a4524a9251ee7bfbe08d72351e2cf5655d6f51722eb90e31d3889b",
+    "0067_admin_two_step.sql": "662d7058d0d3c0aef48d740a2ff706579f9283ea5d2b72d55938b27fd3a8dbe3",
+    "0068_two_day_delivery.sql": "22cbf6a77e6102fc155f57e3ba72cb1d90608cc0c1ed6391fc5d7ce97d44a51f",
+    "0069_default_list_following.sql": "78b11de43039a3c260a95cbfccde3a00be6ff5e6afac039151e7723f10ac4032",
+    "0070_refund_rules.sql": "262370b1db71d2893049b1d7951c3f324a6177248b64dcd9e7d532da22d5a71d",
+    "0071_rider_trips.sql": "f1316ebce3d4afd4cd758861e7b6cf7cb4b2ad6b40039ef4e475b7350b7aa90e",
+    "0072_sizes_and_basin_stock.sql": "9ace148fe1235d76cb05a2435437fadb1c752c7dc5b7b23fe39e8da0b6f69942",
+    "0073_at_the_door.sql": "d0e3d6738e3c2d90f9bc4b79475589fe81318c09794b1a0b01d2bc05012714ad",
+    "0075_books_and_company.sql": "315915643e66af666350759ed0f8b97cea66937b53bc0018b51a3c6f31353579",
+    "0076_photo_reading_and_lens.sql": "86e96fce3c1e383f36a059401ca6e53a02b6aad869e3d32b990504f50708d084",
+    "0077_bill_breakup.sql": "07d092c463cfbaa15f0aa0f75c822eac8badde4685d7cbca97571b3f485fb6e1",
+    "0078_market_prices.sql": "9a820d88b2ba30e3c6e97494d5b52c520486cafefd97574e3e241b75afa857c7",
+    "0079_shelf_guide.sql": "d4bec6361d951f3de66b0e227b8f6c94a4fd31961afd8abedad4d350a02cbaea",
+    "0080_usage_analytics.sql": "6fc09687c86317a04f193d479c728ed72e0abde468f9c2cb9e5b578db099ed90",
+    "0081_promise_and_busy.sql": "5f149888e6aee37a0f75d386c60a578612b5d165db2d06491c1842666d91c928",
+    "0083_explore_messages.sql": "43f17f7c35817130ca8449e17864bb631cf69091d6249cc17567ec2c2257891d",
+    "0084_browsing_and_ratings.sql": "afae00bf44a51feee439b82b81be0b28dc502a26a66161ef633fb6c389743e3d",
+    "0085_rider_app.sql": "3a4ee59433c8d7d4351c31931059d5608ccf45eccaf404676c71668bf39c9929",
+    "0086_console_a.sql": "d01190f06dc939643c6c569749bcda0f02a40065fd74d91b921afd44aef85ece",
+    "0087_console_controls.sql": "46a28b47e94e8b3db0f0b2dc1c2f22aa88903261289931f5a234de641ea6d060",
+    "0088_store_ops.sql": "c95c11517b78f998ee8b569cb1e71c2ae901e17e866b418d5c5d1a9badbdb0b3",
+    "0089_wallet_split.sql": "58b60dead39dea6fad46e33406eac97d6a33629b2db8aa460280abd4ad9cdf39",
+    "0090_pushrule.sql": "07bc59312602b0193513054750907c9d62fab584912bea4c8187932704b42f29",
+    "0091_ai_workshop.sql": "17a341f08a91f58430e19bd397d70ebcf54d70efc7e7a0022623a4e8f720da21",
+    "0092_two_step_name.sql": "74c08ccf3d69abad06e5f5dc55746797778a303ca149e9e72409797161b85018",
+    "0093_refund_whole.sql": "07ca0f60973c78bffb679218b81b893c5ae218e16aa89729dd281543e50941a9",
+    "0094_india_days.sql": "825f55086c2b24ccc53ee53621edf0b82a204abe50345f8a35dd75a30ece4352",
+    "0095_get_the_app.sql": "91ea0d5dc2f75c335cc8064c74c712879a26e954f2b1973c550b8550fc99bfd1",
+    "0096_english_only.sql": "fea79fc77584b47e9486aae81c209d841c535f25c27b9fc465f54050979d822d",
+    "0097_ai_current_plan.sql": "688dc39bb887a85a1bc3ef7a19245f6db002252498da1fe629ffeb89271e0d40",
+    "0098_explore_default_list.sql": "ccc71217b48e5631c65434017b32bb93644cc564a0d88f87a7364247fdd1228b",
+    "0099_b2b_gstin_gate.sql": "d82fb8c9abdfc3d09f069a6a5d58ee10510a9dafd4f8246e5c86fd59dd8c664c",
+    "0100_ai_modes_for_me.sql": "95879fea4f720da307143e5dfe8cf1bf60417533e407e66e97891f1ddf248383",
+    "0101_console_ops.sql": "87c687c764ba602686199abe714001ce6d93efa2e703356168896d71ac53b9f1",
+    "0102_india_days_rest.sql": "a0c5021e0772479d05725fd503a0353a054445914da771560e1a7f8c08026cf6",
+    "0103_default_list_batches.sql": "c2373709a0eebc8070337b133ff0683232e4a20c95e9ec6081ee8115379b72bc",
+    "0104_list_spelling.sql": "fcd9d9bfdf0a4038978db8137a7caf1bf1db45ee579c7410357a2f888829abdc",
+    "0105_customer_words_brands.sql": "6da20108804cd5997d21148260cfeaedf37a312b7fe8503b441cb4d5388fce12",
+    "0106_gst_2025_rates.sql": "515a5923d77b6ec0d12e5a4385004decdf4c6d5feca2c65087f6658d7cb74e64",
+    "0107_find_groups_in_steps.sql": "c7e041dfe1f5fa455e49c5fd773d3593600a98e40a9722bbc65d111c49b37df7",
+    "0108_no_photo_never_seen.sql": "9fcde0dd1ab05de4527d4f0e89272fbb8bd768d53f8179ec3d04b81b330e44ab",
+    "0109_product_details.sql": "161cc867ee5efe947248ba991791465ffe866a7fb34c7c4a5a87067312291e49",
+    "0110_banned_goods.sql": "b4d18cc3371757c5f4be91f32e9ce3c556aa7260cf1a7bfb24c75828f7e42c0c",
+    "0111_numbers_and_sms.sql": "cc07622bb085249df31189a5f97a7197d5ffab7ca6aebf705bb24171c288e709",
+    "0112_reviewers.sql": "c306251c26300a5cfd848249fcb5e367ffed7bd7b4453de82e6dd05ebf1f34c8",
+    "0113_brand_and_legal.sql": "e6ed8ce9020ec1798941a3f16d5cc021129edbebbd4caf506c08baa10fa35120",
+    "0114_wallet_switch.sql": "151b5d18e46223d8c7f955514e634cba7685badd95866184c2c91e3d25085f38",
+    "0115_cloud_server.sql": "e4d8a1d35f68becb16b3b9b8fc855c22113f04d20712f615d3f89c8eb44b08db",
+    "0116_opening_soon.sql": "dec77650d42208cf6b7a842c198a5243948fdbe41b08427766e4237e95904b25",
+    "0117_photos_offline.sql": "8394ae3ca0b909f2a6bc47ba03eb6ee9df6ffa6ec9a5dd5a1db45334640216d8",
+    "0118_discover.sql": "624ec9c83fb0189c8dbfad031e539f00a19a1457eb43dc6aa561045970dc58cf",
+    "0119_dishes.sql": "5b2c82fd9f03b9be96cdfb701b3e7b9bd624b8a4fb127dc127853cb2e55791d4",
+    "0120_for_others.sql": "329f694abdc460e58ed17bf9bb5fce8a72edd9dac42249665ddb5566de4f1c1b",
+    "0121_photo_call.sql": "0a12514e57422dd9cf1455a1c56868a2015c4e0dd637cffd42931f883271a29d",
+    "0122_family_cart.sql": "66c45e4af6525aa793ebd040bce03e3bde6a2b5028bd9950b4bcfaba48735599",
+    "0124_make_it_into.sql": "9ad377c5f24ddedb90d9a9f098a9fd5a6e045c90f7677518a967eceb40636b1d",
+    "0126_account_erase_photo_notes.sql": "aa4f1a18d254b9033eba915681ace8e0db442bad30bbb2fd581ac0a41850302a",
+    "0127_review_fixes.sql": "bbdb43a121beaf50b377269b098b76bbfecfc2e7f9a990c8df27a24e2bf6c520",
+    "0128_register_speed.sql": "252004685e84399d05f90014012d17460403b15e9e5c2276c22f14e4b71af18f",
+    "0129_backup_lines.sql": "be3016129a292bfc8abd97ada2b90e730a547c364c3cdb61a0978b16e3db037e",
+    "0130_freshness.sql": "5a2e7cbbb602969e43fed427892baf0b339185283edb69bfdf36db1d40c9963a",
+    "0131_shelf_life_research.sql": "95d39b03845c626c06e26ef911b02e956b988b91667056bc75f8b69f61f1ab91",
+    "0132_login_approvals.sql": "af01db2924c723501f7fbc2a92719ad6e80815fe59e71cda29988b2bb34fc51f",
+    "0133_hunt_customer.sql": "ebd056e708ec0c567ef36e949719bf9c6583768786c0f3818debdc1a11294610",
+    "0134_hunt_rider.sql": "5c2ce4f40135b8281b1fe530dd8c34712b39204eabbf897235d1e144052b7fb0",
+    "0135_hunt_console.sql": "689720910eb9a31fcee0e2431fd438b5b76d97f70bbc390bf41374548ebf7c16",
+    "0136_hunt_console_refund_lock.sql": "326ae49c5a65e517bf1eb8da4d69bc908578a38f2381672bd9094dad8a24364a",
+    "0137_hunt_server.sql": "552dee296af928ceaea2215a4f8870ce5f1da7f186eb75e1792b31580f1859bb",
+    "0138_hunt_server_grants.sql": "6f04703f9ba476ebb2a8c8b8f625f40ec376412c13cb06a830690657f8c0f35c",
+    "0139_waitlist_open.sql": "081b1c336679d2177debe89bba5d16d2e85ae97d10e0b148f970738d6ec2b92c",
+    "0140_livemap.sql": "1825390b5b975760ac5ef3c7e32afc06e871377de02b533d2dc6fb4ab69f7a03",
+    "0141_pricing_margins.sql": "84425b99cb1e912e41f86a82111734366c1ee744caae91520be4a1d1f8c036e5",
+    "0142_reports_next.sql": "228ba933dc2cb2663e399f895b6e4952621de32c55bda9154d4dbcbf1652f4e0",
+    "0143_notifier.sql": "6f28e4da8c8be3dcdd0e071750220fc142e5a6cad377510665c7fc06e6288698",
+    "0144_morning_deliveries.sql": "5572c1e3dc8828fa170081ccfa13a7d2b7bbae26765577a5ffb82118d5180cc9",
+    "0145_rv_money.sql": "217e49edd989adcbe2af6467e7946d55c4a888161259069dcdb0bba4d389337f",
+    "0146_rv_notify.sql": "a603f54534e3eea394e2e63756ab363ff8f3130933575723c9daaa7c0159176e",
+    "0147_rv_share.sql": "fe52267be90f98f9bc378f49fa6ccc2ac007c94e5f5103b5bcb7c41aadc1ad01",
+    "0148_home_next.sql": "acf8f9aa9414cb22a951a0c87943c7797fe5a1c1e817951a7af3a8b0e6657b81",
+    "0149_first_list.sql": "5e0135f2b52fdb5ed2632858282845c7b330409fa8a7cd867ad1d772cc719599",
+    "0150_floor_lift.sql": "aa0efc7f2b2a9e6e7e057699544abcd6712d7fe6a56b5c95e6e331685c241f1e",
+    "0151_b2b_orders.sql": "ae69d302c969d243fe0e9c8ab95a76226863e385ef1e05e4e5acb035a448d16f",
+    "0152_speed.sql": "48af30f05c81061db559c6ed28fc75e8736bb448b8f850a755b33869164ceba5",
+    "0154_b2b_home.sql": "0096d2be410d2b3752c3bc3d755bfedf9cbd80c572a1998b5f9e647d692375ad",
+    "0155_b2b_bill.sql": "09e80f4a2fa0056dbabf2a6f5efe36fa7b2f0d093b8eae343da534a3dcca4ac5",
+    "0156_checkout_speed.sql": "2ed4f6474ec3c89c60f23e276b5182db6ee6b4d0f91512ae6bce019ed99e2d02",
+    "0157_rv_b2b.sql": "966c2fa5b2073201bb734b66fb5bd5dfd51702c6a1c9e8ef9cbc44738d3b4f1b",
+    "0158_rv_orders.sql": "68c672e0acad143e8c41924642eb1efffe1736a4ad376e5295db30318c834aec",
+    "0159_rv_home.sql": "1d818187629c80dad75a700346a7a7f80ea717a66324dfde92e784cb9d302ef7"
+  },
+  "accepted_edits": {
+    "0060_rider_tabs.sql": [
+      {
+        "commit": "e501cc2",
+        "date": "2026-11-02",
+        "sha256": "e328a96988a5d5a5b9e9e84f88aba44450b5537980da2e87fad2e42be9be3a1f",
+        "replaced_by": "e32e020"
+      }
+    ],
+    "0073_at_the_door.sql": [
+      {
+        "commit": "672af10",
+        "date": "2026-11-15",
+        "sha256": "a1e8b4843d8e7c8ea97535d526e6617804e25cab286479059aafe9bae521aa76",
+        "replaced_by": "515666d"
+      },
+      {
+        "commit": "515666d",
+        "date": "2026-11-15",
+        "sha256": "803d3300ace737af846043081311f9ab74457a97e652261b0cf4a2ca3779d2c2",
+        "replaced_by": "72b1e4b"
+      }
+    ],
+    "0075_books_and_company.sql": [
+      {
+        "commit": "936dbfe",
+        "date": "2026-11-15",
+        "sha256": "bb22992a8d0a0f0255a305e9fd9c7db3c1ded7e30971061438cb5a20eb6f764f",
+        "replaced_by": "72b1e4b"
+      }
+    ],
+    "0081_promise_and_busy.sql": [
+      {
+        "commit": "dded7ae",
+        "date": "2026-11-15",
+        "sha256": "9bfb8a5c5e5f493516e1e2dcf87a1761d49a872a4e6eb1a57c7ea2f22acfc335",
+        "replaced_by": "2b3fca2"
+      }
+    ],
+    "0085_rider_app.sql": [
+      {
+        "commit": "1c8a884",
+        "date": "2026-11-23",
+        "sha256": "5df1f12d1deb5bd0e4f3231ad898fffdd0bfe78214193e7f8d7a5fb042f5694f",
+        "replaced_by": "4f09c45"
+      }
+    ],
+    "0087_console_controls.sql": [
+      {
+        "commit": "b6f75b3",
+        "date": "2026-11-23",
+        "sha256": "066324f9347372965766f4f4743bdfc70f677493d0e5c551691bd400486f6880",
+        "replaced_by": "6da69d9"
+      }
+    ],
+    "0102_india_days_rest.sql": [
+      {
+        "commit": "e63fe62",
+        "date": "2026-11-25",
+        "sha256": "cbf5703f33abd2cd2f7488f1a2285dd638cb38b4ddf6987f1b3343d77f17da75",
+        "replaced_by": "f246d74"
+      }
+    ],
+    "0109_product_details.sql": [
+      {
+        "commit": "5901af4",
+        "date": "2026-11-27",
+        "sha256": "e20d00d17d5b063c3140a7a314f72cea212a5033238bd7bbbb1c62dc5a1375cb",
+        "replaced_by": "e2a6005"
+      }
+    ],
+    "0114_wallet_switch.sql": [
+      {
+        "commit": "0c6f7ee",
+        "date": "2026-11-26",
+        "sha256": "664f5a6791085b5087b0d3e2809a0dd666651d16d1f36dec84b8473ce6e4947a",
+        "replaced_by": "7bcbdaf"
+      }
+    ],
+    "0130_freshness.sql": [
+      {
+        "commit": "0ee8a3f",
+        "date": "2026-11-28",
+        "sha256": "f9c0c8ee507ec87bffd8fadec4cb523c0829cd1019e8e2c384be79f611be105f",
+        "replaced_by": "b85c84e"
+      }
+    ],
+    "0133_hunt_customer.sql": [
+      {
+        "commit": "5f40579",
+        "date": "2026-11-28",
+        "sha256": "51954bc009cd7c6b426e0e567be8006b44aad974c6932e3984b8a9934e648661",
+        "replaced_by": "b0e8623"
+      }
+    ],
+    "0139_waitlist_open.sql": [
+      {
+        "commit": "baed717",
+        "date": "2026-12-03",
+        "sha256": "f325c168f007fe3288e4e65805ea989b317b0ff889a414accab6d8e4c42947f3",
+        "replaced_by": "0f48831"
+      }
+    ],
+    "0142_reports_next.sql": [
+      {
+        "commit": "47a3170",
+        "date": "2026-12-03",
+        "sha256": "657a476798f3a00c12979e272e948bf0633d2eb777b1f416ca5a66e3feec96ef",
+        "replaced_by": "3f1449f"
+      },
+      {
+        "commit": "3f1449f",
+        "date": "2026-12-03",
+        "sha256": "0d7f238103054b65e37e627f2f624242715c90d67b83e3d8a5557cfe19891fc0",
+        "replaced_by": "d73dc00"
+      },
+      {
+        "commit": "d73dc00",
+        "date": "2026-12-03",
+        "sha256": "6988d1d398bbf2b6090df529fbf9f9fd43bc2a9c47d63e043ea694573c402407",
+        "replaced_by": "a0b0cf3"
+      }
+    ],
+    "0143_notifier.sql": [
+      {
+        "commit": "0f11644",
+        "date": "2026-12-03",
+        "sha256": "bcee8a7862dd629462b10239400bd82807c514423d424fe74c2f2af4553e092b",
+        "replaced_by": "7b995da"
+      }
+    ],
+    "0144_morning_deliveries.sql": [
+      {
+        "commit": "ed12ba6",
+        "date": "2026-12-03",
+        "sha256": "8f273df083e76de9d171b7abde5cfe536bc5d883c0479990d2d3b0932b910f86",
+        "replaced_by": "2f56c29"
+      },
+      {
+        "commit": "2f56c29",
+        "date": "2026-12-03",
+        "sha256": "57815dba2bc419ff83ff49d1f74e9cf03a6344d9e96dfb7d05c507191dd7d242",
+        "replaced_by": "ee6dc21"
+      }
+    ],
+    "0148_home_next.sql": [
+      {
+        "commit": "a7cc4eb",
+        "date": "2026-12-03",
+        "sha256": "fed61e74b370a2539caa78a6c5229174f32f244001cd2771b0a7a39603c81fd2",
+        "replaced_by": "74a6002"
+      }
+    ],
+    "0151_b2b_orders.sql": [
+      {
+        "commit": "36aeab1",
+        "date": "2026-12-03",
+        "sha256": "d0a40162176a36f0e5f10389ee93770b00139d8dcaee65a32fbe80c2366329ea",
+        "replaced_by": "afb3575"
+      },
+      {
+        "commit": "afb3575",
+        "date": "2026-12-03",
+        "sha256": "5f7bec63f8a9cd9db49663b997018e234793cd71f93450906f5b66b7c25abaa7",
+        "replaced_by": "6a1f662"
+      }
+    ],
+    "0155_b2b_bill.sql": [
+      {
+        "commit": "edc994a",
+        "date": "2026-12-03",
+        "sha256": "6a644559c43ad62a2d36662f04b776ca50914f818060ebef33f62d2b962af165",
+        "replaced_by": "3b283c1"
+      }
+    ]
+  }
+}
