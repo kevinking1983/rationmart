@@ -115,6 +115,8 @@ export interface CashToday {
   to_collect: number;
   to_collect_orders: number;
   handed_over: number;
+  /** Cash still with the rider at the end of yesterday, counted in cash_in_hand (riders build, 0163, R11). */
+  carried: number;
   cash_in_hand: number;
 }
 

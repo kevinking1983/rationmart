@@ -6,10 +6,12 @@ on:
   pull_request:
   workflow_dispatch:
 
+# release build (R33): every job names its runner image (ubuntu-24.04), never ubuntu-latest, so a new
+# GitHub image cannot change CI by itself.
 jobs:
   app:
     name: Apps and packages
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,7 +40,7 @@ jobs:
 
   expo:
     name: Expo apps (expo-doctor)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -57,12 +59,13 @@ jobs:
 
   functions:
     name: Edge functions
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: denoland/setup-deno@v2
         with:
-          deno-version: v2.x
+          # release build (R33): an exact version, so a new Deno release cannot change CI by itself.
+          deno-version: v2.9.6
       - working-directory: supabase/functions
         run: deno check place-order/index.ts verify-payment/index.ts razorpay-webhook/index.ts cashfree-webhook/index.ts payment-options/index.ts cancel-order/index.ts send-sms/index.ts notify-order/index.ts payments-worker/index.ts pay-order/index.ts add-person/index.ts remove-person/index.ts ai-assist/index.ts ai-assist/eval.ts plan-two-day/index.ts pay-dues/index.ts reviewer-login/index.ts login-code/index.ts waitlist-join/index.ts morning-pay/index.ts morning-route/index.ts delivery-eta/index.ts what-if/index.ts
       - working-directory: supabase/functions
@@ -116,10 +119,14 @@ jobs:
       - name: The tax invoice PDF (b2bbill)
         working-directory: supabase/functions
         run: deno check tax-invoice/index.ts && deno test --allow-env tax-invoice/
+      # build pay (0160): the Razorpay webhook finds the order only through its Razorpay order, and catches repeats without an event id.
+      - name: The Razorpay webhook (build pay)
+        working-directory: supabase/functions
+        run: deno test --allow-env razorpay-webhook/
 
   vision:
     name: Vision service (its logic, with fake models)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -132,7 +139,7 @@ jobs:
 
   ai:
     name: AI workshop (the digital twin, analytics store, model workshop and bake-off logic, small versions)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       RATION_AI_HOME: ${{ github.workspace }}/.ration-ai
     steps:
@@ -155,11 +162,13 @@ jobs:
 
   database:
     name: Migrations
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         # Postgres 17 with PostGIS, as production runs (supabase/config.toml, [db] major_version).
-        image: postgis/postgis:17-3.5
+        # release build (R33): pinned to the image's digest (17-3.5 as of 31 Aug 2026), so a rebuilt
+        # tag cannot change CI's database by itself; move it on purpose.
+        image: postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6
         env:
           POSTGRES_PASSWORD: postgres
         ports: ["5432:5432"]
@@ -191,6 +200,10 @@ jobs:
           git diff --exit-code -- supabase/seeds/catalog.sql || (echo "supabase/seeds/catalog.sql is stale: run node scripts/catalog/build-seed.mjs and commit it" && exit 1)
           node scripts/catalog/image-tracker.mjs
           git diff --exit-code -- supabase/catalog/image-tracker.csv supabase/catalog/family-classification.csv supabase/catalog/IMAGE_COVERAGE.md || (echo "The image tracker is stale: run node scripts/catalog/image-tracker.mjs and commit it" && exit 1)
+      # release build (R32): a committed migration never changes (supabase/migration-checksums.json);
+      # new migrations are allowed.
+      - name: Committed migrations are unchanged
+        run: node scripts/migration-checksums.mjs
       - name: Apply migrations and seed
         run: |
           for f in supabase/migrations/*.sql; do echo "== $f"; psql -v ON_ERROR_STOP=1 -d ration -f "$f"; done
@@ -459,6 +472,22 @@ jobs:
       # reviewer rv-b2b (0157): the delivery day's prices keep the tax split; prepaid confirmed on the delivery day goes to the door; no order for a date closed before a change.
       - name: B2B review fixes (0157)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-b2b.sql
+      # riders build (0163): offers never deadlock with a staff assignment; Emergency rings; cash after midnight,
+      # handovers checked and corrected; throw-out short; low stock by level; acknowledge kept; one account per push token.
+      - name: Rider fixes (0163)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/fix-riders.sql
+      # build b2bfix (0162): B2B coupon after the shop's cuts, closing an unpaid checkout order, open dues on the delivery morning, the standing-order job, the van minimum, riders for B2B, the coupon index.
+      - name: B2B fixes (0162)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/fix-b2b.sql
+      # build money (0161): free-delivery coupon after a line change, failed refunds, profit without GST, deletion and dues, referral reward.
+      - name: Money fixes (0161)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/fix-money.sql
+      # build pay (0160): a gateway order pays only its own order and what is due; money paid twice is refunded; only the AI functions record.
+      - name: Payments and the AI record (0160, build pay)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/fix-pay.sql
+      # runner build (0164): a failed nightly backup warns in the Console; the timed jobs' history cleared after 14 days; every job scheduled at each start.
+      - name: Runner fixes (0164; backup age warning, cron history clean-up, jobs at every start)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/runner.sql
 
   e2e:
     name: End-to-end on the open-source stack

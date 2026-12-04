@@ -3,7 +3,8 @@
  *
  * Order of work (audit: the old Razorpay webhook recorded an event before handling it and ignored
  * errors, so a failed confirmation was never retried):
- *   1. the signature is checked (x-webhook-signature over x-webhook-timestamp + the raw body);
+ *   1. the signature is checked (x-webhook-signature over x-webhook-timestamp + the raw body), and
+ *      the timestamp must be within the replay window (build pay);
  *   2. an event already handled is answered "duplicate" and nothing runs again;
  *   3. the event is handled; any error answers 500 and the event is NOT recorded, so Cashfree
  *      delivers it again;
@@ -55,7 +56,26 @@ export interface WebhookRequest {
   signature: string | null;
   timestamp: string | null;
   idempotencyKey: string | null;
+  /** When it arrived (ms); with it, a signed delivery older than the replay window is refused (build pay). */
+  receivedAt?: number;
 }
+
+/**
+ * The replay window (build pay; b3 finding 9, r3): Cashfree signs each delivery with the time it was
+ * sent (x-webhook-timestamp, milliseconds), so an old signed delivery sent again is refused. Ten
+ * minutes back, five ahead for clocks that differ.
+ */
+export const REPLAY_WINDOW_MS = 10 * 60 * 1000;
+const CLOCK_AHEAD_MS = 5 * 60 * 1000;
+
+/** Whether a signed timestamp is within the replay window of receivedAt. */
+export const freshTimestamp = (timestamp: string | null, receivedAt: number): boolean => {
+  const sent = Number(timestamp);
+  if (!timestamp || !Number.isFinite(sent)) return false;
+  // Seconds or milliseconds: Cashfree sends milliseconds; a 10-digit value is read as seconds.
+  const ms = sent < 1e11 ? sent * 1000 : sent;
+  return ms >= receivedAt - REPLAY_WINDOW_MS && ms <= receivedAt + CLOCK_AHEAD_MS;
+};
 
 export interface WebhookAnswer {
   status: number;
@@ -106,23 +126,40 @@ const handle = async (store: WebhookStore, event: CashfreeEvent, testMode = fals
       }
       const tagged = d.order?.order_tags?.ration_order_id;
       const orderId = tagged && UUID.test(tagged) ? tagged : await store.orderFor(cfOrderId);
-      if (!orderId) {
-        console.error(`cashfree payment ${payment.cf_payment_id}: no RATION order for Cashfree order ${cfOrderId}`);
-        return;
-      }
+      const amount = typeof payment.payment_amount === "number" ? toPaise(payment.payment_amount) : null;
+      // R61 (build pay): money paid for an order this database does not have (lost in a restore) is
+      // held for a person with an alert; before, it was only logged and the event marked handled.
+      const unmatched = async () => {
+        console.error(`cashfree payment ${payment.cf_payment_id}: no RATION order for Cashfree order ${cfOrderId}; held for a person`);
+        if (testMode) return; // test keys never record money for real
+        await store.rpc("record_unmatched_payment", {
+          p_provider: "cashfree",
+          p_provider_order_id: cfOrderId,
+          p_provider_payment_id: String(payment.cf_payment_id),
+          p_amount: amount,
+          p_ref: d.order?.order_tags?.order_number ?? tagged ?? null,
+        });
+      };
+      if (!orderId) return await unmatched();
       if (testMode && !(await store.isTestOrder?.(orderId))) {
         console.error(`cashfree test-mode payment ${payment.cf_payment_id} for a real order ignored`);
         return;
       }
-      await store.rpc("confirm_payment", {
-        p_order_id: orderId,
-        p_provider_order_id: cfOrderId,
-        p_provider_payment_id: String(payment.cf_payment_id),
-        p_method: mapCashfreeGroup(payment.payment_group),
-        p_raw: payment,
-        p_amount: typeof payment.payment_amount === "number" ? toPaise(payment.payment_amount) : null,
-        p_provider: "cashfree",
-      });
+      try {
+        await store.rpc("confirm_payment", {
+          p_order_id: orderId,
+          p_provider_order_id: cfOrderId,
+          p_provider_payment_id: String(payment.cf_payment_id),
+          p_method: mapCashfreeGroup(payment.payment_group),
+          p_raw: payment,
+          p_amount: amount,
+          p_provider: "cashfree",
+        });
+      } catch (e) {
+        // The tag names an order that is not here (any other error: Cashfree sends the event again).
+        if (e instanceof Error && e.message.startsWith("ORDER_NOT_FOUND")) return await unmatched();
+        throw e;
+      }
       return;
     }
     case "REFUND_STATUS_WEBHOOK": {
@@ -152,6 +189,10 @@ export const handleCashfreeWebhook = async (store: WebhookStore, secretKey: stri
   const live = await verifyCashfreeWebhook(secretKey, req.timestamp, req.raw, req.signature);
   const testMode = !live && !!testSecretKey && testSecretKey !== secretKey && (await verifyCashfreeWebhook(testSecretKey, req.timestamp, req.raw, req.signature));
   if (!live && !testMode) return { status: 400, body: { error: "INVALID_SIGNATURE" } };
+  if (req.receivedAt !== undefined && !freshTimestamp(req.timestamp, req.receivedAt)) {
+    console.error(`cashfree webhook: a signed delivery outside the replay window refused (sent ${req.timestamp})`);
+    return { status: 400, body: { error: "STALE_TIMESTAMP" } };
+  }
   let event: CashfreeEvent;
   try {
     event = JSON.parse(req.raw) as CashfreeEvent;
@@ -160,10 +201,14 @@ export const handleCashfreeWebhook = async (store: WebhookStore, secretKey: stri
   }
   // Test-mode events are remembered apart, so one never stands in for a live event's id.
   const eventId = `${testMode ? "test:" : ""}${eventIdOf(event, req.idempotencyKey)}`;
+  // The idempotency key is not signed, so a resent delivery with another key is also caught by the
+  // event's own identity (build pay).
+  const ownId = `${testMode ? "test:" : ""}${eventIdOf(event, null)}`;
   try {
-    if (await store.seen(eventId)) return { status: 200, body: { ok: true, duplicate: true } };
+    if ((await store.seen(eventId)) || (ownId !== eventId && (await store.seen(ownId)))) return { status: 200, body: { ok: true, duplicate: true } };
     await handle(store, event, testMode);
     await store.remember(eventId);
+    if (ownId !== eventId) await store.remember(ownId);
   } catch (e) {
     console.error(`cashfree event ${eventId} not handled; Cashfree will send it again:`, e instanceof Error ? e.message : e);
     return { status: 500, body: { error: "INTERNAL" } };

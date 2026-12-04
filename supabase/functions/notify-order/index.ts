@@ -19,6 +19,7 @@ import { orderSmsKind, smsValues } from "./sms.ts";
 import { neverFails } from "./push.ts";
 import { type NudgeSend, sendNudges } from "./nudge.ts";
 import { timed } from "../_shared/timing.ts";
+import { isServiceCall } from "../_shared/serviceKey.ts";
 
 interface OrderRow {
   id: string;
@@ -229,7 +230,7 @@ Deno.serve(timed("notify-order", async (req) => {
   if (options) return options;
   try {
     const auth = req.headers.get("Authorization") ?? "";
-    if (auth !== `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`) throw new HttpError(401, "UNAUTHENTICATED");
+    if (!isServiceCall(auth, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"))) throw new HttpError(401, "UNAUTHENTICATED");
 
     const raw = (await req.json()) as WebhookPayload | SupportPayload | BackInStockPayload | ArrivedPayload | WaitingPayload | AreaOpenPayload | SmsPayload | ProductAddedPayload | PhotoMessagePayload | NudgePayload | MorningPayload | StandingPayload;
     // notify build (0143): the reminders (run_notifier).

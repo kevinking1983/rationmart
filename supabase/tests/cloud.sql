@@ -168,7 +168,8 @@ begin
 
   -- An admin reads and changes it.
   perform set_config('request.jwt.claim.sub', v_admin::text, true);
-  perform set_config('request.jwt.claims', jsonb_build_object('sub', v_admin, 'role', 'authenticated', 'aal', 'aal1')::text, true);
+  -- riders build (0163, R22): an admin works after the second step.
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', v_admin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   if to_regclass('auth.mfa_factors') is not null then delete from auth.mfa_factors where user_id = v_admin; end if;
   s := public.admin_server_status();
   if not (s->'settings'->>'laptop_ai_rule')::boolean or (s->'settings'->>'backup_copy_warn_days')::integer <> 3

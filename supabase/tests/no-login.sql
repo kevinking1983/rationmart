@@ -34,7 +34,9 @@ declare
     'categories_if_changed',
     -- b2border build (0151): "No business delivery here yet" before the login and GSTIN gate (only whether any
     -- wholesale shop delivers to a point; the shops stay behind the gate).
-    'b2b_delivers_here'];
+    'b2b_delivers_here',
+    -- money build (0161): the referral reward's amount (a setting the website and apps show; nothing personal).
+    'referral_reward'];
   v_open text[];
   v_customer uuid := (select id from public.profiles where phone = '919999900001');
   r record;

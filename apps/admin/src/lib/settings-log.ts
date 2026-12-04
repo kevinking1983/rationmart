@@ -51,7 +51,7 @@ export const SETTING_LABEL: Record<string, string> = {
   cloud_server: "Cloud server (laptop AI rule, backup warning)",
   login_codes: "Login codes",
   wallet_credit: "Wallet credit by admins",
-  wallet: "Wallet (On / Off for customers)",
+  wallet: "Wallet (On / Off for customers, referral reward)",
   // photocall build (0121).
   photo_orders: "Handwritten lists (try again after no answer)",
   support: "Support rules (missing-item refunds)",
@@ -131,6 +131,8 @@ const FIELD_LABEL: Record<string, string> = {
   cold_wait_min: "Cold items wait at most (min)",
   // checkout build (0156).
   no_rider_alert_min: "Alert when an order has no rider for (min)",
+  // b2bfix build (0162).
+  rider_before_min: "Business order: look for a rider from (min before its delivery time)",
   max_credit: "Most credit at once",
   confirm_above: "Second confirmation above",
   per_hour: "Codes per hour",
@@ -155,6 +157,8 @@ const FIELD_LABEL: Record<string, string> = {
   laptop_ai_rule: "Hide customers' AI buttons while the laptop's AI does not answer",
   laptop_ai_features: "AI buttons the laptop rule hides",
   backup_copy_warn_days: "Backup warning after (days)",
+  // runner build (0164).
+  backup_made_warn_hours: "No-backup warning after (hours)",
   // reports build (0142).
   level: "Level",
   target: "Target",

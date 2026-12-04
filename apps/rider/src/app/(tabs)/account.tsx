@@ -13,14 +13,12 @@ import { formatIndianMobile } from "@/lib/phone";
 import { queryKeys } from "@/lib/query";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
-import { useRider } from "@/stores/rider";
 import { formatInr } from "@ration/shared";
 
 export default function AccountScreen() {
   const s = useStyles();
   const profile = useAuth((st) => st.profile);
   const signOut = useAuth((st) => st.signOut);
-  const goOfflineForLogout = useRider((st) => st.goOfflineForLogout);
   const summary = useQuery({ queryKey: queryKeys.summary, queryFn: riderApi.summary });
   const [leaving, setLeaving] = useState(false);
 
@@ -29,8 +27,7 @@ export default function AccountScreen() {
   const sum = summary.data;
   const logOut = async () => {
     setLeaving(true);
-    // Stop sharing location first, whatever the network does, then end the session.
-    await goOfflineForLogout();
+    // signOut stops sharing location first, whatever the network does, then ends the session (M11).
     await signOut();
   };
   const askLogOut = () =>

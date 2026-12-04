@@ -123,13 +123,18 @@ will not start).
    start task brings production back; check with `npm run prod -- status`.
 2. **It will not start:** production moves to another computer from a backup. You need: the newest backup
    (Google Drive, `RATION backups\production`), `production.env` and `.workdir\secrets.json` (your USB stick).
-   On the other computer (Windows, Docker Desktop, Node 22, Git):
+   On the other computer (Windows, Docker Desktop, Node 22, Git, cloudflared, and Tailscale logged in
+   with the owner's account, which Console 1 needs):
    1. `git clone` the repository into `D:\r` and `git checkout production`; `npm ci`.
    2. Copy `production.env` to `infra\production\` and `secrets.json` to `infra\production\.workdir\`.
    3. Copy the newest backup (`.dump` file and its `-files` folder) into `infra\production\backups\`.
    4. `npm run prod -- start`, then `npm run prod -- restore <backup name>` (type RESTORE).
-   5. The Cloudflare tunnel: `npm run prod -- cloudflare-setup --replace-dns` points rationmart.in to
-      this computer.
+   5. The Cloudflare tunnel: the old tunnel's key file was on the dead PC, so make a new tunnel with a
+      name not used before and move the addresses to it:
+      `npm run prod -- cloudflare-setup --name rationmart-prod-2 --replace-dns` (a browser opens for the
+      Cloudflare login; if that name was used before, take `rationmart-prod-3` and so on). It points
+      rationmart.in, www and api to this computer. Once all works, remove the old tunnel:
+      `cloudflared tunnel delete rationmart-prod`.
    6. `npm run prod -- status`, one test order, then
       `powershell -ExecutionPolicy Bypass -File infra\production\server-setup.ps1` as Administrator.
 3. **What is lost:** orders and changes since the last backup (backups run every night at 03:30, and

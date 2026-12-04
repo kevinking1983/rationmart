@@ -6,6 +6,8 @@
 //   <folder>/key.json                    the salt and a check value (never the password or the key)
 //   <folder>/backups/<name>/dump.enc     the database
 //   <folder>/backups/<name>/files.enc    the list of that backup's photos (path, size, SHA-256)
+//   <folder>/backups/<name>/book.enc     the list of its console extension records (Console 2's record
+//                                        book; R53), kept like the photos
 //   <folder>/backups/<name>/complete     written last: every file of the backup is here and checked
 //   <folder>/photos/<sha256>.enc         each photo once: copied only when new or changed
 //
@@ -179,11 +181,24 @@ export const completeBackups = (folder) => {
 /** A backup's photo list (decrypted). */
 export const readFileList = (folder, key, name) => JSON.parse(openBuffer(key, fs.readFileSync(path.join(backupDir(folder, name), "files.enc"))).toString("utf8"));
 
+/** A backup's list of console extension records (decrypted); empty for a backup without them. */
+export const readBookList = (folder, key, name) => {
+  const file = path.join(backupDir(folder, name), "book.enc");
+  return fs.existsSync(file) ? JSON.parse(openBuffer(key, fs.readFileSync(file)).toString("utf8")) : [];
+};
+
+/** A path from a backup's list, checked: forward-slash parts, none empty, "." or "..". */
+const safeParts = (p, name) => {
+  const parts = String(p).split("/");
+  if (parts.some((x) => !x || x === "." || x === "..")) throw new Error(`A file path in ${name} is not safe: ${p}`);
+  return parts;
+};
+
 /**
  * Removes backups made more than `keepDays` ago (never the newest complete one), unfinished ones
  * the server no longer has, then the photos no remaining backup lists. Returns what was removed.
  */
-export const prune = (folder, key, { keepDays = KEEP_DAYS, now = new Date(), serverNames = null } = {}) => {
+export const prune = (folder, key, { keepDays = KEEP_DAYS, now = new Date(), serverNames = null, keep = () => false } = {}) => {
   const dir = path.join(folder, "backups");
   if (!fs.existsSync(dir)) return { backups: [], photos: 0 };
   const newest = completeBackups(folder)[0];
@@ -191,7 +206,7 @@ export const prune = (folder, key, { keepDays = KEEP_DAYS, now = new Date(), ser
   for (const name of fs.readdirSync(dir)) {
     const when = backupTime(name);
     if (!when || name === newest) continue;
-    const old = now - when > keepDays * 86_400_000;
+    const old = now - when > keepDays * 86_400_000 && !keep(name);
     const abandoned = !isComplete(folder, name) && serverNames && !serverNames.includes(name);
     if (old || abandoned) {
       fs.rmSync(path.join(dir, name), { recursive: true, force: true });
@@ -202,7 +217,7 @@ export const prune = (folder, key, { keepDays = KEEP_DAYS, now = new Date(), ser
   const needed = new Set();
   for (const name of fs.readdirSync(dir)) {
     if (!fs.existsSync(path.join(dir, name, "files.enc"))) continue;
-    for (const f of readFileList(folder, key, name)) needed.add(f.sha256);
+    for (const f of [...readFileList(folder, key, name), ...readBookList(folder, key, name)]) needed.add(f.sha256);
   }
   let photos = 0;
   const pdir = path.join(folder, "photos");
@@ -222,7 +237,7 @@ export const prune = (folder, key, { keepDays = KEEP_DAYS, now = new Date(), ser
  * `transport.list()` gives the server's list; `transport.get(name, kind, path?)` a readable stream of
  * one file; `transport.done(name)` records the copy on the server. Returns { copied, photos, failed }.
  */
-export const pull = async ({ folder, key, transport, keepDays = KEEP_DAYS, now = new Date(), log = () => {} }) => {
+export const pull = async ({ folder, key, transport, keepDays = KEEP_DAYS, now = new Date(), log = () => {}, keep = () => false }) => {
   const list = await transport.list();
   const backups = [...(list?.backups ?? [])].filter((b) => backupTime(b.name)).sort((a, b) => backupTime(a.name) - backupTime(b.name));
   const copied = [];
@@ -236,16 +251,23 @@ export const pull = async ({ folder, key, transport, keepDays = KEEP_DAYS, now =
     try {
       fs.mkdirSync(dir, { recursive: true });
       const files = [...b.files];
-      // The photo list first, so pruning keeps the photos of a backup still being copied.
+      const book = [...(b.book ?? [])];
+      // The lists first, so pruning keeps the files of a backup still being copied.
       fs.writeFileSync(path.join(dir, "files.enc"), sealBuffer(key, Buffer.from(JSON.stringify(files))));
+      if (book.length) fs.writeFileSync(path.join(dir, "book.enc"), sealBuffer(key, Buffer.from(JSON.stringify(book))));
       for (const f of files) {
         if (fs.existsSync(photoFile(folder, f.sha256))) continue;
         if (!(await fetchSealed(() => transport.get(b.name, "file", f.path), photoFile(folder, f.sha256), key, f))) throw new Error(`a photo of ${b.name} did not arrive whole`);
         photos++;
       }
+      // Console 2's record book of this backup (R53), each file once by its SHA-256 as the photos.
+      for (const f of book) {
+        if (fs.existsSync(photoFile(folder, f.sha256))) continue;
+        if (!(await fetchSealed(() => transport.get(b.name, "book", f.path), photoFile(folder, f.sha256), key, f))) throw new Error(`a console extension record of ${b.name} did not arrive whole`);
+      }
       if (!fs.existsSync(path.join(dir, "dump.enc")) && !(await fetchSealed(() => transport.get(b.name, "dump"), path.join(dir, "dump.enc"), key, b.dump)))
         throw new Error(`the database file of ${b.name} did not arrive whole`);
-      fs.writeFileSync(path.join(dir, "complete"), `${JSON.stringify({ name: b.name, copied_at: new Date().toISOString(), photos: files.length, database_bytes: b.dump.size })}\n`);
+      fs.writeFileSync(path.join(dir, "complete"), `${JSON.stringify({ name: b.name, copied_at: new Date().toISOString(), photos: files.length, book_files: book.length, database_bytes: b.dump.size })}\n`);
       copied.push(b.name);
       log(`copied ${b.name} (${files.length} photos)`);
     } catch (e) {
@@ -266,26 +288,25 @@ export const pull = async ({ folder, key, transport, keepDays = KEEP_DAYS, now =
       log(`copied, but the server did not record it: ${e instanceof Error ? e.message : e}`);
     }
   }
-  const pruned = prune(folder, key, { keepDays, now, serverNames: backups.map((b) => b.name) });
+  const pruned = prune(folder, key, { keepDays, now, serverNames: backups.map((b) => b.name), keep });
   if (pruned.backups.length || pruned.photos) log(`removed ${pruned.backups.length} old backups and ${pruned.photos} photos no backup needs`);
   return { copied, photos, failed, recorded, newest: newest ?? null, pruned };
 };
 
 /**
- * Opens one copied backup for a restore: <to>/<name>.dump and <to>/<name>-files/..., as the server's
- * backups folder holds them (copy both there, then npm run prod -- restore <name>).
+ * Opens one copied backup for a restore: <to>/<name>.dump and <to>/<name>-files/... (and
+ * <to>/<name>-book/... with Console 2's records), as the server's backups folder holds them (copy
+ * them there, then npm run prod -- restore <name>).
  */
 export const openBackup = async ({ folder, key, name, to }) => {
   if (!isComplete(folder, name)) throw new Error(`${name} is not completely copied in ${folder}.`);
   const dir = backupDir(folder, name);
   await openSealedFile(key, path.join(dir, "dump.enc"), path.join(to, `${name}.dump`));
   const files = readFileList(folder, key, name);
-  for (const f of files) {
-    const parts = f.path.split("/");
-    if (parts.some((p) => !p || p === "." || p === "..")) throw new Error(`A photo path in ${name} is not safe: ${f.path}`);
-    await openSealedFile(key, photoFile(folder, f.sha256), path.join(to, `${name}-files`, ...parts));
-  }
-  return { dump: path.join(to, `${name}.dump`), files: files.length };
+  for (const f of files) await openSealedFile(key, photoFile(folder, f.sha256), path.join(to, `${name}-files`, ...safeParts(f.path, name)));
+  const book = readBookList(folder, key, name);
+  for (const f of book) await openSealedFile(key, photoFile(folder, f.sha256), path.join(to, `${name}-book`, ...safeParts(f.path, name)));
+  return { dump: path.join(to, `${name}.dump`), files: files.length, book: book.length };
 };
 
 // ---------------------------------------------------------------------------
@@ -304,6 +325,20 @@ export const sshArgs = (cfg, request) => [
   request,
 ];
 
+/**
+ * runner build (R62): after the server is rebuilt the copies stopped with only "could not reach the
+ * server (is Tailscale on?)". The two ways a rebuild shows, in plain words with what to do; null for
+ * anything else.
+ */
+export const sshProblem = (stderr, cfg) => {
+  const t = String(stderr ?? "");
+  if (/REMOTE HOST IDENTIFICATION HAS CHANGED|Host key verification failed|host key for .* has changed/i.test(t))
+    return `The server ${cfg.server} answers with a new identity (its SSH host key changed). If the server was rebuilt, run this once on this PC: ssh-keygen -R ${cfg.server} (the next copy then accepts the new one). If it was not rebuilt, do not: ask the developer.`;
+  if (/Could not resolve hostname|Name or service not known|No such host is known/i.test(t))
+    return `There is no ${cfg.server} on your Tailscale network. If the server was rebuilt it may have a new name (login.tailscale.com > Machines): put that name as "server" in this PC's backup-pull.json, or remove the old machine there and rename the new one ${cfg.server}.`;
+  return null;
+};
+
 /** The device name the server records with a copy. */
 export const deviceName = () => (process.env.COMPUTERNAME || os.hostname() || "owner-pc").replace(/[^A-Za-z0-9 ._-]/g, "").slice(0, 40);
 
@@ -316,12 +351,17 @@ export const sshTransport = (cfg, { spawnFn }) => {
       child.stdout.on("data", (c) => out.push(c));
       child.stderr.on("data", (c) => (err += c));
       child.on("error", (e) => reject(new Error(`ssh could not run (${e.message}): Windows' OpenSSH client is needed (Settings > Apps > Optional features).`)));
-      child.on("close", (code) => (code === 0 ? resolve(Buffer.concat(out)) : reject(new Error(err.trim().split(/\r?\n/).at(-1) || `ssh exited with ${code}`))));
+      child.on("close", (code) => {
+        if (code === 0) return resolve(Buffer.concat(out));
+        const problem = sshProblem(err, cfg);
+        // `rebuilt`: the words already say what to do (backup-pull.mjs shows them as they are).
+        reject(Object.assign(new Error(problem ?? (err.trim().split(/\r?\n/).at(-1) || `ssh exited with ${code}`)), { rebuilt: !!problem }));
+      });
     });
   return {
     list: async () => JSON.parse((await once("list")).toString("utf8")),
     get: (name, kind, p) => {
-      const child = spawnFn("ssh", sshArgs(cfg, kind === "dump" ? `get ${name} dump` : `get ${name} file ${encodePath(p)}`), { stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
+      const child = spawnFn("ssh", sshArgs(cfg, kind === "dump" ? `get ${name} dump` : `get ${name} ${kind === "book" ? "book" : "file"} ${encodePath(p)}`), { stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
       let err = "";
       child.stderr.on("data", (c) => (err += c));
       // A failed request ends the stream with an error, so the half-copied file is dropped.

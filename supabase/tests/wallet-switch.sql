@@ -232,7 +232,10 @@ begin
   end if;
   -- And an admin's credit works again.
   perform set_config('request.jwt.claim.sub', v_admin::text, true);
-  if public.admin_credit_wallet(v_user, 5000, 'Goodwill test', false) <> 15000 then raise exception 'On: the credit failed'; end if;
+  -- money build (0161, R75): the referral reward earned while Off (section 3) was kept owed and paid
+  -- when the wallet came On, so the balance is 10000 + 5000 (reward) + 5000 (this credit).
+  if (select count(*) from public.wallet_transactions where kind = 'referral' and order_id = v_c) <> 2 then raise exception 'On: the owed reward was not paid'; end if;
+  if public.admin_credit_wallet(v_user, 5000, 'Goodwill test', false) <> 20000 then raise exception 'On: the credit failed'; end if;
   perform set_config('request.jwt.claim.sub', '', true);
 end $$;
 rollback;

@@ -1,9 +1,11 @@
 import { Stack } from "expo-router";
+import { formatInr } from "@ration/shared";
 import { useState } from "react";
 
 import { Button, Screen, TextField, Typography } from "@/components/ui";
 import { spacing } from "@/constants/theme";
 import { PhoneError, launchApi } from "@/lib/api/launch";
+import { useReferralReward } from "@/lib/api/wallet";
 import { goBack } from "@/lib/nav";
 import { formatIndianMobile, normaliseIndianMobile } from "@/lib/phone";
 import { supabase } from "@/lib/supabase";
@@ -29,6 +31,8 @@ function ProfileForm({ profile }: { profile: Profile | null }) {
   const [referral, setReferral] = useState("");
   const [applying, setApplying] = useState(false);
   const [referralMsg, setReferralMsg] = useState<{ text: string; ok: boolean } | null>(null);
+  // money build (0161): the reward is a setting (Console > Settings > Wallet).
+  const rewardPaise = useReferralReward();
 
   const applyReferral = async () => {
     const code = referral.trim().toUpperCase();
@@ -40,7 +44,7 @@ function ProfileForm({ profile }: { profile: Profile | null }) {
       if (e) throw e;
       setReferralMsg(
         data
-          ? { text: "Referral applied. You both get ₹50 after your first delivered order.", ok: true }
+          ? { text: `Referral applied. You both get ${rewardPaise ? formatInr(rewardPaise) : "a reward"} after your first delivered order.`, ok: true }
           : { text: "That code is not valid, or you have already used one.", ok: false },
       );
     } catch {

@@ -52,7 +52,8 @@ export interface StockLevels {
 
 export interface ConsoleAlert {
   id: string;
-  kind: "low_stock" | "login_codes";
+  /** extra_payment (build pay, 0160): money that came in and needs a look (details.what). */
+  kind: "low_stock" | "login_codes" | "extra_payment";
   store_id: string | null;
   store_code: string | null;
   store_name: string | null;
@@ -62,7 +63,11 @@ export interface ConsoleAlert {
   unit_label: string | null;
   free: number | null;
   level: number | null;
-  /** Login codes: why (half | unusual | ceiling), last_hour, ceiling, usual. */
+  /**
+   * Login codes: why (half | unusual | ceiling), last_hour, ceiling, usual. Payments (extra_payment):
+   * what (order_short | morning_twice | morning_amount | dues_extra | no_order | refund_failed), ref,
+   * paid and refund in paise, due (order_short).
+   */
   details: Record<string, unknown>;
   opened_at: string;
   updated_at: string;
@@ -72,13 +77,17 @@ export interface ConsoleAlert {
 /** An alert that rings in the Console (0095). */
 export interface RingingAlert {
   id: string;
-  kind: "cold_wait" | "road_map" | "no_rider";
+  /** sos (riders build, 0163, R54): a rider's Emergency; id is the alert's own, rings until handled. */
+  // money build (0161): refund_failed, a refund the gateway could not make (admins).
+  kind: "cold_wait" | "road_map" | "no_rider" | "sos" | "refund_failed";
   store_id: string | null;
   store_code: string | null;
   store_name: string | null;
   /**
    * cold_wait: order_id, order_number, since, cold (chilled | frozen); road_map: why (off | down), slot_start;
-   * no_rider (checkout build, 0156): order_id, order_number, channel, since, minutes.
+   * no_rider (checkout build, 0156): order_id, order_number, channel, since, minutes;
+   * sos (riders build, 0163): rider (name), order_id, order_number, since;
+   * refund_failed (money build, 0161): refund_id, order_id, order_number, amount, error.
    */
   details: Record<string, unknown>;
   opened_at: string;

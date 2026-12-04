@@ -10,6 +10,9 @@
 //                                                   decrypt one backup for a restore: <name>.dump and
 //                                                   <name>-files, as the server's backups folder holds them
 //   --config <file>                                 settings other than %LOCALAPPDATA%\RationMart\backup-pull.json
+//   --folder <folder>                               status, check or open an encrypted BACKUP_COPY_DIR copy
+//                                                   (BACKUP_COPY_PASSWORD) instead: the password in
+//                                                   RATION_BACKUP_PASSWORD
 //
 // The password comes from RATION_BACKUP_PASSWORD (pc-backup.ps1 sets it for this run only).
 import { spawn } from "node:child_process";
@@ -50,11 +53,19 @@ await main(async () => {
   const words = args.filter((a, i) => !a.startsWith("--") && !(i > 0 && args[i - 1].startsWith("--")));
   const [command = "pull", name] = words;
   let cfg;
-  try {
-    cfg = readConfig(opt("--config") ?? defaultConfigFile());
-  } catch (e) {
-    fail(e.message);
-  }
+  // --folder: an encrypted copy folder of its own (BACKUP_COPY_DIR with BACKUP_COPY_PASSWORD on the
+  // computer that makes the backups, backup.mjs): status, check and open only; nothing to pull.
+  const folder = opt("--folder");
+  if (folder) {
+    if (!path.isAbsolute(folder)) fail("--folder must be a full path, for example \"G:\\My Drive\\RATION backups\\production\".");
+    if (command === "pull") fail("--folder is for status, check and open: that folder is filled by the backups themselves, not pulled.");
+    cfg = { folder };
+  } else
+    try {
+      cfg = readConfig(opt("--config") ?? defaultConfigFile());
+    } catch (e) {
+      fail(e.message);
+    }
   const logFile = path.join(cfg.folder, "pull.log");
   const log = (line) => {
     fs.mkdirSync(cfg.folder, { recursive: true });
@@ -87,7 +98,7 @@ await main(async () => {
     const to = opt("--to") ?? path.join(cfg.folder, "opened");
     try {
       const r = await openBackup({ folder: cfg.folder, key, name, to });
-      console.log(`Opened ${name} in ${to} (${r.files} photos). It holds customers' details: delete the opened copy after the restore.
+      console.log(`Opened ${name} in ${to} (${r.files} photos${r.book ? `, ${r.book} files of Console 2's records in ${name}-book` : ""}). It holds customers' details: delete the opened copy after the restore.
 To restore on the server: copy ${name}.dump and the ${name}-files folder into infra/production/backups/ there, then run npm run prod -- restore ${name}.`);
     } catch (e) {
       fail(e.message);
@@ -103,7 +114,10 @@ To restore on the server: copy ${name}.dump and the ${name}-files folder into in
     if (!r.copied.length && !r.failed.length) log(`nothing new${r.newest ? ` (newest here: ${r.newest})` : ""}`);
     if (r.failed.length) fail(`Could not copy ${r.failed.join(", ")} (see ${logFile}); the next hour tries again.`);
   } catch (e) {
-    log(`could not reach the server: ${e instanceof Error ? e.message : e}`);
+    const why = e instanceof Error ? e.message : String(e);
+    log(`could not reach the server: ${why}`);
+    // A rebuilt server says so in plain words (sshProblem); anything else is most often Tailscale.
+    if (e?.rebuilt) fail(`${why} Until then no backup is copied to this PC.`);
     fail(`Could not reach the server ${cfg.server} (is Tailscale on, on this PC?). The next hour tries again.`);
   } finally {
     release();

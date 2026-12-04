@@ -96,6 +96,7 @@ export default function DeleteAccountPage() {
           </p>
           {d.waiting_for === "open_orders" ? <p className="text-body text-ink">An order is still on its way: it is delivered first, then the account is deleted.</p> : null}
           {d.waiting_for === "refunds" ? <p className="text-body text-ink">A refund is still being paid: it finishes first, then the account is deleted.</p> : null}
+          {d.waiting_for === "dues" ? <p className="text-body text-ink">You owe {formatInr(d.dues)} from a failed delivery: the account is deleted once it is paid.</p> : null}
           {keep.isError ? <p className="text-body text-danger-ink">{describeDeletionError(keep.error)}</p> : null}
           <Button loading={keep.isPending} onClick={() => keep.mutate()}>Keep my account</Button>
         </div>
@@ -104,7 +105,7 @@ export default function DeleteAccountPage() {
           <WhatHappens graceDays={d.grace_days} />
           <Card className="space-y-3">
             {walletOn && d.wallet_balance > 0 ? <p className="text-body font-semibold text-danger-ink">Your wallet has {formatInr(d.wallet_balance)}. Use it before you delete: it cannot be used after.</p> : null}
-            {d.dues > 0 ? <p className="text-body">You owe {formatInr(d.dues)} from a failed delivery. Deleting the account does not clear it; the record is kept.</p> : null}
+            {d.dues > 0 ? <p className="text-body">You owe {formatInr(d.dues)} from a failed delivery. The account is deleted once it is paid.</p> : null}
             {d.waiting_for === "open_orders" ? <p className="text-body">An order is still on its way. You can ask now; the account is deleted after it is delivered.</p> : null}
             <label className="block text-body font-semibold" htmlFor="delete-reason">Why are you leaving? (optional)</label>
             <textarea id="delete-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} rows={3}

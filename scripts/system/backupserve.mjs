@@ -10,6 +10,8 @@
 //                                   with their sizes and SHA-256 (JSON)
 //   get <name> dump                 one backup's database file
 //   get <name> file <path, base64url>   one photo of that backup (the path is in the list)
+//   get <name> book <path, base64url>   one file of its console extension records (Console 2's record
+//                                   book, in <name>-book; runner build R53: it never left the server)
 //   done <name> [<device>]          the PC has every file of <name>, checked: recorded for the Console
 //                                   (core.backup_copied, 0115)
 //
@@ -80,16 +82,18 @@ export const hashCache = (file) => {
   };
 };
 
-/** The list: { system, backups: [{ name, dump: {size, sha256}, files: [{path, size, sha256}] }] }, newest first. */
+/** The list: { system, backups: [{ name, dump: {size, sha256}, files: [{path, size, sha256}], book: [...] }] }, newest first. */
 export const manifest = (profile) => {
   const dir = profile.dirs.backups;
   const cache = hashCache(path.join(profile.dirs.work, "backup-hashes.json"));
   const backups = listBackups(dir, profile.backupPrefix).map((name) => {
     const filesDir = path.join(dir, `${name}-files`);
+    const bookDir = path.join(dir, `${name}-book`);
     return {
       name,
       dump: cache.hash(path.join(dir, `${name}.dump`)),
       files: walkFiles(filesDir).map((p) => ({ path: p, ...cache.hash(path.join(filesDir, ...p.split("/"))) })),
+      book: walkFiles(bookDir).map((p) => ({ path: p, ...cache.hash(path.join(bookDir, ...p.split("/"))) })),
     };
   });
   cache.save();
@@ -101,10 +105,10 @@ export const requestedFile = (profile, name, kind, encoded) => {
   const dir = profile.dirs.backups;
   if (!NAME_RE.test(name ?? "") || !listBackups(dir, profile.backupPrefix).includes(name)) return null;
   if (kind === "dump" && encoded === undefined) return path.join(dir, `${name}.dump`);
-  if (kind !== "file") return null;
+  if (kind !== "file" && kind !== "book") return null;
   const rel = decodePath(encoded);
   if (!rel || rel.includes("\\") || rel.includes("\0") || rel.split("/").some((part) => !part || part === "." || part === "..")) return null;
-  const root = path.resolve(dir, `${name}-files`);
+  const root = path.resolve(dir, `${name}-${kind === "book" ? "book" : "files"}`);
   const abs = path.resolve(root, ...rel.split("/"));
   if (!abs.startsWith(root + path.sep)) return null;
   try {

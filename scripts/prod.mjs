@@ -15,7 +15,8 @@
 //   npm run prod -- restore NAME      put a backup back (asks first; saves the current data before)
 //   npm run prod -- watch             restart what is down unless stopped on purpose (the scheduled check)
 //   npm run prod -- update            take the newest release of the production branch: save the data, update
-//                                     the code, install packages, rebuild and restart
+//                                     the code, install packages, rebuild and restart (if that fails, the
+//                                     previous version is brought back while the database still fits it)
 //   npm run prod -- owner PHONE       record the company owner (the account with that mobile number; as the
 //                                     database owner on this computer, so no Console can change it)
 //   npm run prod -- app-keys          store production's settings for the Android apps in Expo (the EAS
@@ -80,11 +81,11 @@ import { backup } from "./system/backup.mjs";
 import { cloudflareSetup } from "./system/cloudflare.mjs";
 import { modeLine, previewCommand, previewDeps, previewStatus, readPreview } from "./system/preview.mjs";
 import { reviewCommand } from "./system/review.mjs";
-import { tailscaleDns } from "./system/tunnel.mjs";
+import { TAILSCALE_IMAGE, tailscaleDns } from "./system/tunnel.mjs";
 import { fail, green, has, isMain, main, red, run, runStatus, say, stopProcess, withBusy } from "./system/procs.mjs";
 import { defineProfile, loadSettings, normalisePhone } from "./system/profile.mjs";
-import { openSystem, runCommand } from "./system/runner.mjs";
-import { dbRunning, psql } from "./system/stack.mjs";
+import { UPDATE_BACKUP_ENV, openSystem, runCommand } from "./system/runner.mjs";
+import { appliedMigrations, dbRunning, psql } from "./system/stack.mjs";
 import { MAIN, guardFor, recordStarted } from "./system/systems.mjs";
 
 /** "919876543210:483920, 9812345678:105277" → [["919876543210", "483920"], ["919812345678", "105277"]]; bad pairs fail. */
@@ -104,6 +105,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIR = path.join(ROOT, "infra", "production");
 const WORK = path.join(DIR, ".workdir");
 const BRANCH = "production";
+/** Production's cloudflared metrics port (127.0.0.1 only): its /ready tells the 10-minute check whether it is connected. */
+export const PROD_TUNNEL_METRICS_PORT = 3902;
 
 /**
  * Production's tunnel from its settings. While the preview is on (preview.mjs) rationmart.in shows the
@@ -124,8 +127,10 @@ export const productionTunnel = (S, { preview = false } = {}) => {
       // Console 1 on the private Tailscale network (cloudflare-setup's default), not through the tunnel.
       privateConsole: (S.PROD_CONSOLE_ACCESS || "").toLowerCase() === "tailscale",
       urls: { web: S.PROD_WEB_URL, console: S.PROD_CONSOLE_URL, api: S.PROD_API_URL },
+      // cloudflared's readiness for the 10-minute check (R52); the preview's tunnel uses 3901.
+      metricsPort: PROD_TUNNEL_METRICS_PORT,
     };
-  return { kind: "tailscale-container", hostname: S.TS_HOSTNAME || "ration-prod", image: S.TAILSCALE_IMAGE || "tailscale/tailscale:stable", authKey: S.TS_AUTHKEY || "" };
+  return { kind: "tailscale-container", hostname: S.TS_HOSTNAME || "ration-prod", image: S.TAILSCALE_IMAGE || TAILSCALE_IMAGE, authKey: S.TS_AUTHKEY || "" };
 };
 
 export const production = defineProfile({
@@ -148,10 +153,14 @@ export const production = defineProfile({
   testOtp: (sys) => loginCodes(sys.settings.FIXED_LOGIN_CODES),
   // Reviewer logins (0116; Console > Settings > Reviewer logins, off until switched on there): the
   // fixed numbers and codes for the app and payment reviewers work on production.
-  functionsEnv: () => ({ REVIEWER_LOGINS: "on" }),
+  // TESTER_CODES=off (build pay): add-person queues no fixed codes here (only the test system takes
+  // them up; production's are FIXED_LOGIN_CODES above), so the Console does not promise one.
+  functionsEnv: () => ({ REVIEWER_LOGINS: "on", TESTER_CODES: "off" }),
   // The mode is read at every start: a start while the preview is on is private (productionTunnel).
   tunnel: (S) => productionTunnel(S, { preview: readPreview(WORK).on }),
   backupPrefix: "ration-prod",
+  // The website and Console 1 on 127.0.0.1 only, unless its own Tailscale container must reach them (R74, apps.mjs appHost).
+  localOnlyApps: true,
   // On the Linux cloud server every backup waits for the owner's PC to copy it (backup-pull.mjs); the
   // Console warns when none was copied for days (0115). On the laptop, production's PC is itself.
   pcCopies: () => process.platform === "linux",
@@ -190,58 +199,143 @@ export const production = defineProfile({
 const git = (args, opts = {}) => run("git", args, { cwd: ROOT, ...opts });
 const head = () => git(["rev-parse", "HEAD"], { quiet: true }).trim();
 
-const update = async (sys) => {
-  const branch = git(["rev-parse", "--abbrev-ref", "HEAD"], { quiet: true }).trim();
+/** The migration versions in a commit of the code (its supabase/migrations files), oldest first; null when git cannot tell. */
+export const migrationsIn = (listing) =>
+  listing == null
+    ? null
+    : String(listing)
+        .split(/\r?\n/)
+        .map((l) => /(?:^|\/)(\d+)_[^/]*\.sql$/.exec(l.trim())?.[1])
+        .filter(Boolean)
+        .sort();
+
+/** npm's arguments for update's install (R46: `npm ci`, as CI; going back, npm's cache first). */
+export const installArgs = ({ offline = false } = {}) => ["ci", ...(offline ? ["--prefer-offline"] : [])];
+
+/** What update does to this computer (tests pass fakes). */
+export const updateDeps = (sys) => ({
+  branch: () => git(["rev-parse", "--abbrev-ref", "HEAD"], { quiet: true }).trim(),
+  dirty: () => git(["status", "--porcelain", "--untracked-files=no"], { quiet: true }).trim(),
+  fetch: () => git(["fetch", "origin", BRANCH]),
+  head,
+  release: () => git(["rev-parse", `origin/${BRANCH}`], { quiet: true }).trim(),
+  builtHead: () => readBuilt(production).head,
+  movesForward: () => runStatus("git", ["merge-base", "--is-ancestor", "HEAD", `origin/${BRANCH}`], { quiet: true, cwd: ROOT }).status === 0,
+  dbRunning: () => dbRunning(production),
+  applied: () => appliedMigrations(production),
+  migrationsAt: (rev) => {
+    const res = runStatus("git", ["ls-tree", "--name-only", rev, "supabase/migrations/"], { quiet: true, cwd: ROOT });
+    return res.status === 0 ? migrationsIn(res.stdout) : null;
+  },
+  backup: (label) => backup(sys, { label }),
+  forward: (rev) => git(["merge", "--ff-only", rev]),
+  // Back to the commit production ran before: only files of the code (node_modules and data are not in git).
+  back: (rev) => git(["reset", "--hard", rev]),
+  stopServing: () => {
+    stopApps(sys);
+    stopProcess(production, "functions");
+  },
+  // R46: exactly the packages the lock file names, as CI installs them (npm install could pick other
+  // versions, and rewrite the lock file so the next update refuses). Going back, npm's own cache
+  // first: the previous version's packages were installed before, so a lost connection is not the end.
+  install: ({ offline = false } = {}) => run("npm", installArgs({ offline }), { cwd: ROOT }),
+  guard: () => production.guard(),
+  // A fresh node, so the start runs this commit's scripts too.
+  start: (env = {}) => spawnSync(process.execPath, [path.join(ROOT, "scripts", "prod.mjs"), "start", "--build"], { cwd: ROOT, stdio: "inherit", env: { ...process.env, ...env } }).status === 0,
+  say,
+  log: (line) => console.log(line),
+});
+
+/**
+ * update: the newest release of the production branch. The data is saved first, while production
+ * still serves: when the release brings migrations, as the labelled "before" backup the start would
+ * otherwise make again with production stopped (R64). If installing or starting the new version
+ * fails, the previous version is brought back and started (R55), unless the new version's migrations
+ * already changed the database (the previous version cannot run on it): then it says which and where
+ * the data from before is.
+ */
+export const runUpdate = async (d) => {
+  const branch = d.branch();
   if (branch !== BRANCH) fail(`Production runs the "${BRANCH}" branch, but this folder is on "${branch}". Nothing was changed.`);
-  if (git(["status", "--porcelain", "--untracked-files=no"], { quiet: true }).trim())
-    fail("Files of the code were changed in this folder (see git status). Production runs exactly what is released: put them back (git restore .), then update again. Nothing was changed.");
-  say("Fetching the newest release");
+  if (d.dirty()) fail("Files of the code were changed in this folder (see git status). Production runs exactly what is released: put them back (git restore .), then update again. Nothing was changed.");
+  d.say("Fetching the newest release");
   try {
-    git(["fetch", "origin", BRANCH]);
+    d.fetch();
   } catch {
     fail("Could not fetch the release from GitHub (see above): check the internet connection and try again. Nothing was changed.");
   }
-  const before = head();
-  const release = git(["rev-parse", `origin/${BRANCH}`], { quiet: true }).trim();
-  if (release === before && readBuilt(production).head === before) {
-    console.log("Already up to date: production runs the newest release.");
+  const before = d.head();
+  const release = d.release();
+  if (release === before && d.builtHead() === before) {
+    d.log("Already up to date: production runs the newest release.");
     return;
   }
   // A release only moves forward; commits made here would be lost, so they stop it.
-  if (runStatus("git", ["merge-base", "--is-ancestor", "HEAD", `origin/${BRANCH}`], { quiet: true, cwd: ROOT }).status !== 0)
-    fail(`This folder's ${BRANCH} branch has commits that are not in the release, so it cannot simply move forward. Nothing was changed; ask the developer.`);
+  if (!d.movesForward()) fail(`This folder's ${BRANCH} branch has commits that are not in the release, so it cannot simply move forward. Nothing was changed; ask the developer.`);
 
   // The new version may change the database: save the data first (when production runs).
   let saved = null;
-  if (dbRunning(production)) {
-    say("Saving production's data before the update");
-    saved = await backup(sys);
+  let pending = [];
+  if (d.dbRunning()) {
+    const applied = d.applied();
+    const coming = d.migrationsAt(release);
+    pending = applied?.length && coming ? coming.filter((v) => !applied.includes(v)) : [];
+    d.say(pending.length ? `Saving production's data before the update (new migrations ${pending.join(", ")})` : "Saving production's data before the update");
+    saved = await d.backup(pending.length ? `before-${pending[0]}` : null);
   }
-  say("Updating the code");
-  git(["merge", "--ff-only", `origin/${BRANCH}`]);
-  console.log(release === before ? "  (No new release; the last build did not finish, so it is built again.)" : `  ${before.slice(0, 7)} -> ${release.slice(0, 7)}`);
+  d.say("Updating the code");
+  d.forward(release);
+  d.log(release === before ? "  (No new release; the last build did not finish, so it is built again.)" : `  ${before.slice(0, 7)} -> ${release.slice(0, 7)}`);
 
   // Running parts hold files that npm replaces (on Windows a file in use cannot be replaced).
-  say("Stopping the website, Console 1 and edge functions while packages are installed");
-  stopApps(sys);
-  stopProcess(production, "functions");
-  say("Installing packages");
+  d.say("Stopping the website, Console 1 and edge functions while packages are installed");
+  d.stopServing();
+  d.say("Installing packages");
+  let failed = null;
   try {
-    run("npm", ["install"], { cwd: ROOT });
+    d.install();
   } catch {
-    fail("Installing packages failed (see above), so the website and Console 1 are stopped. Fix the problem (often the internet connection), then run: npm run prod -- start --build");
+    failed = "Installing the new version's packages failed (see above)";
   }
-
-  const why = production.guard();
-  if (why) {
-    console.log(`\nUpdated. Production is not the active system now, so it was not started: it starts on the new version when you switch to it.\n(${why})`);
-    return;
+  if (!failed) {
+    const why = d.guard();
+    if (why) {
+      d.log(`\nUpdated. Production is not the active system now, so it was not started: it starts on the new version when you switch to it.\n(${why})`);
+      return;
+    }
+    d.say("Rebuilding and restarting production on the new version");
+    // The start finds the "before" backup made above and does not stop production to make it again.
+    if (d.start(saved && pending.length ? { [UPDATE_BACKUP_ENV]: saved } : {})) return;
+    failed = "The new version did not start (see above)";
   }
-  say("Rebuilding and restarting production on the new version");
-  // A fresh node, so the start runs the new version of these scripts too.
-  const res = spawnSync(process.execPath, [path.join(ROOT, "scripts", "prod.mjs"), "start", "--build"], { cwd: ROOT, stdio: "inherit" });
-  if (res.status !== 0) fail(`The new version did not start (see above).${saved ? ` Production's data from just before the update is in backup ${saved}.` : ""}`);
+  await stepBack(d, { failed, before, release, saved });
 };
+
+/** After a failed update: the previous version back and started, when the database still fits it (R55). */
+const stepBack = async (d, { failed, before, release, saved }) => {
+  const keptIn = saved ? ` The data from just before the update is in backup ${saved}.` : "";
+  const oldMigrations = d.migrationsAt(before);
+  const applied = d.dbRunning() ? d.applied() : null;
+  const extra = applied && oldMigrations ? applied.filter((v) => !oldMigrations.includes(v)) : null;
+  if (extra === null && !(d.migrationsAt(release) ?? []).every((v) => (oldMigrations ?? []).includes(v)))
+    fail(`${failed}. Production is stopped on the new version: the database could not be asked whether its new migrations ran, so the previous version was not brought back.${keptIn} Ask the developer.`);
+  if (extra?.length)
+    fail(
+      `${failed}. Production is stopped: the new version's migrations ${extra.join(", ")} already changed the database, so the previous version cannot run on it.${keptIn} ` +
+        `Ask the developer: either fix the new version and run update again, or put the previous code back (git reset --hard ${before.slice(0, 7)}, npm ci) and restore that backup (npm run prod -- restore <its name>).`,
+    );
+  d.say(`${failed}: bringing back the version production ran before (${before.slice(0, 7)})`);
+  try {
+    d.back(before);
+    d.install({ offline: true });
+  } catch {
+    fail(`${failed}, and bringing back the previous version's code and packages failed too (see above). Production is stopped.${keptIn} Check the internet connection, then: npm run prod -- start --build`);
+  }
+  if (!d.start()) fail(`${failed}, and the previous version did not start again either (see above). Production is stopped.${keptIn} Ask the developer.`);
+  fail(`${failed}. Production runs the previous version (${before.slice(0, 7)}) again; nothing was lost. Run update again once the problem is fixed.`);
+};
+
+const update = (sys) => runUpdate(updateDeps(sys));
 
 /** npm run prod -- cloudflare-setup [--domain rationmart.in] [--name NAME] [--replace-dns] */
 const setupCloudflare = async (flags) => {

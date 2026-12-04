@@ -29,6 +29,11 @@ export interface WalletSettings {
   balances: number;
   /** Customers who chose "use my wallet by default" (used only while On). */
   wallet_by_default: number;
+  /** money build (0161): the referral reward to each side (paise), and rewards earned while the wallet
+   *  was Off, kept owed and paid when it is switched On (count, and paise to both sides in all). */
+  referral_reward: number;
+  referral_owed: number;
+  referral_owed_amount: number;
 }
 
 /** Why a change was refused, in plain words (null: not a wallet error). */
@@ -54,6 +59,17 @@ export const createWalletApi = (client: Client) => ({
   settings: (): Promise<WalletSettings> => call(client, "admin_wallet_settings"),
   /** Admins: On or Off, logged under the admin. */
   update: (on: boolean): Promise<WalletSettings> => call(client, "admin_update_wallet_settings", { p_on: on }),
+  /** money build (0161). For everyone: the referral reward each side gets (paise); null when it cannot be read. */
+  referralReward: async (): Promise<number | null> => {
+    try {
+      const v = await call<number | null>(client, "referral_reward");
+      return typeof v === "number" ? v : null;
+    } catch {
+      return null;
+    }
+  },
+  /** money build (0161). Admins: the referral reward (paise, ₹0 to ₹1,000), logged under the admin. */
+  updateReferralReward: (paise: number): Promise<WalletSettings> => call(client, "admin_update_referral_reward", { p_amount: paise }),
 });
 
 /** Where a help request's refund can go, as the customer is asked (the database holds the same rule). */

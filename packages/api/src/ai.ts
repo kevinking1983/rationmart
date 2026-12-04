@@ -427,7 +427,8 @@ export interface AdminAnswer {
 
 export interface AiProvidersStatus {
   local: { configured: boolean; reachable: boolean; models: string[]; reads_photos: boolean };
-  gemini: { configured: boolean; paid_prices: boolean; models: string[] };
+  /** prices_missing (build pay): a key without GEMINI_PRICES, so it is not used. */
+  gemini: { configured: boolean; paid_prices: boolean; prices_missing?: boolean; models: string[] };
   anthropic: { configured: boolean };
   /** RATION's vision service (reading photos, Lens); missing on older servers. */
   vision?: { configured: boolean; reachable: boolean; reader: string | null; embedder: string | null };

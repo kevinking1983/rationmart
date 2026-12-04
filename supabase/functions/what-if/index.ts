@@ -14,6 +14,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
+import { aiRecordKey } from "../_shared/serviceKey.ts";
 import { requireUser } from "../_shared/supabase.ts";
 import { handleWhatIf } from "./handler.ts";
 import { timed } from "../_shared/timing.ts";
@@ -25,7 +26,8 @@ Deno.serve(timed("what-if", async (req) => {
     if (req.method !== "POST") throw new HttpError(405, "METHOD_NOT_ALLOWED");
     await requireUser(req);
     const db = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_ANON_KEY") ?? "", {
-      global: { headers: { Authorization: req.headers.get("Authorization") ?? "", "x-ration-service": "ai" } },
+      // The AI functions' key (build pay, M2): only they may record a try.
+      global: { headers: { Authorization: req.headers.get("Authorization") ?? "", "x-ration-service": "ai", "x-ration-ai-key": await aiRecordKey(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) } },
       auth: { persistSession: false },
     });
     const answer = await handleWhatIf(await req.json().catch(() => null), {

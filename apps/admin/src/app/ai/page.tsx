@@ -58,8 +58,8 @@ function ProviderStatus({ status }: { status: AiProvidersStatus | undefined }) {
       <ul className="space-y-1 text-sm">
         {row(status.local.configured && status.local.reachable, AI_PROVIDER_LABEL.local,
           !status.local.configured ? "not set up (OLLAMA_URL in the system's settings file)" : status.local.reachable ? `running; models: ${status.local.models.join(", ") || "none pulled yet"}${status.local.reads_photos ? "; reads photos" : ""}` : "set up but not reachable: is Ollama running on the server computer?")}
-        {row(status.gemini.configured, AI_PROVIDER_LABEL.gemini,
-          !status.gemini.configured ? "not set up (GEMINI_API_KEY)" : `${status.gemini.paid_prices ? "paid key" : "free tier: for testing only, Google may use what is sent"}${status.gemini.models.length ? `; models: ${status.gemini.models.slice(0, 8).join(", ")}` : ""}`)}
+        {row(status.gemini.configured && !status.gemini.prices_missing, AI_PROVIDER_LABEL.gemini,
+          !status.gemini.configured ? "not set up (GEMINI_API_KEY)" : status.gemini.prices_missing ? "not used: set its prices (GEMINI_PRICES), or free for the free tier" : `${status.gemini.paid_prices ? "paid key" : "free tier: for testing only, Google may use what is sent"}${status.gemini.models.length ? `; models: ${status.gemini.models.slice(0, 8).join(", ")}` : ""}`)}
         {row(status.anthropic.configured, AI_PROVIDER_LABEL.anthropic, status.anthropic.configured ? "set up" : "not set up (ANTHROPIC_API_KEY)")}
         {status.vision ? row(status.vision.configured && status.vision.reachable, "RATION's computer (vision service: reading photos, Lens)",
           !status.vision.configured ? "off (VISION=on in the system's settings file, after vision prepare)" : status.vision.reachable ? `running; ${status.vision.reader ?? "text reader"}; fingerprints ${status.vision.embedder ?? "image model"}` : "on but not answering: run vision status on the server computer") : null}

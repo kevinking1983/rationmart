@@ -82,3 +82,15 @@ Deno.test("Cloudflare's answer: success and the login action only", async () => 
   const down = (() => Promise.reject(new Error("offline"))) as unknown as typeof fetch;
   assertEquals(await turnstileVerify("s", "t", "1.1.1.1", down), false);
 });
+
+Deno.test("build pay (P9): the human check carries a time limit; a time-out refuses the code", async () => {
+  let signal: AbortSignal | null | undefined;
+  const f = ((_url: string, init?: RequestInit) => {
+    signal = init?.signal;
+    return Promise.resolve(Response.json({ success: true, action: "login" }));
+  }) as unknown as typeof fetch;
+  assertEquals(await turnstileVerify("s", "t", null, f), true);
+  assertEquals(signal instanceof AbortSignal, true);
+  const slow = (() => Promise.reject(new DOMException("timed out", "TimeoutError"))) as unknown as typeof fetch;
+  assertEquals(await turnstileVerify("s", "t", null, slow), false);
+});

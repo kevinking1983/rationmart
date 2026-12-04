@@ -14,7 +14,7 @@ import { isAdmin, useAuth } from "@/stores/auth";
 const STATUS_LABEL: Record<AccountDeletionRow["status"], string> = { waiting: "Waiting", done: "Deleted", cancelled: "Kept (cancelled)" };
 const STATUS_TONE: Record<AccountDeletionRow["status"], string> = { waiting: "pending", done: "closed", cancelled: "resolved" };
 const SOURCE_LABEL: Record<AccountDeletionRow["source"], string> = { app: "Customer app", website: "Website", rider_app: "Delivery app", support: "Support (filed for them)" };
-const WAITING_LABEL: Record<string, string> = { open_orders: "an order on its way", refunds: "a refund being paid" };
+const WAITING_LABEL: Record<string, string> = { open_orders: "an order on its way", refunds: "a refund being paid", dues: "dues still to pay" };
 const ERASED_LABEL: Record<string, string> = {
   addresses: "addresses", carts: "cart", customer_preferences: "preferences", customer_product_prefs: "item choices", customer_pairings: "pairings",
   stock_alerts: "stock alerts", ration_plans: "monthly plan", product_reviews: "reviews", push_tokens: "phones", area_waitlist: "area waitlist",
@@ -22,6 +22,8 @@ const ERASED_LABEL: Record<string, string> = {
   photo_requests: "photo orders", order_addresses: "order addresses", support_messages: "help messages", ai_texts: "AI request texts",
   // familycart build (0122): leaving the family cart takes the person's lines and invite links with it.
   household_members: "family cart",
+  // money build (0161): the person's notes on AI answers, and the gateway's payment records (UPI ID).
+  ai_reports: "AI report notes", payment_records: "payment gateway records",
 };
 
 const summaryText = (s: AccountDeletionRow["summary"]) => {

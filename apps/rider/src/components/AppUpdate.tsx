@@ -14,8 +14,23 @@ import { env } from "@/lib/env";
 import { queryKeys } from "@/lib/query";
 import { makeStyles, useTheme } from "@/lib/theme";
 
-/** This copy's version (app.json "version"). */
+/** This copy's version (app.json "version"; every build so far says 0.1.0). */
 export const APP_VERSION = Constants.expoConfig?.version ?? null;
+
+/**
+ * This build's Android package and version code. Read from expo-application's native part, which
+ * every build carries (expo-notifications needs it); an older or a development build without it
+ * simply offers no new build.
+ */
+const nativeApp = requireOptionalNativeModule<{ applicationId?: string | null; nativeBuildVersion?: string | null }>("ExpoApplication");
+const INSTALLED: InstalledBuild = { package: nativeApp?.applicationId ?? null, versionCode: versionCodeOf(nativeApp?.nativeBuildVersion) };
+
+/**
+ * release build (R66): what "Please update" compares, this build's number (its Android version code,
+ * a new one for every store build), so one build can be singled out; the version text is the same
+ * in every build. A build that cannot tell its number is never stopped.
+ */
+export const APP_BUILD = INSTALLED.versionCode;
 
 interface Update {
   /** False until the first check answered (or gave up), so the login screen never shows before it. */
@@ -34,7 +49,7 @@ export function useAppUpdate(app: AppStatus["app"]): Update {
     let alive = true;
     const check = async () => {
       const status = await launchApi.appStatus(app);
-      if (alive) setUpdate((u) => (status ? { checked: true, status, need: updateNeed(status, APP_VERSION) } : { ...u, checked: true }));
+      if (alive) setUpdate((u) => (status ? { checked: true, status, need: updateNeed(status, APP_BUILD) } : { ...u, checked: true }));
     };
     void check();
     // A slow network never holds the app at the splash screen.
@@ -63,7 +78,7 @@ export function UpdateRequired({ status }: { status: AppStatus }) {
       <Typography variant="title" center>Please update</Typography>
       <Typography tone="muted" center>{status.message ?? "This version of the app no longer works. Update it to carry on."}</Typography>
       {status.update_url ? <Button title="Update" size="lg" fullWidth onPress={() => openUpdate(status)} style={styles.update} /> : null}
-      {APP_VERSION ? <Typography variant="caption" tone="muted" center>You have version {APP_VERSION}.</Typography> : null}
+      {APP_BUILD ? <Typography variant="caption" tone="muted" center>You have build {APP_BUILD}{APP_VERSION ? ` (version ${APP_VERSION})` : ""}.</Typography> : null}
     </Screen>
   );
 }
@@ -71,14 +86,6 @@ export function UpdateRequired({ status }: { status: AppStatus }) {
 // ---------------------------------------------------------------------------
 // "Update" in the app (apps build): a downloaded code update and a newer build on the website
 // ---------------------------------------------------------------------------
-
-/**
- * This build's Android package and version code. Read from expo-application's native part, which
- * every build carries (expo-notifications needs it); an older or a development build without it
- * simply offers no new build.
- */
-const nativeApp = requireOptionalNativeModule<{ applicationId?: string | null; nativeBuildVersion?: string | null }>("ExpoApplication");
-const INSTALLED: InstalledBuild = { package: nativeApp?.applicationId ?? null, versionCode: versionCodeOf(nativeApp?.nativeBuildVersion) };
 
 /**
  * Builds from the Play Store (build profile "play", its own update channel) are updated by the Play

@@ -449,6 +449,7 @@ export const describeMorningError = (e: unknown): string | null => {
     BAD_DAY: "That day already has a delivery. Pick another day.",
     EMPTY_CART: "Add at least one item.",
     PAYMENT_EXPIRED: "This payment is no longer open. Start again.",
+    PAYMENT_IN_PROGRESS: "Your last payment is still going through. Please wait a minute and try again.",
     PAYMENT_UNAVAILABLE: "Online payment is not available right now. Please try again later.",
     ADDRESS_NOT_FOUND: "Choose one of your saved addresses.",
     ORDERING_PAUSED: "Ordering is paused right now. Please try again later.",

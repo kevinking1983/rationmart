@@ -18,7 +18,8 @@ const call = async <T>(client: Client, fn: string, args?: Record<string, unknown
 /** Where the request was made. */
 export type DeletionSource = "app" | "website" | "rider_app";
 /** What still runs: the erase waits for it. */
-export type DeletionWaitingFor = "open_orders" | "refunds" | null;
+/** money build (0161): "dues": dues from a failed delivery still to pay hold the deletion too. */
+export type DeletionWaitingFor = "open_orders" | "refunds" | "dues" | null;
 
 export interface MyAccountDeletion {
   /** False for staff, shop and owner accounts: an admin closes those. */
@@ -35,7 +36,7 @@ export interface MyAccountDeletion {
   waiting_for: DeletionWaitingFor;
   /** Paise: store credit that goes with the account. */
   wallet_balance: number;
-  /** Paise still owed (kept as a record). */
+  /** Paise still owed: the account is deleted once they are paid (money build, 0161). */
   dues: number;
 }
 
@@ -73,6 +74,7 @@ const MESSAGES: Record<string, string> = {
   STAFF_ACCOUNT: "This account works in the RationMart Console or runs a shop. Ask an admin to close it.",
   OPEN_ORDERS: "An order is still on its way. The account can be deleted once it is delivered or cancelled.",
   OPEN_REFUNDS: "A refund is still being paid. The account can be deleted once it is done.",
+  OPEN_DUES: "Dues from a failed delivery are still to pay. The account can be deleted once they are paid or waived.",
   NOT_WAITING: "This request is no longer waiting.",
   USER_NOT_FOUND: "No RationMart account uses that number.",
   FORBIDDEN: "Only admins can do this.",

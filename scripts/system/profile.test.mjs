@@ -76,8 +76,9 @@ test("profiles: production's own project, ports, folders, build folder and apps"
     ["919812345678", "105277"],
   ]);
   assert.deepEqual(production.testOtp({ settings: {} }), []);
-  // Reviewer logins (0116) work on production (each still switched on in the Console).
-  assert.deepEqual(production.functionsEnv({}), { REVIEWER_LOGINS: "on" });
+  // Reviewer logins (0116) work on production (each still switched on in the Console); build pay:
+  // add-person queues no fixed codes there (TESTER_CODES=off), since nothing on production takes them up.
+  assert.deepEqual(production.functionsEnv({}), { REVIEWER_LOGINS: "on", TESTER_CODES: "off" });
   assert.equal(production.files.busy, path.join(dir, ".workdir", "busy.json"));
 });
 

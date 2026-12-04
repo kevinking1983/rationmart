@@ -6,9 +6,9 @@ export type AppName = "customer" | "delivery";
 
 export interface AppStatus {
   app: AppName;
-  /** Below this version the app cannot be used until it is updated. */
+  /** Below this build number the app cannot be used until it is updated (the column keeps its old name). */
   min_version: string | null;
-  /** Below this version the app suggests an update (the person can close the notice). */
+  /** Below this build number the app suggests an update (the person can close the notice). */
   latest_version: string | null;
   update_url: string | null;
   message: string | null;
@@ -35,9 +35,14 @@ export const compareVersions = (a: string, b: string): number => {
   return 0;
 };
 
-/** What this copy of the app must show: "required" (it cannot be used), "available" (a notice) or null. */
-export const updateNeed = (status: AppStatus | null, version: string | null): "required" | "available" | null => {
-  if (!status || !version) return null;
+/**
+ * What this copy of the app must show: "required" (it cannot be used), "available" (a notice) or null.
+ * release build (R66): the apps pass their build number (Android version code), since every build
+ * carries the same version text; the settings are build numbers such as "12". No number: no check.
+ */
+export const updateNeed = (status: AppStatus | null, build: number | string | null): "required" | "available" | null => {
+  if (!status || build === null || build === "") return null;
+  const version = String(build);
   if (status.min_version && compareVersions(version, status.min_version) < 0) return "required";
   if (status.latest_version && compareVersions(version, status.latest_version) < 0) return "available";
   return null;
@@ -95,12 +100,18 @@ export const createOwnerSettingsApi = (client: Client) => ({
     )) as unknown as AppStatus,
 });
 
+/**
+ * release build (R66): the apps compare build numbers, so the settings are whole numbers ("12").
+ * The database still takes "1.2.0" (its check is older); the Console asks for a whole number.
+ */
+export const isBuildNumber = (v: string): boolean => v.trim() === "" || /^\d{1,9}$/.test(v.trim());
+
 /** The owner's settings refused: in plain words. */
 export const describeOwnerSettingsError = (e: unknown): string => {
   const m = errorMessage(e);
   if (m.startsWith("FORBIDDEN")) return "Only the company owner can change this.";
-  if (m.startsWith("BAD_VERSION")) return "Write versions as numbers with dots, for example 1.2.0.";
-  if (m.startsWith("MIN_ABOVE_LATEST")) return "The lowest allowed version cannot be newer than the latest version.";
+  if (m.startsWith("BAD_VERSION")) return "Write the build number as a whole number, for example 12.";
+  if (m.startsWith("MIN_ABOVE_LATEST")) return "The lowest allowed build cannot be newer than the latest build.";
   if (m.startsWith("BAD_URL")) return "The update link must start with https://.";
   if (m.startsWith("URL_REQUIRED")) return "Add the update link: the apps open it when they ask people to update.";
   return m;

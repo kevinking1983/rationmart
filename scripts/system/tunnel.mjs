@@ -8,7 +8,7 @@
 //   tailscale-host       this computer's own Tailscale (its machine name, e.g. "ration-pc"), the
 //                        same three Funnel ports. { kind }
 //   cloudflare           a Cloudflare Tunnel run by cloudflared, with its own public hostnames.
-//                        { kind, token, urls: { web, console, api }, setting }
+//                        { kind, token, urls: { web, console, api }, setting, metricsPort }
 //   tailscale-private    this computer's own Tailscale, Serve only (never Funnel): the website,
 //                        console and API answer only to devices on the owner's Tailscale network,
 //                        on PRIVATE_PORTS (production while the preview is on, preview.mjs). { kind }
@@ -29,6 +29,13 @@ import path from "node:path";
 import { PRIVATE_CONSOLE_PORT } from "./cloudflare.mjs";
 import { shown } from "./profile.mjs";
 import { fail, has, isWindows, run, runStatus, say, sleep, startProcess, stopProcess } from "./procs.mjs";
+
+/**
+ * release build (R33): the Tailscale container's image when TAILSCALE_IMAGE is empty. An exact
+ * version (what "stable" was on 4 Dec 2026), so a restart never picks up a new release by itself;
+ * move it on purpose.
+ */
+export const TAILSCALE_IMAGE = "tailscale/tailscale:v1.104.7";
 
 /** Funnel allows only these three public ports per Tailscale machine. */
 export const FUNNEL_PORTS = { web: 443, console: 8443, api: 10000 };
@@ -266,7 +273,7 @@ put it after TS_AUTHKEY= in ${settingsFile}, and start again.`;
       // A fresh container every start, so changed settings apply; the login stays in the volume.
       run("docker", ["rm", "-f", name], { quiet: true, check: false });
       try {
-        run("docker", containerArgs({ name, volume, configDir, hostname, image: t.image || "tailscale/tailscale:stable", system: profile.name, withAuthKey: !!t.authKey }), {
+        run("docker", containerArgs({ name, volume, configDir, hostname, image: t.image || TAILSCALE_IMAGE, system: profile.name, withAuthKey: !!t.authKey }), {
           quiet: true,
           env: t.authKey ? { TS_AUTHKEY: t.authKey } : {},
         });
@@ -442,10 +449,27 @@ const privateTunnel = (sys) => {
 // ---------------------------------------------------------------------------
 // Cloudflare Tunnel (cloudflared), with the public hostnames set in the settings
 // ---------------------------------------------------------------------------
+/** The status of a GET to `url` (0 when nothing answers): cloudflared's readiness. */
+export const probeStatus = async (url, ms = 3000) => {
+  try {
+    return (await fetch(url, { signal: AbortSignal.timeout(ms) })).status;
+  } catch {
+    return 0;
+  }
+};
+
+/** cloudflared's own readiness address (--metrics): 200 while it has a live connection to Cloudflare. */
+export const tunnelReadyUrl = (port) => `http://127.0.0.1:${port}/ready`;
+
 const cloudflareTunnel = (sys, t) => {
   const { profile } = sys;
   const file = path.basename(profile.settings);
   const local = localUrls(profile.ports);
+  // runner build (R52): cloudflared reports whether it is connected on its metrics port, so the
+  // 10-minute check can start a tunnel that stopped (before, healthy() always said yes). Without a
+  // port (a system that does not give one) the check cannot tell, as before.
+  const metrics = Number.isInteger(t.metricsPort) ? ["--metrics", `127.0.0.1:${t.metricsPort}`] : [];
+  const probe = sys.probe ?? probeStatus;
   return {
     kind: "cloudflare",
     label: "the Cloudflare Tunnel",
@@ -466,11 +490,11 @@ const cloudflareTunnel = (sys, t) => {
       if (t.config) {
         // Made on this computer (cloudflare-setup): the config file names the tunnel and its key file.
         if (!fs.existsSync(t.config)) fail(`The tunnel's config file ${t.config} is missing. Run cloudflare-setup again.`);
-        startProcess(profile, "tunnel", "cloudflared", ["tunnel", "--no-autoupdate", "--config", t.config, "run"]);
+        startProcess(profile, "tunnel", "cloudflared", ["tunnel", "--no-autoupdate", ...metrics, "--config", t.config, "run"]);
         return;
       }
       // The token goes in through the environment (cloudflared reads TUNNEL_TOKEN), never into the log.
-      startProcess(profile, "tunnel", "cloudflared", ["tunnel", "--no-autoupdate", "run"], { TUNNEL_TOKEN: t.token });
+      startProcess(profile, "tunnel", "cloudflared", ["tunnel", "--no-autoupdate", ...metrics, "run"], { TUNNEL_TOKEN: t.token });
     },
     close: () => {
       stopProcess(profile, "tunnel");
@@ -480,7 +504,8 @@ const cloudflareTunnel = (sys, t) => {
     urls: () => Object.fromEntries(Object.keys(local).map((part) => [part, (t.urls?.[part] || local[part]).replace(/\/$/, "")])),
     problem: () =>
       !t.urls?.api ? `The public addresses for the Cloudflare tunnel are not set in ${file}.` : !t.config && !t.token ? `The Cloudflare tunnel is not set up yet: run cloudflare-setup (or set CLOUDFLARE_TUNNEL_TOKEN in ${file}).` : null,
-    healthy: () => true,
+    // Connected: cloudflared answers 200 on /ready. Not set up yet: nothing to start (problem() says why).
+    healthy: async () => (!metrics.length || (!t.config && !t.token) ? true : (await probe(tunnelReadyUrl(t.metricsPort))) === 200),
     liveUrls: () => Object.fromEntries(Object.keys(local).map((part) => [part, (t.urls?.[part] || local[part]).replace(/\/$/, "")])),
   };
 };

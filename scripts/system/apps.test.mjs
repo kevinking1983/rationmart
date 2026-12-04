@@ -6,7 +6,7 @@ import { test } from "node:test";
 
 import { production } from "../prod.mjs";
 import { makeElf, makeManifest, makeZip } from "./apk.fixtures.mjs";
-import { appEnv, appKeyValues, appKeys, appKeysText, appTargets, badValue, buildApps, buildInfoFile, builtUrls, easSetArgs, fingerprint, publishApp, readBuildInfo, staleTargets } from "./apps.mjs";
+import { appEnv, appHost, appKeyValues, appKeys, appKeysText, appTargets, startArgs, badValue, buildApps, buildInfoFile, builtUrls, easSetArgs, fingerprint, publishApp, readBuildInfo, staleTargets } from "./apps.mjs";
 import { fakeProfile, tmpDir } from "./fixtures.mjs";
 import { isWindows } from "./procs.mjs";
 import { features } from "./profile.mjs";
@@ -272,4 +272,16 @@ test("publish-app: the APK's package and version code beside it; the wrong app o
   const delivery = await say(() => publishApp(sys, "delivery", apk("com.zrainbowpride.ration.delivery", 3)));
   assert.equal(delivery.error, null, delivery.out);
   assert.equal(readBuildInfo(path.join(profile.dirs.apps, profile.appFiles.delivery)).package, "com.zrainbowpride.ration.delivery");
+});
+
+// runner build (R74): on the server the website and Console 1 answered plain http to every Tailscale device.
+test("production's website and Console 1 listen on 127.0.0.1, except for its own Tailscale container; other systems as before", () => {
+  const sysWith = (kind, profile = production) => ({ profile, tunnel: { kind } });
+  for (const kind of ["cloudflare", "tailscale-private", "tailscale-host", "none"]) assert.equal(appHost(sysWith(kind)), "127.0.0.1", kind);
+  assert.equal(appHost(sysWith("tailscale-container")), null, "the container reaches them through Docker's bridge");
+  assert.equal(appHost(sysWith("cloudflare", fakeProfile())), null);
+  const [web] = appTargets(production);
+  assert.deepEqual(startArgs("next", web, "127.0.0.1"), ["next", "start", ".", "--port", "3300", "--hostname", "127.0.0.1"]);
+  assert.deepEqual(startArgs("next", web, null), ["next", "start", ".", "--port", "3300"]);
+  assert.deepEqual(startArgs("next", { port: 3500, host: "127.0.0.1" }, null), ["next", "start", ".", "--port", "3500", "--hostname", "127.0.0.1"]);
 });

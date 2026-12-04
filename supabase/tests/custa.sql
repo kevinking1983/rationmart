@@ -126,7 +126,8 @@ begin
 
   -- ============================================================ 4. The bill: a confirmed refund carries when it was confirmed
   perform public.attach_provider_order(v_c, 'RT_custa_c', 'cashfree');
-  if public.confirm_payment(v_c, 'RT_custa_c', 'cf_custa_c', 'upi', null, 5400, 'cashfree') <> 'placed' then raise exception 'order C not paid'; end if;
+  -- build pay (0160): a payment must cover what is due (the item's price alone was short of the total).
+  if public.confirm_payment(v_c, 'RT_custa_c', 'cf_custa_c', 'upi', null, public.order_amount_due(v_c), 'cashfree') <> 'placed' then raise exception 'order C not paid'; end if;
   v_pay := (select id from public.payments where order_id = v_c and status = 'captured');
   v_refund := public.queue_refund(v_pay, 2000, 'Custa test refund');
   update public.refunds set created_at = '2026-11-20 10:00+05:30' where id = v_refund;

@@ -13,6 +13,7 @@ declare
   v_rc uuid := (select id from public.stores where code = 'RC01');
   v_gd uuid := (select id from public.stores where code = 'GD01');
   v_order uuid := (select id from public.orders where store_id = (select id from public.stores where code = 'RC01') order by created_at desc limit 1);
+  v_order_was public.order_status;  -- riders build (0163): see the hand-given rider below
   v_dal uuid := (select id from public.products where slug = 'toor-dal');
   v_supplier uuid := (select id from public.suppliers order by created_at limit 1);
   v_ticket uuid := (select id from public.support_tickets where status not in ('resolved', 'closed') order by created_at limit 1);
@@ -320,9 +321,20 @@ begin
   exception when others then
     if sqlerrm <> 'APPLIED_NOT_FOUND' then raise; end if;
   end;
+  -- riders build (0163): a rider is given by hand only before pickup, and this order may have moved on
+  -- in the earlier tests: it waits at the store for this step (no triggers) and goes back after.
+  execute 'reset role';
+  select status into v_order_was from public.orders where id = v_order;
+  set local session_replication_role = replica;
+  update public.orders set status = 'ready' where id = v_order;
+  set local session_replication_role = origin;
+  execute 'set local role authenticated';
   perform public.staff_assign_rider(v_order, v_rider);
   perform public.ai_decide(v_rec, 'accepted', null, jsonb_build_object('order_id', v_order, 'rider_id', v_rider));
   execute 'reset role';
+  set local session_replication_role = replica;
+  update public.orders set status = v_order_was where id = v_order;
+  set local session_replication_role = origin;
   if (select actor_id from public.order_events where order_id = v_order and note = 'Rider assigned' order by created_at desc limit 1) <> v_staff
      or (select rider_id from public.orders where id = v_order) <> v_rider then
     raise exception 'rider not assigned under the staff member';

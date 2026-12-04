@@ -9,6 +9,8 @@
  *                         otherwise the order expires and its stock is released.
  *   settleCashfreeOrder   records every successful payment on a Cashfree order (idempotent:
  *                         confirm_payment records each payment once) and says where it stands.
+ *   checkSubmittedRefunds asks the gateway about refunds left "submitted" for hours (their webhook
+ *                         was lost) and records the answer as the webhook would (money build, 0161).
  */
 import {
   type CashfreeConfig,
@@ -16,6 +18,7 @@ import {
   cashfreeState,
   createCashfreeRefund,
   fetchCashfreePayments,
+  fetchCashfreeRefund,
   mapCashfreeGroup,
   terminateCashfreeOrder,
   toPaise,
@@ -101,6 +104,49 @@ export const processDueRefunds = async (db: Db, cfg: GatewayConfigs, limit = 10,
   return { sent, failed };
 };
 
+interface DueExtraRefund {
+  id: string;
+  provider: string;
+  provider_order_id: string;
+  provider_payment_id: string;
+  amount: number;
+  attempts: number;
+}
+
+/**
+ * Money that came in and that we cannot use (build pay, 0160: a morning booking paid twice or with
+ * another amount, dues paid twice or beyond what was owed) goes back on the Cashfree order that took
+ * it, with the extra payment's id as our refund id (so trying again never refunds twice). These are
+ * never test-mode payments (the webhook ignores test-signed money for dues and morning bookings).
+ */
+export const processExtraRefunds = async (db: Db, cfg: GatewayConfigs, limit = 10, f: Fetch = fetch): Promise<{ sent: number; failed: number }> => {
+  const due = (await call(db, "claim_extra_refunds", { p_limit: limit })) as DueExtraRefund[] | null;
+  let sent = 0;
+  let failed = 0;
+  for (const r of due ?? []) {
+    let result: Attempt;
+    try {
+      if (r.provider !== "cashfree") throw new Error("ONLY_CASHFREE");
+      if (!cfg.cashfree) throw new Error("CASHFREE_NOT_CONFIGURED");
+      const refund = await createCashfreeRefund(cfg.cashfree, r.provider_order_id, r.amount, r.id, `RationMart money back ${r.id.slice(0, 8)}`, f);
+      result = refund.refund_status === "CANCELLED" || refund.refund_status === "REJECTED"
+        ? { p_provider_refund_id: String(refund.cf_refund_id), p_provider_status: null, p_error: "Refund cancelled at Cashfree" }
+        : { p_provider_refund_id: String(refund.cf_refund_id), p_provider_status: refund.refund_status === "SUCCESS" ? "processed" : "pending", p_error: null };
+    } catch (e) {
+      result = { p_provider_refund_id: null, p_provider_status: null, p_error: e instanceof Error ? e.message : String(e) };
+    }
+    if (result.p_error) {
+      failed++;
+      console.error(`extra payment ${r.id} refund attempt ${r.attempts} failed:`, result.p_error);
+    } else {
+      sent++;
+    }
+    const { error: recordError } = await db.rpc("record_extra_refund_attempt", { p_id: r.id, ...result });
+    if (recordError) console.error(`extra payment ${r.id}: could not record the result:`, recordError.message);
+  }
+  return { sent, failed };
+};
+
 /** Records the successful payments on a Cashfree order and says where it stands. */
 export const settleCashfreeOrder = async (db: Db, cfg: CashfreeConfig, orderId: string, cfOrderId: string, f: Fetch = fetch): Promise<CashfreeState> => {
   const payments = await fetchCashfreePayments(cfg, cfOrderId, f);
@@ -123,9 +169,15 @@ interface StaleOrder {
   provider: string | null;
   provider_order_id: string | null;
   created_at: string;
+  /** When the customer started paying (the gateway order attached; 0161); older databases: absent. */
+  payment_started_at?: string | null;
 }
 
-/** A payment can sit authorized (Razorpay) or pending (UPI at Cashfree) for a while; wait this long for one. */
+/**
+ * A payment can sit authorized (Razorpay) or pending (UPI at Cashfree) for a while; wait this long for
+ * one, counted from when the customer started paying (0161: was the order's creation, so a standing
+ * order made the night before and paid in the morning got no grace).
+ */
 const PENDING_GRACE_MS = 3 * 60 * 60 * 1000;
 
 export const reconcileUnpaidOrders = async (db: Db, cfg: GatewayConfigs, f: Fetch = fetch): Promise<{ placed: number; expired: number }> => {
@@ -134,7 +186,7 @@ export const reconcileUnpaidOrders = async (db: Db, cfg: GatewayConfigs, f: Fetc
   let expired = 0;
   for (const o of stale ?? []) {
     try {
-      const young = Date.now() - Date.parse(o.created_at) < PENDING_GRACE_MS;
+      const young = Date.now() - Date.parse(o.payment_started_at ?? o.created_at) < PENDING_GRACE_MS;
       if (o.provider_order_id && o.provider === "cashfree") {
         const cashfree = await cashfreeFor(db, cfg, o.order_id);
         if (!cashfree) continue; // cannot ask Cashfree: the database's own 24-hour expiry still applies
@@ -172,4 +224,67 @@ export const reconcileUnpaidOrders = async (db: Db, cfg: GatewayConfigs, f: Fetc
     }
   }
   return { placed, expired };
+};
+
+interface SubmittedRefund {
+  refund_id: string;
+  payment_id: string;
+  provider: string;
+  provider_order_id: string | null;
+  provider_payment_id: string | null;
+  provider_refund_id: string | null;
+  amount: number;
+  order_id: string;
+}
+
+/**
+ * Refunds the gateway accepted but whose result never came (the webhook was lost): claim_submitted_refunds
+ * hands those submitted over 6 hours ago (each at most every 6 hours) and this asks the gateway. Done:
+ * processed; cancelled, rejected or failed there: failed (the Console's failed-refund alert opens).
+ * Still pending: asked again later.
+ */
+export const checkSubmittedRefunds = async (db: Db, cfg: GatewayConfigs, f: Fetch = fetch): Promise<{ processed: number; failed: number }> => {
+  const due = (await call(db, "claim_submitted_refunds", { p_hours: 6, p_limit: 10 })) as SubmittedRefund[] | null;
+  let processed = 0;
+  let failed = 0;
+  for (const r of due ?? []) {
+    try {
+      let state: "processed" | "failed" | null = null;
+      let providerRefundId = r.provider_refund_id;
+      let why = "";
+      if (r.provider === "cashfree") {
+        const cashfree = await cashfreeFor(db, cfg, r.order_id);
+        if (!cashfree || !r.provider_order_id) continue;
+        const refund = await fetchCashfreeRefund(cashfree, r.provider_order_id, r.refund_id, f);
+        providerRefundId = providerRefundId ?? String(refund.cf_refund_id);
+        if (refund.refund_status === "SUCCESS") state = "processed";
+        else if (refund.refund_status === "CANCELLED" || refund.refund_status === "REJECTED") {
+          state = "failed";
+          why = "Refund cancelled at Cashfree";
+        }
+      } else if (r.provider === "razorpay") {
+        if (!cfg.razorpay || !r.provider_payment_id) continue;
+        const refund = await findRazorpayRefund(cfg.razorpay, r.provider_payment_id, r.refund_id, f);
+        if (!refund) continue;
+        providerRefundId = providerRefundId ?? refund.id;
+        if (refund.status === "processed") state = "processed";
+        else if (refund.status === "failed") {
+          state = "failed";
+          why = "Refund failed at Razorpay";
+        }
+      }
+      if (!state) continue;
+      await call(db, "record_refund_event", {
+        p_provider_refund_id: providerRefundId,
+        p_refund_id: r.refund_id,
+        p_processed: state === "processed",
+        p_error: state === "failed" ? why : null,
+      });
+      if (state === "processed") processed++;
+      else failed++;
+    } catch (e) {
+      console.error(`submitted refund ${r.refund_id}:`, e instanceof Error ? e.message : e);
+    }
+  }
+  return { processed, failed };
 };

@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { production } from "../prod.mjs";
 import { fakeProfile, tmpDir } from "./fixtures.mjs";
 import { isWindows } from "./procs.mjs";
-import { FUNNEL_PORTS, containerArgs, createTunnel, funnelServes, funnelUrls, isPublic, localUrls, serveConfig, tunnelMemory } from "./tunnel.mjs";
+import { FUNNEL_PORTS, TAILSCALE_IMAGE, containerArgs, createTunnel, funnelServes, funnelUrls, isPublic, localUrls, serveConfig, tunnelMemory } from "./tunnel.mjs";
 
 test("serve.json for production's Tailscale machine: Funnel on 443, 8443 and 10000 to the website, Console 1 and API", () => {
   const config = serveConfig(production.ports);
@@ -55,7 +55,9 @@ test("docker run for the Tailscale container: own name, state volume, serve conf
 });
 
 test("production's tunnel: its own Tailscale container by default (ration-prod), none when TUNNEL=none", () => {
-  assert.deepEqual(production.tunnel({}), { kind: "tailscale-container", hostname: "ration-prod", image: "tailscale/tailscale:stable", authKey: "" });
+  // release build (R33): an exact version, never the moving "stable".
+  assert.equal(TAILSCALE_IMAGE, "tailscale/tailscale:v1.104.7");
+  assert.deepEqual(production.tunnel({}), { kind: "tailscale-container", hostname: "ration-prod", image: TAILSCALE_IMAGE, authKey: "" });
   assert.deepEqual(production.tunnel({ TS_HOSTNAME: "ration-live", TAILSCALE_IMAGE: "tailscale/tailscale:v1.90", TS_AUTHKEY: "tskey-auth-x" }), {
     kind: "tailscale-container",
     hostname: "ration-live",
@@ -67,7 +69,7 @@ test("production's tunnel: its own Tailscale container by default (ration-prod),
 
 test("production's tunnel: TUNNEL=cloudflare serves the PROD_*_URL addresses with the tunnel's token", () => {
   const S = { TUNNEL: "Cloudflare", CLOUDFLARE_TUNNEL_TOKEN: "t", PROD_WEB_URL: "https://rationmart.in", PROD_CONSOLE_URL: "https://console.rationmart.in", PROD_API_URL: "https://api.rationmart.in/" };
-  assert.deepEqual(production.tunnel(S), { kind: "cloudflare", config: null, token: "t", privateConsole: false, urls: { web: "https://rationmart.in", console: "https://console.rationmart.in", api: "https://api.rationmart.in/" } });
+  assert.deepEqual(production.tunnel(S), { kind: "cloudflare", config: null, token: "t", privateConsole: false, urls: { web: "https://rationmart.in", console: "https://console.rationmart.in", api: "https://api.rationmart.in/" }, metricsPort: 3902 });
   const t = createTunnel({ profile: production, settings: S });
   assert.equal(t.kind, "cloudflare");
   assert.equal(t.problem(), null);
@@ -199,4 +201,18 @@ test("this computer's Tailscale: the kept name while it is down; healthy only wh
   } finally {
     fake.restore();
   }
+});
+
+// runner build (R52): a stopped cloudflared was never noticed (healthy always said yes).
+test("Cloudflare tunnel: healthy only while cloudflared says it is connected (its /ready); not set up or without a metrics port, nothing to start", async () => {
+  const asked = [];
+  const probe = (status) => async (url) => (asked.push(url), status);
+  const S = { TUNNEL: "cloudflare", CLOUDFLARE_TUNNEL_TOKEN: "t", PROD_WEB_URL: "https://rationmart.in", PROD_CONSOLE_URL: "https://console.rationmart.in", PROD_API_URL: "https://api.rationmart.in" };
+  assert.equal(await createTunnel({ profile: production, settings: S, probe: probe(0) }).healthy(), false, "cloudflared not running");
+  assert.equal(await createTunnel({ profile: production, settings: S, probe: probe(503) }).healthy(), false, "running, not connected");
+  assert.equal(await createTunnel({ profile: production, settings: S, probe: probe(200) }).healthy(), true);
+  assert.deepEqual([...new Set(asked)], ["http://127.0.0.1:3902/ready"]);
+  assert.equal(await createTunnel({ profile: production, settings: { ...S, CLOUDFLARE_TUNNEL_TOKEN: "" }, probe: probe(0) }).healthy(), true, "not set up: problem() says so");
+  const p = fakeProfile({ tunnel: { kind: "cloudflare", token: "t", urls: {} } });
+  assert.equal(await createTunnel({ profile: p, settings: {}, probe: probe(0) }).healthy(), true, "no metrics port: cannot tell, as before");
 });

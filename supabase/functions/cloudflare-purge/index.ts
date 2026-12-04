@@ -18,6 +18,7 @@ import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.t
 import { adminClient } from "../_shared/supabase.ts";
 import { timed } from "../_shared/timing.ts";
 import { type Due, findZone, purgeCalls, sendPurge, siteOrigin, WARM_WAIT_MS, warmPages } from "./purge.ts";
+import { isServiceCall } from "../_shared/serviceKey.ts";
 
 const RETRY_MS = 5000;
 const RUN_FOR_MS = 50_000;
@@ -27,7 +28,7 @@ Deno.serve(timed("cloudflare-purge", async (req) => {
   if (options) return options;
   try {
     if (req.method !== "POST") throw new HttpError(405, "METHOD_NOT_ALLOWED");
-    if ((req.headers.get("Authorization") ?? "") !== `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`) throw new HttpError(401, "UNAUTHENTICATED");
+    if (!isServiceCall(req.headers.get("Authorization"), Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"))) throw new HttpError(401, "UNAUTHENTICATED");
     const db = adminClient();
     const token = (Deno.env.get("CLOUDFLARE_API_TOKEN") ?? "").trim();
     const origin = siteOrigin(Deno.env.get("CLOUDFLARE_PURGE_SITE") || Deno.env.get("SITE_URL"));

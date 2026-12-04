@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 
-import { findZone, purgeCalls, sendPurge, siteOrigin, warmPages } from "./purge.ts";
+import { CLOUDFLARE_TIMEOUT_MS, encodedPath, findZone, purgeCalls, sendPurge, siteOrigin, warmPages } from "./purge.ts";
 
 Deno.test("the site's origin from the configured address", () => {
   assertEquals(siteOrigin("https://rationmart.in/"), "https://rationmart.in");
@@ -67,4 +67,28 @@ Deno.test("the website is asked for each page once before the second purge", asy
   const down = () => Promise.reject(new Error("connection refused"));
   assertEquals(await warmPages(down, "https://rationmart.in", ["/product/a"], 1), 0);
   assertEquals(await warmPages(site, "https://rationmart.in", [], 1), 0);
+});
+
+Deno.test("build pay: a slug with a stray % is purged as written and never stops the run", () => {
+  assertEquals(encodedPath("/product/flat-50%-off"), "/product/flat-50%25-off");
+  assertEquals(encodedPath("/product/caf%C3%A9"), "/product/caf%C3%A9");
+  const calls = purgeCalls(["/product/flat-50%-off", "/category/dal"], "https://rationmart.in");
+  assertEquals(calls[0].body, { files: ["https://rationmart.in/product/flat-50%25-off"] });
+});
+
+Deno.test("build pay (P9): Cloudflare's calls carry a time limit", async () => {
+  const signals: (AbortSignal | null | undefined)[] = [];
+  const f = (_url: string, init?: RequestInit) => {
+    signals.push(init?.signal);
+    return Promise.resolve(Response.json({ success: true, result: [{ id: "zone1" }] }));
+  };
+  assertEquals(await findZone(f, "tok", "https://rationmart.in"), "zone1");
+  assertEquals(await sendPurge(f, "tok", "zone1", { files: ["https://rationmart.in/product/x"] }), "");
+  assertEquals(signals.length, 2);
+  assertEquals(signals.every((s) => s instanceof AbortSignal), true);
+  assertEquals(CLOUDFLARE_TIMEOUT_MS, 10_000);
+  // A call that never answers in time is an answer, not a stuck run.
+  const stuck = () => Promise.reject(new DOMException("timed out", "TimeoutError"));
+  assertEquals(await findZone(stuck, "tok", "https://rationmart.in"), null);
+  assertEquals((await sendPurge(stuck, "tok", "zone1", { files: [] })).startsWith("Could not reach Cloudflare"), true);
 });

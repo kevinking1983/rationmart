@@ -155,6 +155,55 @@ export const staleTargets = (sys, st, force = false) => {
 /** The build folder of one of the apps. */
 const buildDir = (profile, t) => path.join(profile.root, t.dir, t.distDir);
 
+// ---------------------------------------------------------------------------
+// release build (R69): the previous website build's script files stay one release
+// ---------------------------------------------------------------------------
+// Cloudflare keeps catalogue pages up to about 6 minutes (lib/described.ts), and a build empties
+// the build folder, so a page saved before a release would ask for script files that are gone. The
+// previous build's own files under static/ (their names carry a content hash, so they never clash)
+// are put aside before the build and put back beside the new ones after it; only one release back,
+// so the folder does not grow.
+
+/** The list of the files a build made itself, kept in its build folder. */
+const OWN_STATIC = "static-own.json";
+const staticFiles = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => fs.statSync(path.join(dir, f)).isFile()) : []);
+const asideDir = (profile, t) => path.join(profile.root, t.dir, `${t.distDir}-previous-static`);
+
+/** Before a website build: its current build's own static files go aside (unless a failed build left them there). */
+export const keepPreviousScripts = (profile, t) => {
+  if (t.key !== "web") return;
+  const aside = asideDir(profile, t);
+  if (fs.existsSync(aside)) return; // a build that failed left the last good build's files there
+  const dir = path.join(buildDir(profile, t), "static");
+  let own;
+  try {
+    own = JSON.parse(fs.readFileSync(path.join(buildDir(profile, t), OWN_STATIC), "utf8"));
+  } catch {
+    own = staticFiles(dir);
+  }
+  for (const f of own) {
+    const from = path.join(dir, f);
+    if (!fs.existsSync(from)) continue;
+    fs.mkdirSync(path.dirname(path.join(aside, f)), { recursive: true });
+    fs.copyFileSync(from, path.join(aside, f));
+  }
+};
+
+/** After a website build: it records its own files, and the previous build's come back beside them. */
+export const restorePreviousScripts = (profile, t) => {
+  if (t.key !== "web") return;
+  const dir = path.join(buildDir(profile, t), "static");
+  fs.writeFileSync(path.join(buildDir(profile, t), OWN_STATIC), JSON.stringify(staticFiles(dir)));
+  const aside = asideDir(profile, t);
+  for (const f of staticFiles(aside)) {
+    const to = path.join(dir, f);
+    if (fs.existsSync(to)) continue;
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.copyFileSync(path.join(aside, f), to);
+  }
+  fs.rmSync(aside, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+};
+
 /**
  * The build folders on this computer that hold a console extension's code: its own Console's
  * (separate) and the system's Console when it was built with one (inline). Taking the extension
@@ -233,6 +282,7 @@ export const buildApps = (sys, st, force = false, only = null) => {
   };
   for (const t of stale) {
     clearOtherTypes(profile, t);
+    keepPreviousScripts(profile, t);
     let made = t;
     try {
       build(t);
@@ -247,6 +297,7 @@ export const buildApps = (sys, st, force = false, only = null) => {
       say(`Building the ${t.label} again, without the console extension`);
       build(made);
     }
+    restorePreviousScripts(profile, made);
     built[t.key] = targetPrint(sys, st, made, head); // a later start rebuilds only what did not finish
     built.ids = { ...built.ids, [t.key]: buildId(profile, t) };
     // Which builds hold an extension's code (so taking it out finds them).
@@ -285,9 +336,22 @@ export const nextBinFor = (profile, dir) => {
   return fs.existsSync(own) ? own : path.join(profile.root, "node_modules", "next", "dist", "bin", "next");
 };
 
+/**
+ * runner build (R74): where the website and the system's own Console listen. A profile with
+ * localOnlyApps (production) keeps them on 127.0.0.1, as the database's ports are published, so on
+ * the server they do not answer plain http to every Tailscale device: its tunnel (cloudflared,
+ * Tailscale Serve or Funnel on this computer) reaches them there. A Tailscale container reaches this
+ * computer through Docker's bridge instead, so with it they keep every address. Null: every address.
+ */
+export const appHost = (sys) => (sys.profile.localOnlyApps && sys.tunnel?.kind !== "tailscale-container" ? "127.0.0.1" : null);
+
+/** The arguments of Next.js's start for one app (its own host, a console extension's own Console's, or appHost). */
+export const startArgs = (nextBin, t, host = null) => [nextBin, "start", ".", "--port", String(t.port), ...((t.host ?? host) ? ["--hostname", t.host ?? host] : [])];
+
 /** Starts the website and Consoles (only those named in `only`, when given). */
 export const startApps = (sys, st, only = null) => {
   const { profile } = sys;
+  const host = appHost(sys);
   for (const t of appTargets(profile, sys.extension).filter((x) => !only || only.includes(x.key))) {
     const nextBin = nextBinFor(profile, t.dir);
     // Also clears a server left over from an earlier start that could not be closed.
@@ -296,7 +360,7 @@ export const startApps = (sys, st, only = null) => {
     // Started in the app's own folder: Next.js loads next.config.ts's own imports (../../packages/...,
     // ./src/...) from the folder it was started in, not from the config's folder. Started from the code
     // folder, the website could not start (Cannot find module './src/lib/privatePaths', 25 Nov 2026).
-    const args = [nextBin, "start", ".", "--port", String(t.port), ...(t.host ? ["--hostname", t.host] : [])];
+    const args = startArgs(nextBin, t, host);
     startProcess(profile, t.name, "node", args, targetEnv(sys, st, t), { log: t.log, label: t.window, cwd: path.join(profile.root, t.dir) });
   }
 };

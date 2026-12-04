@@ -171,8 +171,11 @@ A registration that changes (new GSTIN after a move, renewed FSSAI licence) gets
      is ready" with Restart now.
   Until this is done, a new build installs over the old app as an update from rationmart.in/download.
 - **Please update:** Business Console > Settings > **Owner settings** (the company owner only):
-  each app's lowest version that may be used, latest version, update link and message. Below the
-  lowest version the app cannot be used until it is updated; below the latest it shows a notice.
+  each app's lowest build that may be used, latest build, update link and message. Below the
+  lowest build the app cannot be used until it is updated; below the latest it shows a notice.
+  These are build numbers (the version code: expo.dev > Builds, or the download page's
+  /download/builds), since every build says version 0.1.0 (release build, 5 Dec 2026). A build
+  number set as "1.2.0" before then counts as build 1.
   Every APK real people install must have this check (it is in from stage E).
 
 ## 5. Numbering

@@ -64,6 +64,7 @@ export default function DeleteAccountScreen() {
             <Typography variant="heading">{d.erase_after ? `Your account will be deleted on ${day(d.erase_after)}.` : "You asked us to delete your account."}</Typography>
             {d.waiting_for === "open_orders" ? <Typography variant="caption" tone="muted">An order is still on its way: it is delivered first, then the account is deleted.</Typography> : null}
             {d.waiting_for === "refunds" ? <Typography variant="caption" tone="muted">A refund is still being paid: it finishes first, then the account is deleted.</Typography> : null}
+            {d.waiting_for === "dues" ? <Typography variant="caption" tone="muted">You owe {formatInr(d.dues)} from a failed delivery: the account is deleted once it is paid.</Typography> : null}
             {keep.isError ? <Typography tone="danger">{describeDeletionError(keep.error)}</Typography> : null}
             <Button title="Keep my account" loading={keep.isPending} onPress={() => keep.mutate()} />
           </View>
@@ -82,7 +83,7 @@ export default function DeleteAccountScreen() {
               Your account is deleted {d.grace_days} days after you ask, once any order on its way is delivered. Until then you can log in and tap Keep my account.
             </Typography>
             {walletOn && d.wallet_balance > 0 ? <Typography tone="danger" weight="semibold">Your wallet has {formatInr(d.wallet_balance)}. Use it before you delete: it cannot be used after.</Typography> : null}
-            {d.dues > 0 ? <Typography variant="caption">You owe {formatInr(d.dues)} from a failed delivery. Deleting the account does not clear it; the record is kept.</Typography> : null}
+            {d.dues > 0 ? <Typography variant="caption">You owe {formatInr(d.dues)} from a failed delivery. The account is deleted once it is paid.</Typography> : null}
             <TextField label="Why are you leaving? (optional)" value={reason} onChangeText={setReason} maxLength={500} multiline />
             <View style={styles.row}>
               <Switch value={sure} onValueChange={setSure} accessibilityLabel="I understand my account cannot be brought back after the date" />

@@ -59,7 +59,8 @@ export function TodayCard({ refreshKey }: { refreshKey: number }) {
           <View style={{ flex: 1, gap: 2 }}>
             <Typography variant="caption" tone="muted">Cash today</Typography>
             <Typography variant="label">Cash {formatInr(c.collected_cash)} · UPI {formatInr(c.collected_upi)} · to collect {formatInr(c.to_collect)}</Typography>
-            <Typography variant="caption" tone="muted">In hand {formatInr(c.cash_in_hand)}{c.handed_over ? ` (handed over ${formatInr(c.handed_over)})` : ""}</Typography>
+            {/* riders build (0163, R11): last night's cash not handed over stays in hand after midnight. */}
+            <Typography variant="caption" tone="muted">In hand {formatInr(c.cash_in_hand)}{c.carried ? `, ${formatInr(c.carried)} of it from yesterday` : ""}{c.handed_over ? ` (handed over ${formatInr(c.handed_over)})` : ""}</Typography>
           </View>
           {voice && cashText ? <SpeakButton text={cashText} locale={locale} /> : null}
         </View>

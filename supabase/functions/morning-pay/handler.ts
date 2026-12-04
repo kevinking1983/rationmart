@@ -34,7 +34,8 @@ export interface MorningDeps {
     create(p: { orderId: string; amountPaise: number; customerId: string; phone: string; note: string; tags: Record<string, string>; method: string }): Promise<CashfreeOrder>;
     order(cfOrderId: string): Promise<CashfreeOrder>;
     payments(cfOrderId: string): Promise<CashfreePayment[]>;
-    terminate(cfOrderId: string): Promise<unknown>;
+    /** Stops a Cashfree order; false when Cashfree did not stop it. */
+    terminate(cfOrderId: string): Promise<boolean>;
   };
 }
 
@@ -93,7 +94,17 @@ export const startMorningPayment = async (deps: MorningDeps, paymentId: string, 
       return { ...answer, checkout: checkoutOf(deps, cf, info.amount, info.booking_number) };
     }
     // Closed (or another amount): the old Cashfree order takes nothing more.
-    await deps.cashfree.terminate(open.provider_order_id);
+    if (!(await deps.cashfree.terminate(open.provider_order_id))) {
+      // build pay (R2): not stopped. Look again: paid meanwhile is recorded; one still open (a UPI
+      // payment going through) is not left open beside a new checkout, or both could be paid.
+      const again = await deps.cashfree.order(open.provider_order_id);
+      if (again.order_status === "PAID") {
+        await settle(deps, open.provider_order_id);
+        const now = await deps.info(paymentId, userId);
+        return { ...answer, status: now.status, checkout: null };
+      }
+      if (again.order_status === "ACTIVE") throw new HttpError(409, "PAYMENT_IN_PROGRESS", "Your last payment is still going through. Please wait a minute and try again.");
+    }
   }
   const cf = await deps.cashfree.create({
     orderId: morningCfOrderId(info.payment_id),

@@ -2,7 +2,8 @@
  * The AI providers the features can use, and the router that tries them in the order the AI feature
  * register gives (ai_features.route):
  *   local:     a small model on RATION's own computer through Ollama (free, nothing leaves the computer)
- *   gemini:    Google Gemini (GEMINI_API_KEY; the free tier is for testing, see RUNBOOK section 18)
+ *   gemini:    Google Gemini (GEMINI_API_KEY with GEMINI_PRICES: its prices, or "free" for the free tier,
+ *              which is for testing, see RUNBOOK section 18)
  *   anthropic: Anthropic Claude (ANTHROPIC_API_KEY), with server-side fallbacks
  * A provider that is not set up, cannot read photos when a photo is sent, or fails is skipped and the
  * next one is tried. Every answer is checked against its JSON schema before it is used.
@@ -98,6 +99,18 @@ export class LocalProvider implements Provider {
   }
 }
 
+/**
+ * GEMINI_PRICES (build pay, R10): "in,out" in US dollars per million tokens for a paid key, or "free"
+ * for the free tier (testers only). Anything else, or nothing, is null: the key is not used, because a
+ * paid key without its prices recorded $0 and the monthly budget never stopped it.
+ */
+export const geminiPrices = (raw: string | undefined): [number, number] | null => {
+  const text = (raw ?? "").trim().toLowerCase();
+  if (text === "free") return [0, 0];
+  const p = text.split(",").map((x) => (x.trim() === "" ? NaN : Number(x)));
+  return p.length === 2 && p.every((n) => Number.isFinite(n) && n >= 0) && p.some((n) => n > 0) ? [p[0], p[1]] : null;
+};
+
 // ---------------------------------------------------------------------------------------------
 // Google Gemini
 // ---------------------------------------------------------------------------------------------
@@ -107,12 +120,9 @@ export class GeminiProvider implements Provider {
   readonly contextChars = 60_000;
   readonly usage: Usage = { input: 0, output: 0 };
   private client: GoogleGenAI;
-  /** US dollars per million tokens [input, output]; 0 on the free tier unless GEMINI_PRICES is set. */
-  private prices: [number, number];
-  constructor(apiKey: string, readonly model: string, prices?: string) {
+  /** US dollars per million tokens [input, output] (geminiPrices: [0, 0] only for GEMINI_PRICES=free). */
+  constructor(apiKey: string, readonly model: string, private prices: [number, number]) {
     this.client = new GoogleGenAI({ apiKey });
-    const p = (prices ?? "").split(",").map(Number);
-    this.prices = p.length === 2 && p.every((n) => Number.isFinite(n) && n >= 0) ? [p[0], p[1]] : [0, 0];
   }
 
   async extract(input: Input, schema: Json, maxTokens = 8192): Promise<unknown> {
@@ -175,7 +185,9 @@ export class AnthropicProvider implements Provider {
   readonly usage: Usage = { input: 0, output: 0 };
   private client: Anthropic;
   private servedModel = "";
-  constructor(apiKey: string, readonly model: string) {
+  // build pay (P9): its own time limit, as the other cloud route's 60 s; no retries of its own (the
+  // router moves on to the next provider). The client's default waited minutes and retried.
+  constructor(apiKey: string, readonly model: string, private timeoutMs = 60_000) {
     this.client = new Anthropic({ apiKey });
   }
 
@@ -195,7 +207,7 @@ export class AnthropicProvider implements Provider {
         output_config: { format: { type: "json_schema", schema } },
         betas: ["server-side-fallback-2026-07-01"],
         fallbacks: "default",
-      });
+      }, { timeout: this.timeoutMs, maxRetries: 0 });
     } catch (e) {
       throw new ProviderError(`Claude: ${message(e)}`);
     }
@@ -235,7 +247,9 @@ export const buildProviders = (cfg: RouteConfig, env: ProviderEnv): { providers:
       else skipped.push({ provider: name, error: "not set up (OLLAMA_URL)" });
     } else if (name === "gemini") {
       const key = env.get("GEMINI_API_KEY");
-      if (key) providers.push(new GeminiProvider(key, cfg.gemini_model, env.get("GEMINI_PRICES")));
+      const prices = geminiPrices(env.get("GEMINI_PRICES"));
+      if (key && prices) providers.push(new GeminiProvider(key, cfg.gemini_model, prices));
+      else if (key) skipped.push({ provider: name, error: "no prices (GEMINI_PRICES: in,out per million tokens, or free for the free tier)" });
       else skipped.push({ provider: name, error: "not set up (GEMINI_API_KEY)" });
     } else if (name === "anthropic") {
       const key = env.get("ANTHROPIC_API_KEY");

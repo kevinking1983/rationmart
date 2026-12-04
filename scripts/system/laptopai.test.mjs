@@ -98,9 +98,11 @@ test("Google Drive and cloud storage in India: one line each, through rclone, 30
   assert.deepEqual(rcloneCommands("gd:b/unit", "/x/n.dump", "/x/n-files", "n"), [
     ["copyto", "/x/n.dump", "gd:b/unit/n.dump"],
     ["copy", "/x/n-files", "gd:b/unit/n-files"],
-    ["delete", "--min-age", "31d", "gd:b/unit"],
+    ["delete", "--min-age", "31d", "--exclude", "*-before-*", "--exclude", "*-before-*/**", "gd:b/unit"],
     ["rmdirs", "--leave-root", "gd:b/unit"],
   ]);
+  // b3 (runner build): the backup made before new migrations stays in the cloud; Console 2's records go too (R53).
+  assert.deepEqual(rcloneCommands("gd:b/unit", "/x/n.dump", null, "n", "/x/n-book")[1], ["copy", "/x/n-book", "gd:b/unit/n-book"]);
   const dir = tmpDir();
   const dump = write(path.join(dir, "n.dump"), "db");
   const calls = [];
