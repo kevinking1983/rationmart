@@ -456,6 +456,9 @@ jobs:
       # reviewer rv-orders (0158): the rider run never deadlocks with a change to a waiting order; a deleted order's no-rider alert closes.
       - name: Review of the order path (0158; the rider run's lock order, no-rider alerts close)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-orders.sql
+      # reviewer rv-b2b (0157): the delivery day's prices keep the tax split; prepaid confirmed on the delivery day goes to the door; no order for a date closed before a change.
+      - name: B2B review fixes (0157)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-b2b.sql
 
   e2e:
     name: End-to-end on the open-source stack
