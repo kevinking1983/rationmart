@@ -192,11 +192,15 @@ begin
   end;
   perform public.attach_morning_payment(v_pay, 'MORN-test-1', 100800);
   if (public.morning_payment_checkout(v_pay, v_user)->'attempts'->0->>'provider_order_id') <> 'MORN-test-1' then raise exception 'attempt not recorded'; end if;
-  begin
-    perform public.confirm_morning_payment('MORN-test-1', 'cfpay1', 100, 'upi', '{}');
-    raise exception 'expected AMOUNT_MISMATCH';
-  exception when others then if sqlerrm <> 'AMOUNT_MISMATCH' then raise; end if;
-  end;
+  -- build pay (0160): another amount is no longer an error (the webhook answered 500 until Cashfree gave
+  -- up); it is recorded and refunded in full, and the payment stays open.
+  if public.confirm_morning_payment('MORN-test-1', 'cfpay0', 100, 'upi', '{}') <> 'amount_mismatch' then
+    raise exception 'expected amount_mismatch';
+  end if;
+  if not exists (select 1 from public.extra_payments where provider_payment_id = 'cfpay0' and refund_amount = 100)
+     or (select status from public.morning_payments where id = v_pay) <> 'created' then
+    raise exception 'expected amount_mismatch, refunded';
+  end if;
   if public.confirm_morning_payment('MORN-test-1', 'cfpay1', 100800, 'upi', '{}') <> 'captured'
      or public.confirm_morning_payment('MORN-test-1', 'cfpay1', 100800, 'upi', '{}') <> 'captured' then
     raise exception 'confirm once';

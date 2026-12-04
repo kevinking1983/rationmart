@@ -459,6 +459,9 @@ jobs:
       # reviewer rv-b2b (0157): the delivery day's prices keep the tax split; prepaid confirmed on the delivery day goes to the door; no order for a date closed before a change.
       - name: B2B review fixes (0157)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-b2b.sql
+      # build pay (0160): a gateway order pays only its own order and what is due; money paid twice is refunded; only the AI functions record.
+      - name: Payments and the AI record (0160, build pay)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/fix-pay.sql
 
   e2e:
     name: End-to-end on the open-source stack
