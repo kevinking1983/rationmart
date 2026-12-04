@@ -97,7 +97,8 @@ Deno.test("check records what went through and says where it stands", async () =
 });
 
 Deno.test("build pay: an old checkout Cashfree did not stop and still open is not left beside a new one", async () => {
-  const { deps, log } = fake({ attempts: [{ provider_order_id: "DUES-old", amount: 4000, status: "created" }] });
+  // The old checkout was for less (₹40): the dues grew since, so it is stopped before a new one opens.
+  const { deps, log } = fake({ attempts: [{ provider_order_id: "DUES-old", amount: 4000, status: "created" }] }, { amount: 40 });
   deps.cashfree.terminate = (id) => {
     log.terminated.push(id);
     return Promise.resolve(false);
