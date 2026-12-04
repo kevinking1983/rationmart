@@ -157,6 +157,8 @@ export const production = defineProfile({
   // The mode is read at every start: a start while the preview is on is private (productionTunnel).
   tunnel: (S) => productionTunnel(S, { preview: readPreview(WORK).on }),
   backupPrefix: "ration-prod",
+  // The website and Console 1 on 127.0.0.1 only, unless its own Tailscale container must reach them (R74, apps.mjs appHost).
+  localOnlyApps: true,
   // On the Linux cloud server every backup waits for the owner's PC to copy it (backup-pull.mjs); the
   // Console warns when none was copied for days (0115). On the laptop, production's PC is itself.
   pcCopies: () => process.platform === "linux",
