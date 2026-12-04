@@ -459,6 +459,9 @@ jobs:
       # reviewer rv-b2b (0157): the delivery day's prices keep the tax split; prepaid confirmed on the delivery day goes to the door; no order for a date closed before a change.
       - name: B2B review fixes (0157)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-b2b.sql
+      # build money (0161): free-delivery coupon after a line change, failed refunds, profit without GST, deletion and dues, referral reward.
+      - name: Money fixes (0161)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/fix-money.sql
 
   e2e:
     name: End-to-end on the open-source stack
