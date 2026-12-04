@@ -453,6 +453,9 @@ jobs:
       # reviewer rv-home (0159): Home's arrangement follows the personal-suggestions switch at once; the store's package at the day's turn and banner times; timings without the session.
       - name: Review of Home and speed (0159; personal switch, day and banner rebuilds, timings without the session)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-home.sql
+      # reviewer rv-orders (0158): the rider run never deadlocks with a change to a waiting order; a deleted order's no-rider alert closes.
+      - name: Review of the order path (0158; the rider run's lock order, no-rider alerts close)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-orders.sql
 
   e2e:
     name: End-to-end on the open-source stack
