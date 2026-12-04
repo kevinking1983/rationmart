@@ -8,7 +8,6 @@
  */
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { adminClient } from "../_shared/supabase.ts";
-import { isServiceCall } from "../plan-two-day/service.ts";
 import { travelMatrix } from "../plan-two-day/travel.ts";
 import { doorOrder } from "./route.ts";
 import { timed } from "../_shared/timing.ts";

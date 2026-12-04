@@ -20,7 +20,6 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { adminClient, requireUser } from "../_shared/supabase.ts";
 import { makePlan, moveOrder, type Plan, PlanError, type PlanInput } from "./planner.ts";
-import { isServiceCall } from "./service.ts";
 import { travelMatrix } from "./travel.ts";
 import { timed } from "../_shared/timing.ts";
 import { isServiceCall } from "../_shared/serviceKey.ts";
