@@ -18,6 +18,16 @@ export interface WalletTx {
   created_at: string;
 }
 
+/**
+ * customer build (R41): the invite link carries the code. It opens the website's Refer page with the
+ * code filled in ("Have a friend's code?"), so the friend does not have to find it and type it.
+ */
+export const referralLink = (siteUrl: string, code: string): string =>
+  `${siteUrl.replace(/\/+$/, "")}/account/refer?code=${encodeURIComponent(code)}`;
+
+/** The code a link carried (?code=), as the box takes it: capitals and digits only, or "". */
+export const referralCodeFromLink = (raw: string | null | undefined): string => (raw ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20);
+
 const PROFILE_COLUMNS = "id, phone, full_name, email, role, referral_code, wallet_balance";
 
 export const createProfileApi = (client: Client) => ({
