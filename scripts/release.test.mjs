@@ -111,3 +111,33 @@ test("R45: Dependabot never puts the Supabase CLI (production's platform) in a g
     assert.ok((group["exclude-patterns"] ?? []).includes("supabase"), `group ${name} leaves the Supabase CLI out`);
   }
 });
+
+test("R66: Please update compares each build's own number, not the version text every build shares", async () => {
+  const { register } = await import("node:module");
+  register(
+    "data:text/javascript," +
+      encodeURIComponent(`export async function resolve(s, c, n) { try { return await n(s, c); } catch (e) { if (s.startsWith(".") && !/\\.[cm]?[jt]s$/.test(s)) return n(s + ".ts", c); throw e; } }`),
+  );
+  const L = await import("../packages/api/src/launch.ts");
+  const status = { app: "customer", min_version: "12", latest_version: "14", update_url: "https://rationmart.in/download", message: null, updated_at: "" };
+  assert.equal(L.updateNeed(status, 11), "required");
+  assert.equal(L.updateNeed(status, 12), "available");
+  assert.equal(L.updateNeed(status, "13"), "available");
+  assert.equal(L.updateNeed(status, 14), null);
+  assert.equal(L.updateNeed(status, null), null, "a build that cannot tell its number is never stopped");
+  assert.equal(L.isBuildNumber("12"), true);
+  assert.equal(L.isBuildNumber(""), true);
+  assert.equal(L.isBuildNumber("1.2.0"), false);
+  assert.match(L.describeOwnerSettingsError(new Error("BAD_VERSION")), /whole number, for example 12/);
+  // Both apps pass their build number (the Android version code), never app.json's "0.1.0".
+  for (const app of ["mobile", "rider"]) {
+    const src = fs.readFileSync(path.join(ROOT, "apps", app, "src", "components", "AppUpdate.tsx"), "utf8");
+    assert.match(src, /export const APP_BUILD = INSTALLED\.versionCode;/, app);
+    assert.match(src, /updateNeed\(status, APP_BUILD\)/, app);
+    assert.doesNotMatch(src, /updateNeed\(status, APP_VERSION\)/, app);
+    assert.ok(src.indexOf("const INSTALLED") < src.indexOf("export const APP_BUILD"), app);
+  }
+  const consoleCard = fs.readFileSync(path.join(ROOT, "apps", "admin", "src", "components", "owner-settings.tsx"), "utf8");
+  assert.match(consoleCard, /label="Lowest build that may be used"/);
+  assert.match(consoleCard, /isBuildNumber\(f\.min_version\)/);
+});
