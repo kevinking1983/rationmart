@@ -1,7 +1,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 
 import type { CashfreeConfig } from "./cashfree.ts";
-import { type Db, processDueRefunds, reconcileUnpaidOrders, settleCashfreeOrder } from "./payments.ts";
+import { type Db, processDueRefunds, processExtraRefunds, reconcileUnpaidOrders, settleCashfreeOrder } from "./payments.ts";
 
 const cashfree: CashfreeConfig = { appId: "app", secretKey: "secret", env: "sandbox", baseUrl: "https://cf.test/pg", returnUrl: null, hostedUrl: null, notifyUrl: null };
 
@@ -116,4 +116,33 @@ Deno.test("a Razorpay refund tried again finds the refund the lost try made, and
   const none = await run(3, [{ id: "rfnd_other", status: "processed", receipt: null, notes: [] }]);
   assertEquals(none.asked, ["GET /payments/pay_3/refunds?count=100", "POST /payments/pay_3/refund"]);
   assertEquals(none.recorded.p_provider_refund_id, "rfnd_new");
+});
+
+Deno.test("build pay: money paid twice goes back on the Cashfree order that took it, with its own id as the refund id", async () => {
+  const due = [
+    { id: "33333333-3333-4333-8333-333333333333", provider: "cashfree", provider_order_id: "MORN-abc_2", provider_payment_id: "611", amount: 45000, attempts: 1 },
+    { id: "44444444-4444-4444-8444-444444444444", provider: "razorpay", provider_order_id: "order_9", provider_payment_id: "pay_9", amount: 100, attempts: 1 },
+  ];
+  const { db, calls } = fakeDb({ claim_extra_refunds: due, record_extra_refund_attempt: "submitted" });
+  const sent: { url: string; body: Record<string, unknown>; key: string | null }[] = [];
+  const f = ((url: string, init?: RequestInit) => {
+    sent.push({ url, body: JSON.parse(String(init?.body ?? "{}")), key: new Headers(init?.headers).get("x-idempotency-key") });
+    return Promise.resolve(Response.json({ cf_refund_id: 901, refund_id: due[0].id, order_id: "MORN-abc_2", refund_amount: 450, refund_status: "SUCCESS" }));
+  }) as typeof fetch;
+  assertEquals(await processExtraRefunds(db, { cashfree, razorpay: null }, 10, f), { sent: 1, failed: 1 });
+  assertEquals(sent.length, 1);
+  assertEquals(sent[0].url, "https://cf.test/pg/orders/MORN-abc_2/refunds");
+  assertEquals(sent[0].body.refund_amount, 450);
+  assertEquals(sent[0].body.refund_id, due[0].id);
+  assertEquals(sent[0].key, due[0].id);
+  const recorded = calls.filter((c) => c.fn === "record_extra_refund_attempt");
+  assertEquals(recorded[0].args, { p_id: due[0].id, p_provider_refund_id: "901", p_provider_status: "processed", p_error: null });
+  assertEquals(recorded[1].args.p_error, "ONLY_CASHFREE");
+});
+
+Deno.test("build pay: without Cashfree keys an extra refund is tried again later", async () => {
+  const due = [{ id: "55555555-5555-4555-8555-555555555555", provider: "cashfree", provider_order_id: "DUES-x", provider_payment_id: "1", amount: 100, attempts: 1 }];
+  const { db, calls } = fakeDb({ claim_extra_refunds: due });
+  assertEquals(await processExtraRefunds(db, { cashfree: null, razorpay: null }), { sent: 0, failed: 1 });
+  assertEquals(calls.find((c) => c.fn === "record_extra_refund_attempt")?.args.p_error, "CASHFREE_NOT_CONFIGURED");
 });
