@@ -116,8 +116,9 @@ revoke execute on function public.recompute_order_totals(uuid) from public, anon
 -- ---------------------------------------------------------------------------------------------
 -- 2. M7: a business closes an unpaid order from the checkout at a shop that accepts at once
 -- ---------------------------------------------------------------------------------------------
--- As 0114, except that a B2B order waiting for its online payment from the checkout (the shop accepted it at
--- once: never sent to the shop to confirm, not a standing order or a photo bill) closes as a household one does.
+-- As 0114, except that a B2B order waiting for its online payment from the checkout at a shop that accepts at once
+-- (order_mode 'auto'; never sent to the shop to confirm, not a standing order or a photo bill) closes as a household
+-- one does.
 create or replace function public.cancel_order(p_order_id uuid, p_actor uuid, p_reason text, p_by_customer boolean)
 returns jsonb
 language plpgsql
@@ -152,6 +153,7 @@ begin
      and (v_order.status <> 'pending_payment'
           or (v_order.channel = 'b2b'
               and (v_order.standing_order_id is not null or v_order.photo_request_id is not null
+                   or (select s.order_mode from public.stores s where s.id = v_order.store_id) is distinct from 'auto'
                    or exists (select 1 from public.order_events e where e.order_id = p_order_id and e.status in ('awaiting_confirmation', 'awaiting_customer'))))
           or exists (select 1 from public.payments p where p.order_id = p_order_id and p.provider <> 'wallet'
                        and p.status in ('authorized', 'captured', 'partially_refunded'))) then
