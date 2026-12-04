@@ -37,11 +37,20 @@ import {
   restoreCommands,
   sidecarFile,
   truncateSql,
+  copyEncrypted,
+  copyPassword,
   databaseAnswers,
+  keepBookWithBackup,
+  linkUnchanged,
+  listBeforeBackups,
+  pruneBeforeBackups,
   watch,
   writeSidecar,
 } from "./backup.mjs";
-import { fakeProfile, quietly, tmpDir } from "./fixtures.mjs";
+import { folderKey, openBackup } from "./backuppull.mjs";
+import { fakeProfile, quietly, tmpDir, write } from "./fixtures.mjs";
+
+const isWindowsHost = process.platform === "win32";
 import { Failure } from "./procs.mjs";
 import { backupBeforeMigrations, restartParts } from "./runner.mjs";
 
@@ -91,6 +100,99 @@ test("listing and pruning: newest first; only this system's timed backups; the -
   assert.ok(fs.existsSync(path.join(dir, "ration-prod-kept-by-hand.dump")), "hand-named backups stay");
   assert.deepEqual(listBackups(path.join(dir, "missing"), "ration-prod"), []);
   assert.deepEqual([KEEP_LOCAL, KEEP_COPY], [14, 30]);
+});
+
+// runner build (R62): the backups made before new migrations were never pruned, each with every photo.
+test("backups made before new migrations: older than 30 days go, the newest always stays; other systems' and timed ones are left", () => {
+  const dir = tmpDir();
+  const names = ["ration-prod-before-0100-2026-09-01T10-00-00", "ration-prod-before-0110-2026-10-01T10-00-00", "ration-prod-before-0120-2026-11-20T10-00-00", "ration-prod-2026-09-01T10-00-00", "ration-demo-before-0100-2026-09-01T10-00-00"];
+  for (const n of names) {
+    fs.writeFileSync(path.join(dir, `${n}.dump`), "x");
+    fs.mkdirSync(path.join(dir, `${n}-files`), { recursive: true });
+    fs.mkdirSync(path.join(dir, `${n}-book`), { recursive: true });
+  }
+  assert.deepEqual(listBeforeBackups(dir, "ration-prod"), names.slice(0, 3).reverse());
+  const now = new Date("2026-12-05T00:00:00Z");
+  assert.deepEqual(pruneBeforeBackups(dir, "ration-prod", { now }), [names[1], names[0]]);
+  assert.deepEqual(listBeforeBackups(dir, "ration-prod"), [names[2]]);
+  for (const gone of names.slice(0, 2)) for (const f of [".dump", "-files", "-book"]) assert.ok(!fs.existsSync(path.join(dir, `${gone}${f}`)));
+  assert.ok(fs.existsSync(path.join(dir, `${names[3]}.dump`)) && fs.existsSync(path.join(dir, `${names[4]}.dump`)));
+  // Only one, however old: it stays.
+  assert.deepEqual(pruneBeforeBackups(dir, "ration-prod", { now: new Date("2027-06-01T00:00:00Z") }), []);
+  // Timed pruning takes a backup's console extension records with it.
+  const t = backupName("ration-prod", new Date(Date.UTC(2026, 9, 1)));
+  fs.writeFileSync(path.join(dir, `${t}.dump`), "x");
+  fs.mkdirSync(path.join(dir, `${t}-book`));
+  pruneBackups(dir, "ration-prod", 0);
+  assert.ok(!fs.existsSync(path.join(dir, `${t}-book`)));
+});
+
+test("photos the same as in the previous backup become hard links to it: one copy on the disk", { skip: isWindowsHost && "hard links checked on Linux" }, () => {
+  const dir = tmpDir();
+  const prev = path.join(dir, "a-files");
+  const next = path.join(dir, "b-files");
+  write(path.join(prev, "p", "same.jpg"), "same photo");
+  write(path.join(prev, "p", "changed.jpg"), "old photo!");
+  write(path.join(next, "p", "same.jpg"), "same photo");
+  write(path.join(next, "p", "changed.jpg"), "new photo!");
+  write(path.join(next, "p", "new.jpg"), "a new one");
+  assert.equal(linkUnchanged(prev, next), 1);
+  assert.equal(fs.statSync(path.join(next, "p", "same.jpg")).ino, fs.statSync(path.join(prev, "p", "same.jpg")).ino);
+  assert.notEqual(fs.statSync(path.join(next, "p", "changed.jpg")).ino, fs.statSync(path.join(prev, "p", "changed.jpg")).ino);
+  assert.equal(fs.readFileSync(path.join(next, "p", "changed.jpg"), "utf8"), "new photo!");
+  // Pruning the older backup leaves the newer one's photo whole.
+  fs.rmSync(prev, { recursive: true });
+  assert.equal(fs.readFileSync(path.join(next, "p", "same.jpg"), "utf8"), "same photo");
+  assert.equal(linkUnchanged(null, next), 0);
+  assert.equal(linkUnchanged(prev, next), 0);
+});
+
+// b3 and R21 (runner build): the copy in BACKUP_COPY_DIR was the plain database.
+test("BACKUP_COPY_PASSWORD: the copy folder gets the backup encrypted in the PC's format, opened only with the password; old plain copies go after 30 days", async () => {
+  const dir = tmpDir();
+  const copyDir = path.join(tmpDir(), "Drive", "unit");
+  const name = "ration-unit-2026-12-05T22-00-00";
+  write(path.join(dir, `${name}.dump`), "customers 98765 43210");
+  write(path.join(dir, `${name}-files`, "p", "a.jpg"), "photo a");
+  write(path.join(dir, `${name}-book`, "console2", name, "book.sqlite"), "record book");
+  const oldPlain = "ration-unit-2026-10-01T22-00-00";
+  const newPlain = "ration-unit-2026-11-30T22-00-00";
+  for (const n of [oldPlain, newPlain]) write(path.join(copyDir, `${n}.dump`), "plain");
+  assert.equal(copyPassword({ BACKUP_COPY_PASSWORD: "  " }), null);
+  const sys = { profile: fakeProfile(), settings: { BACKUP_COPY_PASSWORD: "a long password" } };
+  assert.equal(await muted(() => copyEncrypted(sys, { copyDir, password: copyPassword(sys.settings), dir, name, now: new Date("2026-12-06T00:00:00Z") })), true);
+  const seen = [];
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : seen.push(path.join(d, e.name))));
+  walk(path.join(copyDir, "backups"));
+  walk(path.join(copyDir, "photos"));
+  for (const f of seen) assert.doesNotMatch(fs.readFileSync(f).toString("latin1"), /98765|photo a|record book/, `${f} is encrypted`);
+  assert.ok(!fs.existsSync(path.join(copyDir, `${oldPlain}.dump`)), "an old plain copy goes");
+  assert.ok(fs.existsSync(path.join(copyDir, `${newPlain}.dump`)), "a recent plain copy ages out later");
+  const to = tmpDir();
+  const key = folderKey(copyDir, "a long password");
+  await openBackup({ folder: copyDir, key, name, to });
+  assert.equal(fs.readFileSync(path.join(to, `${name}.dump`), "utf8"), "customers 98765 43210");
+  assert.equal(fs.readFileSync(path.join(to, `${name}-files`, "p", "a.jpg"), "utf8"), "photo a");
+  assert.equal(fs.readFileSync(path.join(to, `${name}-book`, "console2", name, "book.sqlite"), "utf8"), "record book");
+  // Another password for the same folder: refused and said, never a second key.
+  const errors = [];
+  const err = console.error;
+  console.error = (l) => errors.push(String(l));
+  try {
+    assert.equal(await copyEncrypted(sys, { copyDir, password: "another password", dir, name }), false);
+  } finally {
+    console.error = err;
+  }
+  assert.match(errors.join("\n"), /Could not copy the backup to BACKUP_COPY_DIR .*not the one this folder was made with/);
+});
+
+test("Console 2's records made in a plain copy folder are kept with the backup too (R53)", () => {
+  const copyDir = tmpDir();
+  const book = path.join(tmpDir(), "n-book");
+  assert.equal(keepBookWithBackup(copyDir, book, "n"), false, "no console extension: nothing");
+  write(path.join(copyDir, "console2", "n", "book.sqlite"), "record book");
+  assert.equal(keepBookWithBackup(copyDir, book, "n"), true);
+  assert.equal(fs.readFileSync(path.join(book, "console2", "n", "book.sqlite"), "utf8"), "record book");
 });
 
 test("BACKUP_COPY_DIR gets a folder per system", () => {

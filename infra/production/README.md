@@ -313,7 +313,15 @@ Each backup is a `ration-prod-<date and time>.dump` file (the database) and a `-
 Set `BACKUP_COPY_DIR` in `production.env` (for example `G:\My Drive\RATION backups`, Google Drive
 for desktop with the company account) and every backup is also copied to its **production**
 subfolder, which keeps the newest 30. Backups hold customers' phone numbers and orders: never
-share that folder.
+share that folder, and set `BACKUP_COPY_PASSWORD` too (at least 8 characters, kept in your password
+manager): the copies are then encrypted as the PC's copies are (`key.json`, `backups\`, `photos\`
+in that folder; plain copies left from before go once they are 30 days old). To open one for a
+restore: `$env:RATION_BACKUP_PASSWORD = "<the password>"; node scripts/backup-pull.mjs open <name> --folder "G:\My Drive\RATION backups\production"`.
+
+A backup made just before an update's new migrations (`ration-prod-before-<number>-...`) is kept 30
+days on the computer (the newest always) and for good in the cloud copies. Photos that did not
+change since the previous backup are stored once (hard links). Console 2's records go with each
+backup (its `-book` folder) to the PC and the cloud copies.
 
 On the cloud server (below) the same backup runs every night at 03:30 India time; the server keeps
 the newest 14 and **your PC copies each one** ("Backups on your PC"). More copies, switched on later
