@@ -1,4 +1,4 @@
--- 0165: the console build's database part (scheduled bug fixes, 5 Dec 2026; docs/TODO.md r4, R6, R23,
+-- 0165: the console build's database part (scheduled bug fixes, 4 Dec 2026; docs/TODO.md r4, R6, R23,
 -- R26, R29, P3, P5, P10).
 --
 -- 1. r4: ai_features.model kept a provider's model name as its default (0040), against the rule that
