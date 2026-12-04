@@ -7,7 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 
-import { LEFT_OUT, SOURCE_FILE, snapshotTree, verifySnapshot } from "./ci-snapshot.mjs";
+import { KEPT_AT, LEFT_OUT, SOURCE_FILE, snapshotTree, verifySnapshot } from "./ci-snapshot.mjs";
 
 const ENV = { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.com", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.com", GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
 const git = (cwd, ...args) => {
@@ -31,7 +31,9 @@ test("the snapshot holds the code less the left-out files, plus the full source 
     const { commit, tree } = snapshotTree(dir, "HEAD");
     assert.equal(commit, src);
     const files = git(dir, "ls-tree", "-r", "--name-only", tree).split("\n");
-    assert.deepEqual(files.sort(), [SOURCE_FILE, ".github/workflows/ci.yml", "a.txt"].sort());
+    assert.deepEqual(files.sort(), [SOURCE_FILE, ".github/workflows/ci.yml", "a.txt",
+      `${KEPT_AT}/.github/workflows/android-apps.yml`, `${KEPT_AT}/.github/dependabot.yml`].sort());
+    assert.equal(git(dir, "show", `${tree}:${KEPT_AT}/.github/dependabot.yml`), "version: 2");
     assert.equal(git(dir, "show", `${tree}:${SOURCE_FILE}`), src);
     assert.ok(LEFT_OUT.includes(".github/workflows/android-apps.yml") && LEFT_OUT.includes(".github/dependabot.yml"));
     // Building it again gives the same tree (the push skips a tree the copy already has).
@@ -69,8 +71,11 @@ test("the snapshot holds the code less the left-out files, plus the full source 
 
 test("the left-out list is what the CI copy really leaves out: workflows that exist and are not CI", () => {
   const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
-  // In the CI copy itself (it carries .ci-source) these files are the ones left out, so there they must be absent.
+  // In the CI copy itself (it carries .ci-source) they are absent where they belong and kept under KEPT_AT.
   const inCopy = fs.existsSync(path.join(root, SOURCE_FILE));
-  for (const f of LEFT_OUT) assert.equal(fs.existsSync(path.join(root, f)), !inCopy, f);
+  for (const f of LEFT_OUT) {
+    assert.equal(fs.existsSync(path.join(root, f)), !inCopy, f);
+    if (inCopy) assert.ok(fs.existsSync(path.join(root, KEPT_AT, f)), `${KEPT_AT}/${f}`);
+  }
   assert.ok(!LEFT_OUT.includes(".github/workflows/ci.yml"));
 });

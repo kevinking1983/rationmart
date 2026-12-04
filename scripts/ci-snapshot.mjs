@@ -29,16 +29,35 @@ export const LEFT_OUT = Object.freeze([
   ".github/workflows/photo-inbox.yml",
 ]);
 
+/**
+ * Where the snapshot keeps the left-out files (merge of 5 Dec 2026): GitHub runs nothing from there, and the
+ * tests that check those files (release.test.mjs, R45 and R67) still read them in the CI copy.
+ */
+export const KEPT_AT = ".ci-left-out";
+
+/** A left-out file's path in this checkout: where it belongs, or in the CI copy under KEPT_AT. */
+export const leftOutPath = (root, rel) => {
+  const own = path.join(root, rel);
+  return fs.existsSync(own) || !fs.existsSync(path.join(root, SOURCE_FILE)) ? own : path.join(root, KEPT_AT, rel);
+};
+
 const git = (cwd, args, opts = {}) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"], ...opts }).trim();
 
-/** The snapshot's tree for `commit`: its files less LEFT_OUT, plus .ci-source with the full commit id. */
+/** The snapshot's tree for `commit`: its files with LEFT_OUT moved under KEPT_AT, plus .ci-source with the full commit id. */
 export const snapshotTree = (cwd, commit = "HEAD") => {
   const full = git(cwd, ["rev-parse", "--verify", `${commit}^{commit}`]);
   const index = path.join(os.tmpdir(), `ration-ci-index-${crypto.randomBytes(6).toString("hex")}`);
   const env = { ...process.env, GIT_INDEX_FILE: index };
   try {
     git(cwd, ["read-tree", full], { env });
+    // Each left-out file moves under KEPT_AT (same content), so nothing runs it and the tests can still read it.
+    const kept = git(cwd, ["ls-files", "-s", "--", ...LEFT_OUT], { env }).split("\n").filter(Boolean);
     git(cwd, ["rm", "-q", "--cached", "--ignore-unmatch", ...LEFT_OUT], { env });
+    for (const line of kept) {
+      const [meta, file] = line.split("\t");
+      const [mode, blob] = meta.split(" ");
+      git(cwd, ["update-index", "--add", "--cacheinfo", `${mode},${blob},${KEPT_AT}/${file}`], { env });
+    }
     const blob = git(cwd, ["hash-object", "-w", "--stdin"], { input: `${full}\n` });
     git(cwd, ["update-index", "--add", "--cacheinfo", `100644,${blob},${SOURCE_FILE}`], { env });
     return { commit: full, tree: git(cwd, ["write-tree"], { env }) };

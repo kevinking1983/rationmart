@@ -12,9 +12,11 @@ import { fileURLToPath } from "node:url";
 import yaml from "js-yaml";
 
 import { PlanError, RELEASE_BRANCH, releaseCommitProblem, updatePlan } from "./app-update.mjs";
+import { leftOutPath } from "./ci-snapshot.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const workflow = (name) => yaml.load(fs.readFileSync(path.join(ROOT, ".github", "workflows", name), "utf8"));
+// In the CI copy, android-apps.yml and dependabot.yml are kept under .ci-left-out (scripts/ci-snapshot.mjs).
+const workflow = (name) => yaml.load(fs.readFileSync(leftOutPath(ROOT, `.github/workflows/${name}`), "utf8"));
 const bash = (script, env) => spawnSync("bash", ["-e", "-c", script], { encoding: "utf8", env: { PATH: process.env.PATH, ...env } });
 
 const PROD = "a".repeat(40);
@@ -102,7 +104,7 @@ test("R33: CI and production name exact versions (runner image, Deno, the CI dat
 });
 
 test("R45: Dependabot never puts the Supabase CLI (production's platform) in a grouped update", () => {
-  const dep = yaml.load(fs.readFileSync(path.join(ROOT, ".github", "dependabot.yml"), "utf8"));
+  const dep = yaml.load(fs.readFileSync(leftOutPath(ROOT, ".github/dependabot.yml"), "utf8"));
   const npm = dep.updates.find((u) => u["package-ecosystem"] === "npm");
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
   assert.ok(pkg.devDependencies?.supabase || pkg.dependencies?.supabase, "the CLI is pinned in package.json");
