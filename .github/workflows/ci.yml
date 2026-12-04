@@ -6,10 +6,12 @@ on:
   pull_request:
   workflow_dispatch:
 
+# release build (R33): every job names its runner image (ubuntu-24.04), never ubuntu-latest, so a new
+# GitHub image cannot change CI by itself.
 jobs:
   app:
     name: Apps and packages
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,7 +40,7 @@ jobs:
 
   expo:
     name: Expo apps (expo-doctor)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -57,12 +59,13 @@ jobs:
 
   functions:
     name: Edge functions
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: denoland/setup-deno@v2
         with:
-          deno-version: v2.x
+          # release build (R33): an exact version, so a new Deno release cannot change CI by itself.
+          deno-version: v2.9.6
       - working-directory: supabase/functions
         run: deno check place-order/index.ts verify-payment/index.ts razorpay-webhook/index.ts cashfree-webhook/index.ts payment-options/index.ts cancel-order/index.ts send-sms/index.ts notify-order/index.ts payments-worker/index.ts pay-order/index.ts add-person/index.ts remove-person/index.ts ai-assist/index.ts ai-assist/eval.ts plan-two-day/index.ts pay-dues/index.ts reviewer-login/index.ts login-code/index.ts waitlist-join/index.ts morning-pay/index.ts morning-route/index.ts delivery-eta/index.ts what-if/index.ts
       - working-directory: supabase/functions
@@ -119,7 +122,7 @@ jobs:
 
   vision:
     name: Vision service (its logic, with fake models)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -132,7 +135,7 @@ jobs:
 
   ai:
     name: AI workshop (the digital twin, analytics store, model workshop and bake-off logic, small versions)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       RATION_AI_HOME: ${{ github.workspace }}/.ration-ai
     steps:
@@ -155,11 +158,13 @@ jobs:
 
   database:
     name: Migrations
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         # Postgres 17 with PostGIS, as production runs (supabase/config.toml, [db] major_version).
-        image: postgis/postgis:17-3.5
+        # release build (R33): pinned to the image's digest (17-3.5 as of 31 Aug 2026), so a rebuilt
+        # tag cannot change CI's database by itself; move it on purpose.
+        image: postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6
         env:
           POSTGRES_PASSWORD: postgres
         ports: ["5432:5432"]

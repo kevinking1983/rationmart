@@ -1,6 +1,7 @@
 # Monthly dependency updates, each proposed as a pull request that CI tests like any other change.
 #   Safe (patch and minor): one grouped pull request per ecosystem; merge it when CI is green.
 #   Risky (major): grouped into their own pull request for a person to review and test first.
+#   The Supabase CLI (production's platform): always its own pull request, never in a group.
 # Expo and React Native packages move with the Expo SDK and must be upgraded together with
 # `npx expo install expo@<next SDK> -- --fix` in apps/mobile and apps/rider (the Expo SDK upgrade), so only
 # their patch releases come from here.
@@ -17,11 +18,16 @@ updates:
     commit-message:
       prefix: "Deps"
     groups:
+      # release build (R45): the Supabase CLI decides production's whole platform (Postgres, login,
+      # gateway, storage, realtime and the functions' runtime images), so it never rides in a group:
+      # it comes as its own pull request, for a person to read its release notes and try it first.
       safe:
         patterns: ["*"]
+        exclude-patterns: ["supabase"]
         update-types: [minor, patch]
       major:
         patterns: ["*"]
+        exclude-patterns: ["supabase"]
         update-types: [major]
     ignore:
       - dependency-name: "expo"

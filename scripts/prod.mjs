@@ -80,7 +80,7 @@ import { backup } from "./system/backup.mjs";
 import { cloudflareSetup } from "./system/cloudflare.mjs";
 import { modeLine, previewCommand, previewDeps, previewStatus, readPreview } from "./system/preview.mjs";
 import { reviewCommand } from "./system/review.mjs";
-import { tailscaleDns } from "./system/tunnel.mjs";
+import { TAILSCALE_IMAGE, tailscaleDns } from "./system/tunnel.mjs";
 import { fail, green, has, isMain, main, red, run, runStatus, say, stopProcess, withBusy } from "./system/procs.mjs";
 import { defineProfile, loadSettings, normalisePhone } from "./system/profile.mjs";
 import { openSystem, runCommand } from "./system/runner.mjs";
@@ -125,7 +125,7 @@ export const productionTunnel = (S, { preview = false } = {}) => {
       privateConsole: (S.PROD_CONSOLE_ACCESS || "").toLowerCase() === "tailscale",
       urls: { web: S.PROD_WEB_URL, console: S.PROD_CONSOLE_URL, api: S.PROD_API_URL },
     };
-  return { kind: "tailscale-container", hostname: S.TS_HOSTNAME || "ration-prod", image: S.TAILSCALE_IMAGE || "tailscale/tailscale:stable", authKey: S.TS_AUTHKEY || "" };
+  return { kind: "tailscale-container", hostname: S.TS_HOSTNAME || "ration-prod", image: S.TAILSCALE_IMAGE || TAILSCALE_IMAGE, authKey: S.TS_AUTHKEY || "" };
 };
 
 export const production = defineProfile({

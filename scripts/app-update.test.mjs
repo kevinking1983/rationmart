@@ -99,7 +99,7 @@ test("the workflow: started by hand, inputs only through the environment, Linux,
   assert.equal(inputs.channel.default, "test");
   assert.equal(inputs.message.required, true);
   const job = wf.jobs.update;
-  assert.equal(job["runs-on"], "ubuntu-latest");
+  assert.equal(job["runs-on"], "ubuntu-24.04");
   assert.deepEqual(job.strategy.matrix.include.map((m) => [m.name, m.dir]), Object.entries(APPS));
   const send = job.steps.find((s) => s.name === "Send the update");
   assert.match(send.run, /eas-cli@[\d.]+ update --channel "\$CHANNEL" --environment "\$EAS_ENVIRONMENT" --platform android --message "\$MESSAGE" --non-interactive/);

@@ -86,3 +86,28 @@ test("R67: the Android apps workflow builds only from the production branch", ()
     for (const p of profiles) assert.equal(eas[p].environment, "production", `${dir} ${p}`);
   }
 });
+
+test("R33: CI and production name exact versions (runner image, Deno, the CI database image, Tailscale)", async () => {
+  for (const file of fs.readdirSync(path.join(ROOT, ".github", "workflows")).filter((f) => f.endsWith(".yml"))) {
+    const wf = workflow(file);
+    for (const [id, job] of Object.entries(wf.jobs)) assert.match(String(job["runs-on"]), /^ubuntu-\d\d\.\d\d$/, `${file} ${id}`);
+  }
+  const ci = workflow("ci.yml");
+  const deno = ci.jobs.functions.steps.find((s) => String(s.uses).startsWith("denoland/setup-deno"));
+  assert.match(deno.with["deno-version"], /^v\d+\.\d+\.\d+$/);
+  assert.match(ci.jobs.database.services.postgres.image, /^postgis\/postgis:17-[\d.]+@sha256:[0-9a-f]{64}$/);
+  const { TAILSCALE_IMAGE } = await import("./system/tunnel.mjs");
+  assert.match(TAILSCALE_IMAGE, /^tailscale\/tailscale:v\d+\.\d+\.\d+$/);
+  for (const f of ["scripts/prod.mjs", "scripts/system/tunnel.mjs"]) assert.doesNotMatch(fs.readFileSync(path.join(ROOT, f), "utf8"), /tailscale\/tailscale:(stable|latest)/, f);
+});
+
+test("R45: Dependabot never puts the Supabase CLI (production's platform) in a grouped update", () => {
+  const dep = yaml.load(fs.readFileSync(path.join(ROOT, ".github", "dependabot.yml"), "utf8"));
+  const npm = dep.updates.find((u) => u["package-ecosystem"] === "npm");
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+  assert.ok(pkg.devDependencies?.supabase || pkg.dependencies?.supabase, "the CLI is pinned in package.json");
+  for (const [name, group] of Object.entries(npm.groups)) {
+    assert.ok(group.patterns.includes("*"), name);
+    assert.ok((group["exclude-patterns"] ?? []).includes("supabase"), `group ${name} leaves the Supabase CLI out`);
+  }
+});
