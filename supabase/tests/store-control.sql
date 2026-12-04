@@ -221,11 +221,12 @@ begin
     create table auth.mfa_factors (id uuid primary key default gen_random_uuid(), user_id uuid not null, friendly_name text,
                                    factor_type text not null default 'totp', status text not null, created_at timestamptz not null default now());
   end if;
-  -- No authenticator yet: a first-step session is still an admin (they are sent to set one up).
+  -- No authenticator yet: riders build (0163, R22): a first-step session is no admin either (they are
+  -- sent to set one up; a phone code alone gives no admin power).
   perform set_config('request.jwt.claims', jsonb_build_object('sub', v_admin, 'role', 'authenticated', 'aal', 'aal1')::text, true);
-  if not public.is_admin() then raise exception 'an admin without an authenticator lost admin rights'; end if;
+  if public.is_admin() then raise exception 'an admin without an authenticator kept admin rights before the second step'; end if;
   insert into auth.mfa_factors (user_id, status) values (v_admin, 'unverified');
-  if not public.is_admin() then raise exception 'an unfinished setup should not count'; end if;
+  if public.is_admin() then raise exception 'an unfinished setup should not count'; end if;
   insert into auth.mfa_factors (user_id, status) values (v_admin, 'verified');
   -- With one, a first-step session is refused admin work (and owner work), keeps delivery work.
   if public.is_admin() or public.is_owner() or public.is_staff() or public.is_support() then
@@ -271,7 +272,8 @@ begin
   update public.profiles set role = 'admin' where phone in ('919999900071', '919999900072');
   insert into auth.mfa_factors (user_id, status) select id, 'verified' from public.profiles where phone = '919999900072';
   perform set_config('request.jwt.claim.sub', (select id from public.profiles where phone = '919999900071')::text, true);
-  perform set_config('request.jwt.claims', jsonb_build_object('sub', (select id from public.profiles where phone = '919999900071'), 'role', 'authenticated', 'aal', 'aal1')::text, true);
+  -- riders build (0163, R22): an admin's work needs the second step done, authenticator or not.
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', (select id from public.profiles where phone = '919999900071'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
   select count(*) into v_n from public.admin_two_step_people() p where p.has_authenticator;
   if v_n <> 2 then raise exception 'expected 2 admins with an authenticator, got %', v_n; end if;
   begin
@@ -288,16 +290,18 @@ begin
      or not exists (select 1 from public.two_step_resets r join public.profiles p on p.id = r.user_id where p.phone = '919999900072') then
     raise exception 'removal not done or not recorded';
   end if;
-  -- The removed admin (aal1, no authenticator now) is an admin again and sets up a new one.
+  -- The removed admin (aal1, no authenticator now) sets up a new one; riders build (0163, R22): no
+  -- admin power until then.
   perform set_config('request.jwt.claim.sub', (select id from public.profiles where phone = '919999900072')::text, true);
   perform set_config('request.jwt.claims', jsonb_build_object('sub', (select id from public.profiles where phone = '919999900072'), 'role', 'authenticated', 'aal', 'aal1')::text, true);
-  if not public.is_admin() then raise exception 'removed admin should reach setup as an admin'; end if;
+  if public.is_admin() then raise exception 'removed admin should have no admin power before a new authenticator'; end if;
   begin
     perform public.admin_remove_two_step((select id from public.profiles where phone = '919999900072'));
     raise exception 'an admin removed their own authenticator';
   exception when raise_exception then
     get stacked diagnostics v_err = message_text;
-    if v_err <> 'CANNOT_REMOVE_SELF' then raise; end if;
+    -- riders build (0163, R22): before the second step the person is no admin at all (FORBIDDEN).
+    if v_err not in ('CANNOT_REMOVE_SELF', 'FORBIDDEN') then raise; end if;
   end;
   -- The owner's: by the database owner.
   perform set_config('request.jwt.claim.sub', '', true);
