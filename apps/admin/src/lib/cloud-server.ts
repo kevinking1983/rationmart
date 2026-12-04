@@ -12,6 +12,8 @@ export interface ServerSettings {
   laptop_ai_rule: boolean;
   laptop_ai_features: string[];
   backup_copy_warn_days: number;
+  /** runner build (0164): warn when no backup was made for this many hours (0 = off). Older databases leave it out. */
+  backup_made_warn_hours?: number;
 }
 
 export interface ServerStatus {
@@ -38,6 +40,9 @@ export interface ServerStatus {
     last_copied_at: string | null;
     copied_to: string | null;
     warn: boolean;
+    /** runner build (0164): the newest backup made is older than made_warn_hours (a nightly backup failed). */
+    made_warn?: boolean;
+    made_warn_hours?: number;
   };
 }
 

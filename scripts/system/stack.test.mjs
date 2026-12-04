@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 
 import crypto from "node:crypto";
 
@@ -86,6 +87,9 @@ test("config.toml for production: its own project and ports, no seed data, no fi
   assert.match(text, /SMS_SENDING=off until MSG91 keys are set in production.env/);
   for (const off of ["studio", "inbucket", "analytics", "db.pooler"]) assert.equal(tomlValue(text, off, "enabled"), "false", `${off} is off`);
   assert.match(configToml({ profile: production, urls, secrets, otps: [], smsOn: true }), /MSG91 is configured/);
+  // runner build (R24): the database API only; the unused GraphQL endpoint is not exposed.
+  assert.equal(tomlValue(text, "api", "schemas"), '["public"]');
+  assert.doesNotMatch(text, /graphql_public/);
 });
 
 test("config.toml: no anonymous sign-ins (the event code was removed in 0132)", () => {
@@ -300,6 +304,26 @@ test("every start switches on the database's timetable: refunds, unpaid-order sw
   assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_speed_jobs\(\);/);
   // checkout build (0156): the riders for waiting orders, every minute (the retry and the no-rider alert).
   assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_rider_assign_job\(\);/);
+});
+
+// runner build (0164): the two-day plan, the morning jobs and the B2B jobs were scheduled only by their
+// migrations; the timed jobs' run history was never cleared (P4).
+test("every timed job a migration schedules is scheduled again at every start, by the latest definition of a function the start calls", () => {
+  const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "supabase", "migrations");
+  const files = fs.readdirSync(dir).filter((f) => /^\d+_.*\.sql$/.test(f)).sort();
+  const jobs = new Set();
+  const latest = {};
+  for (const f of files) {
+    const text = fs.readFileSync(path.join(dir, f), "utf8");
+    for (const m of text.matchAll(/cron\.schedule\(\s*'([^']+)'/g)) jobs.add(m[1]);
+    for (const m of text.matchAll(/create or replace function public\.(schedule_[a-z_]+)\(\)[\s\S]*?\n\$\$;/g)) latest[m[1]] = m[0];
+  }
+  const called = [...SCHEDULE_JOBS_SQL.matchAll(/select public\.(schedule_[a-z_]+)\(\);/g)].map((m) => m[1]);
+  for (const fn of called) assert.ok(latest[fn], `${fn} is defined in a migration`);
+  const atStart = new Set(called.flatMap((fn) => [...latest[fn].matchAll(/cron\.schedule\(\s*'([^']+)'/g)].map((m) => m[1])));
+  const missing = [...jobs].filter((j) => !atStart.has(j));
+  assert.deepEqual(missing, [], "jobs scheduled only by a migration");
+  for (const j of ["ration-two-day-plan", "ration-morning-jobs", "ration-b2b-jobs", "ration-cron-history"]) assert.ok(atStart.has(j), j);
 });
 
 test("config.toml: authenticator apps on for the admins' two-step login, no SMS second step", () => {

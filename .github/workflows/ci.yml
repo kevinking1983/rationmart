@@ -485,6 +485,9 @@ jobs:
       # build pay (0160): a gateway order pays only its own order and what is due; money paid twice is refunded; only the AI functions record.
       - name: Payments and the AI record (0160, build pay)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/fix-pay.sql
+      # runner build (0164): a failed nightly backup warns in the Console; the timed jobs' history cleared after 14 days; every job scheduled at each start.
+      - name: Runner fixes (0164; backup age warning, cron history clean-up, jobs at every start)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/runner.sql
 
   e2e:
     name: End-to-end on the open-source stack

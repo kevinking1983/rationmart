@@ -336,9 +336,22 @@ export const nextBinFor = (profile, dir) => {
   return fs.existsSync(own) ? own : path.join(profile.root, "node_modules", "next", "dist", "bin", "next");
 };
 
+/**
+ * runner build (R74): where the website and the system's own Console listen. A profile with
+ * localOnlyApps (production) keeps them on 127.0.0.1, as the database's ports are published, so on
+ * the server they do not answer plain http to every Tailscale device: its tunnel (cloudflared,
+ * Tailscale Serve or Funnel on this computer) reaches them there. A Tailscale container reaches this
+ * computer through Docker's bridge instead, so with it they keep every address. Null: every address.
+ */
+export const appHost = (sys) => (sys.profile.localOnlyApps && sys.tunnel?.kind !== "tailscale-container" ? "127.0.0.1" : null);
+
+/** The arguments of Next.js's start for one app (its own host, a console extension's own Console's, or appHost). */
+export const startArgs = (nextBin, t, host = null) => [nextBin, "start", ".", "--port", String(t.port), ...((t.host ?? host) ? ["--hostname", t.host ?? host] : [])];
+
 /** Starts the website and Consoles (only those named in `only`, when given). */
 export const startApps = (sys, st, only = null) => {
   const { profile } = sys;
+  const host = appHost(sys);
   for (const t of appTargets(profile, sys.extension).filter((x) => !only || only.includes(x.key))) {
     const nextBin = nextBinFor(profile, t.dir);
     // Also clears a server left over from an earlier start that could not be closed.
@@ -347,7 +360,7 @@ export const startApps = (sys, st, only = null) => {
     // Started in the app's own folder: Next.js loads next.config.ts's own imports (../../packages/...,
     // ./src/...) from the folder it was started in, not from the config's folder. Started from the code
     // folder, the website could not start (Cannot find module './src/lib/privatePaths', 25 Nov 2026).
-    const args = [nextBin, "start", ".", "--port", String(t.port), ...(t.host ? ["--hostname", t.host] : [])];
+    const args = startArgs(nextBin, t, host);
     startProcess(profile, t.name, "node", args, targetEnv(sys, st, t), { log: t.log, label: t.window, cwd: path.join(profile.root, t.dir) });
   }
 };

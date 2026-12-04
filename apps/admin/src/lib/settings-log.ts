@@ -157,6 +157,8 @@ const FIELD_LABEL: Record<string, string> = {
   laptop_ai_rule: "Hide customers' AI buttons while the laptop's AI does not answer",
   laptop_ai_features: "AI buttons the laptop rule hides",
   backup_copy_warn_days: "Backup warning after (days)",
+  // runner build (0164).
+  backup_made_warn_hours: "No-backup warning after (hours)",
   // reports build (0142).
   level: "Level",
   target: "Target",

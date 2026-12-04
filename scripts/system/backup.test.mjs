@@ -37,12 +37,33 @@ import {
   restoreCommands,
   sidecarFile,
   truncateSql,
+  copyEncrypted,
+  copyPassword,
+  databaseAnswers,
+  keepBookWithBackup,
+  linkUnchanged,
+  listBeforeBackups,
+  pruneBeforeBackups,
   watch,
   writeSidecar,
 } from "./backup.mjs";
-import { fakeProfile, quietly, tmpDir } from "./fixtures.mjs";
+import { folderKey, openBackup } from "./backuppull.mjs";
+import { fakeProfile, quietly, tmpDir, write } from "./fixtures.mjs";
+
+const isWindowsHost = process.platform === "win32";
 import { Failure } from "./procs.mjs";
-import { backupBeforeMigrations } from "./runner.mjs";
+import { backupBeforeMigrations, restartParts } from "./runner.mjs";
+
+/** Runs fn with console.log muted (the checks' lines); stdout itself stays, it carries the test results. */
+const muted = async (fn) => {
+  const log = console.log;
+  console.log = () => {};
+  try {
+    return await fn();
+  } finally {
+    console.log = log;
+  }
+};
 
 test("backup names: <prefix>-<UTC time>, per system", () => {
   const at = new Date("2026-10-30T22:15:03.456Z");
@@ -79,6 +100,99 @@ test("listing and pruning: newest first; only this system's timed backups; the -
   assert.ok(fs.existsSync(path.join(dir, "ration-prod-kept-by-hand.dump")), "hand-named backups stay");
   assert.deepEqual(listBackups(path.join(dir, "missing"), "ration-prod"), []);
   assert.deepEqual([KEEP_LOCAL, KEEP_COPY], [14, 30]);
+});
+
+// runner build (R62): the backups made before new migrations were never pruned, each with every photo.
+test("backups made before new migrations: older than 30 days go, the newest always stays; other systems' and timed ones are left", () => {
+  const dir = tmpDir();
+  const names = ["ration-prod-before-0100-2026-09-01T10-00-00", "ration-prod-before-0110-2026-10-01T10-00-00", "ration-prod-before-0120-2026-11-20T10-00-00", "ration-prod-2026-09-01T10-00-00", "ration-demo-before-0100-2026-09-01T10-00-00"];
+  for (const n of names) {
+    fs.writeFileSync(path.join(dir, `${n}.dump`), "x");
+    fs.mkdirSync(path.join(dir, `${n}-files`), { recursive: true });
+    fs.mkdirSync(path.join(dir, `${n}-book`), { recursive: true });
+  }
+  assert.deepEqual(listBeforeBackups(dir, "ration-prod"), names.slice(0, 3).reverse());
+  const now = new Date("2026-12-05T00:00:00Z");
+  assert.deepEqual(pruneBeforeBackups(dir, "ration-prod", { now }), [names[1], names[0]]);
+  assert.deepEqual(listBeforeBackups(dir, "ration-prod"), [names[2]]);
+  for (const gone of names.slice(0, 2)) for (const f of [".dump", "-files", "-book"]) assert.ok(!fs.existsSync(path.join(dir, `${gone}${f}`)));
+  assert.ok(fs.existsSync(path.join(dir, `${names[3]}.dump`)) && fs.existsSync(path.join(dir, `${names[4]}.dump`)));
+  // Only one, however old: it stays.
+  assert.deepEqual(pruneBeforeBackups(dir, "ration-prod", { now: new Date("2027-06-01T00:00:00Z") }), []);
+  // Timed pruning takes a backup's console extension records with it.
+  const t = backupName("ration-prod", new Date(Date.UTC(2026, 9, 1)));
+  fs.writeFileSync(path.join(dir, `${t}.dump`), "x");
+  fs.mkdirSync(path.join(dir, `${t}-book`));
+  pruneBackups(dir, "ration-prod", 0);
+  assert.ok(!fs.existsSync(path.join(dir, `${t}-book`)));
+});
+
+test("photos the same as in the previous backup become hard links to it: one copy on the disk", { skip: isWindowsHost && "hard links checked on Linux" }, () => {
+  const dir = tmpDir();
+  const prev = path.join(dir, "a-files");
+  const next = path.join(dir, "b-files");
+  write(path.join(prev, "p", "same.jpg"), "same photo");
+  write(path.join(prev, "p", "changed.jpg"), "old photo!");
+  write(path.join(next, "p", "same.jpg"), "same photo");
+  write(path.join(next, "p", "changed.jpg"), "new photo!");
+  write(path.join(next, "p", "new.jpg"), "a new one");
+  assert.equal(linkUnchanged(prev, next), 1);
+  assert.equal(fs.statSync(path.join(next, "p", "same.jpg")).ino, fs.statSync(path.join(prev, "p", "same.jpg")).ino);
+  assert.notEqual(fs.statSync(path.join(next, "p", "changed.jpg")).ino, fs.statSync(path.join(prev, "p", "changed.jpg")).ino);
+  assert.equal(fs.readFileSync(path.join(next, "p", "changed.jpg"), "utf8"), "new photo!");
+  // Pruning the older backup leaves the newer one's photo whole.
+  fs.rmSync(prev, { recursive: true });
+  assert.equal(fs.readFileSync(path.join(next, "p", "same.jpg"), "utf8"), "same photo");
+  assert.equal(linkUnchanged(null, next), 0);
+  assert.equal(linkUnchanged(prev, next), 0);
+});
+
+// b3 and R21 (runner build): the copy in BACKUP_COPY_DIR was the plain database.
+test("BACKUP_COPY_PASSWORD: the copy folder gets the backup encrypted in the PC's format, opened only with the password; old plain copies go after 30 days", async () => {
+  const dir = tmpDir();
+  const copyDir = path.join(tmpDir(), "Drive", "unit");
+  const name = "ration-unit-2026-12-05T22-00-00";
+  write(path.join(dir, `${name}.dump`), "customers 98765 43210");
+  write(path.join(dir, `${name}-files`, "p", "a.jpg"), "photo a");
+  write(path.join(dir, `${name}-book`, "console2", name, "book.sqlite"), "record book");
+  const oldPlain = "ration-unit-2026-10-01T22-00-00";
+  const newPlain = "ration-unit-2026-11-30T22-00-00";
+  for (const n of [oldPlain, newPlain]) write(path.join(copyDir, `${n}.dump`), "plain");
+  assert.equal(copyPassword({ BACKUP_COPY_PASSWORD: "  " }), null);
+  const sys = { profile: fakeProfile(), settings: { BACKUP_COPY_PASSWORD: "a long password" } };
+  assert.equal(await muted(() => copyEncrypted(sys, { copyDir, password: copyPassword(sys.settings), dir, name, now: new Date("2026-12-06T00:00:00Z") })), true);
+  const seen = [];
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : seen.push(path.join(d, e.name))));
+  walk(path.join(copyDir, "backups"));
+  walk(path.join(copyDir, "photos"));
+  for (const f of seen) assert.doesNotMatch(fs.readFileSync(f).toString("latin1"), /98765|photo a|record book/, `${f} is encrypted`);
+  assert.ok(!fs.existsSync(path.join(copyDir, `${oldPlain}.dump`)), "an old plain copy goes");
+  assert.ok(fs.existsSync(path.join(copyDir, `${newPlain}.dump`)), "a recent plain copy ages out later");
+  const to = tmpDir();
+  const key = folderKey(copyDir, "a long password");
+  await openBackup({ folder: copyDir, key, name, to });
+  assert.equal(fs.readFileSync(path.join(to, `${name}.dump`), "utf8"), "customers 98765 43210");
+  assert.equal(fs.readFileSync(path.join(to, `${name}-files`, "p", "a.jpg"), "utf8"), "photo a");
+  assert.equal(fs.readFileSync(path.join(to, `${name}-book`, "console2", name, "book.sqlite"), "utf8"), "record book");
+  // Another password for the same folder: refused and said, never a second key.
+  const errors = [];
+  const err = console.error;
+  console.error = (l) => errors.push(String(l));
+  try {
+    assert.equal(await copyEncrypted(sys, { copyDir, password: "another password", dir, name }), false);
+  } finally {
+    console.error = err;
+  }
+  assert.match(errors.join("\n"), /Could not copy the backup to BACKUP_COPY_DIR .*not the one this folder was made with/);
+});
+
+test("Console 2's records made in a plain copy folder are kept with the backup too (R53)", () => {
+  const copyDir = tmpDir();
+  const book = path.join(tmpDir(), "n-book");
+  assert.equal(keepBookWithBackup(copyDir, book, "n"), false, "no console extension: nothing");
+  write(path.join(copyDir, "console2", "n", "book.sqlite"), "record book");
+  assert.equal(keepBookWithBackup(copyDir, book, "n"), true);
+  assert.equal(fs.readFileSync(path.join(book, "console2", "n", "book.sqlite"), "utf8"), "record book");
 });
 
 test("BACKUP_COPY_DIR gets a folder per system", () => {
@@ -213,12 +327,12 @@ test("watch: starts a system that is down and records it; a failed start is logg
   const p = fakeProfile(); // its ports are not in use: everything reads as down
   let starts = 0;
   const sys = { profile: p, settings: {}, tunnel: { healthy: () => true } };
-  await watch(sys, { start: async () => starts++ });
+  await muted(() => watch(sys, { start: async () => starts++, dbCheck: () => false }));
   assert.equal(starts, 1);
   const log = fs.readFileSync(path.join(p.dirs.logs, "watch.log"), "utf8");
-  assert.match(log, /down: API, functions, website, console; starting/);
+  assert.match(log, /down: database, API, functions, website, console; starting/);
   assert.match(log, /started/);
-  await assert.rejects(() => watch(sys, { start: async () => { throw new Failure("Docker is not running."); } }), /Docker is not running/);
+  await assert.rejects(() => muted(() => watch(sys, { start: async () => { throw new Failure("Docker is not running."); }, dbCheck: () => false })), /Docker is not running/);
   assert.match(fs.readFileSync(path.join(p.dirs.logs, "watch.log"), "utf8"), /start failed: Docker is not running\./);
   assert.ok(!fs.existsSync(p.files.busy), "the check's busy mark ends with it");
 });
@@ -266,7 +380,7 @@ test("watch: all up; a build made for another public address (Tailscale was not 
     };
     const run = async (tunnel) => {
       let starts = 0;
-      await watch({ profile: p, settings: {}, tunnel: { healthy: () => true, prepare: async () => {}, open: () => {}, ...tunnel } }, { start: async () => starts++ });
+      await muted(() => watch({ profile: p, settings: {}, tunnel: { healthy: () => true, prepare: async () => {}, open: () => {}, ...tunnel } }, { start: async () => starts++, dbCheck: () => true }));
       return starts;
     };
     const lastLine = () => fs.readFileSync(path.join(p.dirs.logs, "watch.log"), "utf8").trim().split("\n").at(-1);
@@ -286,12 +400,75 @@ test("watch: all up; a build made for another public address (Tailscale was not 
     assert.equal(await run({ healthy: () => false, prepare: async () => reconnected++, liveUrls: () => live }), 0);
     assert.equal(reconnected, 1);
     assert.match(fs.readFileSync(path.join(p.dirs.logs, "watch.log"), "utf8"), /tunnel down; reconnecting/);
+    // A tunnel whose check answers later (cloudflared's readiness) is awaited.
+    reconnected = 0;
+    assert.equal(await run({ healthy: async () => false, prepare: async () => reconnected++, liveUrls: () => live }), 0);
+    assert.equal(reconnected, 1);
     // A build record from before the address was kept: nothing to compare, nothing done.
     fs.writeFileSync(p.files.built, JSON.stringify({ web: "f", console: "f" }));
     assert.equal(await run({ liveUrls: () => live }), 0);
   } finally {
     up.close();
   }
+});
+
+// runner build (R51): the API's gateway and the functions answer without the database, so a stopped
+// database once read as "all up".
+test("watch: a database that does not answer is down, though the API, functions, website and Console answer", async () => {
+  const up = await upServers();
+  try {
+    const p = fakeProfile({ ports: up.ports });
+    let starts = 0;
+    const sys = { profile: p, settings: {}, tunnel: { healthy: () => true, liveUrls: () => null } };
+    await muted(() => watch(sys, { start: async () => starts++, restartParts: async () => assert.fail("never part by part"), dbCheck: () => false }));
+    assert.equal(starts, 1, "the database down: a full start");
+    assert.match(fs.readFileSync(path.join(p.dirs.logs, "watch.log"), "utf8"), /down: database; starting/);
+    assert.equal(databaseAnswers(p, { psqlFn: () => "1\n" }), false, "its container is not running");
+  } finally {
+    up.close();
+  }
+});
+
+// runner build (R7): one part down restarts only that part, never the database.
+test("watch: only the website, a Console or the functions down: only those start again; the database or the API down, or a part that does not come back: everything", async () => {
+  const up = await upServers();
+  const p = fakeProfile({ ports: { ...up.ports, web: up.ports.web + 7 } }); // nothing on the website's port
+  const lines = () => fs.readFileSync(path.join(p.dirs.logs, "watch.log"), "utf8");
+  try {
+    const sys = { profile: p, settings: {}, tunnel: { healthy: () => true, liveUrls: () => null } };
+    let starts = 0;
+    const asked = [];
+    await muted(() => watch(sys, { start: async () => starts++, restartParts: async (parts) => asked.push(parts), dbCheck: () => true }));
+    assert.equal(starts, 0, "the database and the rest keep running");
+    assert.deepEqual(asked, [["website"]]);
+    assert.match(lines(), /down: website; starting only that part again/);
+    assert.match(lines(), /started again: website/);
+    // The part does not come back: everything starts.
+    await muted(() => watch(sys, { start: async () => starts++, restartParts: async () => { throw new Error("website did not answer after 120 s"); }, dbCheck: () => true }));
+    assert.equal(starts, 1);
+    assert.match(lines(), /starting website again failed \(website did not answer after 120 s\); starting/);
+    // With the database down too: everything, never part by part.
+    await muted(() => watch(sys, { start: async () => starts++, restartParts: async () => assert.fail("never part by part"), dbCheck: () => false }));
+    assert.equal(starts, 2);
+    assert.match(lines().trim().split("\n").at(-2), /down: database, website; starting/);
+  } finally {
+    up.close();
+  }
+});
+
+test("restartParts: the functions and the apps as the last start ran them, waiting until they answer; the database untouched", async () => {
+  const p = fakeProfile();
+  const calls = [];
+  const deps = {
+    status: () => ({ ANON_KEY: "a" }),
+    startFns: () => calls.push("functions"),
+    apps: (_sys, st, keys) => calls.push(`apps ${keys.join(",")} ${st.ANON_KEY}`),
+    wait: async (url) => (calls.push(`wait ${new URL(url).pathname}`), true),
+  };
+  await restartParts({ profile: p, settings: {} }, ["functions", "console"], deps);
+  assert.deepEqual(calls, ["functions", "apps console a", "wait /functions/v1/place-order", "wait /login"]);
+  await assert.rejects(() => restartParts({ profile: p, settings: {} }, ["website"], { ...deps, wait: async () => false, seconds: 1 }), /website did not answer after 1 s/);
+  await assert.rejects(() => restartParts({ profile: p, settings: {} }, ["website"], { ...deps, status: () => null }), /keys could not be read/);
 });
 
 test("before new migrations change a database: its data is saved in a backup named for them; without it production does not start on the new version, another system carries on", async () => {

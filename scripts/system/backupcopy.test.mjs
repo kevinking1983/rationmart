@@ -7,7 +7,7 @@ import { PassThrough } from "node:stream";
 import { test } from "node:test";
 
 import { decodePath, encodePath, manifest, requestedFile, serveRequest } from "./backupserve.mjs";
-import { backupTime, completeBackups, folderKey, openBackup, prune, pull, readConfig, sshArgs } from "./backuppull.mjs";
+import { backupTime, completeBackups, folderKey, openBackup, prune, pull, readConfig, sshArgs, sshProblem } from "./backuppull.mjs";
 import { fakeProfile, tmpDir, write } from "./fixtures.mjs";
 
 const FAST = { N: 1 << 10, r: 8, p: 1, maxmem: 32 * 1024 * 1024 };
@@ -18,6 +18,7 @@ const server = (backups) => {
   for (const [name, b] of Object.entries(backups)) {
     write(path.join(profile.dirs.backups, `${name}.dump`), b.dump);
     for (const [p, text] of Object.entries(b.files ?? {})) write(path.join(profile.dirs.backups, `${name}-files`, ...p.split("/")), text);
+    for (const [p, text] of Object.entries(b.book ?? {})) write(path.join(profile.dirs.backups, `${name}-book`, ...p.split("/")), text);
   }
   return profile;
 };
@@ -41,7 +42,7 @@ const inProcess = (profile, { calls = [], recorded = [], breakFile = null } = {}
     list: async () => JSON.parse((await ask("list")).toString()),
     get: async (name, kind, p) => {
       const s = new PassThrough();
-      s.end(await ask(kind === "dump" ? `get ${name} dump` : `get ${name} file ${encodePath(p)}`));
+      s.end(await ask(kind === "dump" ? `get ${name} dump` : `get ${name} ${kind} ${encodePath(p)}`));
       return s;
     },
     done: async (name) => ask(`done ${name} OWNER-PC`),
@@ -201,4 +202,51 @@ test("the PC's settings and its ssh command", () => {
   write(file, JSON.stringify({ server: "s", key: keyFile, folder: "relative" }));
   assert.throws(() => readConfig(file), /folder must be a full path/);
   assert.throws(() => readConfig(path.join(dir, "none.json")), /pc-backup\.ps1 setup/);
+});
+
+// runner build (R53): Console 2's record book was kept only on the server.
+test("a backup's console extension records (its -book folder) are listed, served, copied encrypted and opened with it", async () => {
+  const book = { "console2/x/book.sqlite": "the record book", "console2/x/backup.json": "{}" };
+  const profile = server({ [N1]: { dump: "database one", files: { "p/a.jpg": "photo a" }, book } });
+  const m = manifest(profile);
+  assert.deepEqual(m.backups[0].book.map((f) => f.path), ["console2/x/backup.json", "console2/x/book.sqlite"]);
+  assert.ok(requestedFile(profile, N1, "book", encodePath("console2/x/book.sqlite")));
+  assert.equal(requestedFile(profile, N1, "book", encodePath("../" + N1 + ".dump")), null);
+  const folder = path.join(tmpDir(), "copies");
+  const key = folderKey(folder, "a long password", { params: FAST });
+  const r = await pull({ folder, key, transport: inProcess(profile), now: NOW });
+  assert.deepEqual(r.copied, [N1]);
+  for (const f of fs.readdirSync(path.join(folder, "photos"))) assert.ok(!/record book/.test(fs.readFileSync(path.join(folder, "photos", f)).toString("latin1")));
+  const to = path.join(tmpDir(), "opened");
+  const o = await openBackup({ folder, key, name: N1, to });
+  assert.equal(o.book, 2);
+  assert.equal(fs.readFileSync(path.join(to, `${N1}-book`, "console2", "x", "book.sqlite"), "utf8"), "the record book");
+  // Pruning keeps the records of every backup left.
+  prune(folder, key, { now: NOW });
+  assert.equal(fs.readdirSync(path.join(folder, "photos")).length, 3);
+  // A backup without them (or a server from before) copies as before.
+  const plain = server({ [N2]: { dump: "database two" } });
+  assert.deepEqual(manifest(plain).backups[0].book, []);
+});
+
+test("prune can keep chosen backups however old (the copies' backups made before new migrations)", async () => {
+  const old = "ration-unit-before-0164-2026-09-01T22-00-00";
+  const profile = server({ [old]: { dump: "before" }, [N1]: { dump: "new" } });
+  const folder = path.join(tmpDir(), "copies");
+  const key = folderKey(folder, "a long password", { params: FAST });
+  // The server lists only timed backups; the old one is placed by hand, complete.
+  fs.mkdirSync(path.join(folder, "backups", old), { recursive: true });
+  fs.writeFileSync(path.join(folder, "backups", old, "complete"), "{}");
+  await pull({ folder, key, transport: inProcess(profile), now: NOW, keep: (n) => n.includes("-before-") });
+  assert.ok(fs.existsSync(path.join(folder, "backups", old)));
+  prune(folder, key, { now: NOW });
+  assert.ok(!fs.existsSync(path.join(folder, "backups", old)), "without keep, older than 30 days goes");
+});
+
+// runner build (R62): after a server rebuild the copies stopped with "is Tailscale on?".
+test("a rebuilt server: a changed identity or a name gone from Tailscale is said in plain words, with what to do", () => {
+  const cfg = { server: "ration-server" };
+  assert.match(sshProblem("@@@@@@@@@@@\n@ WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED! @\nHost key verification failed.", cfg), /new identity .* ssh-keygen -R ration-server/);
+  assert.match(sshProblem("ssh: Could not resolve hostname ration-server: Name or service not known", cfg), /There is no ration-server on your Tailscale network/);
+  assert.equal(sshProblem("Connection timed out", cfg), null);
 });

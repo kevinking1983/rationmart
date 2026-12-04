@@ -15,7 +15,8 @@ import { Button, Card, Checkbox, Field, Spinner, fmtDate } from "./ui";
 //   customers' AI buttons while the owner's laptop's AI does not answer, and the days before the
 //   backup warning.
 // * The backup warning: on every page for admins while the owner's PC has not copied a backup for
-//   that many days.
+//   that many days, or (runner build, 0164) while no backup was made for the hours setting: a nightly
+//   backup that fails, on the cloud server or on the PC.
 
 const ago = (iso: string | null) => {
   if (!iso) return "never";
@@ -26,12 +27,21 @@ const ago = (iso: string | null) => {
   return h < 48 ? `${h} hours ago` : `${Math.round(h / 24)} days ago`;
 };
 
-/** The warning strip for admins: the owner's PC has not copied a backup for the warning days. */
+/** The warning strips for admins: no backup made for the warning hours; the owner's PC has not copied one for the warning days. */
 export function BackupCopyBanner() {
   const admin = isAdmin(useAuth((s) => s.profile));
   const q = useQuery({ queryKey: serverStatusKey, queryFn: serverStatus, enabled: admin, refetchInterval: 10 * 60_000, retry: (n, e) => !notThereYet(e) && n < 2 });
   const b = q.data?.backups;
-  if (!admin || !b?.warn) return null;
+  if (!admin || !b) return null;
+  if (b.made_warn)
+    return (
+      <p className="border-b border-gold bg-cream px-4 py-1.5 text-xs" role="alert">
+        <b>Backups:</b> no backup has been made for {b.made_warn_hours} hours or more
+        {b.last_made_at ? <> (last one {fmtDate(b.last_made_at)})</> : null}: the nightly backup is failing. Make one now (npm run prod -- backup) and see
+        what it says. <Link href="/settings#cloud-server" className="font-semibold underline">Cloud server</Link>
+      </p>
+    );
+  if (!b.warn) return null;
   return (
     <p className="border-b border-gold bg-cream px-4 py-1.5 text-xs" role="alert">
       <b>Backups:</b> the owner&apos;s PC has not copied a backup for {b.warn_days} days or more
@@ -64,13 +74,23 @@ function CloudServerForm({ s }: { s: ServerStatus }) {
   const [rule, setRule] = useState(s.settings.laptop_ai_rule);
   const [features, setFeatures] = useState<string[]>(s.settings.laptop_ai_features);
   const [days, setDays] = useState(String(s.settings.backup_copy_warn_days));
+  // runner build (0164): absent on a database without it, then not sent.
+  const hasHours = s.settings.backup_made_warn_hours !== undefined;
+  const [hours, setHours] = useState(String(s.settings.backup_made_warn_hours ?? 36));
   const save = useMutation({
-    mutationFn: () => saveServerSettings({ laptop_ai_rule: rule, laptop_ai_features: features, backup_copy_warn_days: Number(days) }),
+    mutationFn: () =>
+      saveServerSettings({ laptop_ai_rule: rule, laptop_ai_features: features, backup_copy_warn_days: Number(days), ...(hasHours ? { backup_made_warn_hours: Number(hours) } : {}) }),
     onSuccess: (next) => qc.setQueryData(serverStatusKey, next),
   });
   const n = Number(days);
   const daysError = !Number.isInteger(n) || n < 1 || n > 30 ? "1 to 30 days." : null;
-  const changed = rule !== s.settings.laptop_ai_rule || n !== s.settings.backup_copy_warn_days || [...features].sort().join() !== [...s.settings.laptop_ai_features].sort().join();
+  const h = Number(hours);
+  const hoursError = hasHours && (!Number.isInteger(h) || (h !== 0 && (h < 25 || h > 168))) ? "25 to 168 hours, or 0 for no warning." : null;
+  const changed =
+    rule !== s.settings.laptop_ai_rule ||
+    n !== s.settings.backup_copy_warn_days ||
+    (hasHours && h !== s.settings.backup_made_warn_hours) ||
+    [...features].sort().join() !== [...s.settings.laptop_ai_features].sort().join();
   const ai = s.laptop_ai;
   const b = s.backups;
   const toggle = (key: string, on: boolean) => setFeatures(on ? [...new Set([...features, key])] : features.filter((f) => f !== key));
@@ -111,13 +131,27 @@ function CloudServerForm({ s }: { s: ServerStatus }) {
           <br />
           Last copied to the PC: {b.last_copied_at ? `${fmtDate(b.last_copied_at)}, ${b.last_copied_name}${b.copied_to ? ` to ${b.copied_to}` : ""}` : "never"}
           {b.warn ? <span className="text-danger-ink"> · not copied for {b.warn_days} days or more</span> : null}
+          {b.made_warn ? <span className="text-danger-ink"> · no backup made for {b.made_warn_hours} hours or more</span> : null}
         </p>
         {!b.expects_copies ? <p className="text-xs text-muted">Backups made on the laptop do not wait for a copy: the warning starts once production runs on the cloud server.</p> : null}
         <Field label="Warn when the PC has not copied a backup for (days)" value={days} onChange={(e) => setDays(e.target.value)} inputMode="numeric" error={daysError} className="max-w-xs" />
+        {hasHours ? (
+          <>
+            <Field
+              label="Warn when no backup was made for (hours, 0 for no warning)"
+              value={hours}
+              onChange={(e) => setHours(e.target.value)}
+              inputMode="numeric"
+              error={hoursError}
+              className="max-w-xs"
+            />
+            <p className="text-xs text-muted">A backup is made every night, so 36 hours means one was missed. This warning shows on the laptop too.</p>
+          </>
+        ) : null}
       </section>
 
       <div className="flex flex-wrap items-center gap-3">
-        <Button loading={save.isPending} disabled={!changed || !!daysError} onClick={() => save.mutate()}>Save</Button>
+        <Button loading={save.isPending} disabled={!changed || !!daysError || !!hoursError} onClick={() => save.mutate()}>Save</Button>
         {save.error ? <span className="text-sm text-danger-ink">{describeServerError(save.error)}</span> : null}
       </div>
       <SettingChanges setting="cloud_server" className="" />
