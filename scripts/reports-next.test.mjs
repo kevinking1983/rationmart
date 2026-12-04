@@ -91,7 +91,7 @@ test("the scorecard: measures, targets and colours", () => {
 });
 
 test("assumptions: how they read and how the Edit fields change them", () => {
-  assert.equal(R.ASSUMPTIONS.length, 21);
+  assert.equal(R.ASSUMPTIONS.length, 25); // b2bbill (0155): four B2B assumptions
   assert.equal(R.describeAssumption("basket_ten_min", { low: 22000, high: 61000 }), "half the baskets between ₹220 and ₹610");
   assert.equal(R.describeAssumption("customers_per_area", { dark_store: 1000, godown: 5000, stores: { [KON]: 2700 } }, STORES),
     "1,000 households a dark store, 5,000 a godown's 2-day area; Kondapur dark store 2,700");

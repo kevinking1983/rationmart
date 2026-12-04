@@ -114,3 +114,5 @@ export * from "./firstList";
 export * from "./floors";
 // speed build (0152): the speed targets, the screen timer and Reports > Speed.
 export * from "./speed";
+// b2bbill build (0155): the GST tax invoice of a B2B order (download, the shop's invoice details).
+export * from "./taxInvoice";
