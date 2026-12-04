@@ -189,7 +189,7 @@ The owner's decision (step 2) is the gate: builders and reviewers never decide f
 | Discuss first, one point at a time, in very simple words; "Discuss" means talk before building; each point gets the owner's decision and the owner's own tags ("S" is the owner's symbol, never expanded) | 11 Nov | docs/walkthrough.md, docs/to-discuss.md |
 | Record every decision at once in docs/TODO.md and the related docs, then commit and push | Nov | docs/TODO.md |
 | TODO is the single source of truth | Nov | docs/TODO.md |
-| Golden rule for To-discuss and the audit: discussed and tagged moves to the to-do list; resolved is ticked; half-done becomes a to-do with what is left | 28 Nov | docs/TODO.md |
+| Golden rule for To-discuss and the audit: To-discuss is drawn from the audit and from new points that come up as we work; finished discussing is scheduled or tagged and sent to the to-do list, then marked off in To-discuss (or once its scheduled work is done); a point discussed only in part stays in To-discuss rewritten to what is left, with the part dealt with marked off under it (stated in full 4 Dec) | 28 Nov, 4 Dec | docs/TODO.md |
 | Golden rule for documents: after every task update TODO, To-discuss, the audit csv and checklist, your-work and the two approval docs; downloads at the end of each pause | 28 Nov | docs/TODO.md |
 | "Start" rule: building begins only when the owner says "start" | 30 Oct | PRODUCTION\_PLAN.md |
 | Builds follow only the owner's decisions; anything undecided keeps today's behaviour and goes to To-discuss | 29 Nov | build briefs (COMMON.md, REVIEW.md) |
