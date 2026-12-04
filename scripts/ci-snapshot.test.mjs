@@ -69,6 +69,8 @@ test("the snapshot holds the code less the left-out files, plus the full source 
 
 test("the left-out list is what the CI copy really leaves out: workflows that exist and are not CI", () => {
   const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
-  for (const f of LEFT_OUT) assert.ok(fs.existsSync(path.join(root, f)), f);
+  // In the CI copy itself (it carries .ci-source) these files are the ones left out, so there they must be absent.
+  const inCopy = fs.existsSync(path.join(root, SOURCE_FILE));
+  for (const f of LEFT_OUT) assert.equal(fs.existsSync(path.join(root, f)), !inCopy, f);
   assert.ok(!LEFT_OUT.includes(".github/workflows/ci.yml"));
 });
