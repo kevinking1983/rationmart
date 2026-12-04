@@ -1,0 +1,277 @@
+# RationMart: The golden rules
+
+4 Dec 2026 · copy of the Claude Doc: https://claude.ai/artifact/MfCYTg7wBzHbtBwxw94dG8
+
+## How to read this
+
+A golden rule is a rule that wins over everything else: a plan, a brief, a quick fix, or an idea from a helper. Only the owner can change or remove one, and only in their own words.
+
+- **Company rules** are set for the whole company and live in the project's CLAUDE.md, so every builder reads them first.
+- **Owner's rules** were set by the owner in our talks; each one says the date it was set.
+- **Special permissions** are one-off exceptions the owner gave for a single task (for example, the pooler switching itself on). They cover that task only and are never copied to another.
+
+When two rules seem to clash, the stricter one wins and we ask the owner. A copy of this doc lives in the repo at docs/golden-rules.md, so any future session can read it.
+
+## Company rules
+
+Two company rules sit at the top of CLAUDE.md and bind every builder, helper and reviewer.
+
+### 1. AI never decides
+
+AI recommends and serves; a person decides. "AI" means any language model, forecasting or analytics model, or scoring, bought or built.
+
+|  | What AI may do | Examples |
+| --- | --- | --- |
+| Serve | Give information and drafts straight away | search results, delivery estimates, product text, translations, answers, forecasts, alerts, draft replies |
+| Recommend only | Store a suggestion that waits for a person to Accept, Edit or Reject | refunds, order changes, stock entries, supplier orders, prices and offers, blocking an account, assigning a rider |
+| Never | Apply its own output | no auto-apply of anything that changes money, stock, orders, prices, accounts or people |
+
+- **Accepting uses the human path:** the same function a person calls, logged under that person, never under the AI.
+- **No write access:** AI runs with its own database role. It reads what it needs and writes only to its recommendations record (what, why, which service and version, status, who decided and when).
+- **Labelled:** every AI suggestion is marked AI on screen, with Accept / Edit / Reject.
+- **Not AI:** fixed rules the team sets in Settings (auto-assign the nearest online rider, cancel an unconfirmed B2B order on time) are allowed automation.
+- **Privacy:** phone numbers, addresses and other personal data stay out of AI prompts unless the feature needs them; consent follows the DPDP Act.
+
+### 2. Console 1 and Console 2 are the same Console
+
+Console 2 is Console 1 plus the owner's tools, nothing else.
+
+- **Only in Console 2:** creating orders (and simulations, edits, voids and restores where its rules allow), plus the filters and real figures that go with them (its own and pushed orders left out).
+- **Everything else is shared:** pages, reports, assistants, guides and settings. A feature built once in Console 1 is in Console 2 too.
+- **Never** build a Console 1 feature separately for Console 2, or leave one out of it. Production's Console 2 is its own build of Console 1 with the owner extension.
+
+## Product, words and design rules
+
+The golden rule for words (2 Dec 2026): every message we start is indirect and neutral, about the store, the day, the season or the food, never about the person's habits.
+
+### The words rule
+
+| Never say | Say instead (the kind of line) |
+| --- | --- |
+| "you usually", "we noticed", "based on your orders" | about the store or the day: "Fresh mangoes came in this morning." |
+| day counts, "top-up", "running out", "Running low?" | about the season or the food |
+| "Order again", "Your list is ready", "items you need" | a neutral row title |
+| pressure: "hurry", "last chance", "only 2 left" | nothing: no invented urgency |
+| guilt: "we miss you" | nothing |
+
+- One short warm sentence; no exclamation marks; no capitals for emphasis.
+- Messages the customer is waiting for (order placed, rider near) are clear and direct.
+- Every place on Home and the website counts as a message we start: hero, tiles, row titles, chips, banners, search hints (3 Dec 2026).
+- Business (B2B) messages follow the same rule in plain business words (3 Dec 2026).
+- Phrase library: only approved sentences are sent. AI may suggest a sentence, never send its own words (2 Dec 2026).
+
+### Screens and design
+
+| Rule | Set | Lives in |
+| --- | --- | --- |
+| Value first: the top of every screen and the first places in a row are for what helps the customer shop, save and come back; settings live in Account > Settings | 28 Nov | docs/design-system.md |
+| Never empty: a row with too few items hides itself, title too; no blank boxes, no white space at the end (Console too) | 28 Nov | docs/design-system.md, docs/console-parts.md |
+| Attractive but never untrue: only claims the data backs ("Lowest in 30 days" only from price history; "Packed today" never for packed goods) | 27-28 Nov | docs/design-system.md |
+| One design, both places: the website has what the app has | 28 Nov | docs/design-system.md |
+| Dark mode: one set of screens, two colour sets; the layout never changes; dark mode is never promoted on Home | 28 Nov | docs/design-system.md |
+| Gold surfaces take dark text, never white | company | README.md |
+| No photo, never seen anywhere: a product without a photo is hidden on the website, both apps, search, B2B shops and default lists | 26 Nov | migration 0108 |
+| Photos are copied into our own photo store, never linked to another site | 25 Nov | docs/TODO.md |
+| English only on screen; Telugu and Hindi are not mentioned until they are perfect | 25 Nov | migration 0096 |
+| Owner settings go in a settings table with a Console page, never as hard-coded numbers | Nov | build briefs (COMMON.md) |
+
+### Brand and trademark
+
+- "RationMart" everywhere; RationMart™ until registered, ® only once granted; "a brand of Z Rainbow Pride Private Limited" (26 Nov).
+- The trademark coin is used exactly as registered: never redrawn, recoloured, cropped or stretched; no text around it, nothing over it; clear space around it; at least 32 px (28 Nov).
+
+### Mockups and redesigns
+
+- Golden rule for mockups (2 Dec): only affected screens are updated; new boards only for new screens; nothing is redrawn from scratch; every button, link, field and tab stays; changes across many screens go on one "What changed" page.
+- No control may disappear in a redesign: each build checks a before/after table against docs/screen-inventory (28 Nov).
+- Inspiration screenshots give layout ideas only, never the look, colours, brand or words (28 Nov).
+
+## Safety, privacy and secrets
+
+The owner's phone rule (3 Dec 2026): nothing sensitive is kept on the phone, and a CI test (scripts/phone-safe.test.mjs) fails the build if anyone breaks it.
+
+### The phone rule: three levels
+
+| Level | What | Examples |
+| --- | --- | --- |
+| 1. Never on the phone | anything personal | phone numbers, login codes, full addresses, order history, bills, wallet, payments, GSTIN and business details, chats, personal Home, the customer details in the rider app |
+| 2. Only in the locked safe | what the app needs to stay logged in | the login key, the exact delivery pin |
+| 3. Normal storage | nothing personal | the store's public info, cart items, recent searches, language, theme |
+
+- Personal photos are never saved; they live in memory only.
+- Logout wipes everything except language and theme. Android backups are off.
+
+### Keys and secrets
+
+- Keys are typed by the owner into settings files, Console settings or websites, **never in chat**, never in code, never committed. This covers the Supabase service key, database password, Cashfree and Razorpay secrets, the MSG91 key, the tunnel token, the Firebase service account, EXPO\_TOKEN, the Cloudflare token, ORDER\_NUMBER\_KEY and DATA\_GOV\_IN.
+- Never committed: test-env.env / test.env, testers.csv, .workdir/secrets.json, google-services.json, the Firebase service account file, accounts.csv, the cloudflared key and cert, readable personal data, logs.
+- Live payment keys only in production's settings, never in the test system.
+- ORDER\_NUMBER\_KEY: production will not start without it, and it can never change once orders are numbered (24 Nov).
+- The detach password is never stored; without it locked copies can never be opened (15 Nov).
+- The private list of company people used in pushes and simulations stays with the owner, never in the repository (15 Nov).
+- The owner's photos are never committed, copied into a repo or published (28 Nov).
+- Grievance officer and company details are typed by the owner in Console > Company only, never in code or chat (30 Nov).
+- No model names or model IDs in code, comments, commits or docs.
+
+### Who can reach what
+
+| Rule | Set | Lives in |
+| --- | --- | --- |
+| Console 1 is off the internet (Tailscale only); Console 2 is never on the internet (127.0.0.1 or Tailscale Serve, never Funnel) | 10 Nov | docs/production/DESIGN.md |
+| Nothing but the catalogue works without a login | 10 Nov | migration 0062, supabase/tests/no-login.sql |
+| Admins and the accountant must use two-step login (authenticator); two-step login on every company account | 11 and 26 Nov | migration 0067 |
+| Only the company owner changes roles; the database blocks Console 1 from Console 2 powers | 30 Oct | PRODUCTION\_PLAN.md |
+| Reviewer logins: off by default, only listed numbers, logged; a fixed code can never open a staff or owner account | 28-29 Nov | migration 0116 |
+| Rider positions only go to the people handling that order or store | 23 Nov | docs/TODO.md |
+
+### Privacy of people
+
+- Live map share link: never names, phones or prices; it says "1 stop before yours", never another address (30 Nov).
+- Family cart: members see first names only, never phone, address or full name (28 Nov).
+- Measuring screen speed keeps only the timing, never who or what (3 Dec).
+- AI: no Aadhaar data ever goes to a model; rider names never reach a model; text sent to a model passes a filter that removes emails, phone numbers and pin codes; AI ignores hidden instructions in customer text.
+- Customers' consent follows the DPDP Act; reminders stay Off until the lawyer's check.
+
+## Money and accuracy rules
+
+All money is whole paise, and the database's place\_order is the only source of truth for what a customer pays; screens only show it.
+
+### Prices and tax
+
+| Rule | Set | Lives in |
+| --- | --- | --- |
+| Selling price = MRP for now; a price is never above MRP (shop prices and price suggestions too) | 25 Oct, 15 and 25 Nov | ROADMAP.md, docs/TODO.md |
+| Price suggestion guard: at most ±10% a step, one change a week, 8% profit floor (expiring stock excepted), surge only back towards MRP, staples never surged | 15 Nov | docs/TODO.md |
+| GST only 0, 5, 18 or 40%; 12% and 28% can never come back | 26 Nov | migration 0106 |
+| Banned goods are never listed: alcohol, tobacco and related, prescription medicines (medicines only with the OTC mark) | 26 Nov | migration 0110 |
+| Product details: a value with no good source stays empty, never guessed; "to review" marks are never shown to customers | 26 Nov | docs/TODO.md |
+| B2B: never on credit; prices never changed in negotiation | 25 Oct, 3 Dec | docs/TODO.md |
+
+### Orders, payments and refunds
+
+| Rule | Set | Lives in |
+| --- | --- | --- |
+| A payment is never placed twice; after a time-out we ask the gateway, never assume it failed; paid but not placed means we never ask the customer to pay again | Nov-Dec | docs/next-level-review.md |
+| A placed order cannot be cancelled by the customer (only an online payment that never completed) | \~1 Nov | docs/RUNBOOK.md |
+| Morning deliveries: paid upfront, prices locked, no cancelling once paid | 2 Dec | docs/next-level-review.md |
+| Refunds go back the way the customer paid unless they chose the wallet; we always ask in the help request; the wallet switch starts Off; the wallet is closed store credit | 26 Nov | docs/TODO.md |
+| Refunds of split orders go back whole to the customer's choice | 24 Nov | migration 0093 |
+| Support limits: goodwill up to ₹50, refund up to ₹200 a ticket; above that an admin; an approval is never decided by the person who asked | 11 and 23 Nov | docs/TODO.md |
+| A substitute never costs more than the original; an unlinked substitute only after a call | 11, 15 Nov | docs/TODO.md |
+| Catalogue pages: anything that changes what the customer pays or gets (price, stock, offers, delivery time) is always live, never cached; the order is always built from the server's record | 3 Dec | docs/next-level-review.md |
+| A filed month is locked: the database refuses changes to its orders; only the owner reopens it, with a reason | Nov | ration-owner README |
+
+### Time and tracking
+
+- Every report counts days in India time, midnight to midnight (24-25 Nov).
+- Live tracking never shows a guessed time; distance is used only when the road map fails (30 Nov).
+- 2-day plans have no silent straight-line backup (23 Nov).
+- Delivery-app taps are live only, never saved and sent later (23 Nov).
+
+### The owner's rule for pushed orders
+
+- Only orders are pushed from the test system. Each order's whole story fits inside one window between real deliveries, never in the future, and times are never squeezed.
+- Pushed orders are numbered with a "decimal": 000 for real orders, 001-999 for fitted ones. Stock is net zero, and test wallet money is reset to zero.
+- Console 1 sees pushed and Console 2 orders as real, with no labels and no filters.
+- In production, Console 2 only creates orders (no edit, void or restore); stock is added back on delivery so there is no real loss.
+- "Push now" runs only the plan the owner approved (same fingerprint) and switches systems only after the owner confirms.
+
+## How we work
+
+Every change follows the same path: discuss, the owner decides, record it, wait for "start", build, review, document, release.
+
+> Picture: how we work · 8 steps from a talk to production (see the Claude Doc for the drawing)
+
+The owner's decision (step 2) is the gate: builders and reviewers never decide for the owner; they list open choices as questions.
+
+| Rule | Set | Lives in |
+| --- | --- | --- |
+| Discuss first, one point at a time, in very simple words; "Discuss" means talk before building; each point gets the owner's decision and the owner's own tags ("S" is the owner's symbol, never expanded) | 11 Nov | docs/walkthrough.md, docs/to-discuss.md |
+| Record every decision at once in docs/TODO.md and the related docs, then commit and push | Nov | docs/TODO.md |
+| TODO is the single source of truth | Nov | docs/TODO.md |
+| Golden rule for To-discuss and the audit: discussed and tagged moves to the to-do list; resolved is ticked; half-done becomes a to-do with what is left | 28 Nov | docs/TODO.md |
+| Golden rule for documents: after every task update TODO, To-discuss, the audit csv and checklist, your-work and the two approval docs; downloads at the end of each pause | 28 Nov | docs/TODO.md |
+| "Start" rule: building begins only when the owner says "start" | 30 Oct | PRODUCTION\_PLAN.md |
+| Builds follow only the owner's decisions; anything undecided keeps today's behaviour and goes to To-discuss | 29 Nov | build briefs (COMMON.md, REVIEW.md) |
+| Mockups and builds in the same pause; the owner reviews mockups after (changed 3 Dec from mockups first) | 27 Nov, 3 Dec | docs/TODO.md |
+| Order at a pause: build, then a full bug hunt (every flow, every role), then the documents | 28 Nov | docs/TODO.md |
+| Golden rule for long builds: pause at the usage limit and resume after the reset; commit in small steps | 28 Nov | docs/TODO.md, build briefs |
+| Releases: production runs only the production branch, moved forward only after the change was tried on the test system and the owner says it is good | 30 Oct, 11 Nov | docs/TODO.md |
+| Commits are made as "Claude" with the Co-Authored-By and Claude-Session lines; no pull requests unless asked; never push from build worktrees | Nov | build briefs |
+| One migration per build; old migrations are never edited; a function is replaced from its latest definition | Nov | build briefs |
+| No new npm packages or native modules: apps change by over-the-air update only; anything needing a store build is listed | 28 Nov | build briefs, scripts/phone-safe.test.mjs |
+| Browser tests are fixed properly, never by waiting longer or skipping | 25 Nov | docs/TODO.md |
+| Photo workflows propose changes as pull requests tested by CI, never straight into main | Nov | docs/production/go-live.md |
+| Applications are honest ("about to start"); Play Console answers are prepared just before applying | 26, 30 Nov | docs/TODO.md |
+| Owner documents never invent a decision, price, date or step, and never include secrets or personal details | 25 Nov | docs/final-todo/BRIEF.md |
+| A quarterly AI audit, the first before market launch | 23 Nov | docs/TODO.md |
+| Settings are not pushed until the DevOps decisions are made (DevOps is on hold while the owner collects information) | 30 Nov | docs/TODO.md |
+
+## Automation rules and special permissions
+
+Fixed rules the team controls in Settings may act on their own; AI only suggests; one special permission (the pooler, 4 Dec 2026) lets the infrastructure act by itself, and nothing else gets that freedom without the owner's approval.
+
+### What may act on its own
+
+| Kind | May it act by itself? | Examples |
+| --- | --- | --- |
+| Fixed rule in Settings (not AI) | Yes | auto-assign the nearest online rider; retry rider pick every minute with an alert after 5 minutes; cancel an unconfirmed B2B order on time; busy rule (starts Off); delivery promise range; expire unpaid online orders after 30 minutes; refuse banned words; hide products with no photo; make standing B2B orders; fit pushed orders into windows; hide customer AI buttons after 2 failed laptop-AI checks |
+| AI (any model, forecast or score) | No: a stored suggestion with Accept / Edit / Reject | price suggestions, stock and supplier orders, refunds, what-if results, shelf guides, rider choice, reply drafts |
+| Special permission | Yes, only the one named task | the pooler (below) |
+| Rejected by the owner | Never built | a win-back coupon that sends itself; a one-hour "service recovery" credit (both rejected 2 Dec) |
+
+### The one special permission: the pooler (4 Dec 2026)
+
+- **What:** the database pooler (shared connections) switches itself on when connections reach 70% for 2 minutes, at a safe moment. Only the functions restart; customers paying at that moment are not affected.
+- **Switching off is never automatic:** only an admin switches it off, now or at 3 am.
+- **Everyone is told:** a Console ring, a push and an admin log line.
+- **Place order is safe:** a silent retry with the same idempotency key.
+- **Approved with it:** background work pauses at 85% and resumes below 60% (Auto / Pause now / Never pause), with lane sizes, reserved lines and a Console counter per lane.
+- **Status:** approved, not built yet.
+
+### One-time permissions (finished)
+
+- **25 Nov:** the AI-filled values for the images-v1 catalogue load (sizes, MRP, prices, descriptions, categories, GST, search words) went straight into the default lists, each with its source and confidence. The owner reviews all of them before launch. This exception to "AI never decides" covered that one load only.
+- **26 Nov:** extended once to legal-details research (maker, packer) and photo sorting for the applications.
+
+### Still to decide
+
+- Backup payment gateway (review point 98): a one-tap switch, never switched automatically in the middle of a payment.
+- Reminders: no permission question and no Fewer / Stop buttons (the phone's own switch stays); they stay Off until the lawyer's DPDP check.
+
+## Where each rule lives
+
+The rules live in eight places; the strongest are the ones the code itself enforces, because a build fails or the database refuses when someone breaks them.
+
+### Rules the code enforces
+
+| Rule | Guard | Where |
+| --- | --- | --- |
+| AI never decides; AI writes only suggestions | AI calls switch to the ai\_service database role; CI checks the switch | migration 0040, ci.yml (e2e) |
+| Nothing sensitive on the phone | the phone-safe test fails the build | scripts/phone-safe.test.mjs |
+| Nothing but the catalogue without a login | no-login lockdown and its test | migration 0062, supabase/tests/no-login.sql |
+| Two-step login for admins | the database requires it | migration 0067 |
+| Only the owner changes roles | is\_owner check in the database | public.owners, PRODUCTION\_PLAN.md |
+| GST only 0/5/18/40% | the database refuses other rates | migration 0106 |
+| No photo, never seen | products without a photo are hidden | migration 0108 |
+| Banned goods never listed | refused at entry | migration 0110 |
+| English only on screen | other languages switched off | migration 0096 |
+| A payment is never placed twice | the idempotency key on place-order | packages/api/src/orders.ts |
+| A filed month is locked | the database refuses changes | ration-owner |
+| Never-pushed tables stay in production | the NEVER and KEEP lists of the push | ration-test push/scope.mjs |
+| Production needs ORDER\_NUMBER\_KEY and its own keys | the start refuses without them | scripts/system/stack.mjs |
+
+### The documents
+
+| Document | What it holds |
+| --- | --- |
+| CLAUDE.md | the two company rules; every builder reads it first |
+| docs/design-system.md | words rule (section 8), value first, never empty, never untrue, dark mode |
+| docs/TODO.md | every decision with its date; the golden rules for documents, To-discuss, long builds; the pooler permission |
+| docs/next-level-review.md | the review points and the 2-4 Dec decisions (phone rule, words rule, caching, payments) |
+| docs/to-discuss.md and docs/walkthrough.md | discuss-first, the owner's tags, open questions |
+| PRODUCTION\_PLAN.md | the start rule, Console 2 powers, pushed orders seen as real |
+| ration-test docs/DESIGN.md | push, undo, NEVER list, the owner's rule for pushed orders |
+| Build briefs (BRIEF-COMMON.md, COMMON.md, REVIEW.md) | commit rules, no model names, migrations, no new native modules, reviewers never decide |
+
+A copy of this doc is kept at docs/golden-rules.md in the repo.
