@@ -151,14 +151,14 @@ isOneToOne: false
                   ]
                 },"ai_features": {
                   Row: {
-                    "daily_allowance": number | null,"fallback": string,"gemini_model": string,"keep_for_training": boolean,"key": string,"last_reviewed": string | null,"local_model": string,"mode": string,"model": string,"monthly_budget_usd": number,"name": string,"notes": string | null,"owner": string | null,"purpose": string,"route": (string)[],"success_measure": string,"updated_at": string,"updated_by": string | null
+                    "daily_allowance": number | null,"fallback": string,"gemini_model": string,"keep_for_training": boolean,"key": string,"last_reviewed": string | null,"local_model": string,"mode": string,"model": string | null,"monthly_budget_usd": number,"name": string,"notes": string | null,"owner": string | null,"purpose": string,"route": (string)[],"success_measure": string,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "daily_allowance"?: number | null,"fallback": string,"gemini_model"?: string,"keep_for_training"?: boolean,"key": string,"last_reviewed"?: string | null,"local_model"?: string,"mode"?: string,"model"?: string,"monthly_budget_usd"?: number,"name": string,"notes"?: string | null,"owner"?: string | null,"purpose": string,"route"?: (string)[],"success_measure": string,"updated_at"?: string,"updated_by"?: string | null
+                    "daily_allowance"?: number | null,"fallback": string,"gemini_model"?: string,"keep_for_training"?: boolean,"key": string,"last_reviewed"?: string | null,"local_model"?: string,"mode"?: string,"model"?: string | null,"monthly_budget_usd"?: number,"name": string,"notes"?: string | null,"owner"?: string | null,"purpose": string,"route"?: (string)[],"success_measure": string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "daily_allowance"?: number | null,"fallback"?: string,"gemini_model"?: string,"keep_for_training"?: boolean,"key"?: string,"last_reviewed"?: string | null,"local_model"?: string,"mode"?: string,"model"?: string,"monthly_budget_usd"?: number,"name"?: string,"notes"?: string | null,"owner"?: string | null,"purpose"?: string,"route"?: (string)[],"success_measure"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "daily_allowance"?: number | null,"fallback"?: string,"gemini_model"?: string,"keep_for_training"?: boolean,"key"?: string,"last_reviewed"?: string | null,"local_model"?: string,"mode"?: string,"model"?: string | null,"monthly_budget_usd"?: number,"name"?: string,"notes"?: string | null,"owner"?: string | null,"purpose"?: string,"route"?: (string)[],"success_measure"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -1008,6 +1008,26 @@ isOneToOne: false
       columns: ["store_id"]
 isOneToOne: false
       referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"console_export_log": {
+                  Row: {
+                    "at": string,"filters": (string)[],"id": number,"person_id": string | null,"role": string,"rows": number,"what": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at"?: string,"filters"?: (string)[],"id"?: never,"person_id"?: string | null,"role": string,"rows": number,"what": string
+                  }
+                  Update: {
+                    "at"?: string,"filters"?: (string)[],"id"?: never,"person_id"?: string | null,"role"?: string,"rows"?: number,"what"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "console_export_log_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -7763,6 +7783,9 @@ isOneToOne: false
 "admin_update_store_ops_settings":
 { Args: { "p_settings": Json }; Returns: Json
                            },
+"admin_update_support_rules":
+{ Args: { "p_patch": Json }; Returns: Json
+                           },
 "admin_update_wallet_credit_settings":
 { Args: { "p_confirm_above": number,"p_max_credit": number }; Returns: Json
                            },
@@ -8303,6 +8326,9 @@ isOneToOne: false
 { Args: { "p_filters"?: Json,"p_limit"?: number,"p_offset"?: number }; Returns: {
               "cancel_reason": string,"cancelled_at": string,"channel": string,"coupon_code": string,"created_at": string,"customer_id": string,"customer_name": string,"customer_phone": string,"delivered_at": string,"delivery_fee": number,"discount": number,"failed": boolean,"handling_fee": number,"id": string,"items": number,"order_number": string,"payment_method": string,"rider_name": string,"status": string,"store_code": string,"store_id": string,"store_name": string,"subtotal": number,"tip": number,"total": number,"total_count": number,"units": number
             }[]
+                           },
+"console_record_export":
+{ Args: { "p_filters"?: Json,"p_rows": number,"p_what": string }; Returns: undefined
                            },
 "cook_tonight":
 { Args: { "p_dish_id": string,"p_people"?: number,"p_store_id"?: string }; Returns: Json
