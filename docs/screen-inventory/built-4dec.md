@@ -115,6 +115,7 @@ question for the owner). Not built: Account › Notifications "Business messages
 | Console › Settings › Reports levels | 9 morning and 7 scorecard target rows | + 5 B2B target rows |
 | Terms and privacy notice (app, website) | all sections | + one B2B section in each, marked as a draft for the lawyer |
 
-## 8. Placeholder
+## 8. The reviews (0157, 0158, 0159)
 
-**[Placeholder: any screen or control the reviews rv-b2b and rv-orders (still running on 4 Dec 2026) add or change goes here.]**
+The three reviews changed no screen and no control: their fixes are in the database, one server function
+(cloudflare-purge) and the two memory screens' refresh (no new control).
