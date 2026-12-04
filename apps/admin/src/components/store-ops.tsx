@@ -44,12 +44,14 @@ export function StoreOpsSettingsCard() {
   );
 }
 
-/** Dashboard > Alerts: packed cold orders waiting, and the road-map engine being off (2-day plans). */
+/** Dashboard > Alerts: packed cold orders waiting, orders without a rider (0156), and the road-map engine being off (2-day plans). */
 export function StoreOpsAlerts({ alerts, onSeen, busy }: { alerts: ConsoleAlert[]; onSeen: (id: string) => void; busy: boolean }) {
   const all = alerts as (Omit<ConsoleAlert, "kind"> & { kind: string })[];
   const road = all.filter((a) => a.kind === "road_map");
   const cold = all.filter((a) => a.kind === "cold_wait");
-  if (!road.length && !cold.length) return null;
+  // checkout build (0156): orders still without a rider past the setting.
+  const riderless = all.filter((a) => a.kind === "no_rider");
+  if (!road.length && !cold.length && !riderless.length) return null;
   return (
     <div className="space-y-2">
       {road.map((a) => {
@@ -65,6 +67,25 @@ export function StoreOpsAlerts({ alerts, onSeen, busy }: { alerts: ConsoleAlert[
           </div>
         );
       })}
+      {riderless.length ? (
+        <div>
+          <p className="mb-1 text-xs text-muted">Orders still without a rider. Each is tried again every minute and closes once a rider has it.</p>
+          <ul className="divide-y divide-line-soft rounded-lg border border-danger/30 bg-danger-tint">
+            {riderless.map((a) => {
+              const d = a.details as { order_id?: string; order_number?: string; since?: string };
+              return (
+                <li key={a.id} className={`flex flex-wrap items-center gap-2 px-3 py-1.5 ${a.seen_at ? "opacity-60" : ""}`}>
+                  <span className="min-w-0 flex-1">
+                    <Link href={`/orders/${d.order_id}`} className="font-bold text-primary-ink">#{d.order_number}</Link> · no rider since {d.since ? fmtTime(d.since) : "—"}
+                    <span className="text-muted"> · {a.store_code}</span>
+                  </span>
+                  {a.seen_at ? <span className="text-xs text-muted">seen</span> : <Button size="sm" variant="ghost" loading={busy} onClick={() => onSeen(a.id)}>Seen</Button>}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
       {cold.length ? (
         <div>
           <p className="mb-1 text-xs text-muted">Packed orders with cold items waiting for a rider. Each closes once the order is picked up.</p>

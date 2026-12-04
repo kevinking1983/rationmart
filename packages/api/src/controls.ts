@@ -72,11 +72,14 @@ export interface ConsoleAlert {
 /** An alert that rings in the Console (0095). */
 export interface RingingAlert {
   id: string;
-  kind: "cold_wait" | "road_map";
+  kind: "cold_wait" | "road_map" | "no_rider";
   store_id: string | null;
   store_code: string | null;
   store_name: string | null;
-  /** cold_wait: order_id, order_number, since, cold (chilled | frozen); road_map: why (off | down), slot_start. */
+  /**
+   * cold_wait: order_id, order_number, since, cold (chilled | frozen); road_map: why (off | down), slot_start;
+   * no_rider (checkout build, 0156): order_id, order_number, channel, since, minutes.
+   */
   details: Record<string, unknown>;
   opened_at: string;
 }

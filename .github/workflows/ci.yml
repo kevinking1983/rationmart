@@ -108,6 +108,10 @@ jobs:
       - name: Server timing and the catalogue purge (speed build)
         working-directory: supabase/functions
         run: deno check cloudflare-purge/index.ts && deno test --allow-env _shared/timing.test.ts cloudflare-purge/
+      # checkout build (0156): the rider picked just after the order (started by the database with the service key).
+      - name: Picking the rider just after the order (checkout build)
+        working-directory: supabase/functions
+        run: deno check assign-riders/index.ts && deno test --allow-env assign-riders/
 
   vision:
     name: Vision service (its logic, with fake models)
@@ -436,6 +440,9 @@ jobs:
       # b2bhome build (0154): the starting profiles per type of business, estimate to own patterns, the Business Home's two packages, Business reminders.
       - name: The Business Home (0154; starting profiles, own patterns, the shop's and the business's packages, Business reminders)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/b2bhome.sql
+      # checkout build (0156): the rider picked just after the order, the retry every minute and the 5-minute alert; the busy gate still refuses.
+      - name: Rider assignment after the order (0156; retry, the no-rider alert, the busy gate)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/checkout.sql
 
   e2e:
     name: End-to-end on the open-source stack

@@ -24,6 +24,8 @@ import { addressesApi, b2bOrdersApi, catalogApi, couponsApi, forOthersApi, order
 import { useBusinessProfile } from "@/lib/b2b";
 import { useMyDues } from "@/lib/door";
 import { openCheckout, usePaymentOptions } from "@/lib/payments";
+// checkout build (point 26): the busy rule re-checked every minute; the gateway's page made ready early.
+import { useCartBusy, useWarmGateway } from "@/lib/checkoutReady";
 import { shareMessage, shareNote, type ShareResult } from "@/lib/share";
 import { webTimer } from "@/lib/speed";
 import { useWalletOn } from "@/lib/wallet";
@@ -264,6 +266,9 @@ export default function CheckoutPage() {
   const split = walletSplit(payable, wallet, walletUsable && !walletOff);
   const method: PaymentMethod | null = split.covers && !b2b ? "ration_wallet" : pay;
   const online = !split.covers && pay !== null && ONLINE.includes(pay);
+  // checkout build: the busy state now and every minute (10-minute carts), and the gateway's script loaded before Pay.
+  const busyText = useCartBusy(lines.length);
+  useWarmGateway(paymentOptions, { b2b, acceptsAtOnce, online });
 
   const place = useMutation({
     mutationFn: async (): Promise<{ orderId: string; paid: boolean }> => {
@@ -385,6 +390,8 @@ export default function CheckoutPage() {
   const placeBlock = (
     <>
     {issues ? <p className="pt-2 text-center text-caption text-danger-ink" role="status">{issues}</p> : null}
+    {/* checkout build: riders busy or none online; Place order greyed until the next minute's answer opens it. */}
+    {busyText ? <p className="pt-2 text-center text-caption font-semibold text-danger-ink" role="status">{busyText}</p> : null}
     <div className="mt-2 flex items-center gap-3">
       <a href="#pay" className="min-w-0 shrink-0">
         <span className="block text-small font-extrabold uppercase tracking-wide text-muted">Pay using ▴</span>
@@ -607,7 +614,8 @@ export default function CheckoutPage() {
             <h2 className="mb-3 text-section font-extrabold">Bill</h2>
             <BillRows bill={bill} storeDeliveryFee={b2b ? 0 : rules.delivery_fee} freeDeliveryCoupon={coupon?.discount_type === "free_delivery"} />
             {error ? <p className="mt-3 text-body text-danger-ink" role="alert">{error}</p> : null}
-            <StoreClosedNotice className="mt-3" />
+            {/* While riders are busy the cart's own line (by Place order) says it, with "Your cart is saved." */}
+            {busyText ? null : <StoreClosedNotice className="mt-3" />}
             {blocked ? <div className="mt-4"><InviteOnlyNotice status={sectionStatus!} compact /></div> : null}
             {/* A laptop: Place order under the bill, in the side panel (the mockup); the footer below does it elsewhere. */}
             <div className="mt-4 hidden border-t border-line-soft pt-3 lg:block">{placeBlock}</div>

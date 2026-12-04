@@ -478,6 +478,8 @@ export const startStack = async (sys, { beforeMigrations = null } = {}) => {
  * together, combos and trending (0118); every 10 minutes, the reminders (notify build, 0143); every
  * minute, the stores' Home packages that changed or are past their backstop (home build, 0148); every
  * minute the catalogue pages to forget at Cloudflare and weekly the slow-question list (speed, 0152).
+ * Every minute, the riders for orders still waiting for one (checkout build, 0156; the retry and the
+ * Console's no-rider alert).
  * Scheduling again replaces the jobs of the same
  * name, so a start never doubles them.
  */
@@ -493,6 +495,7 @@ select public.schedule_discover_job();
 select public.schedule_notifier_job();
 select public.schedule_home_packages_job();
 select public.schedule_speed_jobs();
+select public.schedule_rider_assign_job();
 `;
 export const scheduleJobs = (profile) => {
   try {

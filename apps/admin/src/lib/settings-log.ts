@@ -129,6 +129,8 @@ const FIELD_LABEL: Record<string, string> = {
   customer_ordering_open: "Customer ordering open",
   freshness_promise: "Keep the freshness promise",
   cold_wait_min: "Cold items wait at most (min)",
+  // checkout build (0156).
+  no_rider_alert_min: "Alert when an order has no rider for (min)",
   max_credit: "Most credit at once",
   confirm_above: "Second confirmation above",
   per_hour: "Codes per hour",

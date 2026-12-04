@@ -9,6 +9,8 @@ import { makeStyles, useTheme } from "@/lib/theme";
 import { selectCount, selectSubtotal, useCart, useCartLines } from "@/stores/cart";
 import { formatInr } from "@ration/shared";
 import { freeDeliveryLeft, type HomeStorePackage } from "@ration/api";
+// checkout build (point 26 C): the ways to pay fetched while the cart has items, so Checkout opens ready.
+import { usePrefetchPayments } from "@/lib/checkoutReady";
 
 /**
  * Space to leave under scrolling content so its last row is not hidden behind the CartBar (and,
@@ -38,6 +40,7 @@ export function CartBar({ bottom = 0, inTabs = false, fees, minimum = null }: {
   const subtotal = useCart(selectSubtotal);
   const lines = useCartLines();
   const insets = useSafeAreaInsets();
+  usePrefetchPayments(count);
   if (count === 0) return null;
   const items = `${count} ${count === 1 ? "item" : "items"}`;
   const left = freeDeliveryLeft(fees, subtotal);

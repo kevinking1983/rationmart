@@ -11,7 +11,7 @@ import { useChimeOnce } from "@/lib/live";
 
 import { Button, fmtTime } from "./ui";
 
-// Cold-wait and road-map alerts ring in the Console (0095): while any Console page is open, a new one
+// Cold-wait, road-map and no-rider (checkout build, 0156) alerts ring in the Console (0095): while any Console page is open, a new one
 // plays the new-order chime once and shows a browser pop-up (or, without permission, a banner here).
 // Before, they showed only on the Dashboard's Alerts card, where nobody might be looking.
 
@@ -46,7 +46,15 @@ const notificationsSupported = () => typeof window !== "undefined" && "Notificat
 
 /** The words for an alert, the same as on the Dashboard's Alerts card. */
 const describe = (a: RingingAlert): { title: string; body: string; href: string } => {
-  const d = a.details as { order_id?: string; order_number?: string; since?: string; cold?: string; why?: string; slot_start?: string };
+  const d = a.details as { order_id?: string; order_number?: string; since?: string; cold?: string; why?: string; slot_start?: string; minutes?: number };
+  // checkout build (0156): the rider is tried again every minute; past the setting the Console is told.
+  if (a.kind === "no_rider") {
+    return {
+      title: "No rider yet",
+      body: `Order #${d.order_number ?? "—"} has waited for a rider since ${d.since ? fmtTime(d.since) : "—"}${a.store_code ? ` · ${a.store_code}` : ""}. It is tried again every minute; give it a rider by hand if one is free.`,
+      href: d.order_id ? `/orders/${d.order_id}` : "/control-room",
+    };
+  }
   if (a.kind === "road_map") {
     return {
       title: `Road map engine is ${d.why === "down" ? "down" : "off"}: plan not released`,
@@ -134,7 +142,7 @@ export function ConsoleAlertRinger() {
     <>
       {permission === "default" && !asked ? (
         <div className="flex flex-wrap items-center gap-3 border-b border-accent bg-accent-tint px-4 py-2 text-sm" role="region" aria-label="Alert pop-ups">
-          <span className="min-w-0 flex-1">Get a pop-up and a sound when cold items wait for a rider or the road map is off, even while this tab is behind others?</span>
+          <span className="min-w-0 flex-1">Get a pop-up and a sound when cold items wait for a rider, an order has no rider yet or the road map is off, even while this tab is behind others?</span>
           <Button size="sm" onClick={() => void askPermission()}>Turn on pop-ups</Button>
           <Button size="sm" variant="ghost" onClick={noThanks}>No thanks</Button>
         </div>

@@ -24,8 +24,29 @@ export interface RiderRules {
   offer_accept_s: number;
   retrip_margin_pct: number;
   rating_days: number;
+  /** checkout build (0156): minutes an order may wait for a rider before the Console is alerted. */
+  no_rider_alert_min: number;
   updated_at?: string;
   updated_by_name?: string | null;
+}
+
+/**
+ * checkout build (0156): an order still without a rider past rider_rules.no_rider_alert_min. The rider
+ * is picked just after the order and tried again every minute (a fixed rule, not AI).
+ */
+export interface RiderlessOrder {
+  id: string;
+  order_number: string;
+  channel: string;
+  status: string;
+  store_name: string;
+  store_code: string;
+  waiting_since: string;
+  minutes: number;
+  tries: number;
+  last_try_at: string | null;
+  /** The setting's minutes (the card says "no rider after 5 min"). */
+  alert_after: number;
 }
 
 export interface PoolOrder {
@@ -235,6 +256,8 @@ export const createRiderAppApi = (client: Client) => ({
     checkMock: (orderId: string, genuine: boolean, note: string): Promise<unknown> => call(client, "admin_check_door_mock", { p_order_id: orderId, p_genuine: genuine, p_note: note }),
     retrips: (status: Retrip["status"] | null = "pending"): Promise<Retrip[]> => call<Retrip[] | null>(client, "admin_retrips", { p_status: status }).then((r) => r ?? []),
     decideRetrip: (id: string, approve: boolean, note?: string): Promise<RetripCheck> => call(client, "admin_decide_retrip", { p_id: id, p_approve: approve, p_note: note || undefined }),
+    // checkout build (0156): the control room's "Orders without a rider" (waiting past the setting).
+    riderless: (): Promise<RiderlessOrder[]> => call<RiderlessOrder[] | null>(client, "admin_riderless_orders").then((r) => r ?? []),
   },
 });
 

@@ -9,7 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 
-import { NO_ONLINE_PAYMENTS, isCashfree, type CashfreeCheckout, type PaymentCheckout, type RazorpayCheckout, type SheetResult } from "@ration/api";
+import { NO_ONLINE_PAYMENTS, PAYMENT_OPTIONS_KEY, PAYMENT_OPTIONS_STALE_MS, isCashfree, type CashfreeCheckout, type PaymentCheckout, type RazorpayCheckout, type SheetResult } from "@ration/api";
 
 import { ordersApi } from "@/lib/api/orders";
 import { env } from "@/lib/env";
@@ -29,7 +29,8 @@ const loadRazorpay = (): RazorpayModule | null => {
 
 /** What checkout may offer, from the server's keys (not from the build). */
 export const usePaymentOptions = () => {
-  const q = useQuery({ queryKey: ["payment-options"], queryFn: ordersApi.paymentOptions, staleTime: 60_000 });
+  // The View cart bar fetches the same query early (checkout build: lib/checkoutReady.ts).
+  const q = useQuery({ queryKey: [...PAYMENT_OPTIONS_KEY], queryFn: ordersApi.paymentOptions, staleTime: PAYMENT_OPTIONS_STALE_MS });
   const options = q.data ?? NO_ONLINE_PAYMENTS;
   // The app can pay only where the server says so (Cashfree needs the website's payment page).
   // loading: until the first answer the options are only a placeholder; the cart offers none yet.
