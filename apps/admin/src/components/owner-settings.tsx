@@ -1,6 +1,6 @@
 "use client";
 
-import { describeOwnerSettingsError, type AppStatus } from "@ration/api";
+import { describeOwnerSettingsError, isBuildNumber, type AppStatus } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -11,13 +11,19 @@ import { SettingChanges } from "./setting-changes";
 
 const APP_LABEL: Record<AppStatus["app"], string> = { customer: "Customer app (RATION)", delivery: "Delivery app (RATION Delivery)" };
 
-/** One app's version settings: below the lowest version it must be updated, below the latest it suggests it. */
+/**
+ * One app's version settings: below the lowest build it must be updated, below the latest it suggests
+ * it. Build numbers (release build, R66): every build says version 0.1.0, but each has its own number.
+ */
 function AppVersionForm({ status }: { status: AppStatus }) {
   const qc = useQueryClient();
   const [f, setF] = useState({ min_version: status.min_version ?? "", latest_version: status.latest_version ?? "", update_url: status.update_url ?? "", message: status.message ?? "" });
   const [note, setNote] = useState<{ text: string; ok: boolean } | null>(null);
   const save = useMutation({
-    mutationFn: () => ownerSettings.setAppStatus({ app: status.app, ...f }),
+    mutationFn: () => {
+      if (!isBuildNumber(f.min_version) || !isBuildNumber(f.latest_version)) throw new Error("BAD_VERSION");
+      return ownerSettings.setAppStatus({ app: status.app, ...f });
+    },
     onSuccess: () => {
       setNote({ text: "Saved. The app checks this when it opens.", ok: true });
       void qc.invalidateQueries({ queryKey: qk.appStatuses });
@@ -32,8 +38,8 @@ function AppVersionForm({ status }: { status: AppStatus }) {
     <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
       <p className="text-sm font-medium">{APP_LABEL[status.app]}</p>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Lowest version that may be used" placeholder="for example 1.0.0" value={f.min_version} onChange={(e) => set({ min_version: e.target.value })} />
-        <Field label="Latest version" placeholder="for example 1.2.0" value={f.latest_version} onChange={(e) => set({ latest_version: e.target.value })} />
+        <Field label="Lowest build that may be used" placeholder="for example 12" inputMode="numeric" value={f.min_version} onChange={(e) => set({ min_version: e.target.value })} />
+        <Field label="Latest build" placeholder="for example 14" inputMode="numeric" value={f.latest_version} onChange={(e) => set({ latest_version: e.target.value })} />
       </div>
       <Field label="Update link" placeholder="https://..." value={f.update_url} onChange={(e) => set({ update_url: e.target.value })} />
       <Field label="Message (optional)" maxLength={300} value={f.message} onChange={(e) => set({ message: e.target.value })} />
@@ -80,7 +86,7 @@ export function OwnerSettingsCard() {
       <div className="mt-6 space-y-2">
         <p className="text-sm font-semibold">App versions</p>
         <p className="text-xs text-muted">
-          Each app checks these when it opens. Below the lowest version it shows &quot;Please update&quot; and cannot be used; below the latest version it shows a notice people can close. Both open the update link. Leave a version empty for no check.
+          Each app checks these when it opens. Below the lowest build it shows &quot;Please update&quot; and cannot be used; below the latest build it shows a notice people can close. Both open the update link. Leave a build empty for no check. The build number is the app&apos;s version code: expo.dev &gt; Builds shows it for each build, and the app shows it on the Please update screen.
         </p>
         {apps.data ? (
           <div className="space-y-6 pt-2">

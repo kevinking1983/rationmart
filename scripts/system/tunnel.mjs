@@ -30,6 +30,13 @@ import { PRIVATE_CONSOLE_PORT } from "./cloudflare.mjs";
 import { shown } from "./profile.mjs";
 import { fail, has, isWindows, run, runStatus, say, sleep, startProcess, stopProcess } from "./procs.mjs";
 
+/**
+ * release build (R33): the Tailscale container's image when TAILSCALE_IMAGE is empty. An exact
+ * version (what "stable" was on 4 Dec 2026), so a restart never picks up a new release by itself;
+ * move it on purpose.
+ */
+export const TAILSCALE_IMAGE = "tailscale/tailscale:v1.104.7";
+
 /** Funnel allows only these three public ports per Tailscale machine. */
 export const FUNNEL_PORTS = { web: 443, console: 8443, api: 10000 };
 
@@ -266,7 +273,7 @@ put it after TS_AUTHKEY= in ${settingsFile}, and start again.`;
       // A fresh container every start, so changed settings apply; the login stays in the volume.
       run("docker", ["rm", "-f", name], { quiet: true, check: false });
       try {
-        run("docker", containerArgs({ name, volume, configDir, hostname, image: t.image || "tailscale/tailscale:stable", system: profile.name, withAuthKey: !!t.authKey }), {
+        run("docker", containerArgs({ name, volume, configDir, hostname, image: t.image || TAILSCALE_IMAGE, system: profile.name, withAuthKey: !!t.authKey }), {
           quiet: true,
           env: t.authKey ? { TS_AUTHKEY: t.authKey } : {},
         });

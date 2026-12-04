@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { production } from "../prod.mjs";
 import { fakeProfile, tmpDir } from "./fixtures.mjs";
 import { isWindows } from "./procs.mjs";
-import { FUNNEL_PORTS, containerArgs, createTunnel, funnelServes, funnelUrls, isPublic, localUrls, serveConfig, tunnelMemory } from "./tunnel.mjs";
+import { FUNNEL_PORTS, TAILSCALE_IMAGE, containerArgs, createTunnel, funnelServes, funnelUrls, isPublic, localUrls, serveConfig, tunnelMemory } from "./tunnel.mjs";
 
 test("serve.json for production's Tailscale machine: Funnel on 443, 8443 and 10000 to the website, Console 1 and API", () => {
   const config = serveConfig(production.ports);
@@ -55,7 +55,9 @@ test("docker run for the Tailscale container: own name, state volume, serve conf
 });
 
 test("production's tunnel: its own Tailscale container by default (ration-prod), none when TUNNEL=none", () => {
-  assert.deepEqual(production.tunnel({}), { kind: "tailscale-container", hostname: "ration-prod", image: "tailscale/tailscale:stable", authKey: "" });
+  // release build (R33): an exact version, never the moving "stable".
+  assert.equal(TAILSCALE_IMAGE, "tailscale/tailscale:v1.104.7");
+  assert.deepEqual(production.tunnel({}), { kind: "tailscale-container", hostname: "ration-prod", image: TAILSCALE_IMAGE, authKey: "" });
   assert.deepEqual(production.tunnel({ TS_HOSTNAME: "ration-live", TAILSCALE_IMAGE: "tailscale/tailscale:v1.90", TS_AUTHKEY: "tskey-auth-x" }), {
     kind: "tailscale-container",
     hostname: "ration-live",

@@ -152,7 +152,7 @@ company owner, see 4; a generic command every system's runner has), `ordering op
 
 ### Production internet: a Tailscale container
 `docker run -d --name ration-prod-tailscale --restart unless-stopped` with the image from
-`TAILSCALE_IMAGE` (default `tailscale/tailscale:stable`), `TS_AUTHKEY` (owner types it into
+`TAILSCALE_IMAGE` (default `tailscale/tailscale:v1.104.7`, an exact version), `TS_AUTHKEY` (owner types it into
 `production.env`), `TS_HOSTNAME=ration-prod`, `TS_USERSPACE=true`, state volume
 `ration-prod-tailscale-state` and `TS_SERVE_CONFIG=/config/serve.json`. The serve config declares
 Funnel on 443 → website, 8443 → Console 1, 10000 → API, each proxied to `host.docker.internal:<port>`.

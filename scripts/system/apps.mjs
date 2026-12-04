@@ -155,6 +155,55 @@ export const staleTargets = (sys, st, force = false) => {
 /** The build folder of one of the apps. */
 const buildDir = (profile, t) => path.join(profile.root, t.dir, t.distDir);
 
+// ---------------------------------------------------------------------------
+// release build (R69): the previous website build's script files stay one release
+// ---------------------------------------------------------------------------
+// Cloudflare keeps catalogue pages up to about 6 minutes (lib/described.ts), and a build empties
+// the build folder, so a page saved before a release would ask for script files that are gone. The
+// previous build's own files under static/ (their names carry a content hash, so they never clash)
+// are put aside before the build and put back beside the new ones after it; only one release back,
+// so the folder does not grow.
+
+/** The list of the files a build made itself, kept in its build folder. */
+const OWN_STATIC = "static-own.json";
+const staticFiles = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => fs.statSync(path.join(dir, f)).isFile()) : []);
+const asideDir = (profile, t) => path.join(profile.root, t.dir, `${t.distDir}-previous-static`);
+
+/** Before a website build: its current build's own static files go aside (unless a failed build left them there). */
+export const keepPreviousScripts = (profile, t) => {
+  if (t.key !== "web") return;
+  const aside = asideDir(profile, t);
+  if (fs.existsSync(aside)) return; // a build that failed left the last good build's files there
+  const dir = path.join(buildDir(profile, t), "static");
+  let own;
+  try {
+    own = JSON.parse(fs.readFileSync(path.join(buildDir(profile, t), OWN_STATIC), "utf8"));
+  } catch {
+    own = staticFiles(dir);
+  }
+  for (const f of own) {
+    const from = path.join(dir, f);
+    if (!fs.existsSync(from)) continue;
+    fs.mkdirSync(path.dirname(path.join(aside, f)), { recursive: true });
+    fs.copyFileSync(from, path.join(aside, f));
+  }
+};
+
+/** After a website build: it records its own files, and the previous build's come back beside them. */
+export const restorePreviousScripts = (profile, t) => {
+  if (t.key !== "web") return;
+  const dir = path.join(buildDir(profile, t), "static");
+  fs.writeFileSync(path.join(buildDir(profile, t), OWN_STATIC), JSON.stringify(staticFiles(dir)));
+  const aside = asideDir(profile, t);
+  for (const f of staticFiles(aside)) {
+    const to = path.join(dir, f);
+    if (fs.existsSync(to)) continue;
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.copyFileSync(path.join(aside, f), to);
+  }
+  fs.rmSync(aside, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+};
+
 /**
  * The build folders on this computer that hold a console extension's code: its own Console's
  * (separate) and the system's Console when it was built with one (inline). Taking the extension
@@ -233,6 +282,7 @@ export const buildApps = (sys, st, force = false, only = null) => {
   };
   for (const t of stale) {
     clearOtherTypes(profile, t);
+    keepPreviousScripts(profile, t);
     let made = t;
     try {
       build(t);
@@ -247,6 +297,7 @@ export const buildApps = (sys, st, force = false, only = null) => {
       say(`Building the ${t.label} again, without the console extension`);
       build(made);
     }
+    restorePreviousScripts(profile, made);
     built[t.key] = targetPrint(sys, st, made, head); // a later start rebuilds only what did not finish
     built.ids = { ...built.ids, [t.key]: buildId(profile, t) };
     // Which builds hold an extension's code (so taking it out finds them).
