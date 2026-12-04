@@ -101,15 +101,14 @@ export const createTrackingApi = (client: Client) => ({
    * flag (a fake-GPS app); door steps taken on such a position are flagged for an admin (0085).
    */
   publishPosition: async (lat: number, lng: number, heading?: number | null, mocked?: boolean | null): Promise<void> => {
-    const rpc = client.rpc.bind(client) as unknown as (fn: string, args: Record<string, unknown>) => PromiseLike<{ error: unknown }>;
-    const { error } = await rpc("rider_update_location", { p_lat: lat, p_lng: lng, p_heading: heading ?? undefined, p_mocked: mocked ?? undefined });
+    // (Untyped call: binding the fully typed rpc is too deep for the compiler with the regenerated types.)
+    const { error } = await (client as unknown as { rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ error: unknown }> }).rpc("rider_update_location", { p_lat: lat, p_lng: lng, p_heading: heading ?? undefined, p_mocked: mocked ?? undefined });
     if (error) throw error;
   },
 
   /** A shared order's map by its link (no login needed). Throws SHARE_NOT_FOUND / SHARE_OFF / SHARE_EXPIRED. */
   sharedTrack: async (token: string): Promise<SharedTrack> => {
-    const rpc = client.rpc.bind(client) as unknown as (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
-    const { data, error } = await rpc("share_track", { p_token: token });
+    const { data, error } = await (client as unknown as { rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }> }).rpc("share_track", { p_token: token });
     if (error) throw new Error(error.message);
     return data as SharedTrack;
   },

@@ -36,8 +36,8 @@ export type AddressInput = Omit<Address, "id" | "user_id" | "created_at" | "kind
   Partial<Pick<Address, "kind" | "for_name" | "saved" | "location_request_id" | "floor" | "lift">>;
 
 const COLUMNS = "id, user_id, label, recipient_name, recipient_phone, line1, line2, landmark, city, state, pincode, lat, lng, is_default, created_at, kind, for_name, saved, location_request_id, floor, lift";
-// The generated database types predate 0120's columns.
-const table = (client: Client) => (client as unknown as { from: (t: string) => ReturnType<Client["from"]> }).from("addresses");
+// customer build: the regenerated database types have 0120's columns, so the table is typed again.
+const table = (client: Client) => client.from("addresses");
 
 export const createAddressesApi = (client: Client) => ({
   list: async (): Promise<Address[]> => {

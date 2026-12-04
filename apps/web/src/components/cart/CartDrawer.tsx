@@ -7,7 +7,7 @@ import { ProductImage } from "@/components/catalog/ProductCard";
 import { Button } from "@/components/ui";
 import { selectSubtotal, useCart, useCartLines } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
-import { cartIssuesBlock, cartLineIssueText, deliveryPromise, honestPromise, openingSoonLine, storeIdOf } from "@ration/api";
+import { cartIssuesBlock, cartLineCutText, cartLineIssueText, deliveryPromise, honestPromise, openingSoonLine, storeIdOf } from "@ration/api";
 import { formatInr } from "@ration/shared";
 import { useDialog } from "@/lib/dialog";
 // checkout build (point 26): the busy rule re-checked while the cart shows; checkout made ready early.
@@ -49,6 +49,8 @@ export function CartDrawer() {
                   <div className="min-w-0 flex-1">
                     <p className="line-clamp-2 text-label font-semibold">{l.name}</p>
                     <p className="text-small text-muted">{l.unit_label}</p>
+                    {/* customer build (R44): the store's stock cut this line down; say so. */}
+                    {cartLineCutText(l) ? <p className="text-xs text-danger-ink" role="status">{cartLineCutText(l)}</p> : null}
                     <p className="text-label font-extrabold">{l.mrp > l.price ? <s className="mr-1.5 text-small font-normal text-muted">{formatInr(l.mrp * l.quantity)}</s> : null}{formatInr(l.price * l.quantity)}</p>
                   </div>
                   {l.available <= 0 ? (

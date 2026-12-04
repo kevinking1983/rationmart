@@ -7,18 +7,13 @@ import { TicketRow } from "@/components/support/TicketRow";
 import { Button, Screen, Typography } from "@/components/ui";
 import { radius, spacing } from "@/constants/theme";
 import { useCompany } from "@/lib/api/company";
-import { playbookLabel, usePlaybooks, useSupportTickets } from "@/lib/api/support";
+import { playbookLabel, usePlaybooks, useSupportSettings, useSupportTickets } from "@/lib/api/support";
+import { helpFaq } from "@ration/api";
 import { openWithLogin } from "@/lib/login";
 import { companyLineOf, formatSupportPhone, grievanceTextOf } from "@ration/shared";
 import { useAuth } from "@/stores/auth";
 import { makeStyles, useTheme } from "@/lib/theme";
 
-const FAQ = [
-  { q: "Where is my order?", a: "Open the order from the Orders tab to see its live status. Most orders arrive within the promised time." },
-  { q: "An item is missing or damaged", a: "Open the order and tap Get help within 24 hours of delivery. Choose the items, add a photo, and we refund you after a check." },
-  { q: "How do refunds work?", a: "Refunds go back to how you paid: online payments to the UPI, card or bank in 5 to 7 working days; an order paid in cash by bank or UPI transfer." },
-  { q: "Can I cancel an order?", a: "No. Once an order is placed it cannot be cancelled. If something is wrong with it, open the order and tap Get help: missing, damaged, wrong or late items are put right by our support team." },
-];
 
 export default function SupportScreen() {
   const styles = useStyles();
@@ -31,6 +26,8 @@ export default function SupportScreen() {
   const signedIn = useAuth((s) => s.status === "signed_in");
   const tickets = useSupportTickets();
   const playbooks = usePlaybooks();
+  // customer build (r1): the questions follow the real rules (the report windows from Console > Settings > Support).
+  const faq = helpFaq(useSupportSettings().data);
   // Agents reply while the customer is elsewhere; refresh the statuses whenever the screen shows.
   const refetchTickets = tickets.refetch;
   useFocusEffect(
@@ -86,7 +83,7 @@ export default function SupportScreen() {
       ) : null}
 
       <Typography variant="heading" style={{ marginTop: spacing.xl, marginBottom: spacing.sm }}>Common questions</Typography>
-      {FAQ.map((f) => (
+      {faq.map((f) => (
         <View key={f.q} style={styles.faq}>
           <Typography variant="label" weight="semibold">{f.q}</Typography>
           <Typography variant="caption" tone="muted">{f.a}</Typography>

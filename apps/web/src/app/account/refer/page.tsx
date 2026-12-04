@@ -1,5 +1,6 @@
 "use client";
 
+import { referralCodeFromLink, referralLink } from "@ration/api";
 import { useMutation } from "@tanstack/react-query";
 import { formatInr } from "@ration/shared";
 import { useState } from "react";
@@ -15,20 +16,23 @@ import { useAuth } from "@/stores/auth";
 
 /** Account > Refer friends: the reward is wallet money, so the page works only while the Wallet switch is On (0114). */
 export default function ReferPage() {
-  useRequireLogin("/account/refer");
+  // customer build (R41): a friend's invite link carries their code (?code=): kept through the login and filled in below.
+  // (Read on the client so the page needs no Suspense boundary; the box shows only once the profile is in.)
+  const [linkCode] = useState(() => referralCodeFromLink(typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("code")));
+  useRequireLogin(linkCode ? `/account/refer?code=${linkCode}` : "/account/refer");
   const on = useWalletOn();
   // money build (0161): the reward is a setting (Console > Settings > Wallet).
   const rewardPaise = useReferralReward();
   const reward = rewardPaise ? formatInr(rewardPaise) : "a reward";
   const profile = useAuth((s) => s.profile);
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(linkCode);
   const [msg, setMsg] = useState<string | null>(null);
   const [shared, setShared] = useState<ShareResult | null>(null);
   const apply = useMutation({
     mutationFn: () => profileApi.applyReferral(code),
     onSuccess: (ok) => setMsg(ok ? `Referral applied. You both get ${reward} after your first delivered order.` : "That code isn't valid, or you've already used one."),
   });
-  const invite = profile?.referral_code ? `Shop daily needs on RationMart and get ${reward} off your first order with my code ${profile.referral_code}: ${env.siteUrl}` : "";
+  const invite = profile?.referral_code ? `Shop daily needs on RationMart and get ${reward} off your first order with my code ${profile.referral_code}: ${referralLink(env.siteUrl, profile.referral_code)}` : "";
   return (
     <div className="mx-auto max-w-2xl space-y-4 py-6">
       <PageHead title="Refer friends" back="/account" />

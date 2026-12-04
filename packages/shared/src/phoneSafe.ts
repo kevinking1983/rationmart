@@ -405,6 +405,16 @@ export const signOutOnPhone = async (opts: {
 };
 
 /**
+ * customer build (b2 apps): the login service ended the login by itself (the refresh key refused: the
+ * account closed by an admin, the login revoked). supabase-js only says "signed out"; the logout
+ * clean-up (cart, location, cached account data, saved photos and searches) must run then too, as for
+ * a person's own Log out. True for a "signed out" event that ended a login and did not come from the
+ * app's own signOut() (which cleans up itself).
+ */
+export const endedByServer = (event: string, hadSession: boolean, signingOut: boolean): boolean =>
+  event === "SIGNED_OUT" && hadSession && !signingOut;
+
+/**
  * A cold start (R58). With a login key past its hour, supabase-js refreshes it before answering, and on
  * a weak network it tries for up to about 30 s, then answers "no login" (the key stays in the safe):
  * the splash stayed up all that time, then the person was shown logged out. Now a stored login that

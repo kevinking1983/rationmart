@@ -491,6 +491,9 @@ jobs:
       # console build (0165): no model named in AI defaults, addresses and names redacted, support limits, What-if limits, exports recorded, transfers keep batches, a second admin erases, reminders handed over again, the speed target, a duplicate index.
       - name: Console and AI fixes (0165, build console)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/fix-console.sql
+      # customer build (0166): "We're now open" by SMS, a waitlist push that reached nobody waits again, one list per area however typed, veg replacements.
+      - name: Customer fixes (0166; waitlist messages, area spellings, veg replacements)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/fix-customer.sql
 
   e2e:
     name: End-to-end on the open-source stack

@@ -13,7 +13,7 @@ const PinMap = dynamic(() => import("@/components/location/PinMap").then((m) => 
  * pin to the door. Never touches the customer's own delivery point; the checkout uses the result
  * only when they tap "Deliver to <name>".
  */
-export function PointPicker({ value, onChange, start }: { value: ResolvedAddress | null; onChange: (p: ResolvedAddress) => void; start?: GeoPoint | null }) {
+export function PointPicker({ value, onChange, start, searchLabel = "Search their area or street" }: { value: ResolvedAddress | null; onChange: (p: ResolvedAddress) => void; start?: GeoPoint | null; searchLabel?: string }) {
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
   // Zoomed in on a known place; the whole city when there is nothing to start from. Set once (the map keeps its own zoom after).
@@ -50,7 +50,7 @@ export function PointPicker({ value, onChange, start }: { value: ResolvedAddress
   const center = value ?? start ?? DEFAULT_MAP_START.point;
   return (
     <div className="space-y-2">
-      <TextField placeholder="Search their area or street…" aria-label="Search their area or street" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <TextField placeholder={`${searchLabel}…`} aria-label={searchLabel} value={query} onChange={(e) => setQuery(e.target.value)} />
       {suggestions.length > 0 && query.trim().length >= 3 ? (
         <ul className="divide-y divide-line-soft rounded-box border border-line bg-card">
           {suggestions.map((s) => (

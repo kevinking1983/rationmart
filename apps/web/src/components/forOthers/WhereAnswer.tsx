@@ -1,0 +1,139 @@
+"use client";
+
+import { SHARE_TOKEN, describeForOthersError, type LocationRequestForReceiver } from "@ration/api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
+import { useState } from "react";
+
+import { useRequireLogin } from "@/components/account/useRequireLogin";
+import { AppButtons } from "@/components/forOthers/OpenInApp";
+import { PointPicker } from "@/components/forOthers/PointPicker";
+import { Button, Spinner, TextField } from "@/components/ui";
+import { forOthersApi } from "@/lib/api";
+import { getBrowserPosition, maps, type ResolvedAddress } from "@/lib/maps";
+
+/**
+ * customer build (r1): "<first name> wants to send you something. Where should it go?" answered on the
+ * website too (it only said "open this in the app", so a receiver without the app, or on an iPhone,
+ * could not answer). The same as the app's screen (apps/mobile/src/app/where/[token].tsx): after the
+ * login, the receiver puts the pin on their door (search, the map or their location), adds the house
+ * and a landmark, and may share their phone number with the sender for this delivery. Only the sender
+ * sees the answer; it can be changed while the link works. Nothing here changes the receiver's own
+ * delivery address.
+ */
+export function WhereAnswer({ token }: { token: string }) {
+  const userId = useRequireLogin(`/where/${encodeURIComponent(token)}`);
+  const qc = useQueryClient();
+  const valid = SHARE_TOKEN.test(token);
+  const key = ["location-request-view", token];
+  const view = useQuery({ queryKey: key, queryFn: () => forOthersApi.locationRequest.view(token), enabled: !!userId && valid, retry: false });
+  const r = view.data;
+
+  const stop = !valid
+    ? "This link doesn't look right. Ask for it to be sent again."
+    : view.isError ? describeForOthersError(view.error)
+    : r?.is_mine ? describeForOthersError(new Error("OWN_REQUEST"))
+    : r?.answered_by_other ? describeForOthersError(new Error("ALREADY_ANSWERED"))
+    : r?.status === "expired" ? describeForOthersError(new Error("REQUEST_EXPIRED"))
+    : r?.status === "cancelled" ? describeForOthersError(new Error("REQUEST_CANCELLED"))
+    : null;
+
+  return (
+    <div className="mx-auto max-w-md space-y-4 py-8">
+      {!userId ? (
+        <div className="py-20 text-center"><Spinner /></div>
+      ) : stop ? (
+        <div className="space-y-4 rounded-box border border-line bg-card p-5 text-center">
+          <p className="text-body text-muted">{stop}</p>
+          <Link href="/" className="inline-block rounded-xl bg-primary px-4 py-3 font-extrabold text-on-primary hover:bg-primary-dark">Shop on RationMart</Link>
+        </div>
+      ) : !r ? (
+        <div className="py-20 text-center"><Spinner /></div>
+      ) : (
+        <AnswerForm token={token} request={r} onSent={(next) => qc.setQueryData(key, next)} />
+      )}
+      <details className="text-center text-caption text-muted">
+        <summary className="cursor-pointer">Have the RationMart app? Answer there instead</summary>
+        <div className="mt-3"><AppButtons path={`/where/${encodeURIComponent(token)}`} /></div>
+      </details>
+    </div>
+  );
+}
+
+function AnswerForm({ token, request: r, onSent }: { token: string; request: LocationRequestForReceiver; onSent: (r: LocationRequestForReceiver) => void }) {
+  const from = r.from_first_name;
+  const earlier = r.lat != null && r.lng != null ? { lat: r.lat, lng: r.lng } : null;
+  const [place, setPlace] = useState<ResolvedAddress | null>(earlier ? { label: "Your earlier answer", line1: "", city: "", state: "", pincode: "", ...earlier } : null);
+  const [house, setHouse] = useState(r.line1 ?? "");
+  const [landmark, setLandmark] = useState(r.landmark ?? "");
+  const [sharePhone, setSharePhone] = useState(!!r.share_phone);
+  const [locating, setLocating] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [editing, setEditing] = useState(!r.answered_by_me);
+
+  const locate = async () => {
+    setLocating(true);
+    setProblem(null);
+    const p = await getBrowserPosition();
+    if (!p) setProblem("We couldn't read your location. Search your area, or move the map so the pin sits on your door.");
+    else setPlace((await maps.reverseGeocode(p).catch(() => null)) ?? { label: "Your location", line1: "", city: "", state: "", pincode: "", ...p });
+    setLocating(false);
+  };
+
+  const send = useMutation({
+    mutationFn: async () => {
+      if (!place) throw new Error("Put the pin on your door first, or use your current location.");
+      if (!house.trim()) throw new Error("Add your house, flat or building, so the delivery partner finds the door.");
+      return forOthersApi.locationRequest.answer(token, {
+        lat: place.lat,
+        lng: place.lng,
+        line1: house.trim(),
+        landmark: landmark.trim() || null,
+        sharePhone,
+        area: place.line1 || null,
+        city: place.city || null,
+        state: place.state || null,
+        pincode: place.pincode || null,
+      });
+    },
+    onSuccess: (next) => {
+      setProblem(null);
+      setEditing(false);
+      onSent(next);
+    },
+    onError: (e) => setProblem(describeForOthersError(e)),
+  });
+
+  if (!editing) {
+    return (
+      <div className="space-y-3 rounded-tile bg-mint p-5">
+        <h1 className="text-heading font-extrabold">Sent to {from}</h1>
+        <p className="text-body text-muted">
+          {from} can now send it to {[r.line1, r.landmark ? `near ${r.landmark}` : null].filter(Boolean).join(", ") || "your place"}. You can change it while the link works.
+        </p>
+        <Button variant="secondary" onClick={() => setEditing(true)}>Change the place</Button>
+      </div>
+    );
+  }
+
+  return (
+    <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); send.mutate(); }}>
+      <div className="rounded-tile bg-primary-dark px-5 py-5 text-on-primary">
+        <p className="text-small font-extrabold uppercase tracking-wide text-gold-on-green">A delivery for you</p>
+        <h1 className="mt-1 text-title font-extrabold leading-tight">{from} wants to send you something. Where should it go?</h1>
+        <p className="mt-1 text-caption text-on-primary-muted">Only {from} sees it, for this delivery.</p>
+      </div>
+      <PointPicker value={place} start={earlier} onChange={setPlace} searchLabel="Search your area or street" />
+      <Button type="button" variant="secondary" full loading={locating} onClick={() => void locate()}>Use my current location</Button>
+      {place?.line1 || place?.label ? <p className="rounded-xl bg-mint px-3 py-2 text-label font-semibold" aria-live="polite">{place.line1 || place.label}</p> : null}
+      <TextField label="House, flat or building" placeholder="For example, Plot 14, 2nd floor" value={house} onChange={(e) => setHouse(e.target.value)} maxLength={120} />
+      <TextField label="Landmark (optional)" placeholder="For example, near the Botanical Garden" value={landmark} onChange={(e) => setLandmark(e.target.value)} maxLength={120} />
+      <label className="flex cursor-pointer items-center gap-3 text-label">
+        <input type="checkbox" className="h-5 w-5 accent-[var(--primary)]" checked={sharePhone} onChange={(e) => setSharePhone(e.target.checked)} />
+        Share my phone number with {from} for this delivery
+      </label>
+      {problem ? <p className="text-caption text-danger-ink" role="alert">{problem}</p> : null}
+      <Button type="submit" full loading={send.isPending}>Send to {from}</Button>
+    </form>
+  );
+}

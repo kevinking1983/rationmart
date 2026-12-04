@@ -523,7 +523,7 @@ export const createAiApi = (client: Client) => ({
    * kept for training only where the owner allows it (migration 0057).
    */
   decideFinal: async (id: string, status: AiDecision, final: Record<string, unknown> | null, note?: string, applied?: Record<string, unknown>): Promise<void> => {
-    await ok(client.rpc("ai_decide_final", { p_id: id, p_status: status, p_final: final as Json | null, p_note: note ?? null, p_applied: (applied ?? null) as Json | null }));
+    await ok(client.rpc("ai_decide_final", { p_id: id, p_status: status, p_final: final as Json | null, p_note: note ?? undefined, p_applied: (applied ?? null) as Json | null }));
   },
 
   // The shopping assistant. lang: the assistant's language (en, hi, te, ...). Nothing here changes

@@ -64,7 +64,8 @@ export const orderShareMessage = (url: string, receiverName?: string | null): st
 };
 export const locationRequestMessage = (url: string, receiverName?: string | null): string => {
   const first = firstName(receiverName);
-  return `${first ? `Hi ${first}, ` : ""}I'd like to send you something from RationMart. Could you tap this and show where it should go? It opens in the RationMart app: ${url}`;
+  // customer build (r1): the website answers it too now, so the link no longer needs the app.
+  return `${first ? `Hi ${first}, ` : ""}I'd like to send you something from RationMart. Could you tap this and show where it should go? ${url}`;
 };
 
 // ---------------------------------------------------------------------------------------------

@@ -55,6 +55,11 @@ export interface MovableLine {
   quantity: number;
   available: number;
   issue?: CartLineIssue | null;
+  /**
+   * customer build (R44): what the customer had asked for when the store's stock cut the line down
+   * (the cart says so); cleared when they change the quantity themselves.
+   */
+  cutFrom?: number | null;
 }
 
 /**
@@ -75,9 +80,12 @@ export const linesAt = <L extends MovableLine>(
       ? { ...line, ...(p ? { name: p.name, price: p.price, mrp: p.mrp } : {}), available: 0, issue: "not_sold" }
       : p.available <= 0
         ? { ...line, name: p.name, price: p.price, mrp: p.mrp, available: 0, issue: "out_of_stock" }
-        : { ...line, name: p.name, price: p.price, mrp: p.mrp, available: p.available, quantity: Math.min(line.quantity, p.available), issue: null };
+        : { ...line, name: p.name, price: p.price, mrp: p.mrp, available: p.available, quantity: Math.min(line.quantity, p.available), issue: null,
+            // customer build (R44): cut to what the store has: remember what was asked for, so the cart can say so;
+            // forgotten once the store has that many again (the customer can add them back).
+            cutFrom: line.quantity > p.available ? (line.cutFrom ?? line.quantity) : line.cutFrom && line.cutFrom > p.available ? line.cutFrom : null };
     changed ||= next.price !== line.price || next.mrp !== line.mrp || next.available !== line.available || next.name !== line.name
-      || next.quantity !== line.quantity || (next.issue ?? null) !== (line.issue ?? null);
+      || next.quantity !== line.quantity || (next.issue ?? null) !== (line.issue ?? null) || (next.cutFrom ?? null) !== (line.cutFrom ?? null);
     out[id] = next;
   }
   return { lines: out, changed };
@@ -89,6 +97,15 @@ export const cartLineIssueText = (line: Pick<MovableLine, "available" | "issue">
   if (!atStore) return "No longer available";
   return line.issue === "not_sold" ? "Not available at your store" : "Out of stock at your store";
 };
+
+/**
+ * customer build (R44): the line the store's stock cut down, said plainly (a message the customer waits
+ * for: exactly what happened), or null. "The store has 3 of these now, so your cart has 3 (you added 5)."
+ */
+export const cartLineCutText = (line: Pick<MovableLine, "quantity" | "available" | "cutFrom">): string | null =>
+  line.available > 0 && line.cutFrom && line.cutFrom > line.quantity
+    ? `The store has ${line.quantity} of ${line.quantity === 1 ? "this" : "these"} now, so your cart has ${line.quantity} (you added ${line.cutFrom}).`
+    : null;
 
 /** Why checkout waits while marked lines are in the cart, or null. */
 export const cartIssuesBlock = (lines: Pick<MovableLine, "available" | "issue">[]): string | null => {

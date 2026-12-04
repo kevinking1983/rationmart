@@ -20,6 +20,8 @@ export interface CartLine {
   available: number;
   /** Set when the cart's store cannot sell it: out of stock there, or not sold there (it stays, marked, until removed). */
   issue?: CartLineIssue | null;
+  /** customer build (R44): what was asked for before the store's stock cut the line down (the cart says so). */
+  cutFrom?: number | null;
 }
 
 /** One section's cart; the inactive sections' carts wait in `saved`. */
@@ -92,7 +94,9 @@ export const useCart = create<CartState>()(
         const cartStore = Object.keys(lines).length ? (current.storeId ?? storeId) : storeId;
         const existing = lines[p.id];
         if (existing) {
-          lines[p.id] = { ...existing, quantity: Math.min(existing.quantity + 1, existing.available, MAX_PER_LINE) };
+          const quantity = Math.min(existing.quantity + 1, existing.available, MAX_PER_LINE);
+          // customer build (R44): the customer's own change ends the "the store has N" note.
+          lines[p.id] = { ...existing, quantity, cutFrom: quantity !== existing.quantity ? null : existing.cutFrom };
         } else if (p.available > 0) {
           lines[p.id] = { productId: p.id, slug: p.slug, name: p.name, unit_label: p.unit_label, image: p.images[0] ?? null, price: p.price, mrp: p.mrp, quantity: 1, available: p.available, issue: null };
         }
@@ -107,14 +111,14 @@ export const useCart = create<CartState>()(
         const line = get().lines[id];
         if (!line) return;
         const quantity = Math.min(line.quantity + 1, line.available, MAX_PER_LINE);
-        set({ lines: { ...get().lines, [id]: { ...line, quantity } } });
+        set({ lines: { ...get().lines, [id]: { ...line, quantity, cutFrom: quantity !== line.quantity ? null : line.cutFrom } } });
         if (quantity !== line.quantity) trackLine(get(), id, quantity, true);
       },
       decrement: (id) => {
         const line = get().lines[id];
         if (!line) return;
         if (line.quantity <= 1) return get().remove(id);
-        set({ lines: { ...get().lines, [id]: { ...line, quantity: line.quantity - 1 } } });
+        set({ lines: { ...get().lines, [id]: { ...line, quantity: line.quantity - 1, cutFrom: null } } });
         trackLine(get(), id, line.quantity - 1, false);
       },
       remove: (id) => {

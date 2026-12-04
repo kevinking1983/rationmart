@@ -6,7 +6,8 @@
  */
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 
-export type SmsKind = "login_otp" | "order_placed" | "out_for_delivery" | "delivered" | "refund_done";
+// customer build (0166, R36): the two waitlist texts ("We're now open"), sent by notify-order (waitlistSms.ts).
+export type SmsKind = "login_otp" | "order_placed" | "out_for_delivery" | "delivered" | "refund_done" | "waitlist_open" | "business_open";
 
 export interface SmsMessage {
   kind: SmsKind;

@@ -1,6 +1,6 @@
 "use client";
 
-import { cartLineIssueText, type Coupon, type Product, type Section, type ServingStore } from "@ration/api";
+import { cartLineCutText, cartLineIssueText, type Coupon, type Product, type Section, type ServingStore } from "@ration/api";
 import { formatInr } from "@ration/shared";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -89,6 +89,8 @@ export function CartLines({ lines, storeId, atStore }: { lines: CartLine[]; stor
               <p className={`line-clamp-2 text-label font-semibold ${l.available <= 0 ? "text-muted" : "text-ink"}`}>{l.name}</p>
               <p className="text-small text-muted">{l.unit_label}</p>
               {l.available <= 0 ? <p className="text-small font-extrabold text-danger-ink">{cartLineIssueText(l, atStore)}</p> : null}
+              {/* customer build (R44): the store's stock cut this line down; say so. */}
+              {cartLineCutText(l) ? <p className="text-small text-danger-ink" role="status">{cartLineCutText(l)}</p> : null}
             </div>
             {l.available <= 0 ? (
               <button type="button" onClick={() => remove(l.productId)} className="cursor-pointer text-label font-extrabold text-muted hover:text-ink" aria-label={`Remove ${l.name} from the cart`}>Remove</button>

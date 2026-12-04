@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { Alert, Pressable, ScrollView, Share, StyleSheet, Switch, View } from "react-native";
 
-import { accountHeaderLine, familyPeopleLine, monthlyListLine, notificationsSummary, savedThisYear } from "@ration/api";
+import { accountHeaderLine, familyPeopleLine, monthlyListLine, notificationsSummary, referralLink, savedThisYear } from "@ration/api";
 import { brandMark, companyLineOf, formatInr, type AppearanceMode } from "@ration/shared";
 
 import { AccountHeader, QuickLinks, type QuickLink } from "@/components/account/AccountHeader";
@@ -11,6 +11,7 @@ import { RateLastOrder } from "@/components/account/RateLastOrder";
 import { Group, SettingRow } from "@/components/account/SettingsList";
 import { APP_VERSION } from "@/components/AppUpdate";
 import { CartBar, useCartBarSpace } from "@/components/cart/CartBar";
+import { SITE_URL } from "@/components/forOthers/api";
 import { Button, Screen, Segmented, Typography } from "@/components/ui";
 import { accountApi } from "@/lib/api/account";
 import { useAiFeature } from "@/lib/api/ai";
@@ -114,7 +115,7 @@ export default function AccountScreen() {
   const soonCity = useLocation((st) => st.openingSoon?.city ?? "Hyderabad");
   const shareCode = () =>
     // Honest while Opening soon (waitlist build): no "in minutes" before a store opens.
-    void Share.share({ message: `${soonOn ? `RationMart is opening soon in ${soonCity}.` : "Get groceries in minutes with RationMart."} Use my code ${code} for ${reward} off your first order.` }).catch(() => undefined);
+    void Share.share({ message: `${soonOn ? `RationMart is opening soon in ${soonCity}.` : "Get groceries in minutes with RationMart."} Use my code ${code} for ${reward} off your first order: ${referralLink(SITE_URL, code)}` }).catch(() => undefined);
 
   const appearanceRow = (
     <SettingRow

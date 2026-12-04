@@ -7,7 +7,7 @@ import { Typography } from "@/components/ui";
 import { selectionFeedback } from "@/lib/haptics";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useCart, type CartLine } from "@/stores/cart";
-import { cartLineIssueText, storeIdOf } from "@ration/api";
+import { cartLineCutText, cartLineIssueText, storeIdOf } from "@ration/api";
 import { formatInr } from "@ration/shared";
 
 /**
@@ -52,6 +52,8 @@ export function CartLineRow({ line }: { line: CartLine }) {
       <View style={s.body}>
         <Typography variant="label" weight="semibold" numberOfLines={2}>{line.name}</Typography>
         <Typography variant="caption" tone="muted">{line.unit_label}</Typography>
+        {/* customer build (R44): the store's stock cut this line down; say so. */}
+        {cartLineCutText(line) ? <Typography variant="small" tone="danger" accessibilityLiveRegion="polite">{cartLineCutText(line)}</Typography> : null}
       </View>
       <View style={s.right}>
         <View style={s.stepper}>

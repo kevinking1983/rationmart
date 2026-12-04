@@ -440,7 +440,10 @@ test("logout wipes everything but the language and the theme, the photo caches t
   for (const app of Object.keys(APPS)) {
     const auth = fs.readFileSync(path.join(ROOT, APPS[app], "stores/auth.ts"), "utf8");
     const signOut = auth.slice(auth.indexOf("signOut: async"));
-    assert.match(signOut, app === "web" ? /wipeBrowser\(\)/ : /await wipePhone\(\)/, `${app}: signOut wipes`);
+    // customer build (b2 apps): Log out and the server ending a login share one clean-up (clearAccountFrom...).
+    const helper = signOut.match(/(clearAccountFrom\w+)\(\)/)?.[1];
+    const wipes = helper ? auth.slice(auth.indexOf(`const ${helper} =`), auth.indexOf("export const useAuth")) : signOut;
+    assert.match(wipes, app === "web" ? /wipeBrowser\(\)/ : /await wipePhone\(\)/, `${app}: signOut wipes`);
   }
   // The keys kept are the language and theme keys the apps really use.
   const kept = { mobile: ["stores/language.ts", "stores/appearance.ts"], rider: ["lib/assistant.ts"], web: ["stores/language.ts", "lib/appearance.ts"] };

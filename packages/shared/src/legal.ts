@@ -38,7 +38,7 @@ export interface LegalPage {
 }
 
 export const LEGAL_PAGE_KEYS: LegalPageKey[] = ["terms", "privacy", "refunds", "shipping"];
-export const LEGAL_UPDATED = "4 December 2026"; // b2bbill build: the B2B parts
+export const LEGAL_UPDATED = "5 December 2026"; // customer build: Delivery fees (the fee model of 0141)
 /** Shown on every page until the lawyer approves the text. */
 export const LEGAL_DRAFT_NOTE = "Draft for review by our lawyer before launch. The final text may change.";
 
@@ -368,8 +368,15 @@ const shipping = (c: Company): LegalSection[] => [
   },
   {
     heading: "Delivery fees",
+    // customer build (r1): the fee model of Pricing and margins (0141), for the lawyer to read.
+    review: true,
     body: [
-      "Fees depend on the store and the order value and are always shown in the cart before you pay: a delivery fee below the free-delivery amount, and a small-order fee below the store's minimum, where they apply. A coupon may make delivery free.",
+      "This part is a new draft for review by our lawyer.",
+      "The minimum order and the fees are set for each kind of delivery (10-minute, 2-day and business orders) and can differ from store to store. Every amount is shown in the cart before you pay, and only the fees that apply to your cart are charged.",
+      "Minimum order: an order below it cannot be placed; the cart says how much more is needed. For 2-day delivery the minimum can be lower in a time slot when our van already passes near your address; the slot shows it.",
+      "Delivery fee: charged on carts below the free-delivery value, where the kind of delivery has one. For business orders, this is for orders our riders deliver; a shop that delivers itself sets its own minimum and fee.",
+      "Small cart fee: charged on carts below a set value, where the kind of delivery has one. It is not the same as the minimum order.",
+      "Carry bags: your choice at checkout, at the price shown there. A coupon may make delivery free.",
       "Tips for the rider are optional and go to the rider in full.",
     ],
   },

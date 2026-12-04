@@ -8,7 +8,7 @@
 --    ratings are not readable and nobody writes the table directly; the average follows.
 -- C. browse_products (visitors too): only what the location offers, pages without gaps or repeats,
 --    price sort, veg and brand filters, one card per product with sizes; similar_products: same
---    shelf and size, never itself or its sizes.
+--    shelf and size, never itself or its sizes (and for a veg item, veg only: 0166).
 -- D. "Notify me when back" counts in the unmet-demand report.
 -- E. The area waitlist: consent needed, refused where we deliver, one place within 500 m, at most 5;
 --    admins see it (no phones) and notify a store's area once; leave and the nightly clean-up delete.
@@ -237,8 +237,13 @@ begin
   end if;
   -- Similar items: the same shelf and size ("1 Kg" = "1 kg"), not itself or its other sizes, offered here only.
   update public.products set unit_label = '1 kg' where id = v_p[3];
-  if array(select public.similar_products(v_store, v_p[1], 12) order by 1) <> array(select unnest(array[v_p[2], v_p[3], v_p[4]]) order by 1) then
+  -- (customer build, 0166, R42: item 3 is the one not marked veg, so a veg item never gets it; item 3
+  -- itself still gets the others, "1 kg" matching "1 Kg".)
+  if array(select public.similar_products(v_store, v_p[1], 12) order by 1) <> array(select unnest(array[v_p[2], v_p[4]]) order by 1) then
     raise exception 'similar items: %', array(select public.similar_products(v_store, v_p[1], 12));
+  end if;
+  if array(select public.similar_products(v_store, v_p[3], 12) order by 1) <> array(select unnest(array[v_p[1], v_p[2], v_p[4]]) order by 1) then
+    raise exception 'similar items of the 1 kg item: %', array(select public.similar_products(v_store, v_p[3], 12));
   end if;
   if exists (select 1 from public.similar_products(v_store, v_p[5], 12) s where s in (v_p[5], v_p[6], v_p[7])) then
     raise exception 'similar items included itself, its sizes or an item not offered';
