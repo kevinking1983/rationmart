@@ -18,6 +18,7 @@ import {
   shareBelow,
   simulate,
   type StoreIn,
+  withoutFeeGst,
 } from "./model.ts";
 
 // The starting assumptions as migration 0142 seeds them (the test set's patterns and the owner's judgement).
@@ -279,3 +280,11 @@ const DB_B2B: DbInputs = {
   real: { ...DB.real, b2b: { types: { tiffin: 2, kirana: 1 } } },
   b2b_shops: SHOPS.map((s) => ({ ...s, fees: { ...s.fees } })),
 };
+
+// money build (0161, R4): profit without GST: a fee with 18 % GST in it counts what we keep.
+Deno.test("fees count without their GST in the profit", () => {
+  assertEquals(withoutFeeGst(11800), 10000);
+  assertEquals(withoutFeeGst(0), 0);
+  assertAlmostEquals(withoutFeeGst(3000), 2542.37, 0.01);
+  assertEquals(MODEL_VERSION, "3");
+});

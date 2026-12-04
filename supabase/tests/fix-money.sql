@@ -212,4 +212,52 @@ begin
   end if;
 end $$;
 
+-- ============================================================ R4: true profit, the What-if's margin and the morning break-even without GST
+-- b1: the What-if input never carries a phone number as the name of who changed an assumption.
+do $$
+declare
+  v_admin uuid := (select id from public.profiles where phone = '919999900099');
+  v_friend uuid := (select id from public.profiles where phone = '919999916102');
+  v_user uuid := (select id from public.profiles where phone = '919999916101');
+  v_store uuid := (select id from public.stores where code = 'FXM1');
+  v_addr uuid := (select id from public.addresses where line1 = '1 Fix Lane');
+  v_cat uuid := (select id from public.categories order by sort_order nulls last, name limit 1);
+  p_soap uuid; v_o uuid; v jsonb; b jsonb;
+begin
+  -- A ₹118 soap at 18 % GST (₹18 of it GST) that cost ₹59 (₹9 of it GST), ₹30 delivery (₹4.58 GST).
+  insert into public.products (category_id, name, slug, unit_label, mrp, price, tax_rate, hsn_code) values
+    (v_cat, 'Fix Soap', 'fixm-soap', '100 g', 11800, 11800, 18, '3401') returning id into p_soap;
+  insert into public.inventory (store_id, product_id, quantity, listed) values (v_store, p_soap, 20, true);
+  insert into public.inventory_costs (store_id, product_id, last_unit_cost) values (v_store, p_soap, 5900);
+  perform set_config('request.jwt.claim.sub', '', true);
+  v := public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', p_soap, 'quantity', 1)), 'cod', null, 0, null, null, null, false, false);
+  v_o := (v->>'order_id')::uuid;
+  perform set_config('request.jwt.claim.sub', v_admin::text, true);
+  v := public.admin_order_profit(v_o);
+  -- 118 + 30 - (18 + 4.58) - (59 - 9) = 75.42 (it was 89, with the GST counted as profit).
+  if (v->>'sale_gst')::bigint <> 1800 + 458 or (v->>'cost_gst')::bigint <> 900 or (v->>'profit')::bigint <> 7542 then
+    raise exception 'R4: true profit with GST in it: %', v;
+  end if;
+  if (v->>'items')::bigint + (v->>'fees')::bigint - (v->>'sale_gst')::bigint + (v->>'cost_gst')::bigint - (v->>'item_cost')::bigint
+     - (v->>'delivery_cost')::bigint - (v->>'bag_cost')::bigint <> (v->>'profit')::bigint then
+    raise exception 'R4: the card does not add up: %', v;
+  end if;
+
+  -- The morning break-even's margin: (118 - 59) less their GST = ₹50 of ₹118 (it was ₹59).
+  delete from public.morning_items;
+  insert into public.morning_items (product_id, name) values (p_soap, 'Fix Soap');
+  delete from public.pricing_values where key = 'morning.break_even_override';
+  b := core.morning_break_even(v_store);
+  if b->>'source' <> 'costs' or (b->>'rate')::numeric not between 0.4236 and 0.4238 then raise exception 'R4: morning break-even rate %', b; end if;
+
+  -- b1: who changed an assumption, by name only (no name: "An admin", never the phone).
+  update public.profiles set full_name = null where id = v_friend;
+  update public.whatif_assumptions set updated_by = v_friend where key = (select min(key) from public.whatif_assumptions);
+  v := public.admin_whatif_inputs();
+  if v::text like '%919999916102%' or not exists (select 1 from jsonb_array_elements(v->'assumptions') a where a->>'updated_by_name' = 'An admin') then
+    raise exception 'b1: a phone number in the What-if input';
+  end if;
+  perform set_config('request.jwt.claim.sub', '', true);
+end $$;
+
 rollback;

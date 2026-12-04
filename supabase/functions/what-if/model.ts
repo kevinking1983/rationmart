@@ -19,7 +19,9 @@
  *     Delivery fee below the free-delivery limit; carry bags on bag_share % of orders.
  *  3. Profit per order: the item margin (real cost prices when there are enough, else the assumption)
  *     on the basket, plus delivery and small cart fees and the bag charge, less the bags' cost and the
- *     rider's pay (per drop and per km over a distance around distance_km).
+ *     rider's pay (per drop and per km over a distance around distance_km). Without GST (money build,
+ *     0161, R4): the fees and the bag charge count less their 18 % GST, and the real margin comes
+ *     without GST from the database (admin_whatif_inputs).
  *  4. On time (10-minute): each order lands in an hour (order_hours); with R riders on shift doing
  *     rider_deliveries_per_hour each, a rider share busy u = orders that hour / (R x per hour).
  *     Late share = (100 - on_time_base) % while u <= 0.7, rising by 0.9 for every 0.5 of u above it,
@@ -45,7 +47,7 @@
  * the margin on a B2B order is the shop's, not ours, until the marketplace's terms say otherwise.
  */
 
-export const MODEL_VERSION = "2"; // 2: B2B (b2bbill build, 0155)
+export const MODEL_VERSION = "3"; // 2: B2B (b2bbill build, 0155); 3: profit without GST (money build, 0161)
 export const SERVICE = "whatif-sim";
 
 export interface Fees {
@@ -160,6 +162,9 @@ export interface ModelResult {
   section?: "b2b";
   sales?: Range;
 }
+
+/** What we keep of a fee that includes 18 % GST (the bill's rate for delivery, small cart and bags). */
+export const withoutFeeGst = (paise: number): number => (paise * 100) / 118;
 
 /** Real cost prices replace the margin assumption once this many sold lines have a cost. */
 export const REAL_MARGIN_LINES = 200;
@@ -394,7 +399,8 @@ const simulateWeek = (input: ModelInput, sc: Scenario, base: Scenario, r: () => 
       const bags = r() < a.bag_share / 100;
       const km = (0.4 + 2 * r()) * (a.distance_km / 1.4);
       const rider = input.real.rider_pay.per_drop + input.real.rider_pay.per_km * km;
-      profit += itemProfit + fees + (bags ? input.real.bag_fee - input.real.bag_cost : 0) - rider;
+      // money build (0161, R4): fees and the bag charge without the GST we pass on.
+      profit += itemProfit + withoutFeeGst(fees) + (bags ? withoutFeeGst(input.real.bag_fee) - input.real.bag_cost : 0) - rider;
       items += b;
       orders++;
       if (area.ten) {

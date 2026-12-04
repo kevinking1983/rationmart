@@ -107,6 +107,10 @@ export interface OrderProfit {
   tip: number;
   total: number;
   item_cost: number;
+  /** money build (0161): GST inside the sale (items and fees) and inside the item costs (claimed back).
+   *  True profit leaves out sale_gst - cost_gst: that is the GST paid to the government. */
+  sale_gst: number;
+  cost_gst: number;
   /** Every line had a cost when it was sold. */
   cost_known: boolean;
   drop_pay: number;

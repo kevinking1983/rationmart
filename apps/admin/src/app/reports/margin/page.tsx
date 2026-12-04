@@ -117,7 +117,7 @@ function OrderProfits({ rows, count, from, to }: { rows: OrderProfitRow[]; count
   return (
     <Card
       title="True profit per order"
-      sub={`${count} delivered order${count === 1 ? "" : "s"}${count > rows.length ? `; the ${rows.length} with the lowest profit are listed` : ""}. Sale and the carry-bag charge, less item costs, delivery cost, discounts and the bags' cost.`}
+      sub={`${count} delivered order${count === 1 ? "" : "s"}${count > rows.length ? `; the ${rows.length} with the lowest profit are listed` : ""}. Sale and the carry-bag charge, less item costs, GST to pay, delivery cost, discounts and the bags' cost.`}
       actions={<>
         <div className="w-44"><Select label="Sort" value={sort} onChange={(e) => { setSort(e.target.value as ProfitSort); setShown(50); }}>
           <option value="lowest">Lowest profit first</option>
@@ -125,12 +125,12 @@ function OrderProfits({ rows, count, from, to }: { rows: OrderProfitRow[]; count
           <option value="newest">Newest first</option>
         </Select></div>
         <Button size="sm" variant="secondary" onClick={() => downloadCsv(`true-profit-${from}-to-${to}.csv`, [
-          ["Order", "Location", "Section", "Delivered", "Items (₹)", "Fees (₹)", "Carry bags (₹)", "Discount (₹)", "Item costs (₹)", "Costs known", "Delivery cost (₹)", "Shared trip", "Bags' cost (₹)", "True profit (₹)"],
-          ...sorted.map((o) => [o.order_number, o.store_code, o.channel, o.delivered_at, money(o.items), money(o.fees), money(o.bag_charge), money(o.discount), money(o.item_cost), o.cost_known ? "yes" : "no", money(o.delivery_cost), o.shared_trip ? "yes" : "no", money(o.bag_cost), money(o.profit)]),
+          ["Order", "Location", "Section", "Delivered", "Items (₹)", "Fees (₹)", "Carry bags (₹)", "Discount (₹)", "Item costs (₹)", "Costs known", "GST to pay (₹)", "Delivery cost (₹)", "Shared trip", "Bags' cost (₹)", "True profit (₹)"],
+          ...sorted.map((o) => [o.order_number, o.store_code, o.channel, o.delivered_at, money(o.items), money(o.fees), money(o.bag_charge), money(o.discount), money(o.item_cost), o.cost_known ? "yes" : "no", money(o.gst ?? 0), money(o.delivery_cost), o.shared_trip ? "yes" : "no", money(o.bag_cost), money(o.profit)]),
         ])}>Download CSV</Button>
       </>}
     >
-      <Table head={["Order", "Location", "Items", "Fees and bags", "Discount", "Item costs", "Delivery cost", "Bags' cost", "True profit"]}>
+      <Table head={["Order", "Location", "Items", "Fees and bags", "Discount", "Item costs", "GST to pay", "Delivery cost", "Bags' cost", "True profit"]}>
         {sorted.slice(0, shown).map((o) => (
           <tr key={o.order_id}>
             <td className="px-3 py-2"><Link href={`/orders/${o.order_id}`} className="font-bold text-primary-ink">#{o.order_number}</Link></td>
@@ -139,6 +139,7 @@ function OrderProfits({ rows, count, from, to }: { rows: OrderProfitRow[]; count
             <td className="px-3 py-2">{formatInr(o.fees + o.bag_charge)}</td>
             <td className="px-3 py-2">{o.discount ? `−${formatInr(o.discount)}` : "—"}</td>
             <td className={`px-3 py-2 ${o.cost_known ? "" : "text-gold-ink"}`}>{formatInr(o.item_cost)}{o.cost_known ? null : <span className="block text-xs">some costs missing</span>}</td>
+            <td className="px-3 py-2">{o.gst ? formatInr(o.gst) : "—"}</td>
             <td className="px-3 py-2">{formatInr(o.delivery_cost)}{o.shared_trip ? <span className="block text-xs text-muted">shared trip</span> : null}</td>
             <td className="px-3 py-2">{o.bag_cost ? formatInr(o.bag_cost) : "—"}</td>
             <td className={`px-3 py-2 font-bold ${o.profit < 0 ? "text-danger-ink" : ""}`}>{o.profit < 0 ? `−${formatInr(-o.profit)}` : formatInr(o.profit)}</td>

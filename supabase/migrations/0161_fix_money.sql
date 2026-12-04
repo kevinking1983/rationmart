@@ -612,6 +612,349 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- ---------------------------------------------------------------------------------------------
+-- 5. R4: true profit without GST (order profit, Reports > Margin, What-if, the morning break-even)
+-- ---------------------------------------------------------------------------------------------
+-- True profit counted the GST we collect as our profit: prices and fees include GST, and the GST goes
+-- to the government. Now profit = sale less the GST on it, less item costs without their GST (claimed
+-- back), delivery cost and the bags' cost. sale_gst: the items' GST (as the bill and the books: before
+-- the discount) and the fees' GST at 18 %; cost_gst: the GST inside the item costs. The other figures
+-- (items, fees, item_cost ...) stay as charged, so the card adds up with the GST line.
+create or replace function core.fee_gst(p_amount bigint)
+returns bigint language sql immutable set search_path = public as $$
+  select case when coalesce(p_amount, 0) > 0 then p_amount - round(p_amount * 100.0 / 118)::bigint else 0 end;
+$$;
+
+-- As 0141, with sale_gst and cost_gst, and profit without GST (0161).
+drop function core.order_true_profit(uuid[]);
+create function core.order_true_profit(p_order_ids uuid[])
+returns table (order_id uuid, order_number text, store_id uuid, channel text, status text, placed_at timestamptz, delivered_at timestamptz,
+               items bigint, fees bigint, bag_charge bigint, discount bigint, tip bigint, total bigint, item_cost bigint, cost_known boolean,
+               drop_pay bigint, km_pay bigint, minimum_top_up bigint, delivery_cost bigint, shared_trip boolean, trip_orders integer,
+               bag_cost bigint, sale_gst bigint, cost_gst bigint, profit bigint)
+language sql stable security definer set search_path = public as $$
+  with o as (
+    select o.*, s.lat as s_lat, s.lng as s_lng
+      from public.orders o join public.stores s on s.id = o.store_id
+     where o.id = any (p_order_ids)
+  ), costs as (
+    select i.order_id, coalesce(sum(c.unit_cost * i.quantity), 0)::bigint as cost, bool_and(c.unit_cost is not null) as known,
+           -- 0161: the GST on the items sold (the line's tax, as the bill and the books) and the GST inside
+           -- their cost (cost prices include it; the books take it out, 0075), at the line's rate.
+           coalesce(sum(i.tax_amount), 0)::bigint as item_tax,
+           coalesce(round(sum(c.unit_cost * i.quantity * i.gst_rate / (100 + i.gst_rate))), 0)::bigint as cost_tax
+      from public.order_items i left join public.order_item_costs c on c.order_item_id = i.id
+     where i.order_id = any (p_order_ids) and i.quantity > 0
+     group by i.order_id
+  ), line as (
+    select distinct on (l.order_id) l.order_id, l.drop_pay, l.km_pay, l.pay
+      from public.rider_tab_lines l
+     where l.status <> 'void' and l.order_id = any (p_order_ids)
+     order by l.order_id, l.allotted_at desc
+  ), trip as (
+    select distinct st.order_id, st.route_id
+      from public.two_day_stops st join public.two_day_plans pl on pl.id = st.plan_id
+     where pl.status <> 'superseded' and st.order_id = any (p_order_ids)
+  ), mates as (
+    select r.route_id, st.order_id,
+           coalesce((select l.km_pay from public.rider_tab_lines l where l.order_id = st.order_id and l.status <> 'void' order by l.allotted_at desc limit 1), 0) as km_pay,
+           coalesce(extensions.st_distance(extensions.st_point(ms.lng, ms.lat)::extensions.geography,
+                                           extensions.st_point(core.order_lng(mo), core.order_lat(mo))::extensions.geography), 0) as dist
+      from (select distinct t.route_id from trip t) r
+      join public.two_day_stops st on st.route_id = r.route_id
+      join public.orders mo on mo.id = st.order_id
+      join public.stores ms on ms.id = mo.store_id
+  ), route as (
+    select m.route_id, sum(m.km_pay) as km_pay, sum(m.dist) as dist, count(*)::integer as n from mates m group by m.route_id
+  ), share as (
+    select t.order_id, r.km_pay as trip_km_pay, m.dist, r.dist as trip_dist, r.n
+      from trip t join route r on r.route_id = t.route_id join mates m on m.route_id = t.route_id and m.order_id = t.order_id
+  ), x as (
+    select o.*, c.cost, c.known, l.drop_pay as l_drop, l.km_pay as l_km, l.pay as l_pay, sh.trip_km_pay, sh.dist, sh.trip_dist, sh.n,
+           least(greatest(o.bag_fee, 0), greatest(o.handling_fee, 0)) as bag_part,
+           greatest(o.subtotal + o.delivery_fee + o.handling_fee + o.tip - o.total, 0) as given,
+           coalesce((select b.bag_cost from public.order_bag_costs b where b.order_id = o.id), 0) as bags_cost,
+           coalesce(c.item_tax, 0) as item_tax, coalesce(c.cost_tax, 0) as cost_tax,
+           sh.n > 1 and sh.trip_dist > 0 as shared
+      from o
+      left join costs c on c.order_id = o.id
+      left join line l on l.order_id = o.id
+      left join share sh on sh.order_id = o.id
+  ), y as (
+    select x.*,
+           coalesce(x.l_drop, 0) as d_pay,
+           case when x.shared then round(x.trip_km_pay * x.dist / x.trip_dist)::bigint else coalesce(x.l_km, 0) end as k_pay,
+           greatest(coalesce(x.l_pay, 0) - coalesce(x.l_drop, 0) - coalesce(x.l_km, 0), 0) as top_up
+      from x
+  ), z as (
+    -- 0161: the fees' GST at 18 % inside each part, as the bill splits them (delivery, small cart, bags,
+    -- the rest as handling).
+    select y.*,
+           y.item_tax + core.fee_gst(y.delivery_fee) + core.fee_gst(least(greatest(y.small_order_fee, 0), greatest(y.handling_fee, 0)))
+             + core.fee_gst(y.bag_part)
+             + core.fee_gst(y.handling_fee - least(greatest(y.small_order_fee, 0), greatest(y.handling_fee, 0)) - y.bag_part) as s_gst
+      from y
+  )
+  select y.id, y.order_number, y.store_id, y.channel, y.status::text, y.created_at, y.delivered_at,
+         y.subtotal, y.delivery_fee + y.handling_fee - y.bag_part, y.bag_part, y.given, y.tip, y.total,
+         coalesce(y.cost, 0), coalesce(y.known, y.subtotal = 0),
+         y.d_pay, y.k_pay, y.top_up, y.d_pay + y.k_pay + y.top_up, coalesce(y.shared, false), coalesce(y.n, 1),
+         y.bags_cost, y.s_gst, y.cost_tax,
+         y.subtotal + (y.delivery_fee + y.handling_fee - y.bag_part) + y.bag_part - y.given - coalesce(y.cost, 0) - (y.d_pay + y.k_pay + y.top_up) - y.bags_cost
+           - y.s_gst + y.cost_tax
+    from z y;
+$$;
+revoke execute on function core.order_true_profit(uuid[]) from public, anon, authenticated, service_role;
+
+-- As 0141, with each order's GST to pay (the sale's less the item costs', 0161) in 'orders'.
+create or replace function public.report_admin_margin_report_core(p_from date, p_to date, p_store_id uuid default null,
+                                                                   p_exclude uuid[] default null, p_only uuid[] default null)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare
+  v_from timestamptz := core.ist_day_start(p_from);
+  v_to timestamptz := core.ist_day_start(p_to + 1);
+begin
+  return (
+    with o as (
+      select o.* from public.orders o
+       where o.status = 'delivered' and o.delivered_at >= v_from and o.delivered_at < v_to
+         and (p_store_id is null or o.store_id = p_store_id)
+         and public.report_order_passes(o.id, p_exclude, p_only)
+    ), lines as (
+      select o.store_id, i.product_id, i.quantity, i.line_total, c.unit_cost
+        from o join public.order_items i on i.order_id = o.id
+        left join public.order_item_costs c on c.order_item_id = i.id
+       where i.quantity > 0
+    ), refunds as (
+      select o.store_id,
+             coalesce(sr.amount, 0) + coalesce(rf.amount, 0) as amount
+        from o
+        left join (select order_id, sum(amount) as amount from public.support_refunds where order_id is not null group by 1) sr on sr.order_id = o.id
+        left join (select p.order_id, sum(r.amount) as amount from public.refunds r join public.payments p on p.id = r.payment_id
+                    where r.status = 'processed' and not exists (select 1 from public.support_refunds x where x.refund_id = r.id)
+                      and not exists (select 1 from public.order_adjustments a where a.refund_id = r.id) group by 1) rf on rf.order_id = o.id
+    ), writeoffs as (
+      -- Not about orders: none with p_only.
+      select m.store_id, sum(-m.quantity * coalesce(c.last_unit_cost, 0))::bigint as value, sum(-m.quantity)::int as units
+        from public.stock_movements m left join public.inventory_costs c on c.store_id = m.store_id and c.product_id = m.product_id
+       where m.kind = 'damage' and m.created_at >= v_from and m.created_at < v_to and (p_store_id is null or m.store_id = p_store_id)
+         and p_only is null
+       group by m.store_id
+    ), failed as (
+      select f.store_id, count(*) as orders, sum(f.order_total) as value
+        from public.failed_deliveries f
+       where f.failed_at >= v_from and f.failed_at < v_to and (p_store_id is null or f.store_id = p_store_id)
+         and public.report_order_passes(f.order_id, p_exclude, p_only)
+       group by f.store_id
+    ), oa as (
+      select store_id, count(*) as orders, sum(delivery_fee + handling_fee) as fees, sum(tip) as tips, sum(discount) as discounts from o group by store_id
+    ), la as (
+      select store_id, sum(line_total) as item_sales, sum(line_total) filter (where unit_cost is not null) as costed_sales,
+             sum(unit_cost * quantity) filter (where unit_cost is not null) as cogs
+        from lines group by store_id
+    ), ra as (
+      select store_id, sum(amount) as amount from refunds group by store_id
+    ), tp as (
+      -- 0141: true profit per order (core.order_true_profit).
+      select p.* from core.order_true_profit((select coalesce(array_agg(o.id), '{}') from o)) p
+    ), tpa as (
+      select store_id, sum(profit)::bigint as profit, count(*) filter (where not cost_known)::integer as cost_unknown from tp group by store_id
+    ), per_store as (
+      select s.id as store_id, s.name, s.code, s.kind,
+             coalesce(oa.orders, 0) as orders, coalesce(la.item_sales, 0) as item_sales, coalesce(la.costed_sales, 0) as costed_sales,
+             coalesce(la.cogs, 0) as cogs, coalesce(oa.fees, 0) as fees, coalesce(oa.tips, 0) as tips, coalesce(oa.discounts, 0) as discounts,
+             coalesce(ra.amount, 0) as refunds, coalesce(w.value, 0) as write_offs, coalesce(fd.orders, 0) as failed_orders, coalesce(fd.value, 0) as served_no_income,
+             coalesce(tpa.profit, 0) as true_profit, coalesce(tpa.cost_unknown, 0) as profit_cost_unknown
+        from public.stores s
+        left join oa on oa.store_id = s.id
+        left join la on la.store_id = s.id
+        left join ra on ra.store_id = s.id
+        left join writeoffs w on w.store_id = s.id
+        left join failed fd on fd.store_id = s.id
+        left join tpa on tpa.store_id = s.id
+       where (p_store_id is null or s.id = p_store_id)
+    ), items as (
+      select l.product_id, sum(l.quantity)::int as units, sum(l.line_total) as sales, sum(l.unit_cost * l.quantity) as cost,
+             sum(l.line_total) - sum(l.unit_cost * l.quantity) as margin
+        from lines l where l.unit_cost is not null group by l.product_id
+    )
+    select jsonb_build_object(
+      'from', p_from, 'to', p_to,
+      'stores', coalesce((select jsonb_agg(jsonb_build_object(
+          'store_id', ps.store_id, 'name', ps.name, 'code', ps.code, 'kind', ps.kind, 'orders', ps.orders,
+          'item_sales', ps.item_sales, 'cogs', ps.cogs, 'gross_margin', ps.costed_sales - ps.cogs,
+          'margin_pct', case when ps.costed_sales > 0 then round((ps.costed_sales - ps.cogs) * 100.0 / ps.costed_sales, 1) end,
+          'cost_coverage_pct', case when ps.item_sales > 0 then round(ps.costed_sales * 100.0 / ps.item_sales, 1) end,
+          'fees', ps.fees, 'tips', ps.tips, 'discounts', ps.discounts, 'refunds', ps.refunds, 'write_offs', ps.write_offs,
+          'failed_orders', ps.failed_orders, 'served_no_income', ps.served_no_income,
+          'true_profit', ps.true_profit, 'profit_cost_unknown', ps.profit_cost_unknown,
+          'avg_order', case when ps.orders > 0 then round((ps.item_sales + ps.fees - ps.discounts)::numeric / ps.orders) end)
+          order by ps.item_sales desc) from per_store ps where ps.orders > 0 or ps.write_offs > 0 or ps.failed_orders > 0), '[]'::jsonb),
+      -- 0141: one row per delivered order, lowest true profit first (at most 2000; orders_count says how many).
+      'orders_count', (select count(*) from tp),
+      'orders', coalesce((select jsonb_agg(jsonb_build_object(
+          'order_id', t.order_id, 'order_number', t.order_number, 'store_id', t.store_id, 'store_code', st.code, 'channel', t.channel,
+          'delivered_at', t.delivered_at, 'items', t.items, 'fees', t.fees, 'bag_charge', t.bag_charge, 'discount', t.discount,
+          'item_cost', t.item_cost, 'cost_known', t.cost_known, 'delivery_cost', t.delivery_cost, 'shared_trip', t.shared_trip,
+          'bag_cost', t.bag_cost, 'gst', t.sale_gst - t.cost_gst, 'profit', t.profit) order by t.profit, t.delivered_at)
+          from (select * from tp order by profit, delivered_at limit 2000) t join public.stores st on st.id = t.store_id), '[]'::jsonb),
+      'top_items', coalesce((select jsonb_agg(jsonb_build_object('product_id', x.product_id, 'name', p.name, 'item_code', p.item_code, 'units', x.units, 'sales', x.sales, 'margin', x.margin,
+                                                                 'margin_pct', case when x.sales > 0 then round(x.margin * 100.0 / x.sales, 1) end) order by x.margin desc)
+                               from (select * from items order by margin desc limit 15) x join public.products p on p.id = x.product_id), '[]'::jsonb),
+      'bottom_items', coalesce((select jsonb_agg(jsonb_build_object('product_id', x.product_id, 'name', p.name, 'item_code', p.item_code, 'units', x.units, 'sales', x.sales, 'margin', x.margin,
+                                                                    'margin_pct', case when x.sales > 0 then round(x.margin * 100.0 / x.sales, 1) end) order by x.margin)
+                                  from (select * from items order by margin limit 15) x join public.products p on p.id = x.product_id), '[]'::jsonb)
+    )
+  );
+end;
+$$;
+
+-- As 0155, with the margin without GST (R4) and no phone number as the name of who changed an assumption (b1).
+create or replace function public.admin_whatif_inputs()
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare
+  v_28 timestamptz := core.ist_day_start(core.ist_today() - 28);
+  v_90 timestamptz := core.ist_day_start(core.ist_today() - 90);
+  v_today timestamptz := core.ist_day_start(core.ist_today());
+begin
+  if not public.is_admin() then
+    raise exception 'FORBIDDEN' using errcode = 'P0001';
+  end if;
+  return jsonb_build_object(
+    'open', public.ai_feature_open('what_if'),
+    'assumptions', (select jsonb_agg(jsonb_build_object('key', a.key, 'value', a.value, 'seed', a.seed, 'source', a.source, 'seed_source', a.seed_source,
+                                                        'updated_at', a.updated_at,
+                                                        -- 0161 (b1): the name only; the What-if service reads this, and a phone
+                                                        -- number never goes to it.
+                                                        'updated_by_name', (select coalesce(nullif(btrim(p.full_name), ''), 'An admin') from public.profiles p where p.id = a.updated_by))
+                                     order by a.sort) from public.whatif_assumptions a),
+    'real', jsonb_build_object(
+      'rider_pay', (select jsonb_build_object('per_drop', r.own_per_drop, 'per_km', r.own_per_km, 'minimum', r.own_minimum,
+                                              'company_per_drop', r.company_per_drop, 'company_per_km', r.company_per_km)
+                      from public.rider_pay_rates r where r.id),
+      'bag_fee', core.pricing_value('shared.bag_fee', null),
+      'bag_cost', core.pricing_value('shared.bag_cost', null),
+      'fees', jsonb_build_object(
+        'ten_min', jsonb_build_object('min_order', core.pricing_value('ten_min.min_order', null), 'small_cart_fee', core.pricing_value('ten_min.small_cart_fee', null),
+                                      'small_cart_below', core.pricing_value('ten_min.small_cart_below', null), 'delivery_fee', core.pricing_value('ten_min.delivery_fee', null),
+                                      'free_delivery_from', core.pricing_value('ten_min.free_delivery_from', null)),
+        'two_day', jsonb_build_object('min_order', core.pricing_value('two_day.min_order', null), 'small_cart_fee', core.pricing_value('two_day.small_cart_fee', null),
+                                      'small_cart_below', core.pricing_value('two_day.small_cart_below', null), 'delivery_fee', core.pricing_value('two_day.delivery_fee', null),
+                                      'free_delivery_from', core.pricing_value('two_day.free_delivery_from', null)),
+        'b2b', jsonb_build_object('min_order', core.pricing_value('b2b.min_order', null), 'small_cart_fee', 0, 'small_cart_below', 0,
+                                  'delivery_fee', core.pricing_value('b2b.delivery_fee', null), 'free_delivery_from', core.pricing_value('b2b.free_delivery_from', null))),
+      -- Cost prices: items with a goods-received cost, and the margin on what sold in the last 28 days where the cost was known.
+      'cost_items', (select count(distinct c.product_id) from public.inventory_costs c),
+      'costed_lines', (select count(*) from public.orders o join public.order_items i on i.order_id = o.id join public.order_item_costs c on c.order_item_id = i.id
+                        where o.status = 'delivered' and o.delivered_at >= v_28 and o.delivered_at < v_today),
+      -- 0161 (R4): the margin without GST (the items' value less their GST, less the costs less theirs),
+      -- as a share of what customers pay for the items, so the model's basket (with GST) times it is profit.
+      'margin_pct', (select case when sum(i.line_total) > 0
+                                 then round((sum(i.taxable_value) - sum(c.unit_cost * i.quantity * 100.0 / (100 + i.gst_rate))) * 100.0 / sum(i.line_total), 1) end
+                       from public.orders o join public.order_items i on i.order_id = o.id join public.order_item_costs c on c.order_item_id = i.id
+                      where o.status = 'delivered' and o.delivered_at >= v_28 and o.delivered_at < v_today and c.unit_cost is not null),
+      'market_prices', (select count(distinct m.commodity) from public.market_prices m where m.price_date >= core.ist_today() - 30),
+      'market_prices_on', (select max(m.price_date) from public.market_prices m),
+      -- 0155: B2B. The saved businesses by type (the mix the What-if weighs the orders a week with), and B2B
+      -- orders delivered in the last 28 days with the share that came from standing orders.
+      'b2b', jsonb_build_object(
+        'types', coalesce((select jsonb_object_agg(x.t, x.n) from (select business_type as t, count(*) as n from public.business_profiles
+                                                                   where business_type is not null group by 1) x), '{}'::jsonb),
+        'orders_28d', (select count(*) from public.orders o where o.channel = 'b2b' and o.status = 'delivered' and o.delivered_at >= v_28 and o.delivered_at < v_today),
+        'avg_order_28d', (select round(avg(o.total - o.tip)) from public.orders o where o.channel = 'b2b' and o.status = 'delivered' and o.delivered_at >= v_28 and o.delivered_at < v_today),
+        'standing_pct_28d', (select case when count(*) > 0 then round(count(*) filter (where o.standing_order_id is not null) * 100.0 / count(*), 1) end
+                               from public.orders o where o.channel = 'b2b' and o.status = 'delivered' and o.delivered_at >= v_28 and o.delivered_at < v_today))),
+    'stores', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', s.id, 'name', s.name, 'code', s.code, 'kind', s.kind,
+        'section', case s.kind when 'dark_store' then 'ten_min' else 'two_day' end,
+        'fees', jsonb_build_object(
+          'min_order', core.pricing_value(case s.kind when 'dark_store' then 'ten_min' else 'two_day' end || '.min_order', s.id),
+          'small_cart_fee', core.pricing_value(case s.kind when 'dark_store' then 'ten_min' else 'two_day' end || '.small_cart_fee', s.id),
+          'small_cart_below', core.pricing_value(case s.kind when 'dark_store' then 'ten_min' else 'two_day' end || '.small_cart_below', s.id),
+          'delivery_fee', core.pricing_value(case s.kind when 'dark_store' then 'ten_min' else 'two_day' end || '.delivery_fee', s.id),
+          'free_delivery_from', core.pricing_value(case s.kind when 'dark_store' then 'ten_min' else 'two_day' end || '.free_delivery_from', s.id)),
+        -- Real orders, the last 28 days (they replace the assumptions after launch).
+        'orders_28d', (select count(*) from public.orders o where o.store_id = s.id and o.status = 'delivered' and o.delivered_at >= v_28 and o.delivered_at < v_today),
+        'avg_basket_28d', (select round(avg(o.total - o.tip)) from public.orders o where o.store_id = s.id and o.status = 'delivered' and o.delivered_at >= v_28 and o.delivered_at < v_today))
+        order by s.kind desc, s.name)
+      from public.stores s where s.kind in ('dark_store', 'godown')), '[]'::jsonb),
+    -- 0155: the B2B shops. self_delivery: the shop delivers itself and keeps its own minimum and fee (a tried B2B
+    -- minimum or delivery fee changes only our own deliveries).
+    'b2b_shops', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', s.id, 'name', s.name, 'code', s.code, 'kind', 'retailer', 'section', 'b2b',
+        'self_delivery', coalesce((r->>'self_delivery')::boolean, false),
+        'fees', jsonb_build_object('min_order', coalesce((r->>'min_order')::bigint, 0), 'small_cart_fee', 0, 'small_cart_below', 0,
+                                   'delivery_fee', coalesce((r->>'delivery_fee')::bigint, 0), 'free_delivery_from', coalesce((r->>'free_delivery_from')::bigint, 0)),
+        'orders_28d', (select count(*) from public.orders o where o.store_id = s.id and o.status = 'delivered' and o.delivered_at >= v_28 and o.delivered_at < v_today),
+        'avg_basket_28d', (select round(avg(o.total - o.tip)) from public.orders o where o.store_id = s.id and o.status = 'delivered' and o.delivered_at >= v_28 and o.delivered_at < v_today))
+        order by s.name)
+      from public.stores s cross join lateral (select core.fee_rules(s.id) as r) f where s.kind = 'retailer'), '[]'::jsonb),
+    -- Groups of items for a price change: the top two levels of the catalogue with their share of item
+    -- sales in the last 90 days (null: nothing sold, the assumption group_share is used); b2b_share: of B2B sales.
+    'categories', coalesce((
+      with sold as (
+        select p.category_id, sum(i.line_total) as v, sum(i.line_total) filter (where o.channel = 'b2b') as b
+          from public.orders o join public.order_items i on i.order_id = o.id join public.products p on p.id = i.product_id
+         where o.status = 'delivered' and o.delivered_at >= v_90 and o.delivered_at < v_today
+         group by 1
+      ), tot as (select sum(v) as t, sum(b) as tb from sold)
+      select jsonb_agg(jsonb_build_object('id', c.id, 'name', c.name, 'parent_name', pc.name,
+                                          'share', case when (select t from tot) > 0
+                                                        then round(coalesce((select sum(sold.v) from sold join public.categories c2 on c2.id = sold.category_id
+                                                                              where c2.id = c.id or c2.parent_id = c.id), 0) * 100.0 / (select t from tot), 1) end,
+                                          'b2b_share', case when (select tb from tot) > 0
+                                                            then round(coalesce((select sum(sold.b) from sold join public.categories c2 on c2.id = sold.category_id
+                                                                                  where c2.id = c.id or c2.parent_id = c.id), 0) * 100.0 / (select tb from tot), 1) end)
+                       order by coalesce(pc.sort_order, c.sort_order), pc.name nulls first, c.sort_order, c.name)
+        from public.categories c left join public.categories pc on pc.id = c.parent_id
+       where c.is_active and c.owner_store_id is null and (c.parent_id is null or pc.parent_id is null)), '[]'::jsonb));
+end;
+$$;
+
+-- As 0144, with the margin on morning items without GST (R4). The fee itself is left as it is (see the report).
+create or replace function core.morning_break_even(p_store_id uuid)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare
+  v_stop numeric := coalesce(core.pricing_value('morning.stop_cost', p_store_id), 0);
+  v_pct numeric := coalesce(core.pricing_value('morning.margin_pct', p_store_id), 0);
+  v_override numeric := core.pricing_value('morning.break_even_override', p_store_id);
+  v_small bigint := ceil(v_stop * v_pct / 100.0)::bigint;
+  v_need bigint := v_stop::bigint + v_small;
+  v_sale numeric;
+  v_margin numeric;
+  v_rate numeric;
+  v_source text;
+  v_be bigint;
+begin
+  if v_override is not null and v_override > 0 then
+    v_be := v_override::bigint;
+    v_rate := v_need / v_override;
+    v_source := 'override';
+  else
+    -- 0161 (R4): the margin without GST: the price and the cost each less the GST inside them.
+    select sum(x.price), sum((x.price - x.cost) * 100.0 / (100 + x.rate)) into v_sale, v_margin
+      from (select core.morning_price(p_store_id, m.product_id) as price,
+                   coalesce((select p.tax_rate from public.products p where p.id = m.product_id), 0) as rate,
+                   coalesce((select c.last_unit_cost from public.inventory_costs c where c.store_id = p_store_id and c.product_id = m.product_id),
+                            (select c.last_unit_cost from public.inventory_costs c where c.product_id = m.product_id order by c.updated_at desc limit 1)) as cost
+              from public.morning_items m) x
+     where x.cost is not null and x.price > 0;
+    if v_sale > 0 and v_margin > 0 then
+      v_rate := v_margin / v_sale;
+      v_source := 'costs';
+    else
+      v_rate := (core.morning_settings()).unknown_cost_margin_pct / 100.0;
+      v_source := 'estimate';
+    end if;
+    v_be := case when v_need = 0 then 0 else (ceil(v_need / v_rate / 1000.0) * 1000)::bigint end;
+  end if;
+  return jsonb_build_object('stop_cost', v_stop::bigint, 'small_margin', v_small, 'need', v_need, 'rate', round(v_rate, 4),
+                            'break_even', v_be, 'source', v_source,
+                            'free_from_deliveries', coalesce(core.pricing_value('morning.free_from_deliveries', p_store_id), 30)::integer);
+end;
+$$;
+
+
+-- ---------------------------------------------------------------------------------------------
 -- Grants (as 0062: nothing without a login; the helpers only inside the database)
 -- ---------------------------------------------------------------------------------------------
 revoke execute on function core.refund_failed_alert(), core.failed_refund_json(public.refunds)
@@ -626,3 +969,5 @@ revoke execute on function public.claim_submitted_refunds(integer, integer), pub
   public.attach_provider_order(uuid, text, text) from public, anon, authenticated;
 grant execute on function public.claim_submitted_refunds(integer, integer), public.stale_unpaid_orders(integer, integer),
   public.attach_provider_order(uuid, text, text) to service_role;
+revoke execute on function core.fee_gst(bigint), core.order_true_profit(uuid[]) from public, anon, authenticated, service_role;
+revoke execute on function public.report_admin_margin_report_core(date, date, uuid, uuid[], uuid[]) from public, anon, authenticated, service_role;
