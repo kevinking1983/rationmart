@@ -105,7 +105,7 @@ create table public.tax_invoices (
   store_id uuid not null references public.stores (id),
   fy text not null,
   seq integer not null check (seq > 0),
-  invoice_number text not null unique,
+  invoice_number text not null,
   invoice_date date not null,
   issued_at timestamptz not null default now(),
   place_of_supply text check (place_of_supply is null or place_of_supply ~ '^[0-9]{2}$'),
@@ -117,7 +117,9 @@ create table public.tax_invoices (
   totals jsonb not null,
   tax_summary jsonb not null,
   payments jsonb not null default '[]',
-  unique (store_id, fy, seq)
+  unique (store_id, fy, seq),
+  -- Unique per seller (GST: per supplier and year): two shops may choose the same prefix.
+  unique (store_id, invoice_number)
 );
 create index tax_invoices_store_idx on public.tax_invoices (store_id, invoice_date);
 alter table public.tax_invoices enable row level security;  -- no policies: public.tax_invoice reads them
@@ -777,7 +779,7 @@ begin
                       where o.status = 'delivered' and o.delivered_at >= v_28 and o.delivered_at < v_today and c.unit_cost is not null),
       'market_prices', (select count(distinct m.commodity) from public.market_prices m where m.price_date >= core.ist_today() - 30),
       'market_prices_on', (select max(m.price_date) from public.market_prices m),
-      -- 0155: B2B. The saved businesses by type (the mix the simulation weighs the orders a week with), and B2B
+      -- 0155: B2B. The saved businesses by type (the mix the What-if weighs the orders a week with), and B2B
       -- orders delivered in the last 28 days with the share that came from standing orders.
       'b2b', jsonb_build_object(
         'types', coalesce((select jsonb_object_agg(x.t, x.n) from (select business_type as t, count(*) as n from public.business_profiles

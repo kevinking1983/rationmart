@@ -227,6 +227,13 @@ begin
   if (select (invoice_number, seller->>'legal_name') from public.tax_invoices where order_id = o5) is distinct from ('SBW/26-27/000006'::text, 'Sri Balaji Traders LLP'::text) then
     raise exception 'this year''s series keeps its prefix, the new legal name shows: %', (select invoice_number from public.tax_invoices where order_id = o5);
   end if;
+  -- Numbers are unique per shop (GST: per supplier): another shop may use the same number.
+  declare ox uuid; begin
+    ox := pg_temp.b2b(v_ts2, v_biz, 'out_for_delivery', pg_temp.ist('2026-12-06 20:00'), jsonb_build_array(jsonb_build_array(v_rava, 1, 115000)), v_snap);
+    insert into public.tax_invoices (order_id, store_id, fy, seq, invoice_number, invoice_date, inter_state, seller, buyer, deliver_to, lines, totals, tax_summary)
+    values (ox, v_ts2, '00-01', 1, 'SBW/26-27/000001', '2026-12-06', true, '{}', '{}', '{}', '[]', '{}', '[]');
+    delete from public.orders where id = ox;
+  end;
 
   -- ============================================================ 4. The scorecard's B2B shops (last whole week)
   -- Sri Balaji (confirms stock first): 4 orders placed last Monday. a: answered after 20 min, delivered inside its
