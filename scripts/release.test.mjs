@@ -1,0 +1,88 @@
+// release build (5 Dec 2026): release safety. Real phones and store builds get only the production
+// branch (R31, R67), the CI and production versions that no longer float (R33), Dependabot keeps the
+// platform out of grouped updates (R45).
+// node --test scripts/release.test.mjs
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import yaml from "js-yaml";
+
+import { PlanError, RELEASE_BRANCH, releaseCommitProblem, updatePlan } from "./app-update.mjs";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const workflow = (name) => yaml.load(fs.readFileSync(path.join(ROOT, ".github", "workflows", name), "utf8"));
+const bash = (script, env) => spawnSync("bash", ["-e", "-c", script], { encoding: "utf8", env: { PATH: process.env.PATH, ...env } });
+
+const PROD = "a".repeat(40);
+const OTHER = "b".repeat(40);
+
+test("R31: an update for real phones takes only the production branch", () => {
+  assert.equal(RELEASE_BRANCH, "production");
+  for (const channel of ["production", "play"]) {
+    assert.equal(updatePlan({ app: "both", channel, message: "x" }).ref, "production");
+    assert.equal(updatePlan({ app: "both", channel, message: "x", ref: "production" }).ref, "production");
+    // A commit passes the inputs; it is checked against the branch once fetched.
+    assert.equal(updatePlan({ app: "both", channel, message: "x", ref: PROD }).ref, PROD);
+    for (const ref of ["main", "wip/release", "claude/x", "v1.0"])
+      assert.throws(() => updatePlan({ app: "both", channel, message: "x", ref }), (e) => e instanceof PlanError && /take only the production branch/.test(e.message), `${channel} ${ref}`);
+  }
+  // The test apps take any branch or commit, as before.
+  assert.equal(updatePlan({ app: "customer", channel: "test", message: "x", ref: "wip/release" }).ref, "wip/release");
+});
+
+test("R31: once fetched, the code must be the production branch's newest commit", () => {
+  assert.equal(releaseCommitProblem({ channel: "production", commit: PROD, releaseCommit: PROD }), null);
+  assert.equal(releaseCommitProblem({ channel: "play", commit: PROD, releaseCommit: `${PROD}\n` }), null);
+  assert.match(releaseCommitProblem({ channel: "production", commit: OTHER, releaseCommit: PROD }), /is not the production branch's newest commit \(aaaaaaa\).*Nothing was sent/);
+  assert.match(releaseCommitProblem({ channel: "play", commit: OTHER, releaseCommit: PROD }), /not the production branch's newest commit/);
+  // No production branch (or it could not be read): nothing goes to real phones.
+  assert.match(releaseCommitProblem({ channel: "production", commit: PROD, releaseCommit: "" }), /Could not read the production branch/);
+  assert.equal(releaseCommitProblem({ channel: "test", commit: OTHER, releaseCommit: "" }), null);
+
+  const run = (env) => spawnSync(process.execPath, [path.join(ROOT, "scripts", "app-update.mjs"), "release-commit"], { encoding: "utf8", env: { PATH: process.env.PATH, ...env } });
+  const ok = run({ CHANNEL: "play", COMMIT: PROD, RELEASE_COMMIT: PROD });
+  assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+  const bad = run({ CHANNEL: "production", COMMIT: OTHER, RELEASE_COMMIT: PROD });
+  assert.equal(bad.status, 1);
+  assert.match(bad.stdout, /::error::The code to send \(bbbbbbb\) is not the production branch's newest commit/);
+  assert.equal(run({ CHANNEL: "test", COMMIT: OTHER, RELEASE_COMMIT: "" }).status, 0);
+});
+
+test("R31: the App update workflow checks the commit after fetching it and before anything is sent", () => {
+  const steps = workflow("app-update.yml").jobs.update.steps;
+  const names = steps.map((s) => s.name);
+  const at = (n) => names.indexOf(n);
+  assert.ok(at("Get the code") >= 0 && at("Get the code") < at("Only production's commit"));
+  assert.ok(at("Only production's commit") < at("Install") && at("Install") < at("Send the update"));
+  const check = steps[at("Only production's commit")];
+  assert.equal(check.if, "steps.chosen.outputs.run == 'true'");
+  assert.equal(check["working-directory"], "code");
+  assert.match(check.run, /git rev-parse HEAD/);
+  assert.match(check.run, /git ls-remote origin refs\/heads\/production/);
+  assert.match(check.run, /node \.\.\/tools\/scripts\/app-update\.mjs release-commit/);
+  assert.doesNotMatch(check.run, /\$\{\{/);
+});
+
+test("R67: the Android apps workflow builds only from the production branch", () => {
+  const steps = workflow("android-apps.yml").jobs.build.steps;
+  const guard = steps[0];
+  assert.equal(guard.name, "Only the production branch");
+  assert.equal(guard.if, undefined, "it runs for every app");
+  assert.equal(guard.env.REF, "${{ github.ref }}");
+  assert.equal(bash(guard.run, { REF: "refs/heads/production" }).status, 0);
+  for (const ref of ["refs/heads/main", "refs/heads/wip/x", "refs/tags/production", "refs/heads/production-old"]) {
+    const res = bash(guard.run, { REF: ref });
+    assert.equal(res.status, 1, ref);
+    assert.match(res.stdout, /::error::Store builds use production's address and key.*Nothing was built/);
+  }
+  // Both profiles it offers build with production's settings, which is why the guard is there.
+  const profiles = workflow("android-apps.yml").on.workflow_dispatch.inputs.profile.options;
+  for (const dir of ["apps/mobile", "apps/rider"]) {
+    const eas = JSON.parse(fs.readFileSync(path.join(ROOT, dir, "eas.json"), "utf8")).build;
+    for (const p of profiles) assert.equal(eas[p].environment, "production", `${dir} ${p}`);
+  }
+});

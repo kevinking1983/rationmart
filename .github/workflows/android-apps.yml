@@ -6,6 +6,8 @@ name: Android apps
 # "play": the Play Store build, an app bundle) and the EAS "production" environment variables (API
 # address, app key, google-services.json) already stored in each Expo project.
 #
+# Start it from the production branch ("Use workflow from: production"); any other branch is refused.
+#
 # Needs the repository secret EXPO_TOKEN: expo.dev > account zrainbowpride.tech > Settings >
 # Access tokens > Create, then GitHub > Settings > Secrets and variables > Actions > New secret.
 # When a build finishes, Expo shows its page and .apk link at expo.dev (Builds); then
@@ -38,6 +40,17 @@ jobs:
           - name: delivery
             dir: apps/rider
     steps:
+      # release build (R67): both profiles build with production's address and key, so they are built
+      # only from the production branch (what production runs); a build from main could call database
+      # parts production does not have yet. Choose "Use workflow from: production" when starting it.
+      - name: Only the production branch
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          if [ "$REF" != "refs/heads/production" ]; then
+            echo "::error::Store builds use production's address and key, so they are made only from the production branch (started from $REF). Start the workflow again with \"Use workflow from: production\". Nothing was built."
+            exit 1
+          fi
       - name: Skip unless chosen
         id: chosen
         run: echo "run=${{ inputs.app == 'both' || inputs.app == matrix.name }}" >> "$GITHUB_OUTPUT"

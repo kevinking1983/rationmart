@@ -16,6 +16,9 @@
 //   node scripts/app-update.mjs     (in the workflow) checks the inputs (APP, CHANNEL, MESSAGE, REF,
 //                                   BUILD_ENV), then writes the plan to GITHUB_OUTPUT and the build
 //                                   settings to GITHUB_ENV
+//   node scripts/app-update.mjs release-commit   (after fetching the code) for the real apps, refuses
+//                                   anything but the production branch's newest commit (CHANNEL, COMMIT,
+//                                   RELEASE_COMMIT)
 import crypto from "node:crypto";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -43,6 +46,10 @@ export const CHANNELS = Object.freeze({
   production: { environment: "production", ref: "production", env: {} },
   play: { environment: "production", ref: "production", env: PLAY_BUILD_ENV },
 });
+
+/** The branch production runs; the only code the real apps may get. */
+export const RELEASE_BRANCH = "production";
+const COMMIT = /^[0-9a-f]{7,40}$/;
 
 export const APPS = Object.freeze({ customer: "apps/mobile", delivery: "apps/rider" });
 
@@ -89,7 +96,26 @@ export const updatePlan = ({ app, channel, message, ref, buildEnv }) => {
   if (text.length > 200 || /[\x00-\x1f\x7f]/.test(text)) refuse("The message must be one line of at most 200 characters.");
   const r = String(ref ?? "").trim() || CHANNELS[ch].ref;
   if (!/^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$/.test(r) || r.includes("..")) refuse(`ref must be a branch name or a commit (got "${r}").`);
+  // release build (R31): real phones run only what production runs, the production branch. Another
+  // branch is refused here; a commit is checked against the branch once the code is fetched
+  // (releaseCommitProblem, the workflow's "Only production's commit" step).
+  if (CHANNELS[ch].ref === RELEASE_BRANCH && r !== RELEASE_BRANCH && !COMMIT.test(r))
+    refuse(`${ch === "play" ? "The Play Store apps" : "Production's apps"} take only the ${RELEASE_BRANCH} branch (production runs it): leave ref empty, or give the ${RELEASE_BRANCH} branch's newest commit (got "${r}").`);
   return { apps: which === "both" ? Object.keys(APPS) : [which], channel: ch, environment: CHANNELS[ch].environment, ref: r, message: text, env: buildEnvFor(ch, buildEnv) };
+};
+
+/**
+ * release build (R31): why the fetched code may not go to this channel's phones, or null. For the
+ * real apps (production and play) it must be exactly the production branch's newest commit, so an
+ * update never carries code production does not run (a branch, an older or an unreleased commit).
+ */
+export const releaseCommitProblem = ({ channel, commit, releaseCommit }) => {
+  if (CHANNELS[channel]?.ref !== RELEASE_BRANCH) return null;
+  const c = String(commit ?? "").trim();
+  const p = String(releaseCommit ?? "").trim();
+  if (!/^[0-9a-f]{40}$/.test(p)) return `Could not read the ${RELEASE_BRANCH} branch's newest commit, so nothing was sent to real phones.`;
+  if (c !== p) return `The code to send (${c.slice(0, 7) || "unknown"}) is not the ${RELEASE_BRANCH} branch's newest commit (${p.slice(0, 7)}). Real phones get only what production runs: leave ref empty to send the ${RELEASE_BRANCH} branch. Nothing was sent.`;
+  return null;
 };
 
 /** GITHUB_ENV lines for the build settings (multi-line form, so a leading space such as " Test" stays). */
@@ -104,6 +130,13 @@ export const githubEnvText = (env) =>
 if (process.argv[1] && fileURLToPath(import.meta.url) === fs.realpathSync(process.argv[1])) {
   try {
     const e = process.env;
+    // The workflow's second call, after fetching the code: node app-update.mjs release-commit.
+    if (process.argv[2] === "release-commit") {
+      const why = releaseCommitProblem({ channel: e.CHANNEL, commit: e.COMMIT, releaseCommit: e.RELEASE_COMMIT });
+      if (why) throw new PlanError(why);
+      console.log(CHANNELS[e.CHANNEL]?.ref === RELEASE_BRANCH ? `The code is the ${RELEASE_BRANCH} branch's newest commit (${String(e.COMMIT).slice(0, 7)}).` : "The test apps: any branch or commit.");
+      process.exit(0);
+    }
     const plan = updatePlan({ app: e.APP, channel: e.CHANNEL, message: e.MESSAGE, ref: e.REF, buildEnv: e.BUILD_ENV });
     if (e.GITHUB_OUTPUT) fs.appendFileSync(e.GITHUB_OUTPUT, `ref=${plan.ref}\nenvironment=${plan.environment}\napps=${plan.apps.join(",")}\n`);
     if (e.GITHUB_ENV) fs.appendFileSync(e.GITHUB_ENV, githubEnvText(plan.env));
