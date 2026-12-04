@@ -34,3 +34,10 @@ A first monthly list in one minute (app light and dark, website), the address fo
 
 ## 3 Dec 2026, B2B to the highest level (mock32b)
 The business details with a must-fill type of business, the intelligent Business Home (app light and dark, website light and dark), standing orders, the B2B checkout (never credit), the GST tax invoice and "Download tax invoice", "No business delivery here yet"; Rider-Order, What-if and Store scorecard updated in place: `b2b-3dec.md` (first board `WhatChanged-B2B.dc.html`).
+
+## 4 Dec 2026, what the builds added (as built)
+The screens and controls the builds of 3-4 Dec 2026 added (0148 to 0156, phone safety, 0159), taken from the builders'
+before/after tables, with where they differ from the boards: `built-4dec.md`. Not drawn on any board, so it goes into
+the next mockups: **Console › Settings › Business Home** (the starting profiles per type of business). Also not drawn
+(no mockups were planned): Reports › Speed and the other speed and checkout additions listed there. Small additions
+are marked "4 Dec 2026 build" in `console-operations.md` (menu) and `console-reports-settings.md` (Settings).

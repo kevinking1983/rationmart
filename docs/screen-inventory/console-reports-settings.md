@@ -303,6 +303,8 @@ sixth section, Console 2 (its own cards). Counts below are per board; the head a
 
 Settings totals: **75 buttons · 64 links · 110 inputs · 0 tabs.**
 
+**4 Dec 2026 build** (not in the totals above): Home rows gains 4 switches, numbers, word lists, the hero by the day and **Rebuild Home now** (0148); new cards **Speed targets** (0152), **Business orders** (0151) and **Business Home** with the new page `/settings/business-home` (0154, not drawn: next mockups); Reports levels gains 5 B2B target rows (0155). Details: `built-4dec.md`.
+
 ### Settings changes · `/settings/log` · `app/settings/log/page.tsx` · mockup `Settings-Log.dc.html`
 Who: admins. Filters: Setting (All settings / each), From, To ("After From" when wrong), **Download CSV**. Table Time,
 Setting, Who (+ phone), What changed. **Show older changes** (when there are more). Empty line.
