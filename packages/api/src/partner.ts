@@ -307,7 +307,7 @@ export const createPartnerApi = (client: Client) => ({
 
   /** The owner adds staff (admins may add an owner too); while SMS sending is off a fixed login code is queued for them. */
   addTeamMember: (storeId: string, phone: string, name: string, role: "owner" | "staff" = "staff") =>
-    invokeAdmin<{ id: string; existing: boolean; fixed_code: boolean }>(client, "add-person", { phone, name, role: "partner", store_id: storeId, member_role: role }),
+    invokeAdmin<{ id: string; existing: boolean; fixed_code: boolean; sms_off?: boolean }>(client, "add-person", { phone, name, role: "partner", store_id: storeId, member_role: role }),
 
   removeTeamMember: async (storeId: string, userId: string): Promise<void> => {
     const { error } = await client.rpc("partner_remove_member", { p_store_id: storeId, p_user_id: userId });
@@ -323,7 +323,7 @@ export const createPartnerApi = (client: Client) => ({
 
   /** Adds a delivery partner to the shop (supabase/functions/add-person); while SMS sending is off a fixed login code is queued for them. */
   addDeliveryPartner: (storeId: string, phone: string, name: string) =>
-    invokeAdmin<{ id: string; existing: boolean; fixed_code: boolean }>(client, "add-person", { phone, name, role: "rider", store_id: storeId }),
+    invokeAdmin<{ id: string; existing: boolean; fixed_code: boolean; sms_off?: boolean }>(client, "add-person", { phone, name, role: "rider", store_id: storeId }),
 
   removeDeliveryPartner: async (storeId: string, userId: string): Promise<void> => {
     const { error } = await client.rpc("partner_remove_delivery_partner", { p_store_id: storeId, p_user_id: userId });

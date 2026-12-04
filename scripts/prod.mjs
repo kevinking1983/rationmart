@@ -148,7 +148,9 @@ export const production = defineProfile({
   testOtp: (sys) => loginCodes(sys.settings.FIXED_LOGIN_CODES),
   // Reviewer logins (0116; Console > Settings > Reviewer logins, off until switched on there): the
   // fixed numbers and codes for the app and payment reviewers work on production.
-  functionsEnv: () => ({ REVIEWER_LOGINS: "on" }),
+  // TESTER_CODES=off (build pay): add-person queues no fixed codes here (only the test system takes
+  // them up; production's are FIXED_LOGIN_CODES above), so the Console does not promise one.
+  functionsEnv: () => ({ REVIEWER_LOGINS: "on", TESTER_CODES: "off" }),
   // The mode is read at every start: a start while the preview is on is private (productionTunnel).
   tunnel: (S) => productionTunnel(S, { preview: readPreview(WORK).on }),
   backupPrefix: "ration-prod",

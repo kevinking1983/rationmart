@@ -39,7 +39,7 @@ export default function DeliveryPartnersPage() {
     },
     onSuccess: (r) => {
       setError(null);
-      setDone(`${f.name.trim()} added. Ask them to install the RATION Delivery app and log in with their number${r.fixed_code ? " (RATION will give them their login code)" : ""}.`);
+      setDone(`${f.name.trim()} added. Ask them to install the RATION Delivery app and log in with their number${r.fixed_code ? " (RATION will give them their login code)" : r.sms_off ? ". Login codes by text are not on yet: ask RATION to set up a login code for them" : ""}.`);
       setF({ phone: "", name: "" });
       void qc.invalidateQueries({ queryKey: key });
     },
