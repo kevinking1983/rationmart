@@ -236,7 +236,7 @@ Set by the owner (28 Nov and 4 Dec 2026). Each document has one job; a point liv
 | 4 | Getting approved (OTP, Cashfree, Play Store) and the cloud server | What each approval needs, what is ready, the owner's steps | Claude Doc | builds and decisions on the approvals |
 | 4b | What reviewers could flag, and how we fix it | Each thing a reviewer could object to, and our fix; ticked once built | Claude Doc | the same |
 | 5 | Next-level review | Ideas not built yet; each ends built, rejected, or sent to the To-do list with tags | docs/next-level-review.md | the owner's sample doc, the speed catalogues, our research |
-| 7 | Where we stand | What is built, part by part, and how it works today | Claude Doc, copy in docs/where-we-stand.md | the code, after each pause |
+| 7 | Where we stand | What is built, part by part, and how it works today | Claude Doc, copy in docs/where-we-stand.md | the code; updated after every finished task |
 | 8 | The golden rules | The rules that win over everything else | Claude Doc, copy in docs/golden-rules.md | the owner's words only |
 | 9, 10, 11 | Research files (speed techniques; our own research; research by section) | The evidence behind new ideas and bugs | docs/performance-techniques.md, docs/own-research.md, docs/section-research.md | research rounds; their ideas go to the next-level review, their bugs to the To-do list |
 
@@ -244,8 +244,8 @@ Retired on 4 Dec 2026 (owner): "Your work, sorted" (3b; every line was already i
 To-discuss uses the same kinds of work) and "What was built" (6; Where we stand covers it). The numbers of the other
 files are kept.
 
-**After every task:** update the To-do list, To-discuss, the audit, the approval docs and the state docs that the task
-touched; commit and push; refresh the documents zip. The owner gets the downloads at the end of each pause, or
+**After every task:** update the To-do list, To-discuss, the audit, the approval docs, and Where we stand whenever the
+task changed what is built (that is when the current state changes); commit and push; refresh the documents zip. The owner gets the downloads at the end of each pause, or
 whenever they ask.
 
 ## Automation rules and special permissions
