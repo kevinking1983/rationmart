@@ -33,7 +33,12 @@ export interface NotifierData {
   festival_id?: string;
   dish_id?: string;
   slug?: string;
+  /** b2bhome build (0154): "b2b" for a Business reminder; the app switches to the Business section before opening. */
+  section?: string;
 }
+
+/** b2bhome build (0154): a Business reminder (it opens in the Business section). */
+export const notifierSection = (d: NotifierData): "b2b" | null => (d.section === "b2b" ? "b2b" : null);
 
 export const isNotifierData = (d: unknown): d is NotifierData => !!d && typeof d === "object" && (d as NotifierData).kind === "notifier";
 
@@ -184,6 +189,8 @@ export interface NotifierTopic {
   opens: NotifierOpens;
   status: "on" | "paused";
   is_system: boolean;
+  /** b2bhome build (0154): who it reaches: households (10 minutes and 2-day) or businesses (Business). */
+  audience?: "household" | "business";
   phrases: number;
   example: string | null;
   week: NotifierCounts;
@@ -337,6 +344,8 @@ export const createNotifierAdminApi = (client: Client) => ({
   saveTopic: (id: string | null, topic: NotifierTopicInput, phrases: string[] = []) =>
     call<string>(client, "admin_notifier_save_topic", { p_id: id, p: topic, p_phrases: phrases }),
   setTopicOn: (id: string, on: boolean) => call<void>(client, "admin_notifier_topic_status", { p_id: id, p_on: on }),
+  // b2bhome build (0154): an admin's topic reaches households or businesses (the built-in topics keep theirs).
+  setTopicAudience: (id: string, audience: "household" | "business") => call<void>(client, "admin_notifier_topic_audience", { p_id: id, p_audience: audience }),
   decide: (id: string, decision: "accepted" | "edited" | "rejected", phrase?: string | null, topic?: NotifierTopicInput | null) =>
     call<{ topic_id: string | null; phrase_id: string | null }>(client, "admin_notifier_decide", { p_id: id, p_decision: decision, p_phrase: phrase ?? null, p_topic: topic ?? null }),
   reach: (storeId: string | null, section: string | null, categoryId: string | null) =>
@@ -358,6 +367,9 @@ const NOTIFIER_ERRORS: Record<string, string> = {
   BAD_AUDIENCE: "Choose the store, section or category for this audience.",
   INVALID_TRANSITION: "That has already been decided or sent. Refresh the page.",
   NOT_FOUND: "That is no longer there. Refresh the page.",
+  // b2bhome build (0154).
+  SYSTEM_TOPIC: "A built-in topic keeps who it reaches.",
+  BAD_REQUEST: "Choose households or businesses.",
 };
 
 export const describeNotifierError = (e: unknown): string => {

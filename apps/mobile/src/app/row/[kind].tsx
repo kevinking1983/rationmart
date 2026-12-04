@@ -1,4 +1,18 @@
-import { areaTitle, findPlace, kitchenGroups, orderItems, perUnitPrice, type Combo, type HomeBrand, type HomeProduct } from "@ration/api";
+import {
+  areaTitle,
+  businessKitchenGroups,
+  businessPopular,
+  businessPopularLine,
+  businessPopularTitle,
+  findPlace,
+  kitchenGroups,
+  orderItems,
+  perUnitPrice,
+  type Combo,
+  type HomeBrand,
+  type HomePlace,
+  type HomeProduct,
+} from "@ration/api";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -7,6 +21,8 @@ import { CartBar, useCartBarSpace } from "@/components/cart/CartBar";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { ScreenTitle } from "@/components/cook/parts";
 import { Combos } from "@/components/home/Combos";
+import { BusinessCardLine } from "@/components/home/b2b/Parts";
+import { useBusinessBoth } from "@/components/home/b2b/data";
 import { useHomeBoth } from "@/components/home/next/data";
 import { BrandsRow } from "@/components/home/ShopRows";
 import { Button, Grid, Screen } from "@/components/ui";
@@ -25,12 +41,18 @@ const useStyles = makeStyles((c, t) =>
  * See all of a Home row (home build, 0148): the same place as on Home, from the packages already
  * held (no new call), every item instead of the first few. Kitchen basics can open one group
  * (Monthly essentials, Fresh, Dairy).
+ * b2bhome build (0154): on Business, the same from the shop's package and the business's (memory only), in the
+ * business's words (its bulk title, its type's popular row) and kitchen basics' business groups.
  */
 export default function HomeRowScreen() {
   const s = useStyles();
   const { colors: c } = useTheme();
   const { kind, group } = useLocalSearchParams<{ kind: string; group?: string }>();
-  const { store, personal } = useHomeBoth();
+  const business = useLocation((st) => st.section === "b2b");
+  const both = useHomeBoth(!business);
+  const b2b = useBusinessBoth(business);
+  const store = business ? b2b.shop : both.store;
+  const personal = business ? b2b.business : both.personal;
   const area = useLocation((st) => (st.location && !st.location.addressLabel ? (st.location.label.split(",")[0]?.trim() ?? null) : null));
   const bottomSpace = useCartBarSpace();
   const [pulling, setPulling] = useState(false);
@@ -41,15 +63,27 @@ export default function HomeRowScreen() {
   };
 
   const mine = findPlace(kind, personal.data);
-  const theirs = findPlace(kind, store.data);
+  const profile = business ? b2b.business.data?.profile : null;
+  const theirs: HomePlace | null = business && kind === "popular" ? businessPopular(b2b.shop.data, profile?.type) : findPlace(kind, store.data);
   const place = mine ?? (theirs ? { ...theirs, items: orderItems(theirs.items, personal.data?.order?.[kind]) } : null);
-  const groups = kind === "kitchen" && place && store.data ? kitchenGroups(place.items as HomeProduct[], store.data.categories) : [];
+  const cats = store.data?.categories ?? [];
+  const groups =
+    kind === "kitchen" && place && store.data ? (business ? businessKitchenGroups(place.items as HomeProduct[], cats) : kitchenGroups(place.items as HomeProduct[], cats)) : [];
   const items = group ? (groups.find((g) => g.label === group)?.items ?? []) : (place?.items ?? []);
-  const title = group ?? (kind === "popular" ? areaTitle(place?.title, area) : (place?.title ?? "Home"));
+  const title =
+    group ??
+    (business && kind === "popular"
+      ? businessPopularTitle(place?.title, area, profile?.noun)
+      : business && kind === "bulk" && profile?.bulk_title
+        ? profile.bulk_title
+        : kind === "popular"
+          ? areaTitle(place?.title, area)
+          : (place?.title ?? "Home"));
+  const subtitle = business && kind === "popular" ? businessPopularLine(place?.subtitle, profile?.noun) : place?.subtitle;
 
   return (
     <Screen padded={false}>
-      <ScreenTitle title={title.replace(/\.$/, "")} sub={place?.subtitle ?? undefined} />
+      <ScreenTitle title={title.replace(/\.$/, "")} sub={subtitle ?? undefined} />
       {store.isLoading ? (
         <ActivityIndicator color={c.primaryInk} style={{ marginTop: 48 }} accessibilityLabel="Loading" />
       ) : !place || !items.length ? (
@@ -68,13 +102,17 @@ export default function HomeRowScreen() {
               items={items as HomeProduct[]}
               min={1}
               keyOf={(p) => p.id}
-              renderItem={(p) => (
+              renderItem={(p) =>
+                business ? (
+                  <BusinessCardLine kind={kind} product={p} />
+                ) : (
                 <View>
                   <ProductCard product={p} fill />
                   {kind === "big_packs" && perUnitPrice(p.price, p.unit_label, p.pack_g) ? <Text style={s.line}>{perUnitPrice(p.price, p.unit_label, p.pack_g)}</Text> : null}
                   {kind === "popular" && p.reason ? <Text style={s.line} numberOfLines={1}>{p.reason}</Text> : null}
                 </View>
-              )}
+                )
+              }
             />
           )}
         </ScrollView>

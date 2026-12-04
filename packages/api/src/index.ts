@@ -114,3 +114,5 @@ export * from "./firstList";
 export * from "./floors";
 // speed build (0152): the speed targets, the screen timer and Reports > Speed.
 export * from "./speed";
+// b2bhome build (0154): the Business Home's two packages, its arrangement and words, Console > Settings > Business Home.
+export * from "./b2bHome";

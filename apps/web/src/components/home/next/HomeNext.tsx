@@ -19,6 +19,7 @@ import {
   type Combo,
   type HomeBrand,
   type HomeChip,
+  type HomeHeroDay,
   type HomePersonalPackage,
   type HomePlace,
   type HomeProduct,
@@ -62,10 +63,13 @@ function useNow(everyMs = 5 * 60_000) {
   return now;
 }
 
-/** 2. The hero chosen by the day, four tiles, Take a look and All. */
-function Hero({ store }: { store: HomeStorePackage }) {
+/**
+ * 2. The hero chosen by the day, four tiles, Take a look and All.
+ * b2bhome build (0154): exported with `pick` for the Business Home (its type's hero, festival weeks first).
+ */
+export function Hero({ store, pick }: { store?: HomeStorePackage; pick?: (now: Date) => HomeHeroDay | null }) {
   const now = useNow();
-  const hero = now ? pickHero(store, now) : null;
+  const hero = now ? (pick ? pick(now) : store ? pickHero(store, now) : null) : null;
   if (!hero) return <div className="min-h-[220px] animate-pulse rounded-[20px] bg-skeleton" aria-hidden />;
   return (
     <section className="flex flex-col gap-3 rounded-[20px] bg-primary-dark p-4 text-on-primary sm:p-6" aria-label={hero.title}>
@@ -94,7 +98,7 @@ function Hero({ store }: { store: HomeStorePackage }) {
 }
 
 /** 3. The side card: fresh today, or for a new customer the month's ration with Start a list. */
-function SideCard({ fresh, newCustomer }: { fresh: HomePlace<HomeProduct> | null; newCustomer: boolean }) {
+export function SideCard({ fresh, newCustomer }: { fresh: HomePlace<HomeProduct> | null; newCustomer: boolean }) {
   if (newCustomer) {
     return (
       <section className="flex flex-col justify-between gap-3 rounded-tile bg-cream p-4 sm:p-5">
@@ -128,7 +132,7 @@ function SideCard({ fresh, newCustomer }: { fresh: HomePlace<HomeProduct> | null
 }
 
 /** 4. The chips. */
-function Chips({ chips }: { chips: HomeChip[] }) {
+export function Chips({ chips }: { chips: HomeChip[] }) {
   if (!chips.length) return null;
   return (
     <nav aria-label="Quick picks" className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
@@ -140,7 +144,7 @@ function Chips({ chips }: { chips: HomeChip[] }) {
 }
 
 /** Console's banners (the store's for everyone, then the customer's own). */
-function Banners({ banners }: { banners: Banner[] }) {
+export function Banners({ banners }: { banners: Banner[] }) {
   if (!banners.length) return null;
   return (
     <div className="no-scrollbar -mx-4 mt-4 flex snap-x gap-3 overflow-x-auto px-4 sm:mx-0 sm:mt-[var(--section-gap)] sm:gap-4 sm:px-0">
@@ -155,7 +159,7 @@ function Banners({ banners }: { banners: Banner[] }) {
 }
 
 /** 5. A copy of the categories grid, its groups and tiles in the customer's order (the Categories page keeps its own). */
-function CategoriesGrid({ store, personal }: { store: HomeStorePackage; personal: HomePersonalPackage | null | undefined }) {
+export function CategoriesGrid({ store, personal }: { store: Pick<HomeStorePackage, "categories">; personal: Pick<HomePersonalPackage, "category_order" | "tile_order"> | null | undefined }) {
   const tree = useMemo(() => buildCategoryTree(store.categories), [store.categories]);
   const groups = useMemo(() => arrangeCategories(tree, personal), [tree, personal]);
   if (!groups.some((g) => g.children.length)) return null;
@@ -308,7 +312,7 @@ function FamilyBanner() {
 }
 
 /** 20. The end. */
-function EndLine() {
+export function EndLine() {
   return (
     <section className="mt-[var(--section-gap)] flex flex-col items-center gap-3 text-center">
       <p className="text-title font-extrabold">That&apos;s the whole shelf for today.</p>

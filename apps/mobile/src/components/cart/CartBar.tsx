@@ -24,11 +24,13 @@ export function useCartBarSpace({ inTabs = false }: { inTabs?: boolean } = {}) {
  * The floating "View cart" pill (the mockup): above the thumb, centred, the latest item's photo,
  * "View cart" and "3 items · ₹458". Shown whenever the cart has items (above the tab bar on tab screens).
  */
-export function CartBar({ bottom = 0, inTabs = false, fees }: {
+export function CartBar({ bottom = 0, inTabs = false, fees, minimum = null }: {
   bottom?: number;
   inTabs?: boolean;
   // home build (0148): on Home, "₹120 more for free delivery" and a bar from the store's fee rule (the cart re-checks).
   fees?: HomeStorePackage["fees"];
+  // b2bhome build (0154): on the Business Home, "₹350 more for the shop's ₹1,500 minimum" (the cart re-checks).
+  minimum?: string | null;
 }) {
   const s = useStyles();
   const { colors: c } = useTheme();
@@ -46,7 +48,7 @@ export function CartBar({ bottom = 0, inTabs = false, fees }: {
         onPress={() => router.push("/cart")}
         style={({ pressed }) => [s.pill, pressed && { opacity: 0.9 }]}
         accessibilityRole="button"
-        accessibilityLabel={`View cart, ${items}, ${formatInr(subtotal)}${left ? `. ${formatInr(left)} more for free delivery` : ""}`}
+        accessibilityLabel={`View cart, ${items}, ${formatInr(subtotal)}${left ? `. ${formatInr(left)} more for free delivery` : ""}${minimum ? `. ${minimum}` : ""}`}
       >
         <View style={s.photo}>{last ? <ProductImage uri={last.image} size={38} style={{ borderRadius: 19 }} /> : null}</View>
         <View>
@@ -58,6 +60,7 @@ export function CartBar({ bottom = 0, inTabs = false, fees }: {
               <View style={s.track}><View style={[s.fill, { width: `${Math.min(100, Math.round((subtotal / fees.free_delivery_from) * 100))}%` }]} /></View>
             </>
           ) : null}
+          {minimum ? <Text style={s.free} numberOfLines={1}>{minimum}</Text> : null}
         </View>
         <Ionicons name="chevron-forward" size={16} color={c.onPrimary} />
       </Pressable>

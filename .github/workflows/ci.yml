@@ -433,6 +433,9 @@ jobs:
       # b2border build (0151): the business form, delivery times, the B2B checkout, Order these again, standing orders (7 pm / 9 pm, India time), the business waitlist.
       - name: B2B orders and standing orders (0151)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/b2b-orders.sql
+      # b2bhome build (0154): the starting profiles per type of business, estimate to own patterns, the Business Home's two packages, Business reminders.
+      - name: The Business Home (0154; starting profiles, own patterns, the shop's and the business's packages, Business reminders)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/b2bhome.sql
 
   e2e:
     name: End-to-end on the open-source stack

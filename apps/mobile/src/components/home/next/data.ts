@@ -55,9 +55,10 @@ export function usePersonalPackage(source: string | null) {
 }
 
 /** Both packages for the catalogue being shopped (Home and its See-all screens share them). */
-export function useHomeBoth() {
+export function useHomeBoth(enabled = true) {
   const { storeId } = useHomeContext();
-  const store = useStorePackage(storeId || null);
-  const personal = usePersonalPackage(storeId || null);
+  // b2bhome build (0154): off on Business (its shop's package is never kept on the phone; see b2b/data.ts).
+  const store = useStorePackage(enabled && storeId ? storeId : null);
+  const personal = usePersonalPackage(enabled && storeId ? storeId : null);
   return { store, personal };
 }

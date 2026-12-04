@@ -232,7 +232,11 @@ function Knows({ v, onAdd }: { v: NotifierView; onAdd: () => void }) {
         <Table head={["Topic", "When it applies", "What it may mention", "Approved phrases", "Where a tap opens", "Status", "Sent · opened · bought (7 days)", ""]}>
           {v.topics.map((t) => (
             <tr key={t.id} className="border-b border-line-soft align-top last:border-0">
-              <td className="px-2 py-2 font-semibold">{t.name}</td>
+              <td className="px-2 py-2 font-semibold">
+                {t.name}
+                {/* b2bhome build (0154): Business topics reach businesses only, in business words. */}
+                {t.audience === "business" ? <span className="ml-1.5"><Tag tone="cream">Business</Tag></span> : null}
+              </td>
               <td className="px-2 py-2 text-xs">{topicWhen(t, v.settings)}</td>
               <td className="px-2 py-2 text-xs">{t.occasion === "month" ? "Monthly essentials" : t.occasion === "festival" ? "The festival and its list" : t.mentions.length ? t.mentions.map(groupLabel).join(", ") : "Any item group; the store"}</td>
               <td className="px-2 py-2 text-xs"><b>{t.phrases}</b>{t.example ? <span className="block text-muted">“{t.example}”</span> : null}</td>
@@ -286,17 +290,32 @@ function TopicEditor({ v, topic, onDone }: { v: NotifierView; topic: NotifierTop
   const [timeFrom, setTimeFrom] = useState(topic.time_from?.slice(0, 5) ?? "");
   const [timeTo, setTimeTo] = useState(topic.time_to?.slice(0, 5) ?? "");
   const [extras, setExtras] = useState(topic.extra_words.join(", "));
+  // b2bhome build (0154): who an admin's topic reaches (a built-in topic keeps its own).
+  const [audience, setAudience] = useState<"household" | "business">(topic.audience ?? "household");
   const save = useMutation({
-    mutationFn: () => api.saveTopic(topic.id, {
-      name, mentions, date_from: mdOf(from) || null, date_to: mdOf(to) || null, time_from: timeFrom || null, time_to: timeTo || null,
-      extra_words: extras.split(",").map((w) => w.trim()).filter(Boolean), opens: topic.opens,
-    }),
+    mutationFn: async () => {
+      await api.saveTopic(topic.id, {
+        name, mentions, date_from: mdOf(from) || null, date_to: mdOf(to) || null, time_from: timeFrom || null, time_to: timeTo || null,
+        extra_words: extras.split(",").map((w) => w.trim()).filter(Boolean), opens: topic.opens,
+      });
+      if (!topic.is_system && audience !== (topic.audience ?? "household")) await api.setTopicAudience(topic.id, audience);
+    },
     onSuccess: () => { refresh(); onDone(); },
   });
   return (
     <div className="mt-4 space-y-3 rounded-box border border-primary-ink p-3">
       <p className="text-sm font-bold">Edit: {topic.name}</p>
       <div className="w-72"><Field label="Topic name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} /></div>
+      {topic.is_system ? (
+        <p className="text-xs text-muted">Reaches {topic.audience === "business" ? "businesses (Business), in business words" : "households (10 minutes and 2-day)"}; a built-in topic keeps who it reaches.</p>
+      ) : (
+        <div className="w-72">
+          <Select label="Who it reaches" value={audience} onChange={(e) => setAudience(e.target.value as "household" | "business")}>
+            <option value="household">Households (10 minutes and 2-day)</option>
+            <option value="business">Businesses (Business)</option>
+          </Select>
+        </div>
+      )}
       {topic.occasion === "dates" ? (
         <div className="flex flex-wrap gap-3">
           <div className="w-40"><Field label="From" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>

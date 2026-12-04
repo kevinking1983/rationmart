@@ -15,6 +15,9 @@ Deno.test("a reminder's data says where a tap opens, as flat strings, with no ac
   assertEquals(nudgeData(send()), { kind: "notifier", send_id: "s1", open: "search", q: "milk", ready: "p1,p2" });
   assertEquals(nudgeData(send({ opens: { kind: "festival", festival_id: "f1" } })), { kind: "notifier", send_id: "s1", open: "festival", festival_id: "f1" });
   assertEquals(nudgeData(send({ opens: null })), { kind: "notifier", send_id: "s1", open: "home" });
+  // b2bhome build (0154): a Business reminder says so; nothing else passes as a section.
+  assertEquals(nudgeData(send({ opens: { kind: "store_news", section: "b2b" } })), { kind: "notifier", send_id: "s1", open: "store_news", section: "b2b" });
+  assertEquals("section" in nudgeData(send({ opens: { kind: "search", q: "rice", section: "ten_min" } })), false);
   // At most 8 items for "Ready for you".
   assertEquals(nudgeData(send({ opens: { kind: "search", q: "rice", ready: Array.from({ length: 12 }, (_, i) => `p${i}`) } })).ready.split(",").length, 8);
   const [m] = nudgeMessages(["ExponentPushToken[a]"], send());

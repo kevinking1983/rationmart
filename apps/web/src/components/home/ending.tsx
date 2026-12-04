@@ -1,6 +1,6 @@
 "use client";
 
-import { freeDeliveryLeft, type HomeStorePackage } from "@ration/api";
+import { BUSINESS_PROMISES, freeDeliveryLeft, type HomeStorePackage } from "@ration/api";
 import { brandMark, formatInr } from "@ration/shared";
 import { useMutation } from "@tanstack/react-query";
 import Image from "next/image";
@@ -94,7 +94,8 @@ export function Promises() {
   const fast = soon?.on && section !== "b2b" ? { h: "Opening soon", b: `In ${soon.city}` } : section === "two_day" ? { h: "In 2 days", b: "In the slot you choose" } : section === "b2b" ? { h: "From your shop", b: "Business prices, GST bill" } : { h: "In 10 minutes", b: "From the store near you" };
   return (
     <ul className="mt-3.5 grid grid-cols-3 gap-2 sm:mt-4 sm:gap-4">
-      {[fast, ...PROMISES].map((t) => (
+      {/* b2bhome build (0154): Business promises the GST tax invoice, its receiving hours and its ways to pay. */}
+      {(section === "b2b" ? BUSINESS_PROMISES : [fast, ...PROMISES]).map((t) => (
         <li key={t.h} className="rounded-card border border-line bg-card p-2.5 text-small leading-snug text-muted sm:rounded-tile sm:p-4 sm:text-body">
           <b className="mb-0.5 block text-caption text-ink sm:text-card-title">{t.h}</b>{t.b}
         </li>
@@ -139,9 +140,11 @@ export function BrandSlip() {
 }
 
 /** The floating "View cart · N items" pill on a phone-width page (the header's cart button does it on wide screens). */
-export function ViewCartPill({ fees }: {
+export function ViewCartPill({ fees, minimum = null }: {
   // home build (0148): on Home, "₹120 more for free delivery" and a bar from the store's fee rule (the cart re-checks).
   fees?: HomeStorePackage["fees"];
+  // b2bhome build (0154): on the Business Home, "₹350 more for the shop's ₹1,500 minimum" (the cart re-checks).
+  minimum?: string | null;
 } = {}) {
   const count = useCart(selectCount);
   const subtotal = useCart(selectSubtotal);
@@ -150,7 +153,7 @@ export function ViewCartPill({ fees }: {
   if (!count) return null;
   const left = freeDeliveryLeft(fees, subtotal);
   return (
-    <button type="button" onClick={() => setOpen(true)} aria-label={`View cart, ${count} ${count === 1 ? "item" : "items"}${left ? `. ${formatInr(left)} more for free delivery` : ""}`}
+    <button type="button" onClick={() => setOpen(true)} aria-label={`View cart, ${count} ${count === 1 ? "item" : "items"}${left ? `. ${formatInr(left)} more for free delivery` : ""}${minimum ? `. ${minimum}` : ""}`}
       className="fixed bottom-5 left-1/2 z-20 flex -translate-x-1/2 cursor-pointer items-center gap-2.5 rounded-full bg-primary py-2 pl-2 pr-4 text-left text-on-primary shadow-[0_6px_18px_rgba(18,60,45,.3)] sm:hidden">
       <span className="relative grid h-[38px] w-[38px] place-items-center overflow-hidden rounded-full bg-card" aria-hidden>
         {first?.image ? (
@@ -167,6 +170,7 @@ export function ViewCartPill({ fees }: {
             <span className="mt-0.5 block h-[3px] overflow-hidden rounded bg-white/25" aria-hidden><span className="block h-full bg-gold" style={{ width: `${Math.min(100, Math.round((subtotal / fees.free_delivery_from) * 100))}%` }} /></span>
           </>
         ) : null}
+        {minimum ? <span className="block text-small font-bold text-gold-on-green">{minimum}</span> : null}
       </span>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden><path d="m9 18 6-6-6-6" /></svg>
     </button>

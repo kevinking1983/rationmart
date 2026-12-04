@@ -15,6 +15,8 @@ export interface NudgeOpens {
   festival_id?: string;
   dish_id?: string;
   slug?: string;
+  /** b2bhome build (0154): "b2b" for a Business reminder (the app opens the Business section first). */
+  section?: string;
 }
 
 export interface NudgeSend {
@@ -43,6 +45,8 @@ export const nudgeData = (s: NudgeSend): Record<string, string> => {
   if (o.festival_id) data.festival_id = o.festival_id;
   if (o.dish_id) data.dish_id = o.dish_id;
   if (o.slug) data.slug = o.slug;
+  // b2bhome build (0154): a Business reminder opens in the Business section.
+  if (o.section === "b2b") data.section = "b2b";
   return data;
 };
 

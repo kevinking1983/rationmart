@@ -1,46 +1,23 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { buildCategoryTree, findCategory, searchHints, type Category, type CategoryNode } from "@ration/api";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { buildCategoryTree, businessHints, businessReceivingLine, findCategory, searchHints, shopMinimumLine, type Category, type CategoryNode } from "@ration/api";
+import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CartBar, useCartBarSpace } from "@/components/cart/CartBar";
-import { BannerCarousel } from "@/components/catalog/BannerCarousel";
-import { ProductCard } from "@/components/catalog/ProductCard";
 import { SearchBar } from "@/components/catalog/SearchBar";
 import { ShelfRail } from "@/components/catalog/ShelfRail";
-import { BusinessCard, CookFamilyTiles, SavingsCard, SeasonCard, SignInCard } from "@/components/home/Cards";
 import { CategoryStrip } from "@/components/home/CategoryStrip";
-import { Combos } from "@/components/home/Combos";
-import {
-  HOME_KEY,
-  useBecause,
-  useBrands,
-  useBuyAgainRow,
-  useCombos,
-  useDeals,
-  useDishesClose,
-  useFresh,
-  useHomeContext,
-  useRecent,
-  useSavings,
-  useSummary,
-  useTopUp,
-  useTrending,
-  useUpcomingFestival,
-} from "@/components/home/data";
+import { HOME_KEY, useHomeContext } from "@/components/home/data";
 import { DeliveryHeader } from "@/components/home/DeliveryHeader";
-import { DishesClose } from "@/components/home/DishesClose";
-import { BackToTop, BrandSlip, Promises, RequestProduct } from "@/components/home/HomeEnd";
-import { OrderYourWay } from "@/components/home/OrderYourWay";
+import { BrandSlip, Promises, RequestProduct } from "@/components/home/HomeEnd";
 import { SectionTabs } from "@/components/home/SectionTabs";
-import { BrandsRow, FreshRow, RecentRow, TrendingRow } from "@/components/home/ShopRows";
-import { RowSkeleton } from "@/components/home/Skeleton";
-import { TodayForYou } from "@/components/home/TodayForYou";
 import { OpeningSoonNotice } from "@/components/location/OpeningSoon";
-import { MorningCard } from "@/components/home/MorningCard";
+// b2bhome build (0154): the Business Home from the shop's package and the business's (memory only).
+import { BusinessHome } from "@/components/home/b2b/BusinessHome";
+import { useBusinessBoth } from "@/components/home/b2b/data";
 // home build (0148): the household Home from the two prepared packages.
 import { usePersonalPackage, useStorePackage } from "@/components/home/next/data";
 import { HomeNext } from "@/components/home/next/HomeNext";
@@ -49,16 +26,14 @@ import { ListSheet, useListSheet } from "@/components/home/next/Top";
 import { B2bGate } from "@/components/sections/B2bGate";
 import { RetailerPicker } from "@/components/sections/RetailerPicker";
 import { InviteOnlyNotice, SectionClosed, StoreClosedNotice } from "@/components/sections/Sections";
-import { Button, Grid, Typography } from "@/components/ui";
+import { Button, Typography } from "@/components/ui";
 import { useB2bAccess } from "@/lib/api/b2b";
-import { catalogApi } from "@/lib/api/catalog";
-import { discoverApi } from "@/lib/api/discover";
 import { useSectionStatus, useSections } from "@/lib/api/sections";
-import { useCategories } from "@/lib/categories";
 import { queryKeys } from "@/lib/query";
 import { homeReady } from "@/lib/speed";
 import { errorDetail, SHOW_TEST_DETAILS } from "@/lib/testBuild";
 import { makeStyles, useLightStatusBar, useTheme } from "@/lib/theme";
+import { selectSubtotal, useCart } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
 
 /**
@@ -77,9 +52,6 @@ const FEATURED_SHELVES = [
   "bath-body-bathing-soaps",
   "cleaners-repellents-liquid-detergents",
 ];
-
-/** Fewer full rows than this and the everyday shelves fill the end of Home. */
-const ENOUGH_ROWS = 3;
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -113,7 +85,8 @@ const featuredIn = (tree: CategoryNode[], categories: Category[]) =>
  * - 10 minutes and 2-day (home build, 0148): the places of the HomeFinal boards from two prepared
  *   packages, the store's (kept on the phone up to 24 hours) and the customer's (memory only);
  *   see components/home/next/HomeNext.tsx.
- * - Business keeps today's Home (BusinessHome below).
+ * - Business (b2bhome build, 0154): the B2B-Home boards' places from the shop's package and the
+ *   business's, both in memory only (the shop is gated); see components/home/b2b/BusinessHome.tsx.
  * Then the end (request a product, the promises and the ration slip). Every row hides under its
  * minimum; Easy mode keeps the header, the hero, kitchen basics, big packs, good value, the
  * banners and the end.
@@ -137,10 +110,15 @@ export default function HomeScreen() {
   const b2bClosed = section === "b2b" && b2bAccess !== "ok";
   const { signedIn, storeId } = useHomeContext();
   const bottomSpace = useCartBarSpace({ inTabs: true });
-  // home build (0148): 10 minutes and 2-day read the two packages; Business keeps its calls.
+  // home build (0148): 10 minutes and 2-day read the two packages.
   const household = section !== "b2b";
   const storePkg = useStorePackage(household && storeId ? storeId : null);
   const personalPkg = usePersonalPackage(household && storeId ? storeId : null);
+  // b2bhome build (0154): Business reads its shop's package and its own, once it may see the shop.
+  const b2b = useBusinessBoth(!household && !b2bClosed && !!store);
+  const shopPkg = b2b.shop;
+  const bizPkg = b2b.business;
+  const subtotal = useCart(selectSubtotal);
   const list = useListSheet();
 
   // The saved address loads from storage just after launch: refresh its store once it has.
@@ -157,25 +135,29 @@ export default function HomeScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // The household Home's categories come in the store's package (and fill the Categories tab's
-  // cache); Business reads its shop's own arrangement.
-  const categories = useCategories({ enabled: !household });
-  const pkgCategories = storePkg.data?.categories;
+  // Home's categories come in the store's (or the shop's) package and fill the Categories tab's
+  // cache (memory only).
+  const pkg = household ? storePkg : shopPkg;
+  const pkgCategories = pkg.data?.categories;
   useEffect(() => {
     if (pkgCategories && storeId) qc.setQueryData(queryKeys.categories(storeId), pkgCategories);
   }, [pkgCategories, storeId, qc]);
-  const catList = useMemo(() => (household ? (pkgCategories ?? []) : (categories.data ?? [])), [household, pkgCategories, categories.data]);
-  const catLoading = household ? !pkgCategories && storePkg.isLoading : categories.isLoading;
-  const catError = household ? !pkgCategories && storePkg.isError : categories.isError;
+  const catList = useMemo(() => pkgCategories ?? [], [pkgCategories]);
+  const catLoading = !pkgCategories && pkg.isLoading;
+  const catError = !pkgCategories && pkg.isError;
   const tree = useMemo(() => buildCategoryTree(catList), [catList]);
   const featured = useMemo(() => featuredIn(tree, catList), [tree, catList]);
-  const hints = useMemo(() => searchHints(storePkg.data), [storePkg.data]);
+  const hints = useMemo(() => (household ? searchHints(storePkg.data) : businessHints(bizPkg.data)), [household, storePkg.data, bizPkg.data]);
+  // b2bhome build (0154): the header's business name and receiving hours; the cart pill's shop minimum.
+  const biz = bizPkg.data?.business ?? null;
+  const businessHeader = !household && biz ? { name: biz.name, line: businessReceivingLine(location?.label, biz.receiving_times) } : null;
+  const minimum = !household && store ? shopMinimumLine(store.name, shopPkg.data?.fees?.min_order, subtotal) : null;
 
   // Only the pull gesture shows the spinner (background refetches stay silent).
   const [refreshing, setRefreshing] = useState(false);
   const refresh = async () => {
     setRefreshing(true);
-    await Promise.allSettled([refreshStore(), household ? Promise.resolve() : categories.refetch(), qc.invalidateQueries({ queryKey: [HOME_KEY] })]);
+    await Promise.allSettled([refreshStore(), qc.invalidateQueries({ queryKey: [HOME_KEY] })]);
     setRefreshing(false);
   };
   const toTop = () => scroll.current?.scrollTo({ y: 0, animated: true });
@@ -190,9 +172,9 @@ export default function HomeScreen() {
     !catLoading &&
     !catError;
   // speed build (0152): Home ready (the store's shelves and rows on screen), once per start of the app.
-  // home build (0148): the household Home is ready when both packages have answered; Business when
-  // its rows have (in BusinessHome).
-  const householdSettled = household && !!storePkg.data && !personalPkg.isLoading;
+  // home build (0148): the household Home is ready when both packages have answered; Business
+  // (b2bhome build, 0154) when the shop's and the business's have.
+  const householdSettled = household ? !!storePkg.data && !personalPkg.isLoading : !!shopPkg.data && !bizPkg.isLoading;
   useEffect(() => {
     if (showCatalog && householdSettled) homeReady();
   }, [showCatalog, householdSettled]);
@@ -233,8 +215,8 @@ export default function HomeScreen() {
     <View style={s.notice}>
       <Typography variant="heading" center>Could not load the shelves</Typography>
       <Typography tone="muted" center>Check your internet connection and try again.</Typography>
-      {SHOW_TEST_DETAILS ? <Typography variant="caption" tone="muted" center>Test build: {errorDetail(household ? storePkg.error : categories.error)}</Typography> : null}
-      <Button title="Try again" onPress={() => void (household ? storePkg.refetch() : categories.refetch())} />
+      {SHOW_TEST_DETAILS ? <Typography variant="caption" tone="muted" center>Test build: {errorDetail(pkg.error)}</Typography> : null}
+      <Button title="Try again" onPress={() => void pkg.refetch()} />
     </View>
   ) : (
     <>
@@ -271,17 +253,18 @@ export default function HomeScreen() {
         />
       ) : (
         <BusinessHome
-          featured={featured}
-          freshSlug={tree.find((d) => /fruit|vegetable/i.test(d.slug))?.slug ?? null}
-          storeId={storeId}
-          b2bOpen={b2bOpen}
-          section={section}
-          setSection={setSection}
-          location={location}
+          shop={shopPkg.data}
+          mine={bizPkg.data}
+          tree={tree}
+          area={areaOf(location)}
+          onTop={toTop}
+          everyday={everyday}
+          loading={shopPkg.isLoading}
+          failed={shopPkg.isError}
+          onRetry={() => void shopPkg.refetch()}
         />
       )}
 
-      {household ? null : <BackToTop onPress={toTop} />}
       <RequestProduct />
       <Promises />
       <BrandSlip bottom={Math.max(48, bottomSpace + 32)} />
@@ -300,158 +283,22 @@ export default function HomeScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={c.onPrimary} colors={[c.primary]} />}
       >
         <View style={s.header}>
-          <DeliveryHeader />
+          <DeliveryHeader business={businessHeader} />
           <SectionTabs />
           {b2bClosed ? (
             <View style={{ height: 12 }} />
           ) : (
-            <SearchBar style={{ marginTop: 12, marginBottom: 0 }} hints={household ? hints : undefined} onList={household ? list.show : undefined} />
+            <SearchBar style={{ marginTop: 12, marginBottom: 0 }} hints={hints} onList={list.show} />
           )}
           {showCatalog ? <CategoryStrip departments={tree} /> : <View style={{ height: 12 }} />}
         </View>
         <View style={[s.page, !showCatalog && { paddingBottom: bottomSpace }]}>{body}</View>
       </ScrollView>
-      {household ? <BackToTopPill top={insets.top > 0 ? 8 : 12} onPress={toTop} /> : null}
-      {household ? <ListSheet visible={list.open} onClose={list.hide} /> : null}
-      {/* home build (0148): the free-delivery line on Home, from the store's fee rule (the cart re-checks). */}
-      <CartBar inTabs fees={household ? storePkg.data?.fees : undefined} />
+      <BackToTopPill top={insets.top > 0 ? 8 : 12} onPress={toTop} />
+      {b2bClosed ? null : <ListSheet visible={list.open} onClose={list.hide} />}
+      {/* home build (0148): the free-delivery line on Home, from the store's fee rule (the cart re-checks).
+          b2bhome build (0154): Business shows the shop's minimum instead. */}
+      <CartBar inTabs fees={household ? storePkg.data?.fees : undefined} minimum={minimum} />
     </SafeAreaView>
-  );
-}
-
-/**
- * Business keeps today's Home (the home build changes the household Home only; a later B2B build
- * reuses the packages): Order your way, the banners, Today for you, Buy again, the dishes, combos,
- * because you bought, deals, morning deliveries, fresh, trending, the season, brands, Cook tonight
- * and Family cart, recently viewed, savings, and the everyday shelves when the rows are few.
- */
-function BusinessHome({ featured, freshSlug, storeId, b2bOpen, section, setSection, location }: {
-  featured: { shelf: CategoryNode; parent: Category | undefined }[];
-  storeId: string;
-  b2bOpen: boolean;
-  section: string;
-  setSection: (s: "b2b") => void;
-  freshSlug: string | null;
-  location: Parameters<typeof areaOf>[0];
-}) {
-  const { easyMode } = useTheme();
-  const qc = useQueryClient();
-  const { signedIn } = useHomeContext();
-  const banners = useQuery({ queryKey: [...queryKeys.banners, storeId], queryFn: () => catalogApi.banners(storeId || null) });
-  const topUp = useTopUp();
-  const summary = useSummary();
-  const festival = useUpcomingFestival();
-  const buyAgain = useBuyAgainRow();
-  const dishes = useDishesClose();
-  const combos = useCombos();
-  const because = useBecause();
-  const deals = useDeals();
-  const fresh = useFresh();
-  const trending = useTrending();
-  const brands = useBrands();
-  const recent = useRecent();
-  const savings = useSavings("month");
-
-  // How many real rows Home has; too few and the everyday shelves fill the end.
-  const fullRows = [
-    (buyAgain.data?.length ?? 0) >= 3,
-    (dishes.data?.length ?? 0) >= 1,
-    (combos.data?.length ?? 0) >= 2,
-    (because.data?.items.length ?? 0) >= 3,
-    (deals.data?.length ?? 0) >= 3,
-    !easyMode && (fresh.data?.length ?? 0) >= 4,
-    !easyMode && (trending.data?.length ?? 0) >= 3,
-  ].filter(Boolean).length;
-  const rowsSettled = [buyAgain, dishes, combos, because, deals, fresh, trending].every((q) => !q.isLoading);
-  const showShelves = rowsSettled && fullRows < ENOUGH_ROWS;
-  // speed build (0152): Home ready for Business once its rows have answered (BusinessHome only draws
-  // when the catalogue shows).
-  useEffect(() => {
-    if (rowsSettled) homeReady();
-  }, [rowsSettled]);
-  const clearRecent = async () => {
-    await discoverApi.clearViews().catch(() => 0);
-    void qc.invalidateQueries({ queryKey: [HOME_KEY, "recent"] });
-  };
-  return (
-    <>
-      <OrderYourWay />
-      <BannerCarousel banners={banners.data ?? []} />
-
-      {signedIn && topUp.isLoading ? (
-        <RowSkeleton kind="tiles" />
-      ) : (
-        <TodayForYou topUp={topUp.data ?? []} plan={summary.data?.plan ?? null} festival={festival.data ?? null} />
-      )}
-      {signedIn ? null : <SignInCard />}
-
-      {buyAgain.isLoading ? (
-        <RowSkeleton />
-      ) : (
-        <Grid
-          items={buyAgain.data}
-          max={6}
-          head={{ title: "Buy again", subtitle: "Your regulars, one tap away", onAction: () => router.push("/buy-again") }}
-          keyOf={(p) => p.id}
-          renderItem={(p) => <ProductCard product={p} fill tag={{ label: "Your regular", tone: "mint" }} />}
-        />
-      )}
-
-      {easyMode ? null : (
-        <>
-          <DishesClose dishes={dishes.data ?? []} />
-          <Combos combos={combos.data ?? []} />
-          {because.data ? (
-            <Grid
-              items={because.data.items}
-              max={6}
-              head={{ title: `Goes well with ${because.data.product.name}`, subtitle: "Often picked together here" }}
-              keyOf={(p) => p.id}
-              renderItem={(p) => <ProductCard product={p} fill />}
-            />
-          ) : null}
-        </>
-      )}
-
-      {deals.isLoading ? (
-        <RowSkeleton />
-      ) : (
-        <Grid
-          items={deals.data}
-          max={6}
-          head={{ title: "Deals today", subtitle: "Real discounts on MRP" }}
-          keyOf={(p) => p.id}
-          renderItem={(p) => (
-            <ProductCard
-              product={p}
-              fill
-              // "Lowest in 30 days" only when the price history proves it (0118's flag).
-              tag={p.lowest_in_30_days ? { label: "Lowest in 30 days", tone: "gold" } : p.off_pct > 0 ? { label: `${p.off_pct}% OFF`, tone: "primary" } : null}
-            />
-          )}
-        />
-      )}
-
-      {/* morning build (0144): morning deliveries, where the store brings them. */}
-      {section === "ten_min" ? <MorningCard /> : null}
-
-      {easyMode ? null : (
-        <>
-          <FreshRow items={fresh.data ?? []} onShopFresh={freshSlug ? () => router.push({ pathname: "/category/[slug]", params: { slug: freshSlug } }) : undefined} />
-          <TrendingRow items={trending.data ?? []} area={areaOf(location)} />
-          {festival.data ? <SeasonCard festival={festival.data} /> : null}
-          <BrandsRow brands={brands.data ?? []} />
-          {b2bOpen && section !== "b2b" ? <BusinessCard onSwitch={() => setSection("b2b")} /> : null}
-          <CookFamilyTiles />
-          <RecentRow items={recent.data ?? []} onClear={() => void clearRecent()} />
-          <SavingsCard paise={savings.data?.total ?? 0} />
-        </>
-      )}
-
-      {/* A new customer's or a visitor's Home is never empty: the everyday shelves fill the end. */}
-      {showShelves
-        ? featured.slice(0, easyMode ? 3 : 6).map(({ shelf, parent }) => <ShelfRail key={shelf.id} storeId={storeId} shelf={shelf} parent={parent} />)
-        : null}
-    </>
   );
 }

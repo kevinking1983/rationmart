@@ -43,8 +43,9 @@ export function Header({ mark = brandMark() }: { mark?: string }) {
   // On the home the green continues into "Hi" and the categories (HomeBand), so no rounded bottom here.
   const band = useHomeBand();
   // home build (0148): on the household Home the hint turns and List ▾ sits beside the search.
-  const homeNext = band && section !== "b2b";
-  const turningHint = useTurningHint(homeNext, smartOn);
+  // b2bhome build (0154): and on the Business Home, with its type's hints.
+  const homeNext = band;
+  const turningHint = useTurningHint(homeNext, smartOn, section === "b2b");
 
   return (
     <header className={`sticky top-0 z-30 bg-primary text-on-primary ${band ? "" : "rounded-b-[20px] shadow-md sm:rounded-none"}`}>
