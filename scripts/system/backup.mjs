@@ -462,7 +462,7 @@ export const orderHighWater = (profile) => {
 /** Keeps the database's order count in the file when it is higher than the one kept; never lowers it. Returns the count kept. */
 export const noteOrderCounter = (profile, { psqlFn = psql, now = new Date() } = {}) => {
   try {
-    const out = psqlFn(profile, "select case when to_regclass('core.order_counter') is null then '-' else (select coalesce(max(last_value), 0)::text from core.order_counter) end;", { rows: true }).trim();
+    const out = psqlFn(profile, "select case when to_regclass('core.order_counter') is null then '-' else (select coalesce(max(last_value), 0)::text from core.order_counter) end;", { rows: true, secret: true }).trim();
     const n = Number(out);
     if (out === "-" || !Number.isSafeInteger(n)) return orderHighWater(profile);
     const kept = orderHighWater(profile);
@@ -857,7 +857,7 @@ export const safetyBackup = async ({ backupFn, askFn, yes = false, log = console
  */
 export const databaseAnswers = (profile, { psqlFn = psql } = {}) => {
   try {
-    return dbRunning(profile) && psqlFn(profile, "select 1;", { rows: true }).trim() === "1";
+    return dbRunning(profile) && psqlFn(profile, "select 1;", { rows: true, secret: true }).trim() === "1";
   } catch {
     return false;
   }
