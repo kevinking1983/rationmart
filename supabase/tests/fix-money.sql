@@ -78,4 +78,100 @@ begin
   perform set_config('request.jwt.claim.sub', '', true);
 end $$;
 
+-- ============================================================ R50: a failed refund is listed, alerts, and is settled by a person
+-- R39: the bill's GSTIN is the one of the delivery's state, else the home state's, not the newest.
+do $$
+declare
+  v_admin uuid := (select id from public.profiles where phone = '919999900099');
+  v_agent uuid := (select id from public.profiles where phone = '919999900096');
+  v_user uuid := (select id from public.profiles where phone = '919999916101');
+  v_store uuid := (select id from public.stores where code = 'FXM1');
+  v_addr uuid := (select id from public.addresses where line1 = '1 Fix Lane');
+  p_a uuid := (select id from public.products where slug = 'fixm-rice');
+  v_o uuid; v_pay uuid; v_r uuid; v jsonb; v_line jsonb; v_entity uuid;
+begin
+  perform set_config('request.jwt.claim.sub', '', true);
+  v := public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', p_a, 'quantity', 2)), 'upi', null, 0, null, null, null, false, false);
+  v_o := (v->>'order_id')::uuid;
+  perform public.attach_provider_order(v_o, 'FXM_cf_50', 'cashfree');
+  perform public.confirm_payment(v_o, 'FXM_cf_50', 'fxm_pay_50', 'upi', null, (v->>'total')::bigint, 'cashfree');
+  select id into v_pay from public.payments where order_id = v_o and provider = 'cashfree';
+  v_r := public.queue_refund(v_pay, 5000, 'Test refund');
+
+  -- The sixth error: failed, an alert opens and rings for admins, the list has it, the bill keeps it as failed.
+  update public.refunds set attempts = 6, status = 'processing' where id = v_r;
+  if public.record_refund_attempt(v_r, null, null, 'gateway down') <> 'failed' then raise exception 'R50 setup: not failed'; end if;
+  if not exists (select 1 from public.console_alerts where kind = 'refund_failed' and closed_at is null and details->>'refund_id' = v_r::text) then
+    raise exception 'R50: no Console alert for a failed refund';
+  end if;
+  perform set_config('request.jwt.claim.sub', v_admin::text, true);
+  if not exists (select 1 from jsonb_array_elements(public.console_alerts_to_ring()) a where a->'details'->>'refund_id' = v_r::text) then raise exception 'R50: the alert does not ring'; end if;
+  v := public.admin_failed_refunds();
+  if not exists (select 1 from jsonb_array_elements(v->'failed') x where x->>'id' = v_r::text and (x->>'can_retry')::boolean) then raise exception 'R50: not listed: %', v; end if;
+  select x into v_line from jsonb_array_elements(public.order_bill(v_o)->'after') x where x->>'kind' = 'refund';
+  if v_line is null or v_line->>'state' <> 'failed' or (v_line->>'counts')::boolean or (public.order_bill(v_o)->>'refunded')::bigint <> 0 then
+    raise exception 'R50: the bill lost or counted the failed refund: %', public.order_bill(v_o)->'after';
+  end if;
+
+  -- Only admins settle it.
+  perform set_config('request.jwt.claim.sub', v_agent::text, true);
+  begin
+    perform public.admin_refund_retry(v_r);
+    raise exception 'R50: support could retry';
+  exception when others then if sqlerrm <> 'FORBIDDEN' then raise; end if;
+  end;
+
+  -- Tried again: back in the queue with fresh tries, the alert closed, logged under the admin.
+  perform set_config('request.jwt.claim.sub', v_admin::text, true);
+  perform public.admin_refund_retry(v_r);
+  if (select (status, attempts, resolved_by) from public.refunds where id = v_r) is distinct from ('pending'::text, 0, v_admin)
+     or not exists (select 1 from public.console_alerts where kind = 'refund_failed' and details->>'refund_id' = v_r::text and close_reason = 'refund_retried')
+     or not exists (select 1 from public.order_events where order_id = v_o and note = 'Refund of ₹50 tried again' and actor_id = v_admin) then
+    raise exception 'R50: retry not done or not logged: %', (select to_jsonb(r) from public.refunds r where id = v_r);
+  end if;
+
+  -- The gateway cancels it: failed again, a new alert; paid by transfer needs a reference.
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform public.record_refund_event(null, v_r, false, 'Refund cancelled at Cashfree');
+  if (select count(*) from public.console_alerts where kind = 'refund_failed' and closed_at is null and details->>'refund_id' = v_r::text) <> 1 then
+    raise exception 'R50: no new alert after the gateway cancelled it';
+  end if;
+  perform set_config('request.jwt.claim.sub', v_admin::text, true);
+  begin
+    perform public.admin_refund_paid_outside(v_r, ' ');
+    raise exception 'R50: paid without a reference';
+  exception when others then if sqlerrm <> 'REFERENCE_REQUIRED' then raise; end if;
+  end;
+  perform public.admin_refund_paid_outside(v_r, 'UPI 4512 7781', 'Sent to the customer''s UPI');
+  if (select status from public.refunds where id = v_r) <> 'paid_outside'
+     or not exists (select 1 from public.console_alerts where kind = 'refund_failed' and details->>'refund_id' = v_r::text and close_reason = 'refund_paid')
+     or exists (select 1 from public.console_alerts where kind = 'refund_failed' and closed_at is null and details->>'refund_id' = v_r::text)
+     or public.refundable_amount(v_pay) <> (select amount from public.payments where id = v_pay) - 5000 then
+    raise exception 'R50: paid another way not recorded, or the money is refundable again';
+  end if;
+  select x into v_line from jsonb_array_elements(public.order_bill(v_o)->'after') x where x->>'kind' = 'refund';
+  if v_line->>'state' <> 'done' or v_line->>'to' <> 'manual' or not (v_line->>'counts')::boolean or (public.order_bill(v_o)->>'refunded')::bigint <> 5000 then
+    raise exception 'R50: the bill after a transfer: %', v_line;
+  end if;
+  if not exists (select 1 from jsonb_array_elements(public.admin_failed_refunds()->'settled') x where x->>'id' = v_r::text and x->>'paid_reference' = 'UPI 4512 7781') then
+    raise exception 'R50: settled list';
+  end if;
+
+  -- R39: home state Telangana (36); GSTINs for Madhya Pradesh (23, older) and Karnataka (29, newest).
+  select legal_entity_id into v_entity from public.orders where id = v_o;
+  update core.legal_entities set state_code = '36' where id = v_entity;
+  insert into core.registrations (legal_entity_id, kind, number, state_code, valid_from) values
+    (v_entity, 'gstin', '36AAACR0000A1Z1', '36', current_date - 30),
+    (v_entity, 'gstin', '23AAACR0000A1Z2', '23', current_date - 20),
+    (v_entity, 'gstin', '29AAACR0000A1Z3', null, current_date - 1);
+  if public.order_bill(v_o)->'seller'->>'gstin' <> '23AAACR0000A1Z2' then
+    raise exception 'R39: the bill took % for a Madhya Pradesh delivery', public.order_bill(v_o)->'seller'->>'gstin';
+  end if;
+  update public.orders set address_snapshot = address_snapshot || '{"state": "Goa"}' where id = v_o;
+  if public.order_bill(v_o)->'seller'->>'gstin' <> '36AAACR0000A1Z1' then raise exception 'R39: no GSTIN for the state: the home state''s, not the newest'; end if;
+  update public.orders set address_snapshot = address_snapshot || '{"state": "29"}' where id = v_o;
+  if public.order_bill(v_o)->'seller'->>'gstin' <> '29AAACR0000A1Z3' then raise exception 'R39: a state code on the address'; end if;
+  perform set_config('request.jwt.claim.sub', '', true);
+end $$;
+
 rollback;
