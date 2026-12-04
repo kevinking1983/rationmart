@@ -450,6 +450,9 @@ jobs:
       # b2bbill build (0155): the GST tax invoice (numbers per shop and year, CGST/SGST or IGST), the scorecard's B2B shops, What-if B2B inputs.
       - name: B2B tax invoice, scorecard and What-if (0155)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/b2b-bill.sql
+      # reviewer rv-orders (0158): the rider run never deadlocks with a change to a waiting order; a deleted order's no-rider alert closes.
+      - name: Review of the order path (0158; the rider run's lock order, no-rider alerts close)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-orders.sql
 
   e2e:
     name: End-to-end on the open-source stack
