@@ -108,6 +108,10 @@ jobs:
       - name: Server timing and the catalogue purge (speed build)
         working-directory: supabase/functions
         run: deno check cloudflare-purge/index.ts && deno test --allow-env _shared/timing.test.ts cloudflare-purge/
+      # b2bbill build (0155): the GST tax invoice's PDF (words, figures, CGST/SGST or IGST columns, a well-formed file) and its request.
+      - name: The tax invoice PDF (b2bbill)
+        working-directory: supabase/functions
+        run: deno check tax-invoice/index.ts && deno test --allow-env tax-invoice/
 
   vision:
     name: Vision service (its logic, with fake models)
