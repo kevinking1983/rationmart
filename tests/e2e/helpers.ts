@@ -88,6 +88,12 @@ export const useSavedAddress = async (page: Page) => {
 };
 
 export const addToCart = async (page: Page, productName: string, quantity = 1) => {
+  // home build (0148): the intelligent Home shows rows chosen per store and customer, so a given item may not be on
+  // it; when it is not there within a few seconds, find it the way a customer would, through search.
+  const onPage = page.getByRole("button", { name: `Add ${productName} to cart` }).first();
+  if (!(await onPage.waitFor({ state: "visible", timeout: 8_000 }).then(() => true, () => false))) {
+    await page.goto(`/search?q=${encodeURIComponent(productName)}`);
+  }
   await page.getByRole("button", { name: `Add ${productName} to cart` }).first().click();
   for (let i = 1; i < quantity; i++) await page.getByRole("article").filter({ hasText: productName }).first().getByRole("button", { name: "Add one" }).click();
 };

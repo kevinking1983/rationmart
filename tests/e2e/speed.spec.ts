@@ -62,7 +62,8 @@ test("Home on a slowed phone", async ({ page }) => {
   await slowDown(page);
   await time("home: first product ready to add", async () => {
     await page.goto("/");
-    await expect(page.getByRole("button", { name: /^Add .+ to cart$/ }).first()).toBeVisible({ timeout: 60_000 });
+    // The Home is ready when its first product or, before a delivery location is set, its categories are shown.
+    await expect(page.getByRole("button", { name: /^Add .+ to cart$/ }).first().or(page.getByRole("navigation", { name: "Shop by category" }).first())).toBeVisible({ timeout: 60_000 });
   });
   results.push({ step: "home: largest picture or text (first page)", ms: await largestPaint(page) });
   productPath = await page.locator('a[href^="/product/"]').first().getAttribute("href").catch(() => null);
