@@ -94,3 +94,18 @@ test("What-if: a B2B change's name, Use this value and the typed reader", () => 
   assert.equal(R.parseWhatIfText("oils 5 % dearer", ctx).change.type, "prices");
   assert.match(R.describeReportsError(new Error("NO_STORES:There is no B2B shop this change applies to.")), /only shops we deliver for/);
 });
+
+test("the terms and the privacy policy have a B2B part, marked for the lawyer's review", async () => {
+  const L = await import("../packages/shared/src/legal.ts");
+  const { COMPANY } = await import("../packages/shared/src/company.ts");
+  for (const key of ["terms", "privacy"]) {
+    const part = L.legalPage(key, COMPANY).sections.find((s) => s.id === "b2b");
+    assert.ok(part, key);
+    assert.equal(part.review, true);
+    assert.match(part.body[0], /draft for review by our lawyer/);
+    assert.match(part.body.join(" "), /GSTIN/);
+    assert.match(part.body.join(" "), /tax invoice/);
+    assert.ok(!/wallet/i.test(part.body.join(" ")));
+  }
+  for (const key of ["refunds", "shipping"]) assert.ok(!L.legalPage(key, COMPANY).sections.some((s) => s.id === "b2b"));
+});
