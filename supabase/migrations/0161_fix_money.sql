@@ -547,6 +547,71 @@ $$;
 revoke execute on function core.gstin_state_rank(text, text, text) from public, anon, authenticated, service_role;
 
 -- ---------------------------------------------------------------------------------------------
+-- 4. r3 money gaps: refunds left "submitted" are asked about; payment grace from when paying started
+-- ---------------------------------------------------------------------------------------------
+-- A refund the gateway accepted waits "submitted" for its webhook. A lost webhook left it there for good
+-- (and the account deletion waiting on it). The payments worker now asks the gateway about refunds
+-- submitted more than 6 hours ago, at most every 6 hours each (claim_submitted_refunds marks them
+-- asked), and records the answer through record_refund_event as the webhook would.
+create or replace function public.claim_submitted_refunds(p_hours integer default 6, p_limit integer default 10)
+returns table (refund_id uuid, payment_id uuid, provider text, provider_order_id text, provider_payment_id text, provider_refund_id text, amount bigint, order_id uuid)
+language plpgsql security definer set search_path = public as $$
+begin
+  return query
+  with due as (
+    select r.id from public.refunds r
+     where r.status = 'submitted' and r.updated_at < now() - make_interval(hours => greatest(coalesce(p_hours, 6), 1))
+     order by r.updated_at
+     limit greatest(1, least(coalesce(p_limit, 10), 50))
+     for update skip locked
+  ), asked as (
+    -- updated_at moves (the set_updated_at trigger): the next ask is p_hours later.
+    update public.refunds r set updated_at = now() from due where r.id = due.id
+    returning r.id, r.payment_id, r.provider_refund_id, r.amount
+  )
+  select a.id, a.payment_id, p.provider, p.provider_order_id, p.provider_payment_id, a.provider_refund_id, a.amount, p.order_id
+    from asked a join public.payments p on p.id = a.payment_id;
+end;
+$$;
+
+-- Payment grace: the worker gave a pending UPI (or authorized card) payment 3 hours from the ORDER's
+-- creation, so a payment started long after (a standing order made the night before and paid in the
+-- morning) got none, and was refunded as "after the order was cancelled". The gateway order is now
+-- stamped when it is attached (the customer starts paying), and stale_unpaid_orders gives that time.
+alter table public.payments add column provider_order_at timestamptz;
+comment on column public.payments.provider_order_at is 'When the gateway order was attached (the customer started paying, 0161): the payment grace counts from here.';
+
+-- As 0065, stamping when the gateway order was attached.
+create or replace function public.attach_provider_order(p_order_id uuid, p_provider_order_id text, p_provider text default 'razorpay')
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_gateway(p_provider) then
+    raise exception 'BAD_REQUEST' using errcode = 'P0001';
+  end if;
+  update public.payments
+     set provider_order_id = p_provider_order_id, provider = p_provider, provider_order_at = now()
+   where order_id = p_order_id and public.is_gateway(provider) and provider_payment_id is null and status in ('created', 'failed');
+end;
+$$;
+
+-- As 0065, with payment_started_at: when the gateway order was attached (the order's creation for one
+-- attached before 0161).
+drop function public.stale_unpaid_orders(integer, integer);
+create function public.stale_unpaid_orders(p_minutes integer default 30, p_limit integer default 20)
+returns table (order_id uuid, provider text, provider_order_id text, created_at timestamptz, payment_started_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select o.id, g.provider, g.provider_order_id, o.created_at, coalesce(g.provider_order_at, o.created_at)
+    from public.orders o
+    left join lateral (
+      select p.provider, p.provider_order_id, p.provider_order_at from public.payments p
+       where p.order_id = o.id and public.is_gateway(p.provider) and p.provider_order_id is not null
+       order by p.created_at limit 1) g on true
+   where o.status = 'pending_payment' and coalesce(o.respond_by, o.created_at + make_interval(mins => p_minutes)) < now()
+   order by o.created_at
+   limit p_limit;
+$$;
+
+-- ---------------------------------------------------------------------------------------------
 -- Grants (as 0062: nothing without a login; the helpers only inside the database)
 -- ---------------------------------------------------------------------------------------------
 revoke execute on function core.refund_failed_alert(), core.failed_refund_json(public.refunds)
@@ -557,3 +622,7 @@ grant execute on function public.admin_failed_refunds(), public.admin_refund_ret
   to authenticated;
 revoke execute on function public.console_alerts_to_ring() from public, anon, service_role;
 grant execute on function public.console_alerts_to_ring() to authenticated;
+revoke execute on function public.claim_submitted_refunds(integer, integer), public.stale_unpaid_orders(integer, integer),
+  public.attach_provider_order(uuid, text, text) from public, anon, authenticated;
+grant execute on function public.claim_submitted_refunds(integer, integer), public.stale_unpaid_orders(integer, integer),
+  public.attach_provider_order(uuid, text, text) to service_role;

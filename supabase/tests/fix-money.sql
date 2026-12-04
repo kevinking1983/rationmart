@@ -174,4 +174,42 @@ begin
   perform set_config('request.jwt.claim.sub', '', true);
 end $$;
 
+-- ============================================================ r3: refunds left "submitted"; payment grace from when paying started
+do $$
+declare
+  v_user uuid := (select id from public.profiles where phone = '919999916101');
+  v_store uuid := (select id from public.stores where code = 'FXM1');
+  v_addr uuid := (select id from public.addresses where line1 = '1 Fix Lane');
+  p_a uuid := (select id from public.products where slug = 'fixm-rice');
+  v_o uuid; v_pay uuid; v_r uuid; v jsonb; v_n integer;
+begin
+  perform set_config('request.jwt.claim.sub', '', true);
+  v := public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', p_a, 'quantity', 1)), 'upi', null, 0, null, null, null, false, false);
+  v_o := (v->>'order_id')::uuid;
+  perform public.attach_provider_order(v_o, 'FXM_cf_r3', 'cashfree');
+  perform public.confirm_payment(v_o, 'FXM_cf_r3', 'fxm_pay_r3', 'upi', null, (v->>'total')::bigint, 'cashfree');
+  select id into v_pay from public.payments where order_id = v_o and provider = 'cashfree';
+  v_r := public.queue_refund(v_pay, 1000, 'Test');
+  perform public.record_refund_attempt(v_r, 'cf_ref_r3', 'pending');
+  if (select status from public.refunds where id = v_r) <> 'submitted' then raise exception 'r3 setup'; end if;
+  -- Not yet 6 hours: not asked. 7 hours: handed once, then not again until 6 more hours pass.
+  if exists (select 1 from public.claim_submitted_refunds(6, 50) c where c.refund_id = v_r) then raise exception 'r3: asked too early'; end if;
+  alter table public.refunds disable trigger refunds_set_updated_at;
+  update public.refunds set updated_at = now() - interval '7 hours' where id = v_r;
+  alter table public.refunds enable trigger refunds_set_updated_at;
+  select count(*) into v_n from public.claim_submitted_refunds(6, 50) c where c.refund_id = v_r and c.provider = 'cashfree' and c.provider_order_id = 'FXM_cf_r3' and c.provider_refund_id = 'cf_ref_r3';
+  if v_n <> 1 then raise exception 'r3: the stuck refund was not handed to the worker'; end if;
+  if exists (select 1 from public.claim_submitted_refunds(6, 50) c where c.refund_id = v_r) then raise exception 'r3: asked twice in a row'; end if;
+
+  -- An unpaid order made 12 hours ago whose payment started now: the grace counts from now.
+  v := public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', p_a, 'quantity', 1)), 'upi', null, 0, null, null, null, false, false);
+  v_o := (v->>'order_id')::uuid;
+  update public.orders set created_at = now() - interval '12 hours' where id = v_o;
+  perform public.attach_provider_order(v_o, 'FXM_cf_late', 'cashfree');
+  if not exists (select 1 from public.stale_unpaid_orders(30, 1000) s where s.order_id = v_o and s.payment_started_at > now() - interval '1 minute'
+                                                                       and s.created_at < now() - interval '11 hours') then
+    raise exception 'r3: payment_started_at is not when paying started: %', (select jsonb_agg(to_jsonb(s)) from public.stale_unpaid_orders(30, 1000) s where s.order_id = v_o);
+  end if;
+end $$;
+
 rollback;
