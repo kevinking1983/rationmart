@@ -14,6 +14,8 @@ import { HomeRowsSettingsCard } from "@/components/home-rows";
 import { MorningSettingsCard } from "@/components/morning";
 // b2border build (0151): Business orders (standing orders' 7 pm message and 9 pm cut-off, checkout's delivery times).
 import { B2bOrdersSettingsCard } from "@/components/b2b-orders";
+// b2bhome build (0154): Business Home (its words and numbers; the starting profiles per type of business).
+import { B2bHomeSettingsCard } from "@/components/b2b-home";
 import { LoginCodesCard, MissingItemsCard, PaymentOptionsCard, StockLevelSettingsCard, WalletCreditCard } from "@/components/console-controls";
 // forothers build (0120): orders for someone else.
 import { ForOthersSettingsCard } from "@/components/for-others";
@@ -204,6 +206,8 @@ export default function SettingsPage() {
       cards: [
         // discover build (0118): the home rows (on or off, minimums, combo names).
         { id: "home-rows", title: "Home rows", el: <HomeRowsSettingsCard /> },
+        // b2bhome build (0154): the Business Home and its starting profiles per type of business.
+        { id: "business-home", title: "Business Home", el: <B2bHomeSettingsCard /> },
         { id: "ratings", title: "Ratings and the area waitlist", el: <CatalogSettingsCard /> },
         { id: "app-download", title: "App download on the website", el: <AppDownloadSettingsCard /> },
         { id: "login-codes", title: "Login codes", el: <LoginCodesCard /> },
