@@ -27,8 +27,20 @@ export const siteOrigin = (raw: string | null | undefined): string | null => {
   }
 };
 
+/** A segment as written when it holds a stray % (build pay: a slug like "flat-50%-off" threw and blocked every purge). */
+const decoded = (s: string): string => {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+};
+
 /** Each path segment encoded once (slugs are plain, but nothing odd ever reaches Cloudflare). */
-const encodedPath = (path: string) => path.split("/").map((s) => encodeURIComponent(decodeURIComponent(s))).join("/");
+export const encodedPath = (path: string) => path.split("/").map((s) => encodeURIComponent(decoded(s))).join("/");
+
+/** Cloudflare's API calls give up after this long (build pay, P9): a stuck call never holds the run. */
+export const CLOUDFLARE_TIMEOUT_MS = 10_000;
 
 /** The calls for these paths: product pages by address, categories by prefix, 30 to a call. */
 export const purgeCalls = (paths: string[], origin: string): { body: PurgeBody; paths: string[] }[] => {
@@ -61,7 +73,12 @@ const failure = async (res: Response): Promise<string> => {
 /** The zone of the site's domain, when no zone id is configured (the token needs Zone: Read for this). */
 export const findZone = async (fetcher: Fetch, token: string, origin: string): Promise<string | null> => {
   const domain = new URL(origin).hostname.replace(/^www\./, "");
-  const res = await fetcher(`${API}/zones?name=${encodeURIComponent(domain)}`, { headers: { Authorization: `Bearer ${token}` } });
+  let res: Response;
+  try {
+    res = await fetcher(`${API}/zones?name=${encodeURIComponent(domain)}`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(CLOUDFLARE_TIMEOUT_MS) });
+  } catch {
+    return null;
+  }
   const body = (await res.json().catch(() => null)) as { result?: { id?: string }[] } | null;
   return res.ok ? body?.result?.[0]?.id ?? null : null;
 };
@@ -100,6 +117,7 @@ export const sendPurge = async (fetcher: Fetch, token: string, zone: string, bod
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(CLOUDFLARE_TIMEOUT_MS),
     });
     return await failure(res);
   } catch (e) {
