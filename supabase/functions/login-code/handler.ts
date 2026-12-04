@@ -69,13 +69,16 @@ export const handleLoginCode = async (deps: LoginCodeDeps, body: unknown, ip: st
  * "waitlist" for the waitlist without a login (waitlist-join, waitlist build), so a token made for one
  * cannot be spent on the other.
  */
+export const TURNSTILE_TIMEOUT_MS = 10_000;
+
 export const turnstileVerify = async (secret: string, token: string, ip: string | null, fetchFn: typeof fetch = fetch, action = "login"): Promise<boolean> => {
   const form = new FormData();
   form.append("secret", secret);
   form.append("response", token);
   if (ip) form.append("remoteip", ip);
   try {
-    const res = await fetchFn("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form });
+    // build pay (P9): a slow check gives up after 10 s and refuses the code, as any failure does.
+    const res = await fetchFn("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form, signal: AbortSignal.timeout(TURNSTILE_TIMEOUT_MS) });
     if (!res.ok) return false;
     const data = (await res.json()) as { success?: boolean; action?: string };
     return data.success === true && (!data.action || data.action === action);

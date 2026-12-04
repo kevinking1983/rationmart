@@ -23,6 +23,7 @@ import { makePlan, moveOrder, type Plan, PlanError, type PlanInput } from "./pla
 import { isServiceCall } from "./service.ts";
 import { travelMatrix } from "./travel.ts";
 import { timed } from "../_shared/timing.ts";
+import { isServiceCall } from "../_shared/serviceKey.ts";
 
 type Db = ReturnType<typeof adminClient>;
 

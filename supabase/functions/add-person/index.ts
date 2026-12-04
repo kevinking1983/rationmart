@@ -5,8 +5,9 @@
  * shop's owner or staff may add delivery partners to their own shop (role "rider" with store_id),
  * and its owner may add staff (role "partner" with store_id). While SMS sending is off
  * (SMS_SENDING=off) it also gives them a random fixed login code, queued in public.tester_codes for
- * the system's fixed login codes, which take it up at their next start. The code is never returned
- * to the browser. With real SMS, people simply get a code by text when they log in.
+ * the test system's fixed login codes, which take it up at their next start (not on production:
+ * TESTER_CODES=off). The code is never returned to the browser. With real SMS, people simply get a
+ * code by text when they log in.
  */
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { adminClient, requireUser } from "../_shared/supabase.ts";
@@ -42,10 +43,13 @@ Deno.serve(timed("add-person", async (req) => {
       if (owner !== true) throw new HttpError(403, "FORBIDDEN");
     }
 
-    // The login (auth user); its profile row is created by the on-signup trigger.
+    // The login (auth user); its profile row is created by the on-signup trigger. The functions below
+    // find the person by it, so it comes first; a login made here is removed again when they refuse
+    // (build pay: a shop partner's refused number kept a login nobody agreed to).
     const created = await db.auth.admin.createUser({ phone: `+91${digits}`, phone_confirm: true });
     const existing = !!created.error;
     if (created.error && (created.error as { status?: number }).status !== 422) throw new Error(created.error.message);
+    const madeNow = existing ? null : created.data.user?.id ?? null;
 
     const { data: id, error } = shopAddsRider
       ? await db.rpc("partner_add_delivery_partner", { p_actor: user.id, p_phone: digits, p_name: name ?? null, p_store_id: store_id })
@@ -59,10 +63,19 @@ Deno.serve(timed("add-person", async (req) => {
             p_store_id: store_id ?? null,
             p_member_role: member_role ?? "staff",
           });
-    if (error) throw new Error(error.message);
+    if (error) {
+      if (madeNow) {
+        const { error: undoError } = await db.auth.admin.deleteUser(madeNow);
+        if (undoError) console.error(`add-person: the login made for a refused number could not be removed: ${undoError.message}`);
+      }
+      throw new Error(error.message);
+    }
 
-    // SMS sending is off: a fixed login code. Re-adding keeps a queued code not yet taken up.
-    const fixedCode = Deno.env.get("SMS_SENDING") === "off";
+    // SMS sending is off: a fixed login code, queued for the system's fixed login codes. Only the test
+    // system takes the queue up; production (TESTER_CODES=off) sets fixed codes by hand, so nothing is
+    // queued there and the Console says so (build pay: it promised a code nothing would send).
+    const smsOff = Deno.env.get("SMS_SENDING") === "off";
+    const fixedCode = smsOff && Deno.env.get("TESTER_CODES") !== "off";
     if (fixedCode) {
       const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");
       const row = { phone: `91${digits}`, role: role === "store_staff" ? "staff" : role, name: typeof name === "string" && name.trim() ? name.trim() : null, removed: false, created_at: new Date().toISOString() };
@@ -72,7 +85,7 @@ Deno.serve(timed("add-person", async (req) => {
       if (queueError) throw new Error(queueError.message);
     }
 
-    return json({ id, existing, fixed_code: fixedCode });
+    return json({ id, existing, fixed_code: fixedCode, sms_off: smsOff });
   } catch (e) {
     return errorResponse(e);
   }

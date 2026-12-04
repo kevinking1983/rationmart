@@ -1,7 +1,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 
 import { cashfreeWebhookSignature } from "../_shared/cashfree.ts";
-import { eventIdOf, handleCashfreeWebhook, type WebhookStore } from "./handler.ts";
+import { eventIdOf, freshTimestamp, handleCashfreeWebhook, REPLAY_WINDOW_MS, type WebhookStore } from "./handler.ts";
 
 const SECRET = "cf_test_secret";
 const ORDER = "2f6c1f6e-6a59-4c86-9a1e-0d0f1b2c3d4e";
@@ -240,4 +240,69 @@ Deno.test("morning deliveries (0144): recorded against the booking's payment, ne
   test.store.isTestOrder = () => Promise.resolve(true);
   await handleCashfreeWebhook(test.store, SECRET, await signedWith(TEST_SECRET, tagged), TEST_SECRET);
   assertEquals(test.calls.length, 0);
+});
+
+// ---------------------------------------------------------------------------------------------
+// build pay (0160)
+// ---------------------------------------------------------------------------------------------
+const lostPayment = (tags: Record<string, string> | null) => JSON.stringify({
+  type: "PAYMENT_SUCCESS_WEBHOOK",
+  data: {
+    order: { order_id: "RT26517399900001_zzz", order_amount: 980, order_tags: tags },
+    payment: { cf_payment_id: 5114919999, payment_status: "SUCCESS", payment_amount: 980, payment_group: "upi" },
+  },
+});
+
+Deno.test("R61: a payment for a Cashfree order no order here has is held for a person, then the event is handled", async () => {
+  const { store, calls, events } = fakeStore();
+  const answer = await handleCashfreeWebhook(store, SECRET, await signed(lostPayment(null)));
+  assertEquals(answer.status, 200);
+  assertEquals(calls, [{ fn: "record_unmatched_payment", args: { p_provider: "cashfree", p_provider_order_id: "RT26517399900001_zzz", p_provider_payment_id: "5114919999", p_amount: 98000, p_ref: null } }]);
+  assertEquals(events.size, 1);
+});
+
+Deno.test("R61: a tag naming an order that is not here (lost in a restore) is held too, with the order number", async () => {
+  const { store, calls } = fakeStore();
+  const missing = "9f6c1f6e-6a59-4c86-9a1e-0d0f1b2c3d4e";
+  store.rpc = (fn, args) => {
+    calls.push({ fn, args });
+    return fn === "confirm_payment" ? Promise.reject(new Error("ORDER_NOT_FOUND")) : Promise.resolve();
+  };
+  const answer = await handleCashfreeWebhook(store, SECRET, await signed(lostPayment({ ration_order_id: missing, order_number: "RM-2612-0042" })));
+  assertEquals(answer.status, 200);
+  assertEquals(calls.map((c) => c.fn), ["confirm_payment", "record_unmatched_payment"]);
+  assertEquals(calls[1].args.p_ref, "RM-2612-0042");
+});
+
+Deno.test("R61: test-signed money for no order records nothing", async () => {
+  const { store, calls } = fakeStore();
+  const raw = lostPayment(null);
+  const timestamp = "1762835400000";
+  const answer = await handleCashfreeWebhook(store, SECRET, { raw, timestamp, signature: await cashfreeWebhookSignature("cf_test_keys", timestamp, raw), idempotencyKey: null }, "cf_test_keys");
+  assertEquals(answer.status, 200);
+  assertEquals(calls.length, 0);
+});
+
+Deno.test("replay window: a signed delivery older than ten minutes is refused; a fresh one passes", async () => {
+  const now = 1762835400000;
+  assertEquals(freshTimestamp(String(now), now), true);
+  assertEquals(freshTimestamp(String(now - REPLAY_WINDOW_MS + 1000), now), true);
+  assertEquals(freshTimestamp(String(now - REPLAY_WINDOW_MS - 1000), now), false);
+  assertEquals(freshTimestamp(String(now + 10 * 60 * 1000), now), false, "far ahead");
+  assertEquals(freshTimestamp(String(now / 1000), now), true, "seconds are read as seconds");
+  assertEquals(freshTimestamp("soon", now), false);
+  const { store, calls } = fakeStore();
+  const req = await signed(paymentSuccess());
+  assertEquals((await handleCashfreeWebhook(store, SECRET, { ...req, receivedAt: now + 60 * 60 * 1000 })).status, 400);
+  assertEquals(calls.length, 0);
+  assertEquals((await handleCashfreeWebhook(store, SECRET, { ...req, receivedAt: now + 60 * 1000 })).status, 200);
+  assertEquals(calls.length, 1);
+});
+
+Deno.test("a delivery sent again with another idempotency key is caught by the event's own identity", async () => {
+  const { store, calls } = fakeStore();
+  assertEquals((await handleCashfreeWebhook(store, SECRET, await signed(paymentSuccess(), "key-1"))).status, 200);
+  const again = await handleCashfreeWebhook(store, SECRET, await signed(paymentSuccess(), "key-2"));
+  assertEquals(again.body.duplicate, true);
+  assertEquals(calls.length, 1);
 });

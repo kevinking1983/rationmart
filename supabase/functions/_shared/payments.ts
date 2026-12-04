@@ -104,6 +104,49 @@ export const processDueRefunds = async (db: Db, cfg: GatewayConfigs, limit = 10,
   return { sent, failed };
 };
 
+interface DueExtraRefund {
+  id: string;
+  provider: string;
+  provider_order_id: string;
+  provider_payment_id: string;
+  amount: number;
+  attempts: number;
+}
+
+/**
+ * Money that came in and that we cannot use (build pay, 0160: a morning booking paid twice or with
+ * another amount, dues paid twice or beyond what was owed) goes back on the Cashfree order that took
+ * it, with the extra payment's id as our refund id (so trying again never refunds twice). These are
+ * never test-mode payments (the webhook ignores test-signed money for dues and morning bookings).
+ */
+export const processExtraRefunds = async (db: Db, cfg: GatewayConfigs, limit = 10, f: Fetch = fetch): Promise<{ sent: number; failed: number }> => {
+  const due = (await call(db, "claim_extra_refunds", { p_limit: limit })) as DueExtraRefund[] | null;
+  let sent = 0;
+  let failed = 0;
+  for (const r of due ?? []) {
+    let result: Attempt;
+    try {
+      if (r.provider !== "cashfree") throw new Error("ONLY_CASHFREE");
+      if (!cfg.cashfree) throw new Error("CASHFREE_NOT_CONFIGURED");
+      const refund = await createCashfreeRefund(cfg.cashfree, r.provider_order_id, r.amount, r.id, `RationMart money back ${r.id.slice(0, 8)}`, f);
+      result = refund.refund_status === "CANCELLED" || refund.refund_status === "REJECTED"
+        ? { p_provider_refund_id: String(refund.cf_refund_id), p_provider_status: null, p_error: "Refund cancelled at Cashfree" }
+        : { p_provider_refund_id: String(refund.cf_refund_id), p_provider_status: refund.refund_status === "SUCCESS" ? "processed" : "pending", p_error: null };
+    } catch (e) {
+      result = { p_provider_refund_id: null, p_provider_status: null, p_error: e instanceof Error ? e.message : String(e) };
+    }
+    if (result.p_error) {
+      failed++;
+      console.error(`extra payment ${r.id} refund attempt ${r.attempts} failed:`, result.p_error);
+    } else {
+      sent++;
+    }
+    const { error: recordError } = await db.rpc("record_extra_refund_attempt", { p_id: r.id, ...result });
+    if (recordError) console.error(`extra payment ${r.id}: could not record the result:`, recordError.message);
+  }
+  return { sent, failed };
+};
+
 /** Records the successful payments on a Cashfree order and says where it stands. */
 export const settleCashfreeOrder = async (db: Db, cfg: CashfreeConfig, orderId: string, cfOrderId: string, f: Fetch = fetch): Promise<CashfreeState> => {
   const payments = await fetchCashfreePayments(cfg, cfOrderId, f);

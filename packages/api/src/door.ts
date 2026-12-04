@@ -343,6 +343,9 @@ export const describeDoorError = (e: unknown, radius = 200): string => {
       return "The wallet is not available right now. Please pay online or at a store.";
     case "DUES_SETTLED":
       return "These dues are already settled.";
+    // build pay: the last checkout could not be stopped while a payment on it is going through.
+    case "PAYMENT_IN_PROGRESS":
+      return "Your last payment is still going through. Please wait a minute and try again.";
     case "PAYMENT_UNAVAILABLE":
       return "Online payment is not available right now. Pay from your RationMart wallet or try again later.";
     case "REASON_REQUIRED":

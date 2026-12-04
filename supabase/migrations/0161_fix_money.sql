@@ -95,7 +95,8 @@ comment on column public.refunds.resolved_by is 'Who tried a failed refund again
 
 alter table public.console_alerts drop constraint console_alerts_kind_check;
 alter table public.console_alerts add constraint console_alerts_kind_check
-  check (kind in ('low_stock', 'login_codes', 'cold_wait', 'road_map', 'no_rider', 'refund_failed'));
+  -- extra_payment is the pay build's (0160), kept here.
+  check (kind in ('low_stock', 'login_codes', 'cold_wait', 'road_map', 'no_rider', 'extra_payment', 'refund_failed'));
 alter table public.console_alerts drop constraint console_alerts_close_reason_check;
 alter table public.console_alerts add constraint console_alerts_close_reason_check
   check (close_reason in ('back_in_stock', 'level_changed', 'seen', 'not_listed', 'order_moved', 'road_map_back', 'rider_assigned',

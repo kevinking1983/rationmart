@@ -408,8 +408,10 @@ export interface AddPersonResult {
   id: string;
   /** They already had a login (for example, they had used the app as a customer). */
   existing: boolean;
-  /** SMS sending is off: a fixed login code was queued for them (never sent to the browser). */
+  /** SMS sending is off: a fixed login code was queued for them (never sent to the browser; test system only). */
   fixed_code: boolean;
+  /** SMS sending is off (build pay): on production nothing was queued; an admin sets up their code. */
+  sms_off?: boolean;
 }
 
 export interface CustomerRow {

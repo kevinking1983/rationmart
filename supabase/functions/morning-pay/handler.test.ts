@@ -110,3 +110,28 @@ Deno.test("check records what went through and says paid, pending or failed", as
 Deno.test("someone else's payment is not found", async () => {
   await assertRejects(() => startMorningPayment(fake().deps, PAY, "someone-else"), Error, "NOT_FOUND");
 });
+
+Deno.test("build pay: an old checkout Cashfree did not stop and still open is not left beside a new one", async () => {
+  const { deps, log } = fake({ attempts: [{ provider_order_id: "MORN-old_1", amount: 100800, status: "created" }] });
+  deps.cashfree.terminate = (id) => {
+    log.terminated.push(id);
+    return Promise.resolve(false);
+  };
+  const err = await assertRejects(() => startMorningPayment(deps, PAY, USER, "card"));
+  assertEquals((err as { code?: string }).code, "PAYMENT_IN_PROGRESS");
+  assertEquals(log.created.length, 0);
+});
+
+Deno.test("build pay: an old checkout paid while it was being stopped is recorded, not opened again", async () => {
+  const { deps, log } = fake({ attempts: [{ provider_order_id: "MORN-old_1", amount: 100800, status: "created" }] },
+    { payments: [{ cf_payment_id: 91, payment_status: "SUCCESS", payment_amount: 1008, payment_group: "upi" } as CashfreePayment] });
+  let looks = 0;
+  const order = deps.cashfree.order;
+  deps.cashfree.order = async (id) => ({ ...(await order(id)), order_status: looks++ === 0 ? "ACTIVE" : "PAID" });
+  deps.cashfree.terminate = () => Promise.resolve(false);
+  const a = await startMorningPayment(deps, PAY, USER, "card");
+  assertEquals(a.checkout, null);
+  assertEquals(a.status, "captured");
+  assertEquals(log.confirmed.length, 1);
+  assertEquals(log.created.length, 0);
+});

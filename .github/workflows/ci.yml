@@ -119,6 +119,10 @@ jobs:
       - name: The tax invoice PDF (b2bbill)
         working-directory: supabase/functions
         run: deno check tax-invoice/index.ts && deno test --allow-env tax-invoice/
+      # build pay (0160): the Razorpay webhook finds the order only through its Razorpay order, and catches repeats without an event id.
+      - name: The Razorpay webhook (build pay)
+        working-directory: supabase/functions
+        run: deno test --allow-env razorpay-webhook/
 
   vision:
     name: Vision service (its logic, with fake models)
@@ -478,6 +482,9 @@ jobs:
       # build money (0161): free-delivery coupon after a line change, failed refunds, profit without GST, deletion and dues, referral reward.
       - name: Money fixes (0161)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/fix-money.sql
+      # build pay (0160): a gateway order pays only its own order and what is due; money paid twice is refunded; only the AI functions record.
+      - name: Payments and the AI record (0160, build pay)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/fix-pay.sql
 
   e2e:
     name: End-to-end on the open-source stack
