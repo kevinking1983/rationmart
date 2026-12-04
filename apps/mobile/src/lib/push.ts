@@ -1,4 +1,4 @@
-import { isNotifierData, notifierRoute } from "@ration/api";
+import { isNotifierData, notifierRoute, notifierSection } from "@ration/api";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import { AndroidImportance } from "expo-notifications";
@@ -9,6 +9,7 @@ import { AppState, Platform } from "react-native";
 import { notifierApi } from "@/lib/api/notifier";
 import { askPermission } from "@/lib/permissions";
 import { supabase } from "@/lib/supabase";
+import { useLocation } from "@/stores/location";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -106,6 +107,8 @@ export const useNotificationTaps = (enabled: boolean): void => {
     // monthly list, a festival, a dish, or an admin's choice); the tap is noted once.
     if (isNotifierData(data)) {
       if (data.send_id) void notifierApi.opened(data.send_id).catch(() => undefined);
+      // b2bhome build (0154): a Business reminder opens in the Business section.
+      if (notifierSection(data)) useLocation.getState().setSection("b2b");
       const to = notifierRoute(data, "app");
       router.push({ pathname: to.pathname, params: to.params } as never);
     } else if (data.ticket_id) router.push({ pathname: "/help/[id]", params: { id: data.ticket_id } });

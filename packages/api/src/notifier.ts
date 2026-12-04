@@ -33,7 +33,12 @@ export interface NotifierData {
   festival_id?: string;
   dish_id?: string;
   slug?: string;
+  /** b2bhome build (0154): "b2b" for a Business reminder; the app switches to the Business section before opening. */
+  section?: string;
 }
+
+/** b2bhome build (0154): a Business reminder (it opens in the Business section). */
+export const notifierSection = (d: NotifierData): "b2b" | null => (d.section === "b2b" ? "b2b" : null);
 
 export const isNotifierData = (d: unknown): d is NotifierData => !!d && typeof d === "object" && (d as NotifierData).kind === "notifier";
 

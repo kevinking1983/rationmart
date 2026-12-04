@@ -15,6 +15,7 @@ const useStyles = makeStyles((c, t) =>
     eyebrowRow: { flexDirection: "row", alignItems: "center", gap: 3 },
     eyebrow: { flexShrink: 1, color: c.onPrimaryMuted, fontSize: t.fs(11), fontWeight: "700", letterSpacing: 0.3 },
     title: { color: c.onPrimary, fontSize: t.fs(17), lineHeight: t.fs(23), fontWeight: "800" },
+    business: { color: c.onPrimaryMuted, fontSize: t.fs(12), lineHeight: t.fs(16) },
     avatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },
   }),
 );
@@ -23,7 +24,10 @@ const useStyles = makeStyles((c, t) =>
  * The top of Home, on the green header (the mockup): where and how fast first ("10 MINUTES ·
  * Madhapur ▾", tap to change), then a warm hello, and the account button on the right.
  */
-export function DeliveryHeader() {
+export function DeliveryHeader({ business = null }: {
+  // b2bhome build (0154): Business shows the business's name, then where and its receiving hours.
+  business?: { name: string; line: string | null } | null;
+} = {}) {
   const s = useStyles();
   const { colors: c } = useTheme();
   const { location, store, status, section } = useLocation();
@@ -68,13 +72,15 @@ export function DeliveryHeader() {
         onPress={() => router.push("/location")}
         style={s.address}
         accessibilityRole="button"
-        accessibilityLabel={location ? `${soonLine ?? `${eyebrow} ${status === "ready" ? eta : ""}`}. Delivering to ${location.label}. Change location` : "Choose a delivery address"}
+        accessibilityLabel={location ? `${soonLine ?? `${eyebrow} ${status === "ready" ? eta : ""}`}. ${business ? `${business.name}. ` : ""}Delivering to ${location.label}. Change location` : "Choose a delivery address"}
       >
         <View style={s.eyebrowRow}>
-          <Text style={s.eyebrow} numberOfLines={1}>{`${line1} · ${where}`}</Text>
+          <Text style={s.eyebrow} numberOfLines={1}>{business?.line ? line1 : `${line1} · ${where}`}</Text>
           <Ionicons name="chevron-down" size={12} color={c.onPrimaryMuted} />
         </View>
-        <Text style={s.title} numberOfLines={1}>{hello ?? (status === "ready" && !soonLine ? eta : where)}</Text>
+        <Text style={s.title} numberOfLines={1}>{business?.name ?? hello ?? (status === "ready" && !soonLine ? eta : where)}</Text>
+        {/* b2bhome build (0154): "To Shop 4, Main Road · receiving 6 to 9:30 am". */}
+        {business?.line ? <Text style={s.business} numberOfLines={1}>{business.line}</Text> : null}
       </Pressable>
       {account}
     </View>

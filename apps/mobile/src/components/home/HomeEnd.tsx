@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { openingSoonLine, promiseLabel } from "@ration/api";
+import { BUSINESS_PROMISES, openingSoonLine, promiseLabel } from "@ration/api";
 import { useMutation } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useState } from "react";
@@ -133,7 +133,8 @@ export function Promises() {
       : section === "b2b"
         ? { h: "Business prices", b: "With a GST bill" }
         : { h: store ? `In ${promiseLabel(store)}` : "In minutes", b: "From the store near you" };
-  const list = [first, { h: "Easy refunds", b: "Back to how you paid" }, { h: "Fresh promise", b: "Report within 24 hours" }];
+  // b2bhome build (0154): Business promises the GST tax invoice, its receiving hours and its ways to pay.
+  const list = section === "b2b" ? [...BUSINESS_PROMISES] : [first, { h: "Easy refunds", b: "Back to how you paid" }, { h: "Fresh promise", b: "Report within 24 hours" }];
   return (
     <View style={s.promises}>
       {list.map((p) => (

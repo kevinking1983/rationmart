@@ -17,7 +17,8 @@ const KEEP = 2;
 const fresh = (saved: Record<string, Saved>, now = Date.now()): Record<string, Saved> =>
   Object.fromEntries(
     Object.entries(saved)
-      .filter(([, v]) => v && v.pkg?.kind === "store" && storedPackageUsable(v.savedAt, now))
+      // b2bhome build (0154): a Business shop's package is gated (login and GSTIN), so it is never kept.
+      .filter(([, v]) => v && v.pkg?.kind === "store" && (v.pkg as { section?: string }).section !== "b2b" && storedPackageUsable(v.savedAt, now))
       .sort(([, a], [, b]) => b.savedAt - a.savedAt)
       .slice(0, KEEP),
   );
@@ -27,7 +28,7 @@ export const useHomePackages = create<{ saved: Record<string, Saved>; keep: (pkg
     (set, get) => ({
       saved: {},
       keep: (pkg) => {
-        if (pkg.kind !== "store") return;
+        if (pkg.kind !== "store" || (pkg as { section?: string }).section === "b2b") return;
         set({ saved: fresh({ ...get().saved, [pkg.source]: { pkg, savedAt: Date.now() } }) });
       },
       forget: () => set({ saved: {} }),
