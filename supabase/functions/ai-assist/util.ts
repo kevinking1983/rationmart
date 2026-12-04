@@ -64,7 +64,9 @@ export const documentNumber = (text: string | null | undefined): string | null =
  * RATION's own order, ticket, invoice, purchase order and Influx numbers are kept, written in their
  * canonical form ("rt 26 4829 1036 5571" -> "RT26482910365571"), and so are the location codes given
  * (`locations`, "rc 01" -> "RC01"). Each number found is set aside before the personal-data rules
- * run and put back after, so those rules never cut one up.
+ * run and put back after, so those rules never cut one up. Street addresses (house, flat and door
+ * numbers, road numbers) and people's names where the words say so ("my name is", Mr, "my brother
+ * Ravi", "Ravi garu") are replaced too (ADDRESS_RULES, NAME_RULES).
  */
 export const redact = (text: string, opts: { locations?: string[] } = {}): string => {
   const kept: string[] = [];
@@ -82,8 +84,31 @@ export const redact = (text: string, opts: { locations?: string[] } = {}): strin
     if (re) s = keep(s, re, () => code.toUpperCase());
   }
   s = s.replace(/\+?\d[\d\s-]{8,}\d/g, "[number]").replace(/\b\d{6}\b/g, "[pin]");
+  for (const [re, to] of [...ADDRESS_RULES, ...NAME_RULES]) s = s.replace(re, to);
   return s.replace(PRIVATE_USE, (c) => kept[c.charCodeAt(0) - 0xe000] ?? "");
 };
+
+// console build (r4): street addresses and people's names typed in free text. The same rules, in the
+// same order, as public.ai_redact (migration 0165). Names only where the words say it is a name, so a
+// product or a brand ("Amul Butter") is never taken out.
+const NAME = String.raw`[A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2}`;
+const ADDRESS_RULES: [RegExp, string][] = [
+  // A house, flat, plot or door number with its word: "H.No 8-2-293/82", "Flat No. 302", "plot 45", "D.No 4-5".
+  [/\b(?:h\.?\s?no|house\s?(?:no|number)|d\.?\s?no|door\s?(?:no|number)?|plot\s?(?:no|number)?|flat\s?(?:no|number|#))\.?\s*[:#-]?\s*[a-z]?-?\d[a-z0-9/-]*/gi, "[address]"],
+  // A flat, block, room or house and its number ("flat 302"; not "flat 20% off").
+  [/\b(?:flat|apartment|apt|block|room|house)\s+[a-z]?-?\d{1,4}[a-z]?(?!\d|\s*%)/gi, "[address]"],
+  // A road, street, lane or cross number: "Road No. 12".
+  [/\b(?:road|street|lane|cross)\s*(?:no\.?|number)?\s*#?\d{1,3}[a-z]?(?![a-z0-9])/gi, "[address]"],
+  // Door numbers written the Hyderabad way: "8-2-293/82/A", "#12-3-45".
+  [/(?<![a-z0-9/-])\d{1,2}-\d{1,3}(?:-\d{1,4})?\/[a-z0-9]+(?:\/[a-z0-9]+)*/gi, "[address]"],
+  [/#\s?\d+(?:[-/][a-z0-9]+)+/gi, "[address]"],
+];
+const NAME_RULES: [RegExp, string][] = [
+  [new RegExp(String.raw`\b(?:Mr|Mrs|Ms|Smt|MR|MRS|MS|SMT)\.?\s+${NAME}`, "g"), "[name]"],
+  [new RegExp(String.raw`\b([Mm]y name is|[Nn]ame is|[Nn]ame\s*:|[Mm]era naam)\s+(?:${NAME}|[a-z]+)`, "g"), "$1 [name]"],
+  [new RegExp(String.raw`\b([Mm]y|[Oo]ur)\s+(husband|wife|son|daughter|brother|sister|mother|father|mom|mum|dad|friend|neighbour|neighbor|maid|driver|uncle|aunt|cousin|colleague|tenant|landlord)\s+${NAME}`, "g"), "$1 $2 [name]"],
+  [new RegExp(String.raw`\b${NAME}\s+(?:garu|ji|Garu|Ji)\b`, "g"), "[name]"],
+];
 
 /** Telugu or Hindi script in the text (small local models write those poorly). */
 export const hasIndicScript = (text: string): boolean => /[ऀ-ॿఀ-౿]/.test(text);

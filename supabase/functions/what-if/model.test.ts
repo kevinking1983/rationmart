@@ -160,6 +160,7 @@ const DB: DbInputs = {
 
 Deno.test("the request: checked, switched off in AI features, recorded as the service's recommendation", async () => {
   const deps = (db: DbInputs, seen: Record<string, unknown>[] = []) => ({
+    begin: () => Promise.resolve(null),
     inputs: () => Promise.resolve(db),
     record: (run: unknown) => (seen.push(run as Record<string, unknown>), Promise.resolve("rec-1")),
   });
@@ -177,6 +178,22 @@ Deno.test("the request: checked, switched off in AI features, recorded as the se
   assertEquals(out.id, "rec-1");
   assertEquals(out.saved, false);
   assertEquals(out.results.weeks, 50);
+});
+
+// console build (R29): What-if goes through ai_begin like every AI feature; a refusal stops it before anything runs.
+Deno.test("the request: ai_begin's limits come first (too fast, the daily allowance, switched off)", async () => {
+  const calls: string[] = [];
+  const deps = {
+    begin: () => (calls.push("begin"), Promise.reject(new HttpError(429, "AI_TOO_FAST"))),
+    inputs: () => (calls.push("inputs"), Promise.resolve(DB)),
+    record: () => (calls.push("record"), Promise.resolve("rec-x")),
+  };
+  await assertRejects(() => handleWhatIf({ change: { type: "fees", section: "ten_min", store_id: null, values: { delivery_fee: 2500 } }, weeks: 50, label: "x" }, deps), HttpError, "AI_TOO_FAST");
+  assertEquals(calls, ["begin"]);
+  // Allowed: begin, then the inputs, then the record.
+  calls.length = 0;
+  await handleWhatIf({ change: { type: "fees", section: "ten_min", store_id: null, values: { delivery_fee: 2500 } }, weeks: 50, label: "x" }, { ...deps, begin: () => (calls.push("begin"), Promise.resolve(null)) });
+  assertEquals(calls, ["begin", "inputs", "record"]);
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -259,7 +276,7 @@ Deno.test("B2B: changes the function accepts and refuses", () => {
 });
 
 Deno.test("B2B: the request needs a shop it applies to", async () => {
-  const deps = { inputs: () => Promise.resolve(DB_B2B), record: () => Promise.resolve("rec-2") };
+  const deps = { begin: () => Promise.resolve(null), inputs: () => Promise.resolve(DB_B2B), record: () => Promise.resolve("rec-2") };
   const out = await handleWhatIf({ change: { type: "b2b", values: { min_order: 200000 } }, weeks: 50, label: "B2B minimum" }, deps);
   assertEquals(out.results.section, "b2b");
   await assertRejects(

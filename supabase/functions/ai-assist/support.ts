@@ -31,18 +31,14 @@ import {
   SUPPORT_URGENCIES,
 } from "./prompts.ts";
 import { ask, type Attempt, NoProviderAnswered, type Provider, route } from "./providers.ts";
-import type { Outcome } from "./shopping.ts";
+import type { ModelInput, Outcome } from "./shopping.ts";
 import { DOCUMENT_NUMBERS, hasIndicScript, type Json } from "./util.ts";
 
 export type Call = <T>(fn: string, args: Json) => Promise<T>;
 export type SupportCtx = { call: Call; providers: Provider[]; skipped: Attempt[]; body: Json };
 
-/**
- * The request as the model saw it (its prompt's name in prompts.ts and the prompt's parameters, and
- * the user message), with the model's own answer before RATION cleaned or filled it in (answer),
- * kept with the suggestion when the feature keeps training data (0057).
- */
-export type ModelInput = { prompt: string; params: unknown[]; user: string; answer?: unknown };
+/** The request as the model saw it (shopping.ts), kept where the feature keeps training data. */
+export type { ModelInput } from "./shopping.ts";
 
 /** Telugu, Hindi or another Indian (or Urdu) script: small local models write and read those poorly. */
 export const hasNativeScript = (text: string): boolean => /[ऀ-෿؀-ۿ]/.test(text);

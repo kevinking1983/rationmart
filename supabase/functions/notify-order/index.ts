@@ -157,11 +157,12 @@ const nudge = async (db: Db, sends: NudgeSend[]) => {
     forget: async (tokens) => {
       await db.from("push_tokens").delete().in("token", tokens);
     },
+    // console build (P3): each reminder is confirmed as soon as it is sent, not at the end of the batch.
+    confirm: async (result) => {
+      const { error } = await db.rpc("notify_sends_delivered", { p_results: [result] });
+      if (error) throw new Error(error.message);
+    },
   });
-  if (results.length) {
-    const { error } = await db.rpc("notify_sends_delivered", { p_results: results });
-    if (error) console.log(`notify-order: reminders sent but not recorded (${error.message})`);
-  }
   return results;
 };
 

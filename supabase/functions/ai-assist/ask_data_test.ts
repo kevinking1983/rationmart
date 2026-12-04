@@ -64,6 +64,8 @@ Deno.test("ask your data: riders' names reach the model as labels; the answer sh
   assertEquals(output.caveats, "Ravi Kumar had 1 failed delivery.");
   assertEquals(output.checked, true);
   assertEquals(d.calls, ["ai_admin_rider_performance"]);
+  // console build (R28): the answer's request as the model saw it (names as labels), for the training-data switch.
+  assertEquals([out.modelInput?.prompt, out.modelInput?.params, out.modelInput?.user], ["ASK_ANSWER_SYSTEM", ["2026-11-01"], ai.seen[1].text]);
 });
 
 Deno.test("ask your data: a figure not in the reports is flagged, with the names shown", async () => {
@@ -81,4 +83,16 @@ Deno.test("ask your data: reports without people's names are sent as they are", 
   assertStringIncludes(ai.seen[1].text, `"rows":[["RC01",12,10,2,"Rs 4,560","Rs 380"]]`);
   assertStringIncludes(ai.seen[1].text, "<question>\norders this week at RC01, order RT26482910100045?\n</question>");
   assertEquals((out.output as Json).answer, "12 orders.");
+});
+
+// console build (R27): a wrong number in the answer's sentence (or its caveats) is caught too, not only in the figures list.
+Deno.test("ask your data: a number in the sentence that is not in the reports is flagged", async () => {
+  const ai = new Fake(PLAN, () => ({ answer: "Rider A delivered 9, which is 75 more than last week.", figures: [{ label: "Rider A delivered", value: "9", report: "rider_performance" }], reports_used: ["rider_performance"], caveats: "About 640 orders were late." }));
+  const out = await askData({ call: db({ ai_admin_rider_performance: RIDERS }).call, providers: [ai], skipped: [], body: { question: "best rider in the last 7 days?" }, today: () => "2026-11-01" });
+  const output = out.output as Json;
+  assertEquals([output.checked, output.unchecked_figures], [false, ["in the answer: 75", "in the answer: 640"]]);
+  // Numbers from the reports, the question and today's date are fine.
+  const fine = new Fake(PLAN, () => ({ answer: "In the last 7 days Rider A delivered 9 of 15 (on 2026-11-01).", figures: [], reports_used: ["rider_performance"], caveats: null }));
+  const ok = await askData({ call: db({ ai_admin_rider_performance: RIDERS }).call, providers: [fine], skipped: [], body: { question: "best rider in the last 7 days?" }, today: () => "2026-11-01" });
+  assertEquals((ok.output as Json).checked, true);
 });

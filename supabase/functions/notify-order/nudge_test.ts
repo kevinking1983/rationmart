@@ -55,3 +55,23 @@ Deno.test("each reminder goes to every phone of its customer; gone phones are fo
   assertEquals(forgotten, ["t2"]);
   assertEquals(posted, ["t1", "t2", "t3", "t4"]);
 });
+
+// console build (P3): pg_net waits 5 seconds for a batch; each reminder is confirmed as soon as it is
+// sent, so one cut short keeps what already went (the database hands the rest over again).
+Deno.test("each reminder is confirmed as it goes, so a batch cut short keeps what was sent", async () => {
+  const sends: NudgeSend[] = ["a", "b", "c"].map((id) => ({ id, user_id: `u-${id}`, title: "T", body: "B", opens: {} } as NudgeSend));
+  const confirmed: string[] = [];
+  let stuck: () => void = () => {};
+  const run = sendNudges(sends, {
+    tokensOf: (u) => Promise.resolve([`ExponentPushToken[${u}]`]),
+    // The third call to Expo never answers (the function is cut short there).
+    post: (m) => (m[0].to.includes("u-c") ? new Promise((r) => (stuck = () => r([null]))) : Promise.resolve([null])),
+    forget: () => Promise.resolve(),
+    confirm: (r) => (confirmed.push(r.id), Promise.resolve()),
+  });
+  await new Promise((r) => setTimeout(r, 10));
+  assertEquals(confirmed, ["a", "b"]);
+  stuck();
+  assertEquals((await run).map((r) => r.id), ["a", "b", "c"]);
+  assertEquals(confirmed, ["a", "b", "c"]);
+});

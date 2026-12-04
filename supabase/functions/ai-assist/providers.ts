@@ -233,7 +233,7 @@ export class AnthropicProvider implements Provider {
 // ---------------------------------------------------------------------------------------------
 // Router
 // ---------------------------------------------------------------------------------------------
-export type RouteConfig = { route: ProviderName[]; local_model: string; gemini_model: string; model: string };
+export type RouteConfig = { route: ProviderName[]; local_model: string; gemini_model: string; model: string | null };
 export type ProviderEnv = { get(key: string): string | undefined };
 
 /** The providers on the route that are set up, in order; the others are noted as attempts. */
@@ -253,7 +253,9 @@ export const buildProviders = (cfg: RouteConfig, env: ProviderEnv): { providers:
       else skipped.push({ provider: name, error: "not set up (GEMINI_API_KEY)" });
     } else if (name === "anthropic") {
       const key = env.get("ANTHROPIC_API_KEY");
-      if (key) providers.push(new AnthropicProvider(key, cfg.model));
+      // console build (r4): no model is named in the code or the database's defaults; an admin types one.
+      if (key && cfg.model) providers.push(new AnthropicProvider(key, cfg.model));
+      else if (key) skipped.push({ provider: name, error: "no model chosen (AI features page)" });
       else skipped.push({ provider: name, error: "not set up (ANTHROPIC_API_KEY)" });
     }
   }

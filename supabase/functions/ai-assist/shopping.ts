@@ -31,7 +31,16 @@ export type Outcome = {
   feature?: string;
   /** Recorded even when fixed rules answered (a suggestion a person must decide on). */
   keep?: boolean;
+  /** The request as the model saw it, kept only where the owner keeps training data (0057; console build, R28). */
+  modelInput?: ModelInput;
 };
+
+/**
+ * The request as the model saw it (its prompt's name in prompts.ts and the prompt's parameters, and
+ * the user message), with the model's own answer before RATION cleaned or filled it in (answer),
+ * kept with the suggestion when the feature keeps training data (0057).
+ */
+export type ModelInput = { prompt: string; params: unknown[]; user: string; answer?: unknown };
 
 export const MAX_IMAGE_BASE64 = 6_000_000; // about 4.5 MB
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
@@ -152,6 +161,8 @@ export const voiceOrder = async ({ call, providers, skipped, body }: ShopCtx): P
     },
     provider: r.provider,
     attempts: r.attempts,
+    // console build (R28): the request as the model saw it, for the owner's training-data switch.
+    modelInput: { prompt: "ASSIST_SYSTEM", params: [wholesale], user: input.text, answer: r.value },
   };
 };
 
@@ -189,6 +200,7 @@ export const smartSearch = async ({ call, providers, skipped, body }: ShopCtx): 
     },
     provider: r.provider,
     attempts: r.attempts,
+    modelInput: { prompt: "SMART_SEARCH_SYSTEM", params: [], user: input.text, answer: r.value },
   };
 };
 

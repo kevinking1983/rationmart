@@ -78,7 +78,7 @@ import {
   SUPPORT_SYSTEM,
 } from "./prompts.ts";
 import { ask, type Attempt, NoProviderAnswered, type Provider, route } from "./providers.ts";
-import { type Call, type Outcome, readImage } from "./shopping.ts";
+import { type Call, type ModelInput, type Outcome, readImage } from "./shopping.ts";
 import { documentNumber, hasIndicScript, type Json, redact } from "./util.ts";
 import { documentText, forProvider, type Vision, visionFromEnv, withDocumentText } from "./vision.ts";
 
@@ -220,14 +220,18 @@ export const adminAssistant = async (ctx: AdminCtx): Promise<Outcome> => {
   let read: AdminRead;
   let classifier: Provider | null = null;
   let attempts: Attempt[] = [];
+  let modelInput: ModelInput | undefined;
   if (!said) {
     read = { intent: "read_document", topic: docChoice ?? "supplier_bill", slots: { ...EMPTY_ADMIN_SLOTS }, unclear: [] };
   } else {
     try {
-      const r = await route(ctx.providers, ctx.skipped, (p) => ask<Record<string, unknown>>(p, { system: ADMIN_SYSTEM(today), text: `<request>\n${said}\n</request>` }, ADMIN_SCHEMA, 800));
+      const user = `<request>\n${said}\n</request>`;
+      const r = await route(ctx.providers, ctx.skipped, (p) => ask<Record<string, unknown>>(p, { system: ADMIN_SYSTEM(today), text: user }, ADMIN_SCHEMA, 800));
       read = cleanAdminRead(r.value);
       classifier = r.provider;
       attempts = r.attempts;
+      // console build (R28): the request as the model saw it, for the owner's training-data switch.
+      modelInput = { prompt: "ADMIN_SYSTEM", params: [today], user, answer: r.value };
     } catch (e) {
       if (!(e instanceof NoProviderAnswered)) throw e;
       read = adminRuleRead(said);
@@ -255,6 +259,8 @@ export const adminAssistant = async (ctx: AdminCtx): Promise<Outcome> => {
     attempts: [...attempts, ...(step.attempts ?? [])],
     // A recommendation is stored even when fixed rules read the request, so a person decides on it.
     keep: !!(output.recommendation || step.keep),
+    // Only when it is recorded as the admin assistant's (another feature's suggestion has its own prompt).
+    ...(modelInput && !step.feature ? { modelInput } : {}),
   };
 };
 
