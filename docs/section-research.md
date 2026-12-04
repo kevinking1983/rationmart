@@ -73,6 +73,8 @@ I checked the main bug claims in the code myself. Nothing in the code was change
   checks only the login service, and `api.rationmart.in` answers 404 from the preview gate while the preview is on.
 
 ## Questions for the owner
+Each question is now a **Decision needed:** line in its point in `docs/next-level-review.md`, asked when we reach
+that point (owner, 4 Dec 2026).
 1. Which phone channel should alarms use (point 267)? Sentry or our own error capture (point 62)?
 2. Which "three alert rules" did point 66 mean?
 3. Point 64's test orders: how are they kept apart from real ones, when Console 1 shows pushed orders as real?
