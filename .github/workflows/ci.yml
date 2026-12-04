@@ -450,6 +450,9 @@ jobs:
       # b2bbill build (0155): the GST tax invoice (numbers per shop and year, CGST/SGST or IGST), the scorecard's B2B shops, What-if B2B inputs.
       - name: B2B tax invoice, scorecard and What-if (0155)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/b2b-bill.sql
+      # reviewer rv-b2b (0157): the delivery day's prices keep the tax split; prepaid confirmed on the delivery day goes to the door; no order for a date closed before a change.
+      - name: B2B review fixes (0157)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-b2b.sql
 
   e2e:
     name: End-to-end on the open-source stack
