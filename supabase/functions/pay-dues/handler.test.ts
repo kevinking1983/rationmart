@@ -95,3 +95,23 @@ Deno.test("check records what went through and says where it stands", async () =
   assertEquals(await checkDuesPayment(paid.deps, DUES, USER), { dues_id: DUES, status: "paid", payment: "paid" });
   assertEquals(await checkDuesPayment(fake().deps, DUES, USER), { dues_id: DUES, status: "open", payment: "none" });
 });
+
+Deno.test("build pay: an old checkout Cashfree did not stop and still open is not left beside a new one", async () => {
+  const { deps, log } = fake({ attempts: [{ provider_order_id: "DUES-old", amount: 4000, status: "created" }] });
+  deps.cashfree.terminate = (id) => {
+    log.terminated.push(id);
+    return Promise.resolve(false);
+  };
+  const err = await assertRejects(() => startDuesPayment(deps, DUES, USER));
+  assertEquals((err as { code?: string }).code, "PAYMENT_IN_PROGRESS");
+  assertEquals(log.terminated, ["DUES-old"]);
+  assertEquals(log.created.length, 0);
+});
+
+Deno.test("build pay: an old checkout that ended (expired) while being stopped lets a new one open", async () => {
+  const { deps, log } = fake({ attempts: [{ provider_order_id: "DUES-old", amount: 4000, status: "created" }] }, { status: "EXPIRED" });
+  deps.cashfree.terminate = () => Promise.resolve(false);
+  const a = await startDuesPayment(deps, DUES, USER);
+  assertEquals(a.checkout?.payment_session_id, "sess_new");
+  assertEquals(log.created.length, 1);
+});
