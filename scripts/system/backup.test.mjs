@@ -37,12 +37,24 @@ import {
   restoreCommands,
   sidecarFile,
   truncateSql,
+  databaseAnswers,
   watch,
   writeSidecar,
 } from "./backup.mjs";
 import { fakeProfile, quietly, tmpDir } from "./fixtures.mjs";
 import { Failure } from "./procs.mjs";
-import { backupBeforeMigrations } from "./runner.mjs";
+import { backupBeforeMigrations, restartParts } from "./runner.mjs";
+
+/** Runs fn with console.log muted (the checks' lines); stdout itself stays, it carries the test results. */
+const muted = async (fn) => {
+  const log = console.log;
+  console.log = () => {};
+  try {
+    return await fn();
+  } finally {
+    console.log = log;
+  }
+};
 
 test("backup names: <prefix>-<UTC time>, per system", () => {
   const at = new Date("2026-10-30T22:15:03.456Z");
@@ -213,12 +225,12 @@ test("watch: starts a system that is down and records it; a failed start is logg
   const p = fakeProfile(); // its ports are not in use: everything reads as down
   let starts = 0;
   const sys = { profile: p, settings: {}, tunnel: { healthy: () => true } };
-  await watch(sys, { start: async () => starts++ });
+  await muted(() => watch(sys, { start: async () => starts++, dbCheck: () => false }));
   assert.equal(starts, 1);
   const log = fs.readFileSync(path.join(p.dirs.logs, "watch.log"), "utf8");
-  assert.match(log, /down: API, functions, website, console; starting/);
+  assert.match(log, /down: database, API, functions, website, console; starting/);
   assert.match(log, /started/);
-  await assert.rejects(() => watch(sys, { start: async () => { throw new Failure("Docker is not running."); } }), /Docker is not running/);
+  await assert.rejects(() => muted(() => watch(sys, { start: async () => { throw new Failure("Docker is not running."); }, dbCheck: () => false })), /Docker is not running/);
   assert.match(fs.readFileSync(path.join(p.dirs.logs, "watch.log"), "utf8"), /start failed: Docker is not running\./);
   assert.ok(!fs.existsSync(p.files.busy), "the check's busy mark ends with it");
 });
@@ -266,7 +278,7 @@ test("watch: all up; a build made for another public address (Tailscale was not 
     };
     const run = async (tunnel) => {
       let starts = 0;
-      await watch({ profile: p, settings: {}, tunnel: { healthy: () => true, prepare: async () => {}, open: () => {}, ...tunnel } }, { start: async () => starts++ });
+      await muted(() => watch({ profile: p, settings: {}, tunnel: { healthy: () => true, prepare: async () => {}, open: () => {}, ...tunnel } }, { start: async () => starts++, dbCheck: () => true }));
       return starts;
     };
     const lastLine = () => fs.readFileSync(path.join(p.dirs.logs, "watch.log"), "utf8").trim().split("\n").at(-1);
@@ -286,12 +298,75 @@ test("watch: all up; a build made for another public address (Tailscale was not 
     assert.equal(await run({ healthy: () => false, prepare: async () => reconnected++, liveUrls: () => live }), 0);
     assert.equal(reconnected, 1);
     assert.match(fs.readFileSync(path.join(p.dirs.logs, "watch.log"), "utf8"), /tunnel down; reconnecting/);
+    // A tunnel whose check answers later (cloudflared's readiness) is awaited.
+    reconnected = 0;
+    assert.equal(await run({ healthy: async () => false, prepare: async () => reconnected++, liveUrls: () => live }), 0);
+    assert.equal(reconnected, 1);
     // A build record from before the address was kept: nothing to compare, nothing done.
     fs.writeFileSync(p.files.built, JSON.stringify({ web: "f", console: "f" }));
     assert.equal(await run({ liveUrls: () => live }), 0);
   } finally {
     up.close();
   }
+});
+
+// runner build (R51): the API's gateway and the functions answer without the database, so a stopped
+// database once read as "all up".
+test("watch: a database that does not answer is down, though the API, functions, website and Console answer", async () => {
+  const up = await upServers();
+  try {
+    const p = fakeProfile({ ports: up.ports });
+    let starts = 0;
+    const sys = { profile: p, settings: {}, tunnel: { healthy: () => true, liveUrls: () => null } };
+    await muted(() => watch(sys, { start: async () => starts++, restartParts: async () => assert.fail("never part by part"), dbCheck: () => false }));
+    assert.equal(starts, 1, "the database down: a full start");
+    assert.match(fs.readFileSync(path.join(p.dirs.logs, "watch.log"), "utf8"), /down: database; starting/);
+    assert.equal(databaseAnswers(p, { psqlFn: () => "1\n" }), false, "its container is not running");
+  } finally {
+    up.close();
+  }
+});
+
+// runner build (R7): one part down restarts only that part, never the database.
+test("watch: only the website, a Console or the functions down: only those start again; the database or the API down, or a part that does not come back: everything", async () => {
+  const up = await upServers();
+  const p = fakeProfile({ ports: { ...up.ports, web: up.ports.web + 7 } }); // nothing on the website's port
+  const lines = () => fs.readFileSync(path.join(p.dirs.logs, "watch.log"), "utf8");
+  try {
+    const sys = { profile: p, settings: {}, tunnel: { healthy: () => true, liveUrls: () => null } };
+    let starts = 0;
+    const asked = [];
+    await muted(() => watch(sys, { start: async () => starts++, restartParts: async (parts) => asked.push(parts), dbCheck: () => true }));
+    assert.equal(starts, 0, "the database and the rest keep running");
+    assert.deepEqual(asked, [["website"]]);
+    assert.match(lines(), /down: website; starting only that part again/);
+    assert.match(lines(), /started again: website/);
+    // The part does not come back: everything starts.
+    await muted(() => watch(sys, { start: async () => starts++, restartParts: async () => { throw new Error("website did not answer after 120 s"); }, dbCheck: () => true }));
+    assert.equal(starts, 1);
+    assert.match(lines(), /starting website again failed \(website did not answer after 120 s\); starting/);
+    // With the database down too: everything, never part by part.
+    await muted(() => watch(sys, { start: async () => starts++, restartParts: async () => assert.fail("never part by part"), dbCheck: () => false }));
+    assert.equal(starts, 2);
+    assert.match(lines().trim().split("\n").at(-2), /down: database, website; starting/);
+  } finally {
+    up.close();
+  }
+});
+
+test("restartParts: the functions and the apps as the last start ran them, waiting until they answer; the database untouched", async () => {
+  const p = fakeProfile();
+  const calls = [];
+  const deps = {
+    status: () => ({ ANON_KEY: "a" }),
+    startFns: () => calls.push("functions"),
+    apps: (_sys, st, keys) => calls.push(`apps ${keys.join(",")} ${st.ANON_KEY}`),
+    wait: async (url) => (calls.push(`wait ${new URL(url).pathname}`), true),
+  };
+  await restartParts({ profile: p, settings: {} }, ["functions", "console"], deps);
+  assert.deepEqual(calls, ["functions", "apps console a", "wait /functions/v1/place-order", "wait /login"]);
+  await assert.rejects(() => restartParts({ profile: p, settings: {} }, ["website"], { ...deps, wait: async () => false, seconds: 1 }), /website did not answer after 1 s/);
+  await assert.rejects(() => restartParts({ profile: p, settings: {} }, ["website"], { ...deps, status: () => null }), /keys could not be read/);
 });
 
 test("before new migrations change a database: its data is saved in a backup named for them; without it production does not start on the new version, another system carries on", async () => {

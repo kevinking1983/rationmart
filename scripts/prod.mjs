@@ -104,6 +104,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIR = path.join(ROOT, "infra", "production");
 const WORK = path.join(DIR, ".workdir");
 const BRANCH = "production";
+/** Production's cloudflared metrics port (127.0.0.1 only): its /ready tells the 10-minute check whether it is connected. */
+export const PROD_TUNNEL_METRICS_PORT = 3902;
 
 /**
  * Production's tunnel from its settings. While the preview is on (preview.mjs) rationmart.in shows the
@@ -124,6 +126,8 @@ export const productionTunnel = (S, { preview = false } = {}) => {
       // Console 1 on the private Tailscale network (cloudflare-setup's default), not through the tunnel.
       privateConsole: (S.PROD_CONSOLE_ACCESS || "").toLowerCase() === "tailscale",
       urls: { web: S.PROD_WEB_URL, console: S.PROD_CONSOLE_URL, api: S.PROD_API_URL },
+      // cloudflared's readiness for the 10-minute check (R52); the preview's tunnel uses 3901.
+      metricsPort: PROD_TUNNEL_METRICS_PORT,
     };
   return { kind: "tailscale-container", hostname: S.TS_HOSTNAME || "ration-prod", image: S.TAILSCALE_IMAGE || "tailscale/tailscale:stable", authKey: S.TS_AUTHKEY || "" };
 };

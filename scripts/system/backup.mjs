@@ -579,14 +579,32 @@ export const restore = async (sys, nameArg, { start, stopServing = () => {}, yes
 // ---------------------------------------------------------------------------
 
 /**
- * For the scheduled check (every 10 minutes): if a part is down and nobody stopped the system on
- * purpose, start it again. It leaves the system alone while another command (a start, an update,
- * a restore) is busy with it. When everything is up but the website was built for another public
- * address than the tunnel has now (built while Tailscale was not connected, or the machine got a
- * new name), it starts it again so it is rebuilt for the right one. Every check is written to
- * .logs/watch.log.
+ * Whether the database really answers a query (runner build, R51): the API's gateway answers by
+ * itself and the functions' check is refused before any database work, so neither notices a
+ * stopped database.
  */
-export const watch = async (sys, { start }) => {
+export const databaseAnswers = (profile, { psqlFn = psql } = {}) => {
+  try {
+    return dbRunning(profile) && psqlFn(profile, "select 1;", { rows: true }).trim() === "1";
+  } catch {
+    return false;
+  }
+};
+
+/** The parts the check restarts on their own; anything else (the database, the API) needs a full start. */
+export const ALONE = ["functions", "website", "console"];
+
+/**
+ * For the scheduled check (every 10 minutes): if a part is down and nobody stopped the system on
+ * purpose, start it again. Only the website, a Console or the edge functions down: only that part
+ * is started again (`restartParts`, runner build R7: a website crash never restarts the database);
+ * the database or the API down: everything (a full start). It leaves the system alone while another
+ * command (a start, an update, a restore) is busy with it. When everything is up but the website
+ * was built for another public address than the tunnel has now (built while Tailscale was not
+ * connected, or the machine got a new name), it starts it again so it is rebuilt for the right one.
+ * Every check is written to .logs/watch.log.
+ */
+export const watch = async (sys, { start, restartParts = null, dbCheck = () => databaseAnswers(sys.profile), noteCounter = () => {} }) => {
   const { profile } = sys;
   const log = (line) => {
     fs.mkdirSync(profile.dirs.logs, { recursive: true });
@@ -614,15 +632,28 @@ export const watch = async (sys, { start }) => {
     }
   };
   try {
+    const dbUp = await dbCheck();
+    console.log(`  ${dbUp ? "✓" : "✗"} Database`);
     const parts = [
+      ["database", dbUp],
       ["API", await check("API", `${profile.localApi}/rest/v1/`, [200, 401])],
       ["functions", await check("Edge functions", `${profile.localApi}/functions/v1/place-order`, [200, 401, 405], 30_000)],
       ["website", await check("Website", `http://127.0.0.1:${profile.ports.web}/terms`)],
       ["console", await check(profile.labels.console, `http://127.0.0.1:${profile.ports.console}/login`)],
     ];
     const down = parts.filter(([, ok]) => !ok).map(([name]) => name);
-    if (down.length) return await restart(`down: ${down.join(", ")}`);
-    if (!sys.tunnel.healthy()) {
+    if (down.length && (!restartParts || down.some((d) => !ALONE.includes(d)))) return await restart(`down: ${down.join(", ")}`);
+    if (down.length) {
+      log(`down: ${down.join(", ")}; starting only ${down.length === 1 ? "that part" : "those parts"} again`);
+      try {
+        await restartParts(down);
+        log(`started again: ${down.join(", ")}`);
+      } catch (e) {
+        return await restart(`starting ${down.join(", ")} again failed (${e instanceof Error ? e.message.split("\n")[0] : e})`);
+      }
+    }
+    if (dbUp) noteCounter();
+    if (!(await sys.tunnel.healthy())) {
       log("tunnel down; reconnecting");
       await sys.tunnel.prepare();
       sys.tunnel.open();
@@ -631,7 +662,7 @@ export const watch = async (sys, { start }) => {
     const built = builtUrls(profile);
     if (live && isPublic(live) && built && (built.web !== live.web || built.api !== live.api))
       return await restart(`built for ${built.web}, but the public address is ${live.web}`);
-    log("all up");
+    if (!down.length) log("all up");
   } finally {
     release();
   }

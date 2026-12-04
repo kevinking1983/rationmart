@@ -67,7 +67,7 @@ test("production's tunnel: its own Tailscale container by default (ration-prod),
 
 test("production's tunnel: TUNNEL=cloudflare serves the PROD_*_URL addresses with the tunnel's token", () => {
   const S = { TUNNEL: "Cloudflare", CLOUDFLARE_TUNNEL_TOKEN: "t", PROD_WEB_URL: "https://rationmart.in", PROD_CONSOLE_URL: "https://console.rationmart.in", PROD_API_URL: "https://api.rationmart.in/" };
-  assert.deepEqual(production.tunnel(S), { kind: "cloudflare", config: null, token: "t", privateConsole: false, urls: { web: "https://rationmart.in", console: "https://console.rationmart.in", api: "https://api.rationmart.in/" } });
+  assert.deepEqual(production.tunnel(S), { kind: "cloudflare", config: null, token: "t", privateConsole: false, urls: { web: "https://rationmart.in", console: "https://console.rationmart.in", api: "https://api.rationmart.in/" }, metricsPort: 3902 });
   const t = createTunnel({ profile: production, settings: S });
   assert.equal(t.kind, "cloudflare");
   assert.equal(t.problem(), null);
@@ -199,4 +199,18 @@ test("this computer's Tailscale: the kept name while it is down; healthy only wh
   } finally {
     fake.restore();
   }
+});
+
+// runner build (R52): a stopped cloudflared was never noticed (healthy always said yes).
+test("Cloudflare tunnel: healthy only while cloudflared says it is connected (its /ready); not set up or without a metrics port, nothing to start", async () => {
+  const asked = [];
+  const probe = (status) => async (url) => (asked.push(url), status);
+  const S = { TUNNEL: "cloudflare", CLOUDFLARE_TUNNEL_TOKEN: "t", PROD_WEB_URL: "https://rationmart.in", PROD_CONSOLE_URL: "https://console.rationmart.in", PROD_API_URL: "https://api.rationmart.in" };
+  assert.equal(await createTunnel({ profile: production, settings: S, probe: probe(0) }).healthy(), false, "cloudflared not running");
+  assert.equal(await createTunnel({ profile: production, settings: S, probe: probe(503) }).healthy(), false, "running, not connected");
+  assert.equal(await createTunnel({ profile: production, settings: S, probe: probe(200) }).healthy(), true);
+  assert.deepEqual([...new Set(asked)], ["http://127.0.0.1:3902/ready"]);
+  assert.equal(await createTunnel({ profile: production, settings: { ...S, CLOUDFLARE_TUNNEL_TOKEN: "" }, probe: probe(0) }).healthy(), true, "not set up: problem() says so");
+  const p = fakeProfile({ tunnel: { kind: "cloudflare", token: "t", urls: {} } });
+  assert.equal(await createTunnel({ profile: p, settings: {}, probe: probe(0) }).healthy(), true, "no metrics port: cannot tell, as before");
 });

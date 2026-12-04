@@ -89,6 +89,37 @@ ${extra.length ? `\n${extra.map(([label, text]) => `  ${pad(label)}${text}`).joi
 Android apps (built against ${urls.api}): ${profile.cli} app-keys, and ${profile.readme}.`);
 };
 
+/** The edge functions (stopping their previous run first). */
+export const startFunctions = (profile) =>
+  startProcess(profile, "functions", "npx", ["supabase", "functions", "serve", "--workdir", profile.dirs.work, "--env-file", profile.files.functionsEnv, "--no-verify-jwt"]);
+
+/**
+ * The scheduled check (runner build, R7): starts again only the parts that are down ("functions",
+ * "website", "console"; see backup.mjs ALONE), as the last start ran them, and waits until they
+ * answer. The database, the tunnel and everything else keep running. Throws when a part does not
+ * come back (the check then starts everything).
+ */
+export const restartParts = async (sys, parts, { status = stackStatus, startFns = startFunctions, apps = startApps, wait = waitFor, seconds = 120 } = {}) => {
+  const { profile } = sys;
+  const st = status(sys);
+  if (!st?.ANON_KEY) throw new Error("the database stack's keys could not be read");
+  if (parts.includes("functions")) startFns(profile);
+  const keys = [...(parts.includes("website") ? ["web"] : []), ...(parts.includes("console") ? ["console"] : [])];
+  if (keys.length) {
+    // The Console as the last start built it (with a console extension inline, when it had one).
+    sys.extension = readRecord(profile);
+    apps(sys, st, keys);
+  }
+  const urls = {
+    functions: [`${profile.localApi}/functions/v1/place-order`, [200, 401, 405]],
+    website: [`http://127.0.0.1:${profile.ports.web}/terms`, [200]],
+    console: [`http://127.0.0.1:${profile.ports.console}/login`, [200]],
+  };
+  const still = [];
+  for (const p of parts) if (urls[p] && !(await wait(urls[p][0], urls[p][1], seconds))) still.push(p);
+  if (still.length) throw new Error(`${still.join(", ")} did not answer after ${seconds} s`);
+};
+
 /** Starts (or restarts) everything. Every start is a full restart, so changed settings take effect; data is kept. */
 export const start = async (sys, { build = false } = {}) => {
   const { profile } = sys;
@@ -126,7 +157,7 @@ export const start = async (sys, { build = false } = {}) => {
   }
 
   say("Starting edge functions");
-  startProcess(profile, "functions", "npx", ["supabase", "functions", "serve", "--workdir", profile.dirs.work, "--env-file", profile.files.functionsEnv, "--no-verify-jwt"]);
+  startFunctions(profile);
 
   // A console extension, when one is attached: how this system's Console is built with it.
   prepareExtension(sys);
@@ -360,7 +391,7 @@ export const runCommand = async (sys, command, flags = []) => {
       return true;
     case "watch":
       // It takes the busy mark itself, and leaves the system alone while another command holds it.
-      await watch(sys, { start: () => start(sys) });
+      await watch(sys, { start: () => start(sys), restartParts: (parts) => restartParts(sys, parts) });
       return true;
     case "owner":
       // "owner 98765 43210" arrives as two words.
