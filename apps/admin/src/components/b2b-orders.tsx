@@ -101,13 +101,15 @@ export function B2bOrdersSettingsCard() {
 
 function Form({ s }: { s: B2bOrderSettings }) {
   const qc = useQueryClient();
-  const [form, setForm] = useState({ message_at: s.message_at, cutoff: s.cutoff, lead_minutes: String(s.lead_minutes), days_ahead: String(s.days_ahead) });
+  const [form, setForm] = useState({ message_at: s.message_at, cutoff: s.cutoff, lead_minutes: String(s.lead_minutes), days_ahead: String(s.days_ahead), rider_before_min: String(s.rider_before_min ?? 60) });
   const [saved, setSaved] = useState(false);
   const lead = Number(form.lead_minutes);
   const days = Number(form.days_ahead);
-  const ok = form.message_at < form.cutoff && Number.isInteger(lead) && lead >= 0 && lead <= 1440 && Number.isInteger(days) && days >= 1 && days <= 14;
+  const riderBefore = Number(form.rider_before_min);
+  const ok = form.message_at < form.cutoff && Number.isInteger(lead) && lead >= 0 && lead <= 1440 && Number.isInteger(days) && days >= 1 && days <= 14
+    && form.rider_before_min !== "" && Number.isInteger(riderBefore) && riderBefore >= 0 && riderBefore <= 720;
   const save = useMutation({
-    mutationFn: () => api.adminSetSettings({ message_at: form.message_at, cutoff: form.cutoff, lead_minutes: lead, days_ahead: days }),
+    mutationFn: () => api.adminSetSettings({ message_at: form.message_at, cutoff: form.cutoff, lead_minutes: lead, days_ahead: days, rider_before_min: riderBefore }),
     onSuccess: (r) => { setSaved(true); qc.setQueryData(settingsKey, r); },
   });
   const field = (k: keyof typeof form) => ({ value: form[k], onChange: (e: React.ChangeEvent<HTMLInputElement>) => { setSaved(false); setForm({ ...form, [k]: e.target.value }); } });
@@ -118,6 +120,13 @@ function Form({ s }: { s: B2bOrderSettings }) {
         <Field label="Changes and skips close, the order is made, at" type="time" step={900} {...field("cutoff")} />
         <Field label="Checkout: first delivery time at least (minutes from now)" type="number" min={0} max={1440} {...field("lead_minutes")} />
         <Field label="Checkout: delivery times offered for (days)" type="number" min={1} max={14} {...field("days_ahead")} />
+      </div>
+      {/* b2bfix (0162): a shop whose riders are given automatically (Stores) does not hold a rider for an order due hours later. */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Field label="Riders given automatically: look for a rider from (minutes before the delivery time)" type="number" min={0} max={720} {...field("rider_before_min")} />
+        <p className="self-end text-xs text-muted sm:col-span-1 lg:col-span-3">
+          Only at shops with &ldquo;Assign riders automatically&rdquo; ticked (Stores). An order without a rider after that time is tried again every minute and alerts the Console, as 10-minute orders do.
+        </p>
       </div>
       {form.message_at >= form.cutoff ? <p className="text-xs text-danger-ink">The evening message must come before the cut-off.</p> : null}
       <p className="text-xs text-muted">

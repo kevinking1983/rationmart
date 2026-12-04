@@ -495,7 +495,7 @@ export const createB2bOrdersApi = (client: Client) => ({
   standingStop: (id: string): Promise<StandingOrder> => call<StandingOrder>(client, "b2b_standing_stop", { p_id: id }),
   /** Console › Settings › Business orders (admins): the evening message, the cut-off, the notice and how far ahead. */
   adminSettings: (): Promise<B2bOrderSettings> => call<B2bOrderSettings>(client, "admin_b2b_settings", {}),
-  adminSetSettings: (p: Partial<Pick<B2bOrderSettings, "message_at" | "cutoff" | "lead_minutes" | "days_ahead">>): Promise<B2bOrderSettings> =>
+  adminSetSettings: (p: Partial<Pick<B2bOrderSettings, "message_at" | "cutoff" | "lead_minutes" | "days_ahead" | "rider_before_min">>): Promise<B2bOrderSettings> =>
     call<B2bOrderSettings>(client, "admin_set_b2b_settings", { p }),
 });
 
@@ -509,6 +509,11 @@ export interface B2bOrderSettings {
   lead_minutes: number;
   /** How many days ahead checkout offers delivery times. */
   days_ahead: number;
+  /**
+   * b2bfix (0162): at a shop whose riders are given automatically, a business order with a delivery time looks
+   * for its rider from this many minutes before that time (0 to 720).
+   */
+  rider_before_min: number;
   updated_at: string | null;
   updated_by_name: string | null;
   /** Standing orders running now. */

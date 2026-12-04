@@ -472,6 +472,9 @@ jobs:
       # handovers checked and corrected; throw-out short; low stock by level; acknowledge kept; one account per push token.
       - name: Rider fixes (0163)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/fix-riders.sql
+      # build b2bfix (0162): B2B coupon after the shop's cuts, closing an unpaid checkout order, open dues on the delivery morning, the standing-order job, the van minimum, riders for B2B, the coupon index.
+      - name: B2B fixes (0162)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/fix-b2b.sql
 
   e2e:
     name: End-to-end on the open-source stack

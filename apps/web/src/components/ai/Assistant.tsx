@@ -116,7 +116,7 @@ export function ShoppingAssistant({ storeId, voiceOn, listPhotoOn, productPhotoO
     // The Wallet switch (0114): while Off the assistant never mentions the wallet.
     walletOn: walletApi.isOn,
     tickets: supportApi.mine,
-    coupons: () => couponsApi.list(storeId || null),
+    coupons: () => couponsApi.list(storeId || null, useLocation.getState().location?.pincode || null),
     addresses: addressesApi.list,
     preferences: preferencesApi.get,
     plan: () => uspApi.plan.get(section),
