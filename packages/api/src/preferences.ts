@@ -98,8 +98,9 @@ export interface SubstitutionOption {
   unit_label: string;
   unit_price: number;
   available: number;
-  kind: "pack_size" | "equivalent";
-  /** Within the customer's choice; otherwise why not. */
+  /** similar: same category and a word of the name in common, not linked (0058). */
+  kind: "pack_size" | "equivalent" | "similar";
+  /** A linked item (another pack size or brand); since 0176 every one needs the customer's yes on the call. */
   allowed: boolean;
   why: string | null;
 }
@@ -167,6 +168,9 @@ export const createPreferencesApi = (client: Client) => ({
 });
 
 /** Staff and admins: product links and substitutions within the customer's choice. */
+/** What the customer said on the call (0176). */
+export type PackingCallOutcome = "replaced" | "refunded" | "no_answer";
+
 export const createSubstitutionsApi = (client: Client) => ({
   links: async (productId: string): Promise<{ related_id: string; kind: "pack_size" | "equivalent" | "complement"; products: { name: string; unit_label: string; item_code: string | null } | null }[]> =>
     (await ok(client.from("product_links").select("related_id, kind, products!product_links_related_id_fkey(name, unit_label, item_code)").eq("product_id", productId))) as unknown as { related_id: string; kind: "pack_size" | "equivalent" | "complement"; products: { name: string; unit_label: string; item_code: string | null } | null }[],
@@ -176,6 +180,17 @@ export const createSubstitutionsApi = (client: Client) => ({
   options: async (orderItemId: string): Promise<SubstitutionOption[]> => ((await ok(client.rpc("substitution_options", { p_order_item_id: orderItemId }))) ?? []) as unknown as SubstitutionOption[],
   substitute: (orderItemId: string, productId: string, agreedByCall = false) =>
     ok(client.rpc("staff_substitute_item", { p_order_item_id: orderItemId, p_substitute_product_id: productId, p_agreed_by_call: agreedByCall })),
+  /**
+   * checkout build (0176, point 135): what the customer said on the call about a line found out of
+   * stock while packing: replaced with productId, refunded, or no answer (left out and refunded).
+   * Flags the item for a recount; logged under the person recording it.
+   */
+  outOfStock: async (orderItemId: string, outcome: PackingCallOutcome, productId?: string): Promise<{ refunded: number; total: number }> => {
+    const { data, error } = await (client as unknown as { rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }> })
+      .rpc("staff_packing_out_of_stock", { p_order_item_id: orderItemId, p_outcome: outcome, p_replacement_product_id: productId ?? null });
+    if (error) throw error;
+    return data as { refunded: number; total: number };
+  },
   /** Fewer units found than ordered (0: none). A prepaid order gets the difference back at once. */
   shortPick: async (orderItemId: string, found: number): Promise<{ total: number; refunded: number }> => {
     const { data, error } = await (client as unknown as { rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }> })

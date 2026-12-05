@@ -9,7 +9,11 @@ import { Button, Card, Select, Spinner, Stat, Table, fmtDate } from "@/component
 import { KIND_LABEL, admin, describeError, qk } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
 
-/** Which items to count first (a fixed score, with its reasons), and "can't find" reports from packing. */
+/**
+ * Which items to count first (a fixed score, with its reasons), and the recount list from packing:
+ * "can't find" reports and, since 0176 (checkout build, point 135), items found out of stock while
+ * packing (the customer was called; the register said they were there).
+ */
 export default function StockChecksPage() {
   const qc = useQueryClient();
   const globalStore = useAuth((s) => s.storeId);
@@ -40,19 +44,20 @@ export default function StockChecksPage() {
       {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
       {reports.data && priorities.data ? (
         <StatGrid cols={3}>
-          <Stat label={`"Can't find" reports open`} value={openReports} sub="from packing" tone={openReports ? "danger" : "card"} />
+          <Stat label="To recount from packing" value={openReports} sub="can't find or out of stock" tone={openReports ? "danger" : "card"} />
           <Stat label="Items to count first" value={toCount} sub="by the fixed score" />
           <Stat label="Expiring within 7 days" value={expiring} sub="units in these items" tone={expiring ? "cream" : "card"} />
         </StatGrid>
       ) : null}
 
-      <Card title={`"Can't find" reports (${reports.data?.length ?? 0})`}>
+      <Card title={`To recount from packing (${reports.data?.length ?? 0})`}>
         {reports.isLoading ? <Spinner /> : reports.data?.length ? (
           <ul className="divide-y divide-line-soft text-sm">
             {reports.data.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-3 py-2">
                 <span className="font-mono text-xs text-muted">{r.products?.item_code}</span>
                 <span className="font-bold">{r.products?.name} <span className="text-muted">· {r.products?.unit_label}</span></span>
+                <span className={`rounded-tag px-1.5 text-xs font-semibold ${r.kind === "out_of_stock" ? "bg-danger-tint text-danger-ink" : "bg-cream text-gold-ink"}`}>{r.kind === "out_of_stock" ? "Out of stock while packing" : "Can't find"}</span>
                 {r.note ? <span className="text-muted">“{r.note}”</span> : null}
                 {r.order_id ? <Link href={`/orders/${r.order_id}`} className="font-bold text-primary-ink underline">order</Link> : null}
                 <span className="ml-auto text-xs text-muted">{fmtDate(r.created_at)}</span>
@@ -60,7 +65,7 @@ export default function StockChecksPage() {
               </li>
             ))}
           </ul>
-        ) : <EmptyState compact title="No open reports" hint="Pickers report an item they cannot find from the order page while packing." />}
+        ) : <EmptyState compact title="Nothing to recount" hint="Items reported from the order page while packing: can't find on the rack, or out of stock after calling the customer." />}
         <p className="mt-2 text-xs text-muted">Count the item (Stock register &gt; Physical count); the count corrects the register if it really is missing. Then mark it checked.</p>
       </Card>
 

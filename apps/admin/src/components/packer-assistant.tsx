@@ -2,7 +2,7 @@
 
 import {
   LANGUAGE_CHOICE_SHOWN, NEXT_STATUS, OFFERED_LANGUAGES, offeredLang, STATUS_LABEL, assistantLanguage, describeOpsError, opsPhrases, type AssistantLang, type CommandResult, type PackerRead,
-  type PickLine, type StockCheckSuggestion, type SubstituteSuggestion,
+  type PackingCallOutcome, type PickLine, type StockCheckSuggestion, type SubstituteSuggestion,
 } from "@ration/api";
 import { canListen, listen, speak, stopSpeaking } from "@ration/shared/src/speech";
 import { formatInr, type OrderStatus } from "@ration/shared";
@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { AiSuggestion } from "@/components/ai";
 import { AiBadge, Button, Card, Checkbox, Select } from "@/components/ui";
+import { CALL_OUTCOME_LABEL } from "@/components/substitute";
 import { admin, ai, ops, qk, subs as subsApi, supportApi } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
 
@@ -21,8 +22,8 @@ import { useAuth } from "@/stores/auth";
  * The picking list (racks, the batch to take first, quantities) is RATION's own data, read aloud in
  * fixed sentences. A spoken or typed command is read by fixed rules (or the AI when they are not
  * sure); nothing then happens until the packer confirms on a card, and the normal action runs as
- * them: Mark packing / ready (staff_advance_order), Can't find (report_pick_failure), a substitute
- * (staff_substitute_item), a stock check (a store ticket, create_store_ticket). Substitutes and stock
+ * them: Mark packing / ready (staff_advance_order), Can't find (report_pick_failure), what the customer
+ * said on the call about an item that is out (staff_packing_out_of_stock, 0176), a stock check (a store ticket, create_store_ticket). Substitutes and stock
  * checks are suggestions labelled AI with Accept / Edit / Reject; every decision is recorded.
  */
 
@@ -295,7 +296,7 @@ export function PackerAssistant({ orderId, status, onChanged }: { orderId: strin
             <p className="font-semibold">
               {card.kind === "done" ? `Picked ${card.line.name} (${card.line.unit_label} × ${card.line.quantity})?`
                 : card.kind === "cant_find" ? `Report that ${card.line.name} cannot be found on the rack? Stock does not change; it goes to Stock checks.`
-                : card.kind === "out_of_stock" ? `${card.line.name} is out? See the substitutes (the customer's choice first).`
+                : card.kind === "out_of_stock" ? `${card.line.name} is out? See what to offer when you call the customer.`
                 : card.kind === "count" ? `${card.count} of ${card.line.name} on the shelf? RATION compares it with what it expects.`
                 : `Mark the order ${STATUS_LABEL[card.to]}?`}
             </p>
@@ -314,45 +315,63 @@ export function PackerAssistant({ orderId, status, onChanged }: { orderId: strin
   );
 }
 
-/** Substitutes for an item that is out: Accept replaces it through the normal substitution, as the packer. */
+/**
+ * Substitutes for an item that is out (checkout build, 0176, point 135): the packer calls the customer
+ * first, then records what they said. "Replace with this" (Accept, or Edit for another suggestion),
+ * "Refunded" or "No answer" (left out and refunded) run staff_packing_out_of_stock as the packer: the
+ * item goes on the recount list and the normal replacement or refund runs. No swap without a call.
+ */
 function Substitutes({ rec, line, suggestions, onDone }: { rec: string | null; line: PickLine; suggestions: SubstituteSuggestion[]; onDone: (msg: string) => void }) {
-  const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const accept = async (s: SubstituteSuggestion, edited: boolean) => {
-    setBusy(s.product_id);
+  const [picked, setPicked] = useState<{ outcome: PackingCallOutcome; s?: SubstituteSuggestion; edited?: boolean; label: string } | null>(null);
+  const recordCall = async (p: NonNullable<typeof picked>) => {
+    setBusy(p.s?.product_id ?? p.outcome);
     setError(null);
     try {
-      await subsApi.substitute(line.order_item_id, s.product_id, agreed);
-      if (rec) await ai.decide(rec, edited ? "edited" : "accepted", edited ? `chose ${s.name}` : undefined, { order_item_id: line.order_item_id, product_id: s.product_id, agreed_by_call: agreed });
-      onDone(`${line.name} replaced with ${s.name}.`);
+      const r = await subsApi.outOfStock(line.order_item_id, p.outcome, p.s?.product_id);
+      if (rec) {
+        if (p.s) await ai.decide(rec, p.edited ? "edited" : "accepted", p.edited ? `chose ${p.s.name}` : undefined, { order_item_id: line.order_item_id, product_id: p.s.product_id, outcome: "replaced" }).catch(() => {});
+        else await ai.decide(rec, "rejected", p.outcome === "refunded" ? "the customer chose a refund" : "no answer on the call", { order_item_id: line.order_item_id, outcome: p.outcome }).catch(() => {});
+      }
+      const back = r.refunded > 0 ? ` ${formatInr(r.refunded)} goes back to the customer.` : "";
+      onDone(p.s ? `${line.name} replaced with ${p.s.name}.${back}` : `${line.name} left out of the order.${back} It is on the recount list.`);
     } catch (e) {
       setError(describeOpsError(e));
     } finally {
       setBusy(null);
     }
   };
-  const reject = async () => {
-    if (rec) await ai.decide(rec, "rejected", "none taken").catch(() => {});
-    onDone(`No substitute for ${line.name}. Call the customer, or ask support to remove the item.`);
-  };
   return (
     <AiSuggestion
       title={`Substitutes for ${line.name}`}
-      actions={<Button size="sm" variant="ghost" onClick={() => void reject()}>Reject all</Button>}
+      actions={
+        <>
+          <Button size="sm" variant="secondary" onClick={() => setPicked({ outcome: "refunded", label: CALL_OUTCOME_LABEL.refunded })}>Refunded</Button>
+          <Button size="sm" variant="secondary" onClick={() => setPicked({ outcome: "no_answer", label: CALL_OUTCOME_LABEL.no_answer })}>No answer</Button>
+          <Button size="sm" variant="ghost" onClick={() => { if (rec) void ai.decide(rec, "rejected", "closed before the call was recorded").catch(() => {}); onDone(`Nothing recorded for ${line.name} yet. Use Out of stock? on the item after the call.`); }}>Close</Button>
+        </>
+      }
     >
+      <p>Call the customer first (their number is on this page), then record what they said. Recording puts the item on the recount list.</p>
       {suggestions.length ? (
         <ul className="space-y-1">
           {suggestions.map((s, i) => (
             <li key={s.product_id} className="flex flex-wrap items-center gap-2">
               <span>{s.name} <span className="text-muted">· {s.unit_label} · {formatInr(s.unit_price)} · {s.available} free</span></span>
-              <span className={`text-xs ${s.needs_call ? "text-gold-ink" : "text-mint-ink"}`}>{s.why}</span>
-              <Button size="sm" className="ml-auto" disabled={s.needs_call && !agreed} loading={busy === s.product_id} onClick={() => void accept(s, i > 0)}>{i === 0 ? "Accept" : "Use this instead"}</Button>
+              <span className="text-xs text-gold-ink">{s.why}</span>
+              <Button size="sm" className="ml-auto" onClick={() => setPicked({ outcome: "replaced", s, edited: i > 0, label: `Replaced with ${s.name} (${s.unit_label})` })}>{i === 0 ? "Accept: they chose this" : "They chose this instead"}</Button>
             </li>
           ))}
         </ul>
-      ) : <p className="text-muted">Nothing similar is in stock.</p>}
-      <Checkbox label="The customer agreed on the phone" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+      ) : <p className="text-muted">Nothing similar is in stock. Offer their money back.</p>}
+      {picked ? (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-primary-ink p-2" role="dialog" aria-label="Record the call">
+          <span>Record: <b>{picked.label}</b>? This is logged under you.</span>
+          <Button size="sm" className="ml-auto" loading={busy !== null} onClick={() => void recordCall(picked)}>Record it</Button>
+          <Button size="sm" variant="ghost" onClick={() => setPicked(null)}>Back</Button>
+        </div>
+      ) : null}
       {error ? <p className="text-xs text-danger-ink">{error}</p> : null}
     </AiSuggestion>
   );
