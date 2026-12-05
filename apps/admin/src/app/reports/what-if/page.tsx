@@ -1,9 +1,10 @@
 "use client";
 
 import {
-  ASSUMPTIONS, ASSUMPTION_SOURCE, FEE_FIELDS, assumptionFieldValue, assumptionWithFields, describeAssumption, describePricingError, describeReportsError,
-  formatNow, formatRange, levelInputText, parsePricingInput, parseWhatIfText, whatIfLabel, whatIfProposal,
-  type AssumptionKey, type FeeField, type WhatIfChange, type WhatIfInputs, type WhatIfRange, type WhatIfResults, type WhatIfRun, type WhatIfSection,
+  ASSUMPTIONS, ASSUMPTION_SOURCE, FEE_FIELDS, MORNING_FIELDS, assumptionFieldValue, assumptionWithFields, describeAssumption, describePricingError, describeReportsError,
+  describeSure, formatNow, formatRange, levelInputText, parseLevelInput, parsePricingInput, parseWhatIfText, readSure, sureUnit, whatIfLabel, whatIfProposal,
+  type AssumptionKey, type FeeField, type MorningField, type WhatIfChange, type WhatIfInputs, type WhatIfRange, type WhatIfResults, type WhatIfRun, type WhatIfSection,
+  type WhatIfSure,
 } from "@ration/api";
 import { formatIndiaDay, formatInr, indiaDay } from "@ration/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -27,8 +28,14 @@ import { isAdmin, useAuth } from "@/stores/auth";
  * b2bbill build (0155): the B2B tab tries our own deliveries' minimum and fee for the B2B shops (a shop
  * that delivers itself keeps its own), a price change on a group and standing orders' share, on the same
  * assumptions panel (its "B2B shops" rows). No profit for B2B (the margin is the shop's): sales instead.
+ *
+ * whatif build (0177; review points 131 and 212): every price on Pricing and margins can be tried: the 2-day van
+ * minimum (with the 2-day values), the morning delivery prices and the carry-bag price (their own tabs). These
+ * three are information only: "Use this value…" still sends only the delivery values and minimums. Each
+ * assumption can carry "how sure: from … to …" (saved with the assumptions); the try draws it within its range,
+ * so the likely results include it, and "What moves this answer most" ranks them under the result.
  */
-type Kind = "fees" | "riders" | "new_store" | "prices" | "b2b";
+type Kind = "fees" | "riders" | "new_store" | "prices" | "b2b" | "morning" | "bags";
 const KINDS: { value: Kind; label: string }[] = [
   { value: "fees", label: "Delivery values and minimums" },
   { value: "riders", label: "Extra riders at certain hours" },
@@ -36,6 +43,9 @@ const KINDS: { value: Kind; label: string }[] = [
   { value: "prices", label: "A price change on a group of items" },
   // b2bbill build (0155)
   { value: "b2b", label: "B2B: minimum, delivery, prices, standing orders" },
+  // whatif build (0177)
+  { value: "morning", label: "Morning delivery prices" },
+  { value: "bags", label: "Carry-bag price" },
 ];
 const INPUTS_KEY = ["what-if-inputs"] as const;
 const SAVED_KEY = ["what-if-saved"] as const;
@@ -59,6 +69,10 @@ export default function WhatIfPage() {
   const [group, setGroup] = useState({ id: "", pct: "" });
   // b2bbill build (0155): the B2B tab's fields.
   const [b2b, setB2b] = useState({ min: "", fee: "", groupId: "", pct: "", standing: "" });
+  // whatif build (0177): the 2-day van minimum, the morning prices and the carry-bag price.
+  const [vanMin, setVanMin] = useState("");
+  const [morning, setMorning] = useState<Partial<Record<MorningField, string>>>({});
+  const [bagFee, setBagFee] = useState("");
   const [typed, setTyped] = useState("");
   const [readLine, setReadLine] = useState<string | null>(null);
   const [weeks, setWeeks] = useState("500");
@@ -74,6 +88,12 @@ export default function WhatIfPage() {
   const shops = data?.b2b_shops ?? [];
   const nowB2bFees = currentB2bFees(data, storeId || null);
   const standingNow = data?.assumptions.find((a) => a.key === "standing_share")?.value;
+  // whatif build (0177): today's values for the new fields (the store's own, else city-wide).
+  const morningStores = darkStores.filter((s) => s.morning?.on);
+  const nowMorning = (storeId ? morningStores.find((s) => s.id === storeId)?.morning : null) ?? data?.real.morning;
+  const nowVanMin = (storeId ? sectionStores.find((s) => s.id === storeId)?.fees.van_min_order : null) ?? data?.real.fees.two_day.van_min_order ?? null;
+  const allStores = data?.stores ?? [];
+  const nowBag = (storeId ? allStores.find((s) => s.id === storeId)?.bag_fee : null) ?? data?.real.bag_fee ?? null;
 
   const buildChange = (): WhatIfChange | string => {
     if (kind === "fees") {
@@ -85,8 +105,35 @@ export default function WhatIfPage() {
         if (v === null) return `${f.label}: type an amount in rupees.`;
         values[f.key] = v;
       }
+      // whatif build (0177): the 2-day van minimum (information only).
+      let van: number | undefined;
+      if (section === "two_day" && vanMin.trim()) {
+        const v = parsePricingInput("paise", vanMin);
+        if (v === null) return "Minimum when a van passes nearby: type an amount in rupees.";
+        van = v;
+      }
+      if (!Object.keys(values).length && van === undefined) return "Type at least one value to try.";
+      return { type: "fees", section, store_id: storeId || null, values: van === undefined ? values : { ...values, van_min_order: van } };
+    }
+    if (kind === "morning") {
+      // whatif build (0177): any of the morning delivery prices.
+      const values: Partial<Record<MorningField, number>> = {};
+      for (const f of MORNING_FIELDS) {
+        const t = morning[f.key];
+        if (t === undefined || t.trim() === "") continue;
+        const v = f.unit === "paise" ? parsePricingInput("paise", t) : parseLevelInput("number", t);
+        if (v === null || v < 0) return `${f.label}: type ${f.unit === "paise" ? "an amount in rupees" : "a number"}.`;
+        if (f.key === "free_from_deliveries" && (!Number.isInteger(v) || v > 60)) return "Free delivery from: 0 to 60 deliveries.";
+        if (f.key === "margin_pct" && v > 500) return "Small margin: up to 500 %.";
+        values[f.key] = v;
+      }
       if (!Object.keys(values).length) return "Type at least one value to try.";
-      return { type: "fees", section, store_id: storeId || null, values };
+      return { type: "morning", store_id: storeId || null, values };
+    }
+    if (kind === "bags") {
+      const v = parsePricingInput("paise", bagFee);
+      if (v === null || v > 10000) return "Carry bags: type a price in rupees (up to ₹100).";
+      return { type: "bags", store_id: storeId || null, bag_fee: v };
     }
     if (kind === "riders") {
       const extra = Number(riders.extra);
@@ -202,7 +249,7 @@ export default function WhatIfPage() {
     if (!data) return;
     const p = parseWhatIfText(typed, { stores: data.stores, categories: data.categories, shops });
     if (!p.change) {
-      setReadLine("Not understood. Try “free delivery from ₹299, fee ₹25”, “one more rider 7 to 9 pm at Kondapur”, “new store at Kukatpally with 1,500 households” or “dals 3 % cheaper”.");
+      setReadLine("Not understood. Try “free delivery from ₹299, fee ₹25”, “one more rider 7 to 9 pm at Kondapur”, “new store at Kukatpally with 1,500 households”, “dals 3 % cheaper”, “carry bags ₹7” or “mornings free from 14 deliveries”.");
       return;
     }
     const c = p.change;
@@ -210,7 +257,14 @@ export default function WhatIfPage() {
     if (c.type === "fees") {
       setSection(c.section);
       setStoreId(c.store_id ?? "");
-      setFees(Object.fromEntries(Object.entries(c.values).map(([k, v]) => [k, levelInputText("paise", v as number)])));
+      setFees(Object.fromEntries(Object.entries(c.values).filter(([k]) => k !== "van_min_order").map(([k, v]) => [k, levelInputText("paise", v as number)])));
+      setVanMin(c.values.van_min_order !== undefined ? levelInputText("paise", c.values.van_min_order) : "");
+    } else if (c.type === "morning") {
+      setStoreId(c.store_id ?? "");
+      setMorning(Object.fromEntries(MORNING_FIELDS.filter((f) => c.values[f.key] !== undefined).map((f) => [f.key, levelInputText(f.unit, c.values[f.key] as number)])));
+    } else if (c.type === "bags") {
+      setStoreId(c.store_id ?? "");
+      setBagFee(levelInputText("paise", c.bag_fee));
     } else if (c.type === "riders") {
       setStoreId(c.store_id ?? "");
       setRiders({ from: c.from_hour, to: c.to_hour, extra: String(c.extra) });
@@ -257,7 +311,12 @@ export default function WhatIfPage() {
                         <Field key={f.key} label={`${f.label} (now ${nowFees ? formatInr(nowFees[f.key]) : "—"})`} inputMode="decimal" placeholder="as now"
                           value={fees[f.key] ?? ""} onChange={(e) => setFees({ ...fees, [f.key]: e.target.value })} />
                       ))}
+                      {section === "two_day" ? (
+                        <Field label={`Minimum when a van passes nearby (now ${nowVanMin === null ? "—" : formatInr(nowVanMin)})`} inputMode="decimal" placeholder="as now"
+                          value={vanMin} onChange={(e) => setVanMin(e.target.value)} />
+                      ) : null}
                     </div>
+                    {section === "two_day" ? <p className="text-xs text-muted">The van minimum is tried for information only: change it in Pricing and margins.</p> : null}
                   </div>
                 ) : kind === "riders" ? (
                   <div className="flex flex-wrap gap-3">
@@ -300,6 +359,38 @@ export default function WhatIfPage() {
                     </div>
                     <p className="text-xs text-muted">A minimum or fee changes only the shops we deliver for; a shop that delivers itself keeps its own. Standing orders are made up to the minimum; one-off orders react to it.</p>
                   </div>
+                ) : kind === "morning" ? (
+                  <div className="space-y-3">
+                    <div className="w-64"><Select label="Stores" value={storeId} onChange={(e) => setStoreId(e.target.value)}>
+                      <option value="">Every store taking bookings</option>
+                      {morningStores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                    </Select></div>
+                    {!morningStores.length ? <p className="text-xs text-muted">No dark store takes morning bookings: tick them in Settings › Morning deliveries.</p> : null}
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {MORNING_FIELDS.map((f) => {
+                        const now = nowMorning?.[f.key];
+                        const nowText = now === null || now === undefined ? (f.key === "break_even_override" ? "from costs" : "—")
+                          : f.unit === "paise" ? (f.key === "break_even_override" && now === 0 ? "from costs" : formatInr(now)) : String(now);
+                        return (
+                          <Field key={f.key} label={`${f.label} (now ${nowText})`} inputMode="decimal" placeholder="as now"
+                            value={morning[f.key] ?? ""} onChange={(e) => setMorning({ ...morning, [f.key]: e.target.value })} />
+                        );
+                      })}
+                    </div>
+                    <p className="text-xs text-muted">The fee a morning is worked out from these as at checkout. Tried for information only: change them in Pricing and margins.</p>
+                  </div>
+                ) : kind === "bags" ? (
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap gap-3">
+                      <div className="w-60"><Select label="Stores" value={storeId} onChange={(e) => setStoreId(e.target.value)}>
+                        <option value="">All stores</option>
+                        {allStores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                      </Select></div>
+                      <Field className="w-56" label={`Carry bags, price an order (now ${nowBag === null ? "—" : formatInr(nowBag)})`} inputMode="decimal" placeholder="7"
+                        value={bagFee} onChange={(e) => setBagFee(e.target.value)} />
+                    </div>
+                    <p className="text-xs text-muted">Carry bags stay ticked by default; the price changes how many keep them, not how many order. Tried for information only: change it in Pricing and margins.</p>
+                  </div>
                 ) : (
                   <div className="flex flex-wrap gap-3">
                     <div className="w-72">
@@ -329,7 +420,7 @@ export default function WhatIfPage() {
             </Card>
           </div>
 
-          {run ? <Results run={run} canUse={proposal.length > 0 && !run.used_at} onSave={() => saveRun.mutate(run.id)} saving={saveRun.isPending}
+          {run ? <Results run={run} canUse={proposal.length > 0 && !run.used_at} hasProposal={proposal.length > 0} onSave={() => saveRun.mutate(run.id)} saving={saveRun.isPending}
             onUse={useValue} onAnother={() => { setRun(null); setUsedNote(null); formRef.current?.scrollIntoView({ behavior: "smooth" }); }} usedNote={usedNote} /> : null}
 
           <SavedIdeas runs={saved.data ?? []} />
@@ -347,7 +438,7 @@ const currentFees = (data: WhatIfInputs | undefined, section: WhatIfSection, sto
 const currentB2bFees = (data: WhatIfInputs | undefined, storeId: string | null) =>
   (storeId ? data?.b2b_shops?.find((s) => s.id === storeId)?.fees : null) ?? data?.real.fees.b2b;
 
-type RowKey = "orders" | "basket" | "profit" | "on_time" | "sales";
+type RowKey = "orders" | "basket" | "profit" | "on_time" | "sales" | "fee";
 const ROWS: { key: RowKey; label: string }[] = [
   { key: "orders", label: "Orders a week" },
   { key: "basket", label: "Average basket" },
@@ -361,7 +452,18 @@ const B2B_ROWS: { key: RowKey; label: string }[] = [
   { key: "sales", label: "Shops' sales a week" },
   { key: "on_time", label: "On time in receiving hours" },
 ];
-const rowRange = (res: WhatIfResults, key: RowKey): WhatIfRange | null => (key === "sales" ? res.sales ?? null : res[key]);
+// whatif build (0177): morning deliveries: mornings, the average morning, profit and the fee a morning (no on time).
+const MORNING_ROWS: { key: RowKey; label: string }[] = [
+  { key: "orders", label: "Mornings a week" },
+  { key: "basket", label: "Average morning" },
+  { key: "profit", label: "Profit a week" },
+  { key: "fee", label: "Fee a morning, on average" },
+];
+const rowRange = (res: WhatIfResults, key: RowKey): WhatIfRange | null => (key === "sales" ? res.sales ?? null : key === "fee" ? res.fee ?? null : res[key]);
+const rowsFor = (res: WhatIfResults) => (res.section === "b2b" ? B2B_ROWS : res.section === "morning" ? MORNING_ROWS : ROWS);
+// The fee a morning is in paise, not whole rupees: shown as money.
+const rangeText = (key: RowKey, r: WhatIfRange) => formatRange(key === "fee" ? "basket" : key, r);
+const nowText = (key: RowKey, v: number) => formatNow(key === "fee" ? "basket" : key, v);
 const NO_PROFIT = "not yet (marketplace)";
 
 /** Where 8 in 10 weeks landed (the bar) and today's values (the gold mark), on one scale per row. */
@@ -378,28 +480,35 @@ function RangeBar({ r }: { r: WhatIfRange }) {
   );
 }
 
-function Results({ run, canUse, onSave, saving, onUse, onAnother, usedNote }: { run: WhatIfRun; canUse: boolean; onSave: () => void; saving: boolean; onUse: () => void; onAnother: () => void; usedNote: string | null }) {
+function Results({ run, canUse, hasProposal, onSave, saving, onUse, onAnother, usedNote }: { run: WhatIfRun; canUse: boolean; hasProposal: boolean; onSave: () => void; saving: boolean; onUse: () => void; onAnother: () => void; usedNote: string | null }) {
   const res = run.results;
   const isB2b = res.section === "b2b";
-  const pricingChange = run.change.type === "fees" || (run.change.type === "b2b" && (run.change.values.min_order !== undefined || run.change.values.delivery_fee !== undefined));
+  const isMorning = res.section === "morning";
+  // whatif build (0177): a 2-day try of the van minimum alone has nothing "Use this value" sends.
+  const pricingChange = (run.change.type === "fees" && (hasProposal || !!run.used_at || run.change.values.van_min_order === undefined))
+    || (run.change.type === "b2b" && (run.change.values.min_order !== undefined || run.change.values.delivery_fee !== undefined));
+  const infoOnly = run.change.type === "morning" || run.change.type === "bags" || (run.change.type === "fees" && run.change.values.van_min_order !== undefined);
   return (
     <Card title={<span className="flex flex-wrap items-center gap-2"><AiBadge />Likely results: {run.label}</span>} tone="outline">
       <div className="space-y-3">
         <p className="text-sm font-bold"><AiBadge note="An estimate from the practice copy. Nothing has changed for real customers." /></p>
         {run.on_assumptions ? <p className="text-xs font-bold text-gold-ink">Based on assumptions; not yet on real orders.</p> : null}
         <p className="text-xs text-muted">
-          {res.weeks} simulated weeks of {isB2b ? "the B2B shops' business customers" : "the stores' customers"} on the test set&apos;s patterns; the green bar is where 8 in 10 weeks landed, the gold mark is today&apos;s values on the same simulation.
-          {isB2b ? " Profit: not yet (marketplace): the margin on a B2B order is the shop's, so the shops' sales are shown." : ` Item margin from ${res.margin_source === "real" ? "real cost prices" : "the assumption (not enough real cost prices yet)"}.`} Service {run.service}, version {run.version}.
+          {res.weeks} simulated weeks of {isB2b ? "the B2B shops' business customers" : isMorning ? "the morning bookings at the stores taking them" : "the stores' customers"} on the test set&apos;s patterns; the green bar is where 8 in 10 weeks landed, the gold mark is today&apos;s values on the same simulation.
+          {isB2b ? " Profit: not yet (marketplace): the margin on a B2B order is the shop's, so the shops' sales are shown."
+            : isMorning ? ` Margin on the morning items from ${res.margin_source === "real" ? "real cost prices" : "the setting for unknown costs (no cost known yet)"}; no on-time figure (planned rounds).`
+            : ` Item margin from ${res.margin_source === "real" ? "real cost prices" : "the assumption (not enough real cost prices yet)"}.`} Service {run.service}, version {run.version}.
+          {res.unsure?.length ? ` The ranges include how sure you are of ${res.unsure.length === 1 ? "1 assumption" : `${res.unsure.length} assumptions`}.` : ""}
         </p>
         <ul className="space-y-3">
-          {(isB2b ? B2B_ROWS : ROWS).map((row) => {
+          {rowsFor(res).map((row) => {
             const r = rowRange(res, row.key);
             if (!r) return null;
             return (
               <li key={row.key} className="grid items-center gap-x-4 gap-y-1 sm:grid-cols-[150px_minmax(0,1fr)_200px]">
                 <span className="text-sm font-bold">{row.label}</span>
                 <RangeBar r={r} />
-                <span className="text-sm">{formatRange(row.key, r)} <span className="text-muted">· now {formatNow(row.key, r.now)}</span></span>
+                <span className="text-sm">{rangeText(row.key, r)} <span className="text-muted">· now {nowText(row.key, r.now)}</span></span>
               </li>
             );
           })}
@@ -412,6 +521,8 @@ function Results({ run, canUse, onSave, saving, onUse, onAnother, usedNote }: { 
           ) : null}
         </ul>
         {res.lost_orders.mid !== res.lost_orders.now ? <p className="text-xs text-muted">Orders lost below the minimum: about {res.lost_orders.mid} a week (now {res.lost_orders.now}).</p> : null}
+        <Movers res={res} />
+        {infoOnly ? <p className="text-xs text-muted">The van minimum, the morning prices and the carry-bag price are tried for information only: change them in <Link href="/pricing" className="font-bold text-primary-ink">Pricing and margins ›</Link></p> : null}
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" disabled={run.saved} loading={saving} onClick={onSave}>{run.saved ? "Saved" : "Save this result"}</Button>
           {pricingChange ? <Button disabled={!canUse} onClick={onUse}>Use this value…</Button> : null}
@@ -426,6 +537,44 @@ function Results({ run, canUse, onSave, saving, onUse, onAnother, usedNote }: { 
         {usedNote ? <p className="text-sm font-bold text-primary-ink">{usedNote}</p> : null}
       </div>
     </Card>
+  );
+}
+
+/**
+ * whatif build (0177; review point 131): "What moves this answer most": each assumption with a "how sure",
+ * moved across its range alone, biggest gap first. Part of the AI estimate above (same label).
+ */
+function Movers({ res }: { res: WhatIfResults }) {
+  const drivers = res.drivers ?? [];
+  const answer = res.section === "b2b" ? "Shops' sales a week" : "Profit a week";
+  if (!drivers.length) {
+    return <p className="text-xs text-muted">Add “how sure” to the assumptions you are unsure of (Assumptions › Edit) to see what moves this answer most.</p>;
+  }
+  const moving = drivers.filter((d) => d.at_to !== d.at_from);
+  return (
+    <div className="rounded-lg border border-line-soft p-3">
+      <p className="text-sm font-bold">What moves this answer most</p>
+      <p className="text-xs text-muted">{answer}, the middle, with each assumption alone at the ends of how sure you are, the others as set.</p>
+      {moving.length ? (
+        <ol className="mt-2 space-y-1 text-sm">
+          {moving.map((d, i) => {
+            const spec = ASSUMPTIONS.find((a) => a.key === d.key);
+            // A plain number's ends in its unit; several numbers' as % of their values.
+            const f0 = spec?.fields([]) ?? [];
+            const plain = f0.length === 1 && f0[0].path === "";
+            const end = (x: number) => (!plain ? `${x} %` : f0[0].unit === "paise" ? formatInr(x) : String(Number(x.toFixed(2))));
+            return (
+              <li key={d.key} className="grid gap-x-3 sm:grid-cols-[20px_minmax(0,1fr)_auto]">
+                <span className="text-muted">{i + 1}.</span>
+                <span><b>{spec?.label ?? d.key}</b> <span className="text-muted">({end(d.from)} to {end(d.to)}{plain ? "" : " of the values"})</span></span>
+                <span>{formatRange("profit", { low: Math.min(d.at_from, d.at_to), high: Math.max(d.at_from, d.at_to) })} <span className="text-muted">· a gap of {formatInr(Math.abs(d.at_to - d.at_from))}</span></span>
+              </li>
+            );
+          })}
+        </ol>
+      ) : null}
+      {drivers.length > moving.length ? <p className="mt-1 text-xs text-muted">{drivers.length - moving.length === 1 ? "One assumption" : `${drivers.length - moving.length} assumptions`} with a “how sure” do not move this answer.</p> : null}
+    </div>
   );
 }
 
@@ -460,7 +609,7 @@ function SavedIdeas({ runs }: { runs: WhatIfRun[] }) {
             <td className="px-2 py-2">{formatRange("orders", r.results.orders)}</td>
             <td className="px-2 py-2">{formatRange("basket", r.results.basket)}</td>
             <td className="px-2 py-2">{r.results.profit ? formatRange("profit", r.results.profit) : <span className="text-muted">{NO_PROFIT}{r.results.sales ? ` · sales ${formatRange("sales", r.results.sales)}` : ""}</span>}</td>
-            <td className="px-2 py-2">{formatRange("on_time", r.results.on_time)}</td>
+            <td className="px-2 py-2">{r.results.on_time ? formatRange("on_time", r.results.on_time) : <span className="text-muted">—</span>}</td>
             <td className="px-2 py-2 text-muted">{r.created_by_name ?? "—"}, {formatIndiaDay(indiaDay(r.saved_at ?? r.created_at), { day: "numeric", month: "short" })}</td>
           </tr>
         ))}
@@ -504,15 +653,18 @@ function Assumptions({ data }: { data: WhatIfInputs }) {
   const ask = useDialog();
   const [open, setOpen] = useState<AssumptionKey | null>(null);
   const [typed, setTyped] = useState<Partial<Record<AssumptionKey, Record<string, string>>>>({});
+  // whatif build (0177; point 131): "how sure: from … to …" as typed, per assumption.
+  const [typedSure, setTypedSure] = useState<Partial<Record<AssumptionKey, { from: string; to: string }>>>({});
   const [error, setError] = useState<string | null>(null);
   const done = (v: WhatIfInputs) => {
     qc.setQueryData(INPUTS_KEY, v);
     setTyped({});
+    setTypedSure({});
     setOpen(null);
     setError(null);
   };
   const save = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       const values: Partial<Record<AssumptionKey, unknown>> = {};
       for (const [key, t] of Object.entries(typed) as [AssumptionKey, Record<string, string>][]) {
         const a = data.assumptions.find((x) => x.key === key);
@@ -520,10 +672,21 @@ function Assumptions({ data }: { data: WhatIfInputs }) {
         if (!a || !spec) continue;
         values[key] = assumptionWithFields(a.value, spec.fields(places), t);
       }
-      return reportsNext.whatIf.setAssumptions(values);
+      const sure: Partial<Record<AssumptionKey, WhatIfSure | null>> = {};
+      for (const [key, t] of Object.entries(typedSure) as [AssumptionKey, { from: string; to: string }][]) {
+        const a = data.assumptions.find((x) => x.key === key);
+        if (!a) continue;
+        const read = readSure(key, values[key] ?? a.value, t.from, t.to);
+        if ("error" in read) throw new Error(`FORM:${read.error}`);
+        sure[key] = read.sure;
+      }
+      let out = data;
+      if (Object.keys(values).length) out = await reportsNext.whatIf.setAssumptions(values);
+      if (Object.keys(sure).length) out = await reportsNext.whatIf.setSure(sure);
+      return out;
     },
     onSuccess: done,
-    onError: (e) => setError(describeReportsError(e)),
+    onError: (e) => setError(e instanceof Error && e.message.startsWith("FORM:") ? e.message.slice(5) : describeReportsError(e)),
   });
   const reset = useMutation({ mutationFn: reportsNext.whatIf.resetAssumptions, onSuccess: done, onError: (e) => setError(describeReportsError(e)) });
   const r = data.real;
@@ -532,7 +695,13 @@ function Assumptions({ data }: { data: WhatIfInputs }) {
   const real = [
     { what: "Cost prices", value: r.costed_lines >= 200 && r.margin_pct !== null ? `from goods received, ${r.cost_items} items; ${r.margin_pct} % margin on what sold in the last 4 weeks` : `from goods received, ${r.cost_items} items; too few sold with a cost yet, so the item margin assumption is used`, from: "Buying" },
     { what: "Rider pay", value: `${formatInr(r.rider_pay.per_drop)} a drop + ${formatInr(r.rider_pay.per_km)} a km (own vehicle)`, from: "Riders › Delivery rules" },
-    { what: "Our fees", value: `10-minute: delivery ${formatInr(r.fees.ten_min.delivery_fee)}, free from ${formatInr(r.fees.ten_min.free_delivery_from)}, minimum ${formatInr(r.fees.ten_min.min_order)}; 2-day minimum ${formatInr(r.fees.two_day.min_order)}`, from: "Pricing and margins" },
+    { what: "Our fees", value: `10-minute: delivery ${formatInr(r.fees.ten_min.delivery_fee)}, free from ${formatInr(r.fees.ten_min.free_delivery_from)}, minimum ${formatInr(r.fees.ten_min.min_order)}; 2-day minimum ${formatInr(r.fees.two_day.min_order)}${typeof r.fees.two_day.van_min_order === "number" ? `, ${formatInr(r.fees.two_day.van_min_order)} where a van passes nearby` : ""}`, from: "Pricing and margins" },
+    // whatif build (0177): the morning prices and the bookings running.
+    ...(r.morning ? [{
+      what: "Morning deliveries",
+      value: `stop cost ${formatInr(r.morning.stop_cost ?? 0)} + ${r.morning.margin_pct ?? 0} %, free from ${r.morning.free_from_deliveries ?? 30} deliveries${r.morning.break_even_override ? `, break-even ${formatInr(r.morning.break_even_override)}` : ""}; margin on the items ${r.morning.cost_rate !== null ? `${Math.round(r.morning.cost_rate * 1000) / 10} % from real costs` : `${r.morning.unknown_cost_margin_pct} % (no cost known yet)`}; ${r.morning.bookings ? `${r.morning.bookings} bookings running${r.morning.avg_morning !== null ? `, ${formatInr(r.morning.avg_morning)} a morning` : ""}${r.morning.avg_fee !== null ? `, fee ${formatInr(r.morning.avg_fee)} on average` : ""}` : "no bookings running"}`,
+      from: "Pricing and margins, bookings",
+    }] : []),
     { what: "Market prices", value: r.market_prices ? `researched, ${r.market_prices} items` : "none researched in the last 30 days", from: r.market_prices_on ? `price research, ${formatIndiaDay(r.market_prices_on, { day: "numeric", month: "short" })}` : "price research" },
     { what: "Bags' cost", value: r.bag_cost === null ? "not set" : `${formatInr(r.bag_cost)} an order (bags charged ${formatInr(r.bag_fee ?? 0)})`, from: "Pricing and margins" },
     // b2bbill build (0155): our B2B deliveries' values and the B2B orders.
@@ -556,22 +725,27 @@ function Assumptions({ data }: { data: WhatIfInputs }) {
             <li key={a.key} className="py-2">
               <div className="flex flex-wrap items-start gap-2">
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold">{spec.label} {t ? <Tag tone="cream">edited, not saved</Tag> : null}</p>
-                  <p className="text-xs">{describeAssumption(a.key, t ? assumptionWithFields(a.value, fields, t) : a.value, places)}</p>
+                  <p className="text-sm font-bold">{spec.label} {t || typedSure[a.key] ? <Tag tone="cream">edited, not saved</Tag> : null}</p>
+                  <p className="text-xs">{describeAssumption(a.key, t ? assumptionWithFields(a.value, fields, t) : a.value, places)}
+                    {a.sure ? <span className="text-muted"> · {describeSure(a.key, a.value, a.sure)}</span> : null}</p>
                   <p className="text-[11px] text-muted"><Tag tone="cream">assumption</Tag> {ASSUMPTION_SOURCE[a.source]}{a.source === "owner" && a.updated_by_name ? ` by ${a.updated_by_name}` : ""}</p>
                 </div>
                 <Button size="sm" variant="ghost" aria-expanded={open === a.key} onClick={() => setOpen(open === a.key ? null : a.key)}>Edit</Button>
               </div>
               {open === a.key ? (
-                <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                  {fields.map((f) => {
-                    const v = assumptionFieldValue(a.value, f.path);
-                    return (
-                      <Field key={f.path || "value"} label={f.label} inputMode="decimal"
-                        value={t?.[f.path] ?? (v === null ? "" : levelInputText(f.unit, v))}
-                        onChange={(e) => setTyped({ ...typed, [a.key]: { ...(t ?? {}), [f.path]: e.target.value } })} />
-                    );
-                  })}
+                <div className="mt-2 space-y-2">
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {fields.map((f) => {
+                      const v = assumptionFieldValue(a.value, f.path);
+                      return (
+                        <Field key={f.path || "value"} label={f.label} inputMode="decimal"
+                          value={t?.[f.path] ?? (v === null ? "" : levelInputText(f.unit, v))}
+                          onChange={(e) => setTyped({ ...typed, [a.key]: { ...(t ?? {}), [f.path]: e.target.value } })} />
+                      );
+                    })}
+                  </div>
+                  <SureFields keyName={a.key} value={a.value} sure={a.sure ?? null} typed={typedSure[a.key]}
+                    onChange={(x) => setTypedSure({ ...typedSure, [a.key]: x })} />
                 </div>
               ) : null}
             </li>
@@ -586,12 +760,37 @@ function Assumptions({ data }: { data: WhatIfInputs }) {
         ))}
       </ul>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button disabled={!Object.keys(typed).length} loading={save.isPending} onClick={() => save.mutate()}>Save assumptions</Button>
+        <Button disabled={!Object.keys(typed).length && !Object.keys(typedSure).length} loading={save.isPending} onClick={() => save.mutate()}>Save assumptions</Button>
         <Button variant="ghost" loading={reset.isPending} onClick={async () => {
-          if (await ask.confirm({ title: "Back to the test set's patterns?", body: "Every assumption goes back to where it started (the test set's patterns or the owner's first judgement). Saved ideas keep the assumptions they were tried on.", confirmLabel: "Back to the test set's patterns" })) reset.mutate();
+          if (await ask.confirm({ title: "Back to the test set's patterns?", body: "Every assumption goes back to where it started (the test set's patterns or the owner's first judgement), with no “how sure”. Saved ideas keep the assumptions they were tried on.", confirmLabel: "Back to the test set's patterns" })) reset.mutate();
         }}>Back to the test set&apos;s patterns</Button>
       </div>
       {error ? <p className="mt-2 text-sm text-danger-ink">{error}</p> : null}
     </Card>
+  );
+}
+
+/**
+ * whatif build (0177; review point 131): "How sure: from … to …" beside an assumption (optional). A plain
+ * number's range in its unit; several numbers' as % of their values. Both empty: taken as exact.
+ */
+function SureFields({ keyName, value, sure, typed, onChange }: {
+  keyName: AssumptionKey; value: unknown; sure: WhatIfSure | null; typed: { from: string; to: string } | undefined; onChange: (x: { from: string; to: string }) => void;
+}) {
+  const u = sureUnit(keyName, value);
+  if (!u) return <p className="text-[11px] text-muted">No “how sure” here: it is a pattern, not one guess.</p>;
+  const unit = u.kind === "plain" ? u.unit : "number";
+  const shown = typed ?? { from: sure ? levelInputText(unit, sure.from) : "", to: sure ? levelInputText(unit, sure.to) : "" };
+  const what = u.kind === "share" ? "% of the values above" : unit === "paise" ? "₹" : "";
+  return (
+    <div>
+      <div className="flex flex-wrap items-end gap-2">
+        <Field className="w-36" label={`How sure: from${what ? ` (${what})` : ""}`} inputMode="decimal" placeholder={u.kind === "share" ? "80" : "optional"}
+          value={shown.from} onChange={(e) => onChange({ ...shown, from: e.target.value })} />
+        <Field className="w-36" label="to" inputMode="decimal" placeholder={u.kind === "share" ? "120" : "optional"}
+          value={shown.to} onChange={(e) => onChange({ ...shown, to: e.target.value })} />
+      </div>
+      <p className="mt-1 text-[11px] text-muted">Optional. Each try draws this assumption between the two, so the likely results include how unsure it is. Empty both to take it as exact.</p>
+    </div>
   );
 }

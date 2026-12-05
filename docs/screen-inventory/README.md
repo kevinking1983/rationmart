@@ -41,3 +41,7 @@ before/after tables, with where they differ from the boards: `built-4dec.md`. No
 the next mockups: **Console › Settings › Business Home** (the starting profiles per type of business). Also not drawn
 (no mockups were planned): Reports › Speed and the other speed and checkout additions listed there. Small additions
 are marked "4 Dec 2026 build" in `console-operations.md` (menu) and `console-reports-settings.md` (Settings).
+
+<!-- whatif build (0177) -->
+5 Dec 2026, build "whatif": Reports › What-if in place (the morning prices, carry-bag price and van minimum tried; "how
+sure" beside each assumption; "What moves this answer most"): `built-5dec-whatif.md`.
