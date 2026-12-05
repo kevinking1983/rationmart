@@ -66,7 +66,11 @@ test("Home on a slowed phone", async ({ page }) => {
     await expect(page.getByRole("button", { name: /^Add .+ to cart$/ }).first().or(page.getByRole("navigation", { name: "Shop by category" }).first())).toBeVisible({ timeout: 60_000 });
   });
   results.push({ step: "home: largest picture or text (first page)", ms: await largestPaint(page) });
-  productPath = await page.locator('a[href^="/product/"]').first().getAttribute("href").catch(() => null);
+  // journeys build (point 213): only when the Home shows a product. Before a delivery location is set it shows
+  // the categories and the dark stores' default list, empty on the test stack: getAttribute would then wait for
+  // a link until the test's time ran out (it timed out at 2 minutes in the CI runs of 5 Dec, before the journeys too).
+  const firstProduct = page.locator('a[href^="/product/"]').first();
+  productPath = (await firstProduct.count()) ? await firstProduct.getAttribute("href").catch(() => null) : null;
 });
 
 test("Search on a slowed phone", async ({ page }) => {

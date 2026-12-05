@@ -184,20 +184,27 @@ select '{}';
 `;
 
 /**
- * A wholesale shop in Hyderabad's price area with a loose tomato at ₹30, and one reading of the government's
- * mandi price (₹40 a kg + the vegetables' 25% = ₹50, a 67% move): held for a person on B2B prices, since
- * automatic prices were switched on (by the journey, in Settings) before this runs. The reading is sent the
- * way the b2b-prices Edge Function sends it (b2b_auto_prices_ingest, with the service role).
+ * A wholesale shop of this run with a loose tomato at ₹30, alone in a price area of its own, and one reading of
+ * the government's mandi price for that area (₹40 a kg + the vegetables' 25% = ₹50, a 67% move): held for a
+ * person on B2B prices, since automatic prices were switched on (by the journey, in Settings) before this runs.
+ * The reading is sent the way the b2b-prices Edge Function sends it (b2b_auto_prices_ingest, with the service role).
+ * Its own area keeps the reading off every other shop (the seeded ones and earlier runs'), and the shop sells only
+ * the tomato (a new shop starts with the whole catalogue: Organic Tomato and the rest would be held too).
  */
 export const plantB2bHeldMove = (tag: string): string => {
   const t = tagOf(tag);
+  const s = farSpot(t, 7);
   return plant(
-    `v_shop uuid; v_tom uuid; v jsonb; v_today text := core.ist_today()::text;`,
+    `v_shop uuid; v_tom uuid; v jsonb; v_today text := core.ist_today()::text; v_area text := ${q(`e2e_${t.toLowerCase()}`)};`,
     `
   if not (select enabled from public.b2b_auto_price_settings) then raise exception 'automatic B2B prices are Off'; end if;
+  insert into public.price_areas (code, name, state, lat, lng, radius_km)
+  values (v_area, ${q(`E2E ${t}`)}, 'Telangana', ${s.lat}, ${s.lng}, 1);
   insert into public.stores (name, code, address, lat, lng, service_radius_m, kind, delivery_mode, order_mode, opens_at, closes_at, gstin)
-  values (${q(`E2E Wholesale ${t}`)}, ${q(`EW${t}`)}, 'Begum Bazaar, Hyderabad', 17.385, 78.4867, 1000, 'retailer', 'ration', 'review', '00:00', '00:00', '36AAACL1234A1Z5')
+  values (${q(`E2E Wholesale ${t}`)}, ${q(`EW${t}`)}, ${q(`E2E Wholesale ${t} Road`)}, ${s.lat}, ${s.lng}, 1000, 'retailer', 'ration', 'review', '00:00', '00:00', '36AAACL1234A1Z5')
   returning id into v_shop;
+  if (select price_area from public.stores where id = v_shop) <> v_area then raise exception 'the shop is not in its own price area'; end if;
+  delete from public.inventory where store_id = v_shop;
   insert into public.products (category_id, name, slug, unit_label, mrp, price, is_active, images)
   values ((select category_id from public.products where owner_store_id is null and is_active and category_id is not null limit 1),
           'Tomato (Loose)', ${q(`e2e-tomato-${t.toLowerCase()}`)}, '1 kg', 8000, 3000, true, array['https://img.test/e2e-tomato.jpg'])
@@ -205,13 +212,16 @@ export const plantB2bHeldMove = (tag: string): string => {
   insert into public.inventory (store_id, product_id, quantity, listed) values (v_shop, v_tom, 0, true);
   insert into public.inventory_costs (store_id, product_id, last_unit_cost) values (v_shop, v_tom, 1000);
   set local role service_role;
-  v := public.b2b_auto_prices_ingest(null, 'hyderabad',
+  v := public.b2b_auto_prices_ingest(null, v_area,
          jsonb_build_array(jsonb_build_object('source', 'agmarknet', 'commodity', 'tomato', 'place', 'Bowenpally', 'date', v_today,
                                               'price', 4000, 'source_url', 'https://api.data.gov.in/resource/x')),
          jsonb_build_array(jsonb_build_object('name', 'Agmarknet mandi price', 'url', 'https://api.data.gov.in/resource/x', 'ok', true, 'quotes', 1)), true);
   reset role;
   if not exists (select 1 from public.b2b_price_holds where store_id = v_shop and product_id = v_tom and status = 'pending') then
     raise exception 'no held move: %', v;
+  end if;
+  if (select count(*) from public.b2b_price_holds where store_id = v_shop and status = 'pending') <> 1 then
+    raise exception 'more than the tomato held: %', v;
   end if;
   v_out := jsonb_build_object('store_id', v_shop, 'store_code', ${q(`EW${t}`)}, 'product_id', v_tom,
                               'proposed', (select proposed_price from public.b2b_price_holds where store_id = v_shop and product_id = v_tom and status = 'pending'));`,

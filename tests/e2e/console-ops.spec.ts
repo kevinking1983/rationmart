@@ -8,6 +8,12 @@ import { plantPackingOrder, plantRiderWeek, plantStoreLastWeek, plantTransferPla
 // which is the same Console), each from what a person does on the screen. Each journey plants its own stores
 // and orders with the run's tag (journey-plants.ts), so it runs alone, in any order, and again after a retry.
 
+// What-if and the reminders back to Off after each journey here, passed or failed (the journeys switch them off
+// on screen too; this is for one that stopped half way).
+test.afterEach(() => {
+  plant(resetSwitches());
+});
+
 test("stock transfer: the admin sends a sheet, the store confirms one line short, the admin settles the gap", async ({ browser }) => {
   const tag = runTag();
   const at = plant<{ godown: string; store: string; product: string }>(plantTransferPlaces(tag));
@@ -74,7 +80,7 @@ test("packing: an item is out of stock, the call is recorded, and the item waits
   await page.goto(`${CONSOLE_URL}/stock/checks?store=${order.store_id}&view=out_of_stock`);
   const recount = cardTitled(page, /^To recount from packing \(\d+\)$/);
   const report = recount.getByRole("listitem").filter({ hasText: order.out_of_stock });
-  await expect(report.getByText("Out of stock while packing")).toBeVisible();
+  await expect(report.getByText("Out of stock while packing", { exact: true })).toBeVisible();
   await report.getByRole("button", { name: "Checked" }).click();
   await expect(recount.getByText(order.out_of_stock)).toHaveCount(0);
   await context.close();
@@ -171,6 +177,9 @@ test("What-if: switched on for admins in AI features, a carry-bag price tried, t
   await expect(page.getByText("What-if is switched off in AI features.")).toHaveCount(0);
   await page.getByRole("tab", { name: "Carry-bag price" }).click();
   await page.getByLabel(/^Carry bags, price an order/).fill("5");
+  // The fewest simulated weeks (10, not the 500 it starts at): the test stack's Edge Functions stop a longer run
+  // (WORKER_LIMIT), and the journey checks the screens, not the model.
+  await page.getByLabel(/^Simulated weeks/).fill("10");
   await page.getByRole("button", { name: "Try it" }).click();
 
   // The likely results, marked as AI: an estimate, nothing changed for customers.
