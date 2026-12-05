@@ -1,5 +1,6 @@
 // RATION production: the real business, run on this computer from this folder (the main project,
-// branch production), reachable over the internet through its own Tailscale machine
+// branch production), reachable over the internet on the company domain through a Cloudflare Tunnel
+// (TUNNEL=cloudflare, filled in by cloudflare-setup). Without TUNNEL it uses its own Tailscale machine
 // (a container named ration-prod-tailscale; TS_AUTHKEY in production.env). The same runner as every
 // system on this computer (scripts/system), with its own database, keys, ports, logs and backups.
 // No seed data; fixed login codes only for the people named in production.env
@@ -10,7 +11,8 @@
 //   npm run prod -- stop              stop everything (data is kept)
 //   npm run prod -- status            check every service, on this computer and through the internet address
 //   npm run prod -- backup            save the database and uploaded photos to infra/production/backups/
-//                                     (and to BACKUP_COPY_DIR\production when that is set)
+//                                     (and a copy to BACKUP_COPY_DIR\production when that is set,
+//                                     encrypted when BACKUP_COPY_PASSWORD is set)
 //   npm run prod -- restore           list the backups
 //   npm run prod -- restore NAME      put a backup back (asks first; saves the current data before)
 //   npm run prod -- watch             restart what is down unless stopped on purpose (the scheduled check)

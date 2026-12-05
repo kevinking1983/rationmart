@@ -1,9 +1,11 @@
 # RATION technical-owner runbook
 
-Step-by-step tasks for the person running the platform. Run SQL in the Supabase dashboard's SQL
-editor (it runs as the database owner). Never paste the service role key, database password,
-Razorpay key secret or webhook secret into chat, tickets or code; they go into Supabase Edge
-Function secrets only.
+Step-by-step tasks for the person running the platform. RATION runs on its own Supabase stack (self-hosted in
+Docker: production on the PC today, on the planned Hostinger server later), not on Supabase's cloud. Most tasks have a
+Console page; where this guide gives SQL, run it as the database owner with `psql` on the computer that runs that
+system (production's database listens only on 127.0.0.1, port 56322). Never paste the service role key, database
+password, gateway key secrets or webhook secrets into chat, tickets or code; they go only into the system's own
+settings file (`infra/production/production.env` for production), which the start writes into the stack.
 
 Going live, and what to do when the site is down, payments fail, login codes do not arrive or the PC
 dies: [docs/production/go-live.md](production/go-live.md).
@@ -69,8 +71,10 @@ A registration that changes (new GSTIN after a move, renewed FSSAI licence) gets
 
 ## 2. Razorpay
 
-1. Edge Function secrets (Supabase dashboard, Edge Functions, Secrets): `RAZORPAY_KEY_ID`,
-   `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`. Test keys first, live keys at launch.
+Razorpay is the backup gateway and is Off today (Cashfree is the main one).
+
+1. In the system's settings file (`production.env`): `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`,
+   `RAZORPAY_WEBHOOK_SECRET`, then start again. Test keys first, live keys at launch.
 2. Record the merchant account so payments are stamped with it (identifiers only, no secrets):
 
    ```sql
@@ -80,33 +84,35 @@ A registration that changes (new GSTIN after a move, renewed FSSAI licence) gets
     where e.code = 'ZRP' and b.code = 'RATION';
    -- when switching to live: set valid_to = now() on the test row and insert a 'live' row.
    ```
-3. Razorpay dashboard webhook: URL `https://<project-ref>.supabase.co/functions/v1/razorpay-webhook`,
+3. Razorpay dashboard webhook: URL `https://api.rationmart.in/functions/v1/razorpay-webhook`,
    events `payment.captured`, `payment.failed`, `refund.processed`, `refund.failed`, secret = the
    `RAZORPAY_WEBHOOK_SECRET` value.
 
-## 3. Background jobs (refunds, unpaid orders)
+## 3. Background jobs (refunds, unpaid orders and the rest)
 
-1. Database, Extensions: enable `pg_cron` and `pg_net`, then run
-   `select public.schedule_background_jobs();` (it answers `scheduled`).
-2. Once per project, so the database can call the edge functions:
+1. Nothing to set by hand. Every start of a system stores the functions address and the service key in Vault
+   (`public.set_notify_config`), serves the edge functions (no deploy step) and schedules the timed jobs again
+   (`schedule_background_jobs`, `schedule_delivery_jobs`, the clean-up of the jobs' history and the rest).
+2. Check the jobs: `select jobname, schedule, active from cron.job order by jobname;`. Expect 22 (times in UTC;
+   India is 5:30 ahead):
 
-   ```sql
-   select public.set_notify_config('https://<project-ref>.supabase.co/functions/v1', '<service role key>');
-   ```
-3. Deploy: `supabase functions deploy place-order verify-payment cancel-order pay-order pay-dues payment-options add-person remove-person ai-assist` and
-   `supabase functions deploy cashfree-webhook razorpay-webhook send-sms notify-order payments-worker plan-two-day` (their login check is
-   off in `supabase/config.toml`, so no `--no-verify-jwt` flag is needed).
-4. Check the jobs: `select jobname, schedule, active from cron.job;` (expect `ration-payments-worker`,
-   `ration-expire-unpaid`, `ration-housekeeping`).
-5. Refunds that failed six times need a person:
+   | Every | Jobs |
+   | --- | --- |
+   | minute | `ration-rider-offers`, `ration-rider-assign`, `ration-order-wait`, `ration-store-ops`, `ration-home-packages`, `ration-catalog-purge`, `ration-waitlist-sms` |
+   | 5 minutes | `ration-payments-worker`, `ration-expire-proposals`, `ration-morning-jobs`, `ration-b2b-jobs` |
+   | 10 minutes | `ration-expire-unpaid`, `ration-notifier`, `ration-two-day-plan` |
+   | hour | `ration-account-deletions` (minute 23) |
+   | day | `ration-housekeeping` (03:17), `ration-stock-levels` (20:37), `ration-analytics-nightly` (20:07), `ration-discover-nightly` (20:52), `ration-cron-history` (21:41, keeps 14 days of the jobs' run history) |
+   | week (Sunday) | `ration-shelf-guide-weekly` and `ration-speed-weekly` (21:47) |
 
-   ```sql
-   select r.id, r.amount, r.last_error, p.provider_payment_id, o.order_number
-     from public.refunds r join public.payments p on p.id = r.payment_id join public.orders o on o.id = p.order_id
-    where r.status = 'failed';
-   -- after fixing the cause, retry one:
-   update public.refunds set status = 'pending', attempts = 0, next_attempt_at = now() where id = '<refund id>';
-   ```
+3. Refunds that failed six times need a person. They raise a `refund_failed` Console alert (it rings for admins) and
+   are listed on **Console > Support > Failed refunds**: **Try again** puts one back in the queue (not offered when
+   Cashfree cancelled it, or when the payment has no room left), **Paid by transfer** records a bank or UPI transfer
+   with its reference. Both are logged under the admin. Refunds left "submitted" over 6 hours are asked about again
+   by the payments worker by itself.
+4. Extra money (a payment short of what was due, a booking or dues paid twice, a paid gateway order with no order
+   here) is kept in `public.extra_payments` and raises an `extra_payment` alert. Short and paid-twice money is
+   refunded by the payments worker; a payment with no order here is held for a person to decide.
 
 ## 4. Apps
 
@@ -703,8 +709,10 @@ Company rule (CLAUDE.md, README "AI rule"): **AI recommends and serves; people d
   the model.
 - **Gemini key**: create one at aistudio.google.com (your Google account), put it in the running
   system's settings file (production: `infra\production\production.env`) as
-  `GEMINI_API_KEY=...`, then stop and start that system. Never paste it in a chat. Hosted:
-  `supabase secrets set GEMINI_API_KEY=...` and deploy `ai-assist`.
+  `GEMINI_API_KEY=...`, with `GEMINI_PRICES=free` (free tier) or `GEMINI_PRICES=<in>,<out>` (US$ per
+  million tokens), then stop and start that system. Without `GEMINI_PRICES` the key is not used (since
+  5 Dec 2026), so the AI budget can always stop a paid key; the AI features page says so. Never paste
+  a key in a chat.
 - **Checking the models** before switching a feature on (free on the local model; a few cents on
   paid keys): `cd supabase/functions && OLLAMA_URL=http://localhost:11434 GEMINI_API_KEY=... deno run
   --allow-env --allow-net --allow-read ai-assist/eval.ts`. It runs the same cases on every provider

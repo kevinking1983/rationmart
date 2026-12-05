@@ -413,12 +413,13 @@ An attached system's own output goes to its own log in its folder; `server.log` 
 ## Moving production to the cloud server
 
 Production moves from this laptop to an always-on cloud server (decided 26 Nov 2026; Hostinger
-**KVM 8**, or KVM 4, in **Mumbai**, with **Ubuntu 24.04**). The server runs exactly what the laptop
+**KVM 8** (32 GB) in **Mumbai**, with **Ubuntu 24.04**; not KVM 4: memory was the limit when the 16 GB PC
+served 800 people at once). The server runs exactly what the laptop
 runs; what changes is the setup around it (systemd instead of scheduled tasks). Turn the preview off
 first (`npm run prod -- preview off`): the preview shows the test system, which stays on the laptop.
 Every step is one command; nothing secret is ever pasted in a chat.
 
-**1. Buy the server.** hostinger.in > VPS > KVM 8 (or KVM 4) > data centre **India (Mumbai)** >
+**1. Buy the server.** hostinger.in > VPS > KVM 8 > data centre **India (Mumbai)** >
 operating system **Ubuntu 24.04** (plain, no panel). Choose a root password and keep it with your
 secrets. Hostinger shows the server's IP address.
 

@@ -462,7 +462,7 @@ and fine-tunes the local model with LoRA on a free cloud GPU (`ai/README.md`, `a
 | 203 | Distillation | Partly | Small models fine-tuned (LoRA) on our own made-up examples for our jobs (`ai/finetune`); not trained from a bigger model's answers | A small, specialised model instead of a big general one. |
 | 204 | Speculative decoding | Not needed for us | Short answers on a laptop | |
 | 205 | KV cache optimisation | Done by the platform (default) | Ollama keeps the model loaded 15 minutes (`keep_alive: "15m"`) and reuses a repeated prompt start by itself | No reload for each question. |
-| 206 | Prompt prefix caching | Not done but worth it (when a feature is routed to Claude) | No `cache_control` in `AnthropicProvider` (`providers.ts`); the instructions are fixed text with the changing part after them (the right shape), about 1,200-1,300 tokens, above Claude Opus 5.5's 512-token minimum | Cached instructions cost 0.05 of the normal input price on Claude Opus 5.5; see "Worth adding (from 121-340)" 7. |
+| 206 | Prompt prefix caching | Not done but worth it (when a feature is routed to Claude) | No `cache_control` in `AnthropicProvider` (`providers.ts`); the instructions are fixed text with the changing part after them (the right shape), about 1,200-1,300 tokens, above the Anthropic model's 512-token minimum | Cached instructions cost 0.05 of the normal input price on the Anthropic model; see "Worth adding (from 121-340)" 7. |
 | 207 | Continuous batching | Not needed for us | Few AI requests at once | |
 | 208 | FlashAttention | Not needed for us | Laptop model, short prompts | |
 | 209 | Intelligent model routing | Done | Each feature has its own route tried in order (`route` in `ai_features`, 0097; router in `providers.ts`); AI buttons hidden when the laptop does not answer (0115) | The cheapest model that does the job, with a fallback. |
@@ -719,7 +719,7 @@ New ideas only (not in the first 12). Strongest first.
 7. **Prompt caching for features routed to Claude.** What: mark the fixed instructions of each AI feature as
    cacheable (`cache_control`) in `AnthropicProvider`. Why it fits: the instructions (about 1,200 to 1,300 tokens)
    are the same on every call and already come before the changing part; cached reads cost 0.05 of the normal
-   input price on Claude Opus 5.5 and answers start sooner. Size: tiny. When: the day any feature's route includes
+   input price on the Anthropic model and answers start sooner. Size: tiny. When: the day any feature's route includes
    Claude (today all default to the local model, 0097). Accuracy: not affected; AI still only suggests.
 
 8. **Cheaper row rules for live updates.** What: write `(select auth.uid())` instead of `auth.uid()` in the row

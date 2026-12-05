@@ -283,89 +283,6 @@ acts on the active system. `server-setup.ps1` registers the same three tasks as 
 
 ## 5. Event and apps (stage E, built)
 
-- **Event code (migration 0051): removed in 0132** (decided 28 Nov 2026). Its tables
-  (`event_codes`, `event_signups`), functions (`event_sign_up`, `event_sign_up_state`), trigger and
-  the runner's `event-code` command are gone. Anonymous sign-in is off (`[auth]
-  enable_anonymous_sign_ins = false`, in `supabase/config.toml` and the runner's generated config) and
-  a `BEFORE INSERT` trigger on `auth.users` refuses any anonymous sign-up (`ANONYMOUS_SIGN_UP_CLOSED`)
-  should the setting be switched on by hand. A phone number confirmed later
-  (`profile_phone_confirmed`) and the ordering switch stay.
-- **Exclusion lists for real-stats views:** the dashboard and report functions get internal cores
-  `report_*_core(..., p_exclude uuid[], p_only uuid[])` (not executable by `authenticated`); the public
-  functions call them with nulls. Only services with database access (the extension) pass lists.
-  With `p_only`, figures that belong to no order (low stock, customers, write-offs, expiring batches,
-  out-of-stock items people looked for, overdue purchase orders) are left out.
-- **Event pieces** (stage E): a customer-ordering switch that only the owner bypasses, and
-  `app_status` for the "please update" screen (the event code itself was removed in 0132).
-- **Stock rules (migration 0052, owner's decisions, Nov 2026):**
-  - *Influx IDs.* Every intake and opening line gets `stock_movements.influx_id`,
-    `IN-<store code>-<YYMM>-<n>` (four digits, more after 9999), from `core.influx_series(store_id,
-    period YYMM India time, next_value)` through `core.next_influx_id(store, at)` (skips an ID
-    already taken). A `BEFORE INSERT` trigger sets it (a line that brings one keeps it; other kinds
-    never have one: constraint `stock_movements_influx_check`). `core.backfill_influx_ids()`
-    numbers lines without one in date order (the migration's backfill). The ID is stored only on the
-    stock line: each intake or opening line has its own batch (`stock_batches.source_movement_id`,
-    unique; the item's "no batch" pool is the active batch without code, expiry or source), sale
-    lines reach it through `batch_allocations` ("taken from IN-…"), purchase-order receipts through
-    the `movement_id` on each receipt line (`admin_purchase_receipts`). `batch_allocations.movement_id`
-    now references `stock_movements` (allocations whose line was gone are removed).
-  - *Kinds.* `failed_return` (in), `delivery_lost` (out), `missing_return` (in), all three with the
-    order number as `reference`; `stock_lost` (out) and `stock_found` (in) with the ticket number.
-    Each goes one way (`stock_movements_direction_check`). Lines written from a ticket carry
-    `stock_movements.ticket_id`. Returns of every kind go back to the batches the order took from.
-  - *Tickets no longer change orders.* `support_propose_order_edit`, `support_withdraw_order_edit`
-    and `admin_decide_order_edit` are dropped; `support_order_edits` and `order_customer_copies` stay
-    for reading (old customers' orders keep showing as placed). `record_ticket_change` is no longer
-    called (Console 2 has no ticket edits either); it stays only so old installs keep working.
-  - *Requests from a ticket* (`support_approvals.kind`: `refund`, `failed_delivery`, `missing_items`,
-    `stock_left`; `details` jsonb, with `movement_ids` once made). `support_request_failed_delivery`,
-    `support_request_missing_items`, `support_request_stock_left` file them; an admin decides with
-    `support_decide_approval` (never the person who asked; an admin's own request is made at once).
-    Making one goes through the same functions people use: `cancel_order` (refunds: wallet at once,
-    online through `queue_refund`), `pay_support_refund` (its limits), `apply_stock_change`.
-    `failed_deliveries(order_id, ticket, approval, store, rider, reason, goods, order_total,
-    refund_online, refund_wallet, requested_by, approved_by, failed_at)` keeps the mark (support and
-    the location's staff read it).
-  - *Failed delivery and stock.* Goods that already left stock (a sale line): back in stock writes
-    `failed_return`, lost turns the sale line into `delivery_lost`. Goods only held for the order:
-    the hold ends; lost writes `delivery_lost`. Missing items write `missing_return` up to what the
-    order took out.
-  - *Reports.* `report_failed_deliveries_core(p_from, p_to, p_store_id, p_exclude, p_only)` /
-    `admin_failed_deliveries`; the dashboard core adds `failed_today`, `failed_value_today`; the
-    margin core adds per store `failed_orders`, `served_no_income`. Registers:
-    `report_stock_inward_core`, `report_stock_outward_core` (rows `public.stock_register_line`) and
-    `report_stock_net_core` (rows `public.stock_net_line`), each `(p_from, p_to, p_store_id,
-    p_product_id, p_exclude_orders uuid[], p_adjust jsonb)` over `report_stock_lines_core`;
-    `p_exclude_orders` hides every line naming those orders, `p_adjust` `[{movement_id, quantity}]`
-    takes quantities off lines (0 hides one); the net register's `held` follows the same lists and
-    `matches` compares the recorded lines with the stock held. Public wrappers
-    `stock_inward_register`, `stock_outward_register`, `stock_net_register(p_from, p_to, p_store_id,
-    p_product_id)` (support and admins; a shop's people for their shop). Cores revoked from every app
-    role. The Console extension may serve `failedDeliveries`, `inward`, `outward` and `net` through
-    `useStatsSource`.
-  - *Usage* (0080): `report_usage_core(p_from, p_to, p_store_id, p_channel, p_exclude, p_only)`
-    (Reports > Usage: the funnel by visit and returning customers by week; public wrapper
-    `admin_usage_report`, admins). A visit follows its orders (its `order_placed` events): left out
-    when one of them is excluded, and with `p_only` only visits with an order in the list count;
-    returning customers use the orders through `report_order_passes`. Served as `usage`.
-  - *Changing a past line* (`core.stock_line_set_quantity(p_movement_id, p_quantity)`, the database
-    owner only): sets a line's quantity (same direction; 0 removes it) and carries it through: the
-    `quantity_after` of that line and every later line for the item at the location, the batches
-    (an intake or opening line's own batch grows or shrinks; out lines give back to or take from
-    batches) and `inventory.quantity` (without a new line: `ration.stock_restate`). Refuses
-    `STOCK_WOULD_GO_NEGATIVE`, `BATCH_USED` (units gone out since), `BATCH_SHORT`. Purchase orders,
-    bills, orders and reservations are left to the caller.
-  - *Inserting a past line* (`core.stock_line_insert_at(p_store_id, p_product_id, p_kind, p_quantity,
-    p_at, p_reference, p_note, p_actor, p_unit_cost, p_batches, p_batch_code, p_expiry, p_ticket_id,
-    p_influx_id)`, the database owner only; e.g. restoring a voided delivered order's sale at its
-    time): the line's balance from the lines before it, every later `quantity_after`, the stock held
-    (no extra line) and its batches follow. An intake or opening line starts its own batch received
-    at `p_at` with an Influx ID for that month; an outgoing line takes first to expire from the
-    batches there at `p_at`, or the batches named in `p_batches` `[{batch_id, quantity}]`. Same
-    refusals (`STOCK_WOULD_GO_NEGATIVE` then or later, `BATCH_SHORT`, `BAD_REQUEST`).
-
-## 5. Event and apps (stage E, built)
-
 - **Event code (migration 0051): removed in 0132** (decided 28 Nov 2026): the tables, functions,
   trigger and the PC's `event-code` command are gone; anonymous sign-in is off and refused in the
   database too (`ANONYMOUS_SIGN_UP_CLOSED`). Everyone logs in with a phone number.
@@ -389,16 +306,21 @@ acts on the active system. `server-setup.ps1` registers the same three tasks as 
   https link required once a version is set). Both apps read it before login (the splash screen
   waits up to 4 seconds) and whenever they return to the foreground: below `min_version` a "Please
   update" screen they cannot leave, with a button to `update_url`; below `latest_version` a notice
-  that can be closed. The app version is `expo-constants`' `version` (app.json).
-- **Production apps:** the base app ids are the production ids. `eas.json` keeps only `production`
-  (store build, autoIncrement, channel production) and `production-apk` (signed APK, internal
-  distribution, channel production), both with `"environment": "production"`. Production's
+  that can be closed. Since 5 Dec 2026 (R66) the versions are build numbers: each app compares its
+  Android version code (read through expo-application) and the Console asks for build numbers;
+  every build so far says version 0.1.0, so the version text alone cannot single out a build.
+- **Production apps:** the base app ids are the production ids. `eas.json` keeps only `play`
+  (Play Store app bundle, autoIncrement, channel play) and `production-apk` (signed APK, internal
+  distribution, autoIncrement, channel production), both with `"environment": "production"`. Since
+  5 Dec 2026 the "Android apps" workflow refuses to build unless it runs from the `production`
+  branch (R67). Production's
   `app-keys` (which stores the environment's values in Expo itself, `eas env:set`, from the system's own
   files) and the GitHub workflow "Android apps" build `production-apk` for publish-app. The workflow
   "App update" sends over-the-air updates (EAS Update) per channel, packed on Linux (Expo's packing
   crashes in hermesc on the Windows PC): `test` with environment `preview` and the test build profile's
-  settings (`scripts/app-update.mjs`, the test system's `app-update`), `production` with environment
-  `production` only.
+  settings (`scripts/app-update.mjs`, the test system's `app-update`), `production` and `play` with
+  environment `production` only. Since 5 Dec 2026 (R31) the `production` and `play` channels take
+  only the newest commit of `origin/production`; anything else is refused.
   `app.config.js` takes optional `APP_ID_SUFFIX` (added to the Android package, the iOS bundle id
   and the link scheme) and `APP_NAME_SUFFIX` (added to the name), so another system can build its
   own variant with its own profile.

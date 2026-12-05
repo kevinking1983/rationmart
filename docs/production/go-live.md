@@ -9,6 +9,15 @@ Commands are run in PowerShell in `D:\r` on the server PC. Production's logs are
 `infra\production\.logs\` (`server.log` for the scheduled tasks, `web.log`, `console.log`,
 `functions.log` for the website, Console 1 and the edge functions).
 
+**Today and after the move (checked 5 Dec 2026).** Production runs on the Windows PC today, so these
+playbooks are written for it. After the planned move to the Hostinger server (Ubuntu, see
+`infra/production/README.md`), the same `npm run prod -- ...` commands are run over SSH (through
+Tailscale) in the project folder on the server; the logs are in `infra/production/.logs/` there; systemd
+timers do the work of the Windows tasks, so a restart of the server brings production back by itself; and
+"the PC is dead" becomes "the server is down": the backups the PC pulled every hour are the ones to restore
+from. The 10-minute check restarts only the part that is down (the whole system only when the database or
+the API is down) and starts a stopped Cloudflare tunnel again.
+
 ## 1. Before the day (each must be true)
 
 - [ ] **rationmart.in is production's again (the preview is off).** `npm run prod -- preview status`
