@@ -341,6 +341,7 @@ language sql immutable as $$
     ('ration-rider-offers', 'Rider offers', 'Offers waiting orders to riders.'),
     ('ration-shelf-guide-weekly', 'Shelf guide', 'The weekly shelf guide.'),
     ('ration-speed-weekly', 'Speed', 'The weekly speed figures.'),
+    ('ration-speed-signals', 'Speed signals', 'Checks the speed signals every night and opens an alert for each one crossed.'),
     ('ration-stock-levels', 'Low-stock levels', 'Works out each item''s stock level every night.'),
     ('ration-store-ops', 'Store checks', 'The cold-chain and store checks every minute.'),
     ('ration-two-day-plan', '2-day plan', 'Plans the 2-day deliveries every 10 minutes.'),
