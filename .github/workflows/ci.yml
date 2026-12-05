@@ -123,6 +123,10 @@ jobs:
       - name: The Razorpay webhook (build pay)
         working-directory: supabase/functions
         run: deno test --allow-env razorpay-webhook/
+      # b2bprice build (0174): automatic B2B prices read the sources with the service key only, never pass the data.gov.in key on, and hand each area's rates to the database.
+      - name: Automatic B2B prices, reading the sources (b2bprice)
+        working-directory: supabase/functions
+        run: deno check b2b-prices/index.ts && deno test --allow-env b2b-prices/
 
   vision:
     name: Vision service (its logic, with fake models)
