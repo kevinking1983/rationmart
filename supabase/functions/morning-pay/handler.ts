@@ -19,7 +19,8 @@ export interface MorningPaymentInfo {
   booking_number: string;
   amount: number;
   status: "created" | "captured" | "expired";
-  attempts: { provider_order_id: string; amount: number; status: "created" | "captured" }[];
+  /** failed (rvmoney, 0167): paid with another amount (refunded); no longer the open checkout. */
+  attempts: { provider_order_id: string; amount: number; status: "created" | "captured" | "failed" }[];
 }
 
 /** What the handler needs: the database and Cashfree (the tests pass fakes). */

@@ -72,6 +72,19 @@ export const findRazorpayRefund = async (c: RazorpayConfig, paymentId: string, r
   return (list.items ?? []).find((x) => x.receipt === refundId || (!Array.isArray(x.notes) && x.notes?.refund_id === refundId)) ?? null;
 };
 
+/**
+ * The RATION order a Razorpay order was opened for (rvmoney): its notes.order_id, which our server set
+ * when it made the order (_shared/checkout.ts, with the key secret). Unlike a payment's notes, the
+ * customer's checkout cannot set an order's notes. Null when the order has none (or no UUID there).
+ */
+export const fetchRazorpayOrderNote = async (c: RazorpayConfig, orderId: string, f: typeof fetch = fetch): Promise<string | null> => {
+  const res = await f(`${BASE}/orders/${encodeURIComponent(orderId)}`, { headers: { Authorization: authHeader(c) } });
+  if (!res.ok) throw new Error(`RAZORPAY_ORDER_UNREAD:${res.status}`);
+  const order = (await res.json()) as { notes?: { order_id?: unknown } | unknown[] };
+  const id = !Array.isArray(order.notes) ? order.notes?.order_id : undefined;
+  return typeof id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? id : null;
+};
+
 export interface RazorpayPayment {
   id: string;
   order_id: string;

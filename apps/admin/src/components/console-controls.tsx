@@ -85,6 +85,8 @@ const PAY_WHY: Record<string, (ref: string) => string> = {
   dues_extra: (ref) => `Dues for order ${ref} were paid more than once. What was extra goes back.`,
   no_order: (ref) => `A payment came in for an order this system does not have${ref ? ` (${ref})` : ""}. Nothing goes back by itself: check it in the gateway's dashboard, then refund it there or make the order again.`,
   refund_failed: (ref) => `Money back for ${ref || "an extra payment"} failed after several tries. Refund it in the gateway's dashboard.`,
+  // rvmoney (0167): a refund paid by transfer that the gateway then paid too.
+  refund_twice: (ref) => `A refund on order ${ref} was paid by transfer and then went through at the gateway too: the customer got it twice. Check with them before anything else goes back.`,
 };
 
 function PaymentAlert({ a, onSeen, busy }: { a: ConsoleAlert; onSeen: () => void; busy: boolean }) {
@@ -93,7 +95,7 @@ function PaymentAlert({ a, onSeen, busy }: { a: ConsoleAlert; onSeen: () => void
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-lg bg-danger-tint p-2">
       <span className="min-w-0 flex-1">
-        <b>{why}</b> Paid ₹{rupees(d.paid ?? 0)}{d.refund ? `, going back ₹${rupees(d.refund)}` : ""} ({fmtDate(a.opened_at)}).
+        <b>{why}</b> {d.what === "refund_twice" ? "Refund" : "Paid"} ₹{rupees(d.paid ?? 0)}{d.refund ? `, going back ₹${rupees(d.refund)}` : ""} ({fmtDate(a.opened_at)}).
       </span>
       <Button size="sm" variant="ghost" loading={busy} onClick={onSeen}>Seen</Button>
     </div>

@@ -79,7 +79,7 @@ export interface ConsoleAlert {
   level: number | null;
   /**
    * Login codes: why (half | unusual | ceiling), last_hour, ceiling, usual. Payments (extra_payment):
-   * what (order_short | morning_twice | morning_amount | dues_extra | no_order | refund_failed), ref,
+   * what (order_short | morning_twice | morning_amount | dues_extra | no_order | refund_failed | refund_twice), ref,
    * paid and refund in paise, due (order_short).
    */
   details: Record<string, unknown>;

@@ -30,6 +30,11 @@ export interface FailedRefund {
   paid_reference: string | null;
   /** The payment still holds the amount, so the gateway can be asked again. */
   can_retry: boolean;
+  /**
+   * Why Try again is not offered (rvmoney, 0167): gateway_cancelled, Cashfree cancelled or rejected this
+   * refund and takes its id only once; no_room, the payment no longer holds the amount.
+   */
+  no_retry?: "gateway_cancelled" | "no_room" | null;
 }
 
 export interface FailedRefunds {
@@ -56,8 +61,15 @@ export const failedRefunds = {
 const MESSAGES: Record<string, string> = {
   NOT_FAILED: "This refund is no longer failed. Refresh the list.",
   REFUND_EXCEEDS_PAYMENT: "The payment no longer holds this amount (another refund took it). Pay it by bank or UPI transfer instead.",
+  GATEWAY_CANCELLED: "Cashfree cancelled this refund, and it cannot be sent again. Pay it by bank or UPI transfer instead.",
   REFERENCE_REQUIRED: "Type the transfer's reference (3 to 100 characters).",
   FORBIDDEN: "Only admins can do this.",
+};
+
+/** Why Try again is not offered on a failed refund (rvmoney). */
+export const NO_RETRY: Record<string, string> = {
+  gateway_cancelled: "Cashfree cancelled it, so it cannot be sent again: pay it by transfer.",
+  no_room: "The payment no longer holds this amount: pay it by transfer.",
 };
 
 export const describeFailedRefundError = (e: unknown): string | null => {

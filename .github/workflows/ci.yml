@@ -503,6 +503,9 @@ jobs:
       # rvcust (0170, review of the customer build): a number on several lists gets one "We're now open" SMS, whichever batch its sign-ups fall in.
       - name: Customer review fixes (0170; one waitlist SMS per number across batches)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/fix-review-customer.sql
+      # fixer rvmoney (0167): a refund paid by transfer stays so; no retry of a refund Cashfree cancelled; extra refunds alert and are asked about; a failed refund holds the deletion; a morning checkout paid with another amount closes.
+      - name: Money review fixes (0167, fixer rvmoney)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/fix-review-money.sql
 
   e2e:
     name: End-to-end on the open-source stack
