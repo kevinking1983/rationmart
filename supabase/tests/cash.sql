@@ -43,9 +43,9 @@ do $$
 declare
   v_admin uuid := (select id from public.profiles where phone = '919999900099');
   v_staff uuid := (select id from public.profiles where phone = '919999900098');
-  v_user uuid := (select id from public.profiles where phone = '919999900001');
-  v_rc01 uuid := (select id from public.stores where code = 'RC01');
-  v_addr uuid := (select id from public.addresses where user_id = (select id from public.profiles where phone = '919999900001') order by created_at limit 1);
+  v_cat uuid := (select id from public.categories order by sort_order nulls last, name limit 1);
+  v_user uuid;
+  v_addr uuid;
   v_store uuid;
   v_rider uuid;
   v_other uuid;
@@ -53,29 +53,36 @@ declare
   v_o uuid;
   v jsonb;
 begin
-  if v_admin is null or v_staff is null or v_rc01 is null or v_addr is null then
+  if v_admin is null or v_staff is null or v_cat is null then
     raise exception 'test people missing (run after smoke.sql)';
   end if;
   perform set_config('ration.any_hours', 'on', true);
-  -- A store of its own (the staff member works there too), and riders of their own, so no other test's cash counts.
-  insert into public.stores (name, code, address, lat, lng, service_radius_m, kind)
-  values ('Cash Test Store', 'CSH1', 'Market', 12.97, 77.59, 3000, 'dark_store') returning id into v_store;
+  -- A store of its own, far from the others (the staff member works there too), with its own customer, product
+  -- and riders, so no other test's cash or stores count.
+  insert into public.stores (name, code, address, lat, lng, service_radius_m, kind, delivery_fee, free_delivery_above, min_order_amount)
+  values ('Cash Test Store', 'CSH1', 'Market', 22.71, 75.85, 3000, 'dark_store', 0, 0, 0) returning id into v_store;
+  perform core.pricing_keep_store_fees(v_store);
   insert into public.store_members (store_id, user_id, role) values (v_store, v_staff, 'staff');
+  insert into auth.users (phone) values ('919999917104') returning id into v_user;
+  insert into public.addresses (user_id, line1, city, state, pincode, lat, lng)
+  values (v_user, '1 Cash Lane', 'Indore', 'Madhya Pradesh', '452001', 22.71, 75.85) returning id into v_addr;
+  insert into public.products (category_id, name, slug, unit_label, mrp, price, tax_rate, hsn_code)
+  values (v_cat, 'Cash Test Rice', 'csh-rice', '1 kg', 10000, 10000, 0, '1006') returning id into v_p;
+  insert into public.inventory (store_id, product_id, quantity, listed) values (v_store, v_p, 50, true);
   insert into auth.users (phone) values ('919999917101') returning id into v_rider;
   update public.profiles set role = 'rider', full_name = 'Cash Rider' where id = v_rider;
   insert into auth.users (phone) values ('919999917102') returning id into v_other;
   update public.profiles set role = 'rider', full_name = 'Other Rider' where id = v_other;
   perform pg_temp.act(v_admin, 'authenticated');
-  select p.id into v_p from public.products p join public.inventory i on i.product_id = p.id and i.store_id = v_rc01
-   where p.orderable and p.is_active and i.listed and i.quantity - i.reserved > 20 and coalesce(i.price_override, p.price) >= 1000 order by p.name limit 1;
-  v_o := (public.place_order(v_user, v_rc01, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_p, 'quantity', 2)), 'cod', null, 0, null)->>'order_id')::uuid;
+  v_o := (public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_p, 'quantity', 2)), 'cod', null, 0, null)->>'order_id')::uuid;
   -- ₹6,000 collected 20 hours ago (older than the 12-hour handover time), by our rider.
   insert into public.payments (order_id, provider, method, amount, status, collected_via, collected_by, collected_at)
   values (v_o, 'cod', 'cod', 600000, 'captured', 'cash', v_rider, now() - interval '20 hours');
   -- A second admin, for the admin's own record the first admin wrote (never confirmed by the same person).
   insert into auth.users (phone) values ('919999917103') returning id into v_p;
   update public.profiles set role = 'admin', full_name = 'Second Admin' where id = v_p;
-  insert into cx values ('store', v_store), ('rider', v_rider), ('other', v_other), ('order', v_o), ('admin', v_admin), ('staff', v_staff), ('admin2', v_p);
+  insert into cx values ('store', v_store), ('rider', v_rider), ('other', v_other), ('order', v_o), ('admin', v_admin), ('staff', v_staff), ('admin2', v_p),
+    ('user', v_user), ('addr', v_addr);
   perform pg_temp.act(null, null);
 end $$;
 
@@ -133,8 +140,9 @@ begin
   if jsonb_array_length(v->'to_confirm') <> 2 or (v->>'held')::bigint <> 300000 or v->'paused' <> 'null'::jsonb then
     raise exception 'confirm: the rider''s app: %', v;
   end if;
-  if (v->'to_confirm'->0->>'store') <> 'Cash Test Store' or (v->'to_confirm'->0->>'amount')::bigint <> 200000 then
-    raise exception 'confirm: the store and amount shown: %', v->'to_confirm'->0;
+  -- (both recorded in this one transaction, so their order on the list is not fixed)
+  if not exists (select 1 from jsonb_array_elements(v->'to_confirm') x where x->>'store' = 'Cash Test Store' and (x->>'amount')::bigint = 200000) then
+    raise exception 'confirm: the store and amount shown: %', v->'to_confirm';
   end if;
   -- Someone else's handover: not found.
   perform pg_temp.act(v_other, 'authenticated');
@@ -318,10 +326,10 @@ declare
   v_rider uuid := (select id from cx where k = 'rider');
   v_other uuid := (select id from cx where k = 'other');
   v_o uuid := (select id from cx where k = 'order');
-  v_rc01 uuid := (select id from public.stores where code = 'RC01');
-  v_user uuid := (select id from public.profiles where phone = '919999900001');
-  v_addr uuid := (select id from public.addresses where user_id = (select id from public.profiles where phone = '919999900001') order by created_at limit 1);
-  v_p uuid;
+  v_store uuid := (select id from cx where k = 'store');
+  v_user uuid := (select id from cx where k = 'user');
+  v_addr uuid := (select id from cx where k = 'addr');
+  v_p uuid := (select id from public.products where slug = 'csh-rice');
   v_o2 uuid;
   v jsonb;
 begin
@@ -341,16 +349,14 @@ begin
   perform pg_temp.act(v_staff, 'authenticated');
   perform pg_temp.refused(format('select public.admin_freeze_rider(%L, %L)', v_rider, 'Too much cash'), 'FORBIDDEN');
   perform pg_temp.act(v_admin, 'authenticated');
-  if not public.rider_serves_store(v_rider, v_rc01) then raise exception 'pause: the rider served no store before'; end if;
+  if not public.rider_serves_store(v_rider, v_store) then raise exception 'pause: the rider served no store before'; end if;
   v := public.admin_freeze_rider(v_rider, 'Holding ₹5,500: hand it over at the store first');
   if (v->>'held')::bigint <> 550000 then raise exception 'pause: %', v; end if;
   if (select frozen_by from public.rider_cash_freezes where rider_id = v_rider and unfrozen_at is null) <> v_admin then raise exception 'pause: not under the admin'; end if;
   perform pg_temp.refused(format('select public.admin_freeze_rider(%L, %L)', v_rider, 'Again'), 'ALREADY_PAUSED');
   -- No new orders: no store served (the pool, taking from it, the automatic assignment and the rounds ask this).
-  if public.rider_serves_store(v_rider, v_rc01) then raise exception 'pause: a paused rider still serves the store'; end if;
-  select p.id into v_p from public.products p join public.inventory i on i.product_id = p.id and i.store_id = v_rc01
-   where p.orderable and p.is_active and i.listed and i.quantity - i.reserved > 20 order by p.name limit 1;
-  v_o2 := (public.place_order(v_user, v_rc01, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_p, 'quantity', 1)), 'cod', null, 0, null)->>'order_id')::uuid;
+  if public.rider_serves_store(v_rider, v_store) then raise exception 'pause: a paused rider still serves the store'; end if;
+  v_o2 := (public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_p, 'quantity', 1)), 'cod', null, 0, null)->>'order_id')::uuid;
   perform pg_temp.act(v_staff, 'authenticated');
   perform pg_temp.refused(format('select public.staff_assign_rider(%L, %L)', v_o2, v_rider), 'RIDER_PAUSED');
   perform public.staff_assign_rider(v_o2, v_other);  -- another rider: as before
@@ -368,7 +374,7 @@ begin
   end if;
   perform public.admin_unfreeze_rider(v_rider, 'Handed over, talked to him');
   perform pg_temp.refused(format('select public.admin_unfreeze_rider(%L, null)', v_rider), 'NOT_PAUSED');
-  if not public.rider_serves_store(v_rider, v_rc01) then raise exception 'pause: still paused after unpausing'; end if;
+  if not public.rider_serves_store(v_rider, v_store) then raise exception 'pause: still paused after unpausing'; end if;
   if (select count(*) from public.rider_cash_freezes where rider_id = v_rider and unfrozen_by = v_admin) <> 1 then raise exception 'pause: the log'; end if;
   perform pg_temp.act(null, null);
 end $$;
