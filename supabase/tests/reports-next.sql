@@ -333,7 +333,7 @@ begin
   end if;
   update public.ai_features set mode = 'admins_only' where key = 'what_if';
   r := public.admin_whatif_inputs();
-  if not (r->>'open')::boolean or jsonb_array_length(r->'assumptions') <> 25 or r->'real'->'fees'->'ten_min'->>'delivery_fee' is null  -- b2bbill (0155): + four B2B
+  if not (r->>'open')::boolean or jsonb_array_length(r->'assumptions') <> 32 or r->'real'->'fees'->'ten_min'->>'delivery_fee' is null  -- b2bbill (0155): + four B2B; whatif (0177): + seven (van, bags, mornings)
      or not exists (select 1 from jsonb_array_elements(r->'stores') e where (e->>'id')::uuid = v_a and e->>'section' = 'ten_min') then
     raise exception 'inputs: %', r - 'categories';
   end if;

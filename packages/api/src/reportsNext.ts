@@ -326,12 +326,20 @@ export type WhatIfSection = "ten_min" | "two_day";
 export type FeeField = "min_order" | "small_cart_fee" | "small_cart_below" | "delivery_fee" | "free_delivery_from";
 export type WhatIfFees = Record<FeeField, number>;
 
+/** whatif build (0177): the morning delivery prices (Pricing and margins' morning values). break_even_override 0: from costs. */
+export type MorningField = "stop_cost" | "margin_pct" | "free_from_deliveries" | "break_even_override";
+export type WhatIfMorningValues = Record<MorningField, number>;
+
 export type WhatIfChange =
-  | { type: "fees"; section: WhatIfSection; store_id: string | null; values: Partial<WhatIfFees> }
+  // whatif build (0177): a 2-day change may carry the van minimum too (information only: not sent by "Use this value").
+  | { type: "fees"; section: WhatIfSection; store_id: string | null; values: Partial<WhatIfFees> & { van_min_order?: number } }
   | { type: "riders"; store_id: string | null; from_hour: number; to_hour: number; extra: number }
   | { type: "new_store"; name: string; households: number; riders: number }
   | { type: "prices"; category_id: string; category_name: string; pct: number; share: number | null }
-  | WhatIfB2BChange;
+  | WhatIfB2BChange
+  // whatif build (0177): the morning delivery prices and the carry-bag price (all stores, or one).
+  | { type: "morning"; store_id: string | null; values: Partial<WhatIfMorningValues> }
+  | { type: "bags"; store_id: string | null; bag_fee: number };
 
 /**
  * A change for the B2B shops (b2bbill build, 0155): our own deliveries' minimum and fee (a shop that delivers
@@ -351,19 +359,33 @@ export interface WhatIfRange {
   high: number;
   now: number;
 }
+/** whatif build (0177): one line of "What moves this answer most" (the answer's middle at each end of the range). */
+export interface WhatIfDriver {
+  key: AssumptionKey;
+  from: number;
+  to: number;
+  at_from: number;
+  at_to: number;
+}
 export interface WhatIfResults {
   orders: WhatIfRange;
   basket: WhatIfRange;
   /** null for B2B (b2bbill build, 0155): the margin on a B2B order is the shop's; sales instead. */
   profit: WhatIfRange | null;
-  on_time: WhatIfRange;
+  /** null for morning deliveries (whatif build, 0177). */
+  on_time: WhatIfRange | null;
   lost_orders: { mid: number; now: number };
   stores: string[];
   weeks: number;
   margin_source: "real" | "assumption" | null;
-  section?: "b2b";
+  section?: "b2b" | "morning";
   /** B2B: items and fees the shops take a week. */
   sales?: WhatIfRange;
+  /** whatif build (0177): morning deliveries' fee a morning on average; the assumptions drawn within their
+   *  "how sure" and what moves the answer most (biggest first; absent from tries before it). */
+  fee?: WhatIfRange;
+  unsure?: AssumptionKey[];
+  drivers?: WhatIfDriver[];
 }
 export interface WhatIfRun {
   id: string;
@@ -389,7 +411,16 @@ export type AssumptionKey =
   | "rider_deliveries_per_hour" | "on_time_base" | "late_loss" | "distance_km" | "extra_rider_hour_cost" | "bag_share"
   | "store_week_cost" | "item_margin_pct" | "order_hours"
   // b2bbill build (0155)
-  | "b2b_businesses_per_area" | "b2b_orders_per_week" | "basket_b2b" | "standing_share";
+  | "b2b_businesses_per_area" | "b2b_orders_per_week" | "basket_b2b" | "standing_share"
+  // whatif build (0177)
+  | "van_nearby_share" | "bag_price_sensitivity" | "morning_households" | "morning_days_per_week" | "morning_value"
+  | "morning_booking_mix" | "morning_stop_real";
+
+/** How sure (whatif build, 0177): a plain number's range in its unit; several numbers: % of each. */
+export interface WhatIfSure {
+  from: number;
+  to: number;
+}
 
 export interface WhatIfAssumption {
   key: AssumptionKey;
@@ -399,6 +430,8 @@ export interface WhatIfAssumption {
   seed_source: "test_set" | "judgement";
   updated_at: string;
   updated_by_name: string | null;
+  /** whatif build (0177): null: taken as exact. */
+  sure?: WhatIfSure | null;
 }
 export interface WhatIfStore {
   id: string;
@@ -406,7 +439,11 @@ export interface WhatIfStore {
   code: string;
   kind: "dark_store" | "godown";
   section: WhatIfSection;
-  fees: WhatIfFees;
+  /** whatif build (0177): van_min_order for a godown. */
+  fees: WhatIfFees & { van_min_order?: number | null };
+  /** whatif build (0177): the store's carry-bag price; a dark store's morning prices and whether it takes bookings. */
+  bag_fee?: number | null;
+  morning?: (Record<MorningField, number | null> & { on: boolean }) | null;
   orders_28d: number;
   avg_basket_28d: number | null;
 }
@@ -437,7 +474,7 @@ export interface WhatIfInputs {
     rider_pay: { per_drop: number; per_km: number; minimum: number; company_per_drop: number; company_per_km: number };
     bag_fee: number | null;
     bag_cost: number | null;
-    fees: Record<WhatIfSection, WhatIfFees> & { b2b?: WhatIfFees };
+    fees: { ten_min: WhatIfFees; two_day: WhatIfFees & { van_min_order?: number | null }; b2b?: WhatIfFees };
     cost_items: number;
     costed_lines: number;
     margin_pct: number | null;
@@ -445,6 +482,14 @@ export interface WhatIfInputs {
     market_prices_on: string | null;
     /** b2bbill build (0155): saved businesses by type; B2B orders delivered in the last 28 days. */
     b2b?: { types: Record<string, number>; orders_28d: number; avg_order_28d: number | null; standing_pct_28d: number | null };
+    /** whatif build (0177): Pricing and margins' morning values, the items' margin from costs, the bookings running. */
+    morning?: Record<MorningField, number | null> & {
+      cost_rate: number | null;
+      unknown_cost_margin_pct: number;
+      bookings: number;
+      avg_morning: number | null;
+      avg_fee: number | null;
+    };
   };
   stores: WhatIfStore[];
   /** b2bbill build (0155). */
@@ -497,7 +542,19 @@ export const ASSUMPTIONS: { key: AssumptionKey; label: string; group: string; fi
     BUSINESS_TYPES.map((t) => ({ path: t.value, label: `${t.label}: orders a week`, unit: "number" as const })) },
   { key: "basket_b2b", label: "Order size: B2B", group: "B2B shops", fields: () => [{ path: "low", label: "Half the orders from (₹)", unit: "paise" }, { path: "high", label: "to (₹)", unit: "paise" }] },
   { key: "standing_share", label: "Standing orders' share", group: "B2B shops", fields: () => [{ path: "", label: "% of B2B orders from standing orders", unit: "number" }] },
+  // whatif build (0177): the van minimum, the carry-bag price and morning deliveries.
+  { key: "van_nearby_share", label: "A van already passes nearby", group: "Customers", fields: () => [{ path: "", label: "% of 2-day orders in such a slot (they get the van minimum)", unit: "number" }] },
+  { key: "bag_price_sensitivity", label: "Price sensitivity: carry bags", group: "Price sensitivity", fields: () => [{ path: "", label: "Points fewer orders keep the bags for each ₹1 more", unit: "number" }] },
+  { key: "morning_households", label: "Households with morning deliveries", group: "Morning deliveries", fields: () => [{ path: "", label: "% of a dark store's households with a booking running", unit: "number" }] },
+  { key: "morning_days_per_week", label: "Mornings a week", group: "Morning deliveries", fields: () => [{ path: "", label: "Mornings a booking delivers a week", unit: "number" }] },
+  { key: "morning_value", label: "A morning's items", group: "Morning deliveries", fields: () => [{ path: "low", label: "Half the mornings from (₹)", unit: "paise" }, { path: "high", label: "to (₹)", unit: "paise" }] },
+  { key: "morning_booking_mix", label: "How long bookings are", group: "Morning deliveries", fields: () =>
+    MORNING_LENGTHS.map((d) => ({ path: d, label: `${d} deliveries (% of bookings)`, unit: "number" as const })) },
+  { key: "morning_stop_real", label: "What a morning stop really costs", group: "Morning deliveries", fields: () => [{ path: "", label: "Rider's drop pay, a share of the round, the bag (₹)", unit: "paise" }] },
 ];
+
+/** whatif build (0177): the booking lengths the mix is kept for (the test set's). */
+const MORNING_LENGTHS = ["7", "10", "14", "30"];
 
 const num = (v: unknown) => (typeof v === "number" ? v : Number(v ?? 0));
 const rupees = (paise: number) => formatInr(Math.round(paise));
@@ -592,7 +649,64 @@ export const describeAssumption = (key: AssumptionKey, value: unknown, stores: P
     }
     case "basket_b2b": return `half the orders between ${rupees(num(v.low))} and ${rupees(num(v.high))}`;
     case "standing_share": return `${num(value)} % of B2B orders`;
+    // whatif build (0177)
+    case "van_nearby_share": return `${num(value)} % of 2-day orders`;
+    case "bag_price_sensitivity": return `${num(value)} points fewer keep the bags for each ₹1 more`;
+    case "morning_households": return `${num(value)} % of a dark store's households`;
+    case "morning_days_per_week": return `${num(value)} mornings a week`;
+    case "morning_value": return `half the mornings between ${rupees(num(v.low))} and ${rupees(num(v.high))}`;
+    case "morning_booking_mix": return MORNING_LENGTHS.filter((d) => v?.[d] !== undefined).map((d) => `${d} deliveries ${num(v[d])} %`).join(", ") || "—";
+    case "morning_stop_real": return `${rupees(num(value))} a stop`;
   }
+};
+
+// ---------------------------------------------------------------------------------------------
+// How sure (whatif build, 0177; review point 131)
+// ---------------------------------------------------------------------------------------------
+/** Assumptions without "how sure" (a pattern: scaling it changes nothing). */
+export const NO_SURE: AssumptionKey[] = ["order_hours", "morning_booking_mix"];
+/** The plain assumptions given in %, whose range stops at 100. */
+const PCT_KEYS: AssumptionKey[] = ["fee_sensitivity", "minimum_top_up", "small_cart_top_up", "group_share", "on_time_base", "bag_share", "item_margin_pct",
+  "late_loss", "standing_share", "van_nearby_share", "morning_households", "bag_price_sensitivity"];
+
+/**
+ * How an assumption's "how sure" is typed: a plain number in its own unit (rupees for money), several numbers
+ * as % of the values; null where there is none.
+ */
+export const sureUnit = (key: AssumptionKey, value: unknown): { kind: "plain"; unit: "paise" | "number"; max: number } | { kind: "share"; max: number } | null => {
+  if (NO_SURE.includes(key)) return null;
+  if (typeof value === "number") {
+    const spec = ASSUMPTIONS.find((a) => a.key === key)?.fields([])[0];
+    return { kind: "plain", unit: spec?.unit ?? "number", max: PCT_KEYS.includes(key) ? 100 : key === "morning_days_per_week" ? 7 : 100000000 };
+  }
+  return value && typeof value === "object" && !Array.isArray(value) ? { kind: "share", max: 1000 } : null;
+};
+
+/** "how sure: 1 to 6", "₹15 to ₹35", "70 % to 150 % of these"; "" when taken as exact. */
+export const describeSure = (key: AssumptionKey, value: unknown, sure: WhatIfSure | null | undefined): string => {
+  const u = sureUnit(key, value);
+  if (!sure || !u) return "";
+  if (u.kind === "share") return `how sure: ${sure.from} % to ${sure.to} % of these`;
+  const f = (x: number) => (u.unit === "paise" ? rupees(x) : String(Number(x.toFixed(2))));
+  return `how sure: ${f(sure.from)} to ${f(sure.to)}`;
+};
+
+/**
+ * The "how sure" typed in the Edit form (from, to as text): null to take it as exact (both empty), the range,
+ * or a sentence on what is wrong.
+ */
+export const readSure = (key: AssumptionKey, value: unknown, from: string, to: string): { sure: WhatIfSure | null } | { error: string } => {
+  const u = sureUnit(key, value);
+  if (!u) return { sure: null };
+  if (!from.trim() && !to.trim()) return { sure: null };
+  const unit = u.kind === "plain" ? u.unit : "number";
+  const a = parseLevelInput(unit, from);
+  const b = parseLevelInput(unit, to);
+  const name = ASSUMPTIONS.find((x) => x.key === key)?.label ?? key;
+  if (a === null || b === null) return { error: `${name}: type both ends of how sure, or neither.` };
+  if (a < 0 || b < a) return { error: `${name}: how sure goes from the lower to the higher.` };
+  if (b > u.max) return { error: `${name}: how sure stops at ${u.max}${u.kind === "share" || u.max === 100 ? " %" : ""}.` };
+  return { sure: { from: a, to: b } };
 };
 
 /** Where an assumption comes from, in words. */
@@ -617,11 +731,31 @@ const FEE_SHORT: Record<FeeField, string> = {
   min_order: "minimum",
 };
 
+/** whatif build (0177): the morning delivery prices as the form shows them. */
+export const MORNING_FIELDS: { key: MorningField; label: string; unit: "paise" | "number" }[] = [
+  { key: "stop_cost", label: "Stop cost (estimate)", unit: "paise" },
+  { key: "margin_pct", label: "Small margin (% of the stop cost)", unit: "number" },
+  { key: "free_from_deliveries", label: "Free delivery from (deliveries in a booking)", unit: "number" },
+  { key: "break_even_override", label: "Break-even override (0: from real costs)", unit: "paise" },
+];
+const MORNING_SHORT: Record<MorningField, (v: number) => string> = {
+  stop_cost: (v) => `stop cost ${formatInr(v)}`,
+  margin_pct: (v) => `small margin ${v} %`,
+  free_from_deliveries: (v) => `free from ${v} deliveries`,
+  break_even_override: (v) => (v > 0 ? `break-even ${formatInr(v)}` : "break-even from costs"),
+};
+
 /** The idea's name: "fee ₹25, free from ₹299", "2 more riders 7 to 9 pm, Kondapur", "Dals 3 % cheaper". */
 export const whatIfLabel = (c: WhatIfChange, stores: Pick<WhatIfStore, "id" | "name">[] = []): string => {
   const where = (id: string | null) => (id ? `, ${stores.find((s) => s.id === id)?.name ?? "one store"}` : "");
+  // whatif build (0177): "Mornings: stop cost ₹25, free from 14 deliveries", "Carry bags ₹7".
+  if (c.type === "morning") return `Mornings: ${MORNING_FIELDS.filter((f) => c.values[f.key] !== undefined).map((f) => MORNING_SHORT[f.key](c.values[f.key] as number)).join(", ")}${where(c.store_id)}`;
+  if (c.type === "bags") return `Carry bags ${formatInr(c.bag_fee)}${where(c.store_id)}`;
   if (c.type === "fees") {
-    const parts = FEE_FIELDS.filter((f) => c.values[f.key] !== undefined).map((f) => `${FEE_SHORT[f.key]} ${formatInr(c.values[f.key] as number)}`);
+    const parts = [
+      ...FEE_FIELDS.filter((f) => c.values[f.key] !== undefined).map((f) => `${FEE_SHORT[f.key]} ${formatInr(c.values[f.key] as number)}`),
+      ...(c.values.van_min_order !== undefined ? [`van minimum ${formatInr(c.values.van_min_order)}`] : []),
+    ];
     return `${c.section === "two_day" ? "2-day " : ""}${parts.join(", ")}${where(c.store_id)}`;
   }
   if (c.type === "riders") return `${c.extra === 1 ? "one more rider" : `${c.extra} more riders`} ${hourRange(c.from_hour, c.to_hour)}${where(c.store_id)}`;
@@ -658,11 +792,11 @@ export const whatIfProposal = (c: WhatIfChange, today?: Partial<WhatIfFees>): Pr
 };
 
 /** A range as the page shows it: "2,890 to 3,060". */
-export const formatRange = (kind: "orders" | "basket" | "profit" | "on_time" | "sales", r: Pick<WhatIfRange, "low" | "high">): string => {
+export const formatRange = (kind: "orders" | "basket" | "profit" | "on_time" | "sales" | "fee", r: Pick<WhatIfRange, "low" | "high">): string => {
   const f = (v: number) => (kind === "orders" ? count(v) : kind === "on_time" ? `${Number(v.toFixed(1))} %` : money(v));
   return r.low === r.high ? f(r.low) : `${f(r.low)} to ${f(r.high)}`;
 };
-export const formatNow = (kind: "orders" | "basket" | "profit" | "on_time" | "sales", v: number): string =>
+export const formatNow = (kind: "orders" | "basket" | "profit" | "on_time" | "sales" | "fee", v: number): string =>
   kind === "orders" ? count(v) : kind === "on_time" ? `${Number(v.toFixed(1))} %` : money(v);
 
 export interface ParsedWhatIf {
@@ -760,8 +894,33 @@ export const parseWhatIfText = (
       return { change: { type: "prices", category_id: cat.id, category_name: cat.name, pct, share: null }, read };
     }
   }
+  // whatif build (0177): "carry bags ₹7 at Kondapur".
+  const bag = t.match(/(?:carry )?bags?(?: price| fee| at| to| =)? ([₹rs. ]*\d[\d,.]*)/);
+  if (/ bags? /.test(t) && bag && rupeesIn(bag[1]) !== null) {
+    const change: WhatIfChange = { type: "bags", store_id: storeNamed?.id ?? null, bag_fee: rupeesIn(bag[1])! };
+    read.push(whatIfLabel(change, ctx.stores));
+    return { change, read };
+  }
+  // whatif build (0177): "morning stop cost ₹25", "mornings free from 14 deliveries", "morning small margin 30 %".
+  if (/ mornings? /.test(t)) {
+    const values: Partial<WhatIfMorningValues> = {};
+    const stop = t.match(/stop cost(?: of| to| at| =)? ([₹rs. ]*\d[\d,.]*)/);
+    const margin = t.match(/(?:small )?margin(?: of| to| at| =)? (\d+(?:\.\d+)?) ?%/);
+    const free = t.match(/free (?:delivery )?from (\d+) (?:deliveries|mornings|days)/);
+    const be = t.match(/break[- ]even(?: override)?(?: of| to| at| =)? ([₹rs. ]*\d[\d,.]*)/);
+    if (stop && rupeesIn(stop[1]) !== null) values.stop_cost = rupeesIn(stop[1])!;
+    if (margin) values.margin_pct = Number(margin[1]);
+    if (free) values.free_from_deliveries = Number(free[1]);
+    if (be && rupeesIn(be[1]) !== null) values.break_even_override = rupeesIn(be[1])!;
+    if (Object.keys(values).length) {
+      const store = storeNamed && storeNamed.kind === "dark_store" ? storeNamed : null;
+      const change: WhatIfChange = { type: "morning", store_id: store?.id ?? null, values };
+      read.push(whatIfLabel(change, ctx.stores));
+      return { change, read };
+    }
+  }
   // Delivery values and minimums.
-  const section: WhatIfSection = /2[- ]?day|two[- ]day|godown/.test(t) ? "two_day" : "ten_min";
+  const section: WhatIfSection = /2[- ]?day|two[- ]day|godown| van /.test(t) ? "two_day" : "ten_min";
   const values: Partial<WhatIfFees> = {};
   const grab = (re: RegExp, key: FeeField) => {
     const m = t.match(re);
@@ -772,16 +931,19 @@ export const parseWhatIfText = (
   grab(/free (?:delivery )?(?:from|above|over|at) ([₹rs. ]*\d[\d,.]*)/, "free_delivery_from");
   grab(/small cart fee (?:of |to |at |= ?)?([₹rs. ]*\d[\d,.]*)/, "small_cart_fee");
   grab(/small cart (?:below|under|limit) ([₹rs. ]*\d[\d,.]*)/, "small_cart_below");
-  grab(/minimum(?: order)?(?: of| to| at| =)? ([₹rs. ]*\d[\d,.]*)/, "min_order");
+  // whatif build (0177): "van minimum ₹249" is the 2-day van minimum, not the minimum order.
+  const van = t.match(/van (?:nearby )?minimum(?: order)?(?: of| to| at| =)? ([₹rs. ]*\d[\d,.]*)/);
+  const vanMin = van ? rupeesIn(van[1]) : null;
+  grab(/(?<!van |nearby )minimum(?: order)?(?: of| to| at| =)? ([₹rs. ]*\d[\d,.]*)/, "min_order");
   grab(/(?:^| )(?:delivery )?fee(?: of| to| at| =)? ([₹rs. ]*\d[\d,.]*)/, "delivery_fee");
   if (/free delivery on every order|delivery free/.test(t)) values.delivery_fee = 0;
   // "small cart fee ₹15" also matches "fee ₹15": the small cart fee wins.
   if (values.small_cart_fee !== undefined && values.delivery_fee === values.small_cart_fee && !/delivery fee/.test(t) && (t.match(/ fee /g) ?? []).length < 2) {
     delete values.delivery_fee;
   }
-  if (!Object.keys(values).length) return { change: null, read };
+  if (!Object.keys(values).length && vanMin === null) return { change: null, read };
   const store = storeNamed && storeNamed.kind === (section === "ten_min" ? "dark_store" : "godown") ? storeNamed : null;
-  const change: WhatIfChange = { type: "fees", section, store_id: store?.id ?? null, values };
+  const change: WhatIfChange = { type: "fees", section, store_id: store?.id ?? null, values: vanMin !== null ? { ...values, van_min_order: vanMin } : values };
   read.push(whatIfLabel(change, ctx.stores));
   return { change, read };
 };
@@ -798,7 +960,10 @@ export const describeReportsError = (e: unknown): string => {
   if (m.startsWith("UNKNOWN_VALUE")) return "That setting does not exist.";
   if (m.startsWith("NO_STORES")) {
     // b2bbill build (0155): a B2B minimum or fee changes only shops we deliver for.
-    return m.includes("B2B") ? "There is no B2B shop this change applies to (a minimum or fee: only shops we deliver for)." : "There is no store this change applies to.";
+    if (m.includes("B2B")) return "There is no B2B shop this change applies to (a minimum or fee: only shops we deliver for).";
+    // whatif build (0177): morning deliveries are tried on the dark stores ticked in Settings > Morning deliveries.
+    if (m.includes("morning")) return "No store this change applies to takes morning bookings (Settings › Morning deliveries).";
+    return "There is no store this change applies to.";
   }
   if (m.startsWith("BAD_REQUEST")) return "Check the values: something is missing or outside what can be tried.";
   if (m.startsWith("NOT_FOUND")) return "That idea is no longer there.";
@@ -821,6 +986,8 @@ export const createReportsNextApi = (client: Client) => {
       inputs: (): Promise<WhatIfInputs> => ok<WhatIfInputs>(rpc("admin_whatif_inputs")),
       setAssumptions: (values: Partial<Record<AssumptionKey, unknown>>): Promise<WhatIfInputs> => ok<WhatIfInputs>(rpc("admin_whatif_set_assumptions", { p_values: values })),
       resetAssumptions: (): Promise<WhatIfInputs> => ok<WhatIfInputs>(rpc("admin_whatif_reset_assumptions")),
+      /** whatif build (0177): each assumption's "how sure" ({key: {from, to}}, or null to take it as exact). */
+      setSure: (values: Partial<Record<AssumptionKey, WhatIfSure | null>>): Promise<WhatIfInputs> => ok<WhatIfInputs>(rpc("admin_whatif_set_sure", { p_sure: values })),
       /** Try it: the simulation (Edge Function what-if) runs and stores the result (not yet saved to compare). */
       run: (change: WhatIfChange, weeks: number, label: string): Promise<WhatIfRun> => invoke<WhatIfRun>(client, "what-if", { change, weeks, label }),
       saved: (): Promise<WhatIfRun[]> => ok<WhatIfRun[]>(rpc("admin_whatif_runs")),

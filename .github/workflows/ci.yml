@@ -506,6 +506,9 @@ jobs:
       # fixer rvmoney (0167): a refund paid by transfer stays so; no retry of a refund Cashfree cancelled; extra refunds alert and are asked about; a failed refund holds the deletion; a morning checkout paid with another amount closes.
       - name: Money review fixes (0167, fixer rvmoney)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/fix-review-money.sql
+      # whatif build (0177, review points 131 and 212): What-if's "how sure" per assumption, the van minimum, carry bags and morning prices it reads.
+      - name: What-if ranges and every Pricing value (0177, build whatif)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/whatif.sql
 
   e2e:
     name: End-to-end on the open-source stack

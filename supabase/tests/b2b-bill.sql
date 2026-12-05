@@ -313,7 +313,7 @@ begin
 
   -- ============================================================ 5. What-if with B2B
   r := public.admin_whatif_inputs();
-  if jsonb_array_length(r->'assumptions') <> 25
+  if jsonb_array_length(r->'assumptions') <> 32  -- whatif (0177): + seven
      or not exists (select 1 from jsonb_array_elements(r->'assumptions') e where e->>'key' = 'standing_share' and e->'value' = '30'::jsonb)
      or not exists (select 1 from jsonb_array_elements(r->'b2b_shops') e where (e->>'id')::uuid = v_ts and (e->'fees'->>'min_order')::bigint = 150000
                                                                          and not (e->>'self_delivery')::boolean)
