@@ -24,6 +24,8 @@ export const FILTERED = {
   "/reports/usage": ["usage"],
   // signals build (0181): the "Real numbers" button on Pricing and margins; its real-figure cards follow it.
   "/pricing": ["realFigures"],
+  // opsreports build (0179): Reports > Rider scorecard and its online log.
+  "/reports/riders": ["riderScorecard", "onlineLog"],
 };
 
 /**
@@ -53,7 +55,7 @@ export const COUNTS_EVERY_ORDER = {
  */
 export const ONE_AT_A_TIME = [
   "/orders", "/orders/[id]", "/orders/door", "/orders/checks",
-  "/ops/packing", "/ops/photo-orders", "/ops/two-day", "/ops/two-day/calendar", "/ops/morning", "/ops/morning/pick-list", "/ops/shelves",
+  "/ops/packing", "/ops/photo-orders", "/ops/two-day", "/ops/two-day/calendar", "/ops/morning", "/ops/morning/pick-list", "/ops/two-day/print", "/ops/shelves",
   "/support", "/support/[id]", "/support/new", "/support/approvals", "/support/refunds", "/support/agents",
   "/store-support", "/store-support/[id]", "/store-support/new",
   "/people", "/people/[id]", "/people/wallet", "/people/deletions",

@@ -117,11 +117,14 @@ export default function TwoDayPlanPage() {
             {v.plan && v.routes.length ? (
               <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line-soft pt-3">
                 <span className="text-sm font-semibold">Print:</span>
-                {(["pick", "labels", "load"] as const).map((sheet) => (
-                  <LinkButton key={sheet} size="sm" variant="secondary" href={`/ops/two-day/print?${new URLSearchParams({ store: storeId, slot: v.slot_start, sheet }).toString()}`}>
-                    {sheet === "pick" ? "Pick list" : sheet === "labels" ? "Bag labels" : "Load sheets"}
-                  </LinkButton>
-                ))}
+                {(["pick", "labels", "load"] as const).map((sheet) => {
+                  const query = new URLSearchParams({ store: storeId, slot: v.slot_start, sheet }).toString();
+                  return (
+                    <LinkButton key={sheet} size="sm" variant="secondary" href={`/ops/two-day/print?${query}`}>
+                      {sheet === "pick" ? "Pick list" : sheet === "labels" ? "Bag labels" : "Load sheets"}
+                    </LinkButton>
+                  );
+                })}
               </div>
             ) : null}
           </Card>
