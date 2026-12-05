@@ -50,3 +50,7 @@ The new Inventory › B2B prices page and the Settings card Automatic B2B prices
 ## 5 Dec 2026, standing orders seen ahead (as built, standing build)
 Ops › Standing orders, the partner's Standing orders, Settings › Standing orders (on or off), the estimate words on
 the business's standing order screens and Pay now for a billed prepaid standing order: `standing-5dec.md`.
+<!-- veg build (0180) -->
+## 5 Dec 2026, Vegetarian home (build veg, 0180)
+"My home is vegetarian" in What RationMart remembers (app, website), how Home, categories and the rest follow it, and
+the Settings card Vegetarian home: `veg-5dec.md`.

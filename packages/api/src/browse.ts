@@ -82,6 +82,8 @@ export interface BrowsePage {
   brands: { name: string; count: number }[];
   /** Whether any product here is marked veg or non-veg (the veg filter shows only then). */
   hasVeg: boolean;
+  /** veg build (0180): items hidden by the customer's Vegetarian home choice ("hide"), 0 otherwise. */
+  vegHidden?: number;
   /** Where the next page starts, or null after the last page. */
   nextOffset: number | null;
 }

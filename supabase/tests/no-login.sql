@@ -36,7 +36,9 @@ declare
     -- wholesale shop delivers to a point; the shops stay behind the gate).
     'b2b_delivers_here',
     -- money build (0161): the referral reward's amount (a setting the website and apps show; nothing personal).
-    'referral_reward'];
+    'referral_reward',
+    -- veg build (0180): the caller's own Vegetarian home choice for search (a visitor's is always off; the shelves without food are a public setting).
+    'veg_home_for'];
   v_open text[];
   v_customer uuid := (select id from public.profiles where phone = '919999900001');
   r record;

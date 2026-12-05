@@ -45,6 +45,8 @@ import { MorningLevelsCard, ScorecardTargetsCard } from "@/components/report-lev
 // speed build (0152): the seven speed targets, the report pages' limit, the catalogue purge alert.
 import { SpeedTargetsCard } from "@/components/speed";
 import { Card, Spinner } from "@/components/ui";
+// veg build (0180): Vegetarian home.
+import { VegHomeSettingsCard } from "@/components/veg-home";
 import { WalletSwitchCard } from "@/components/wallet-switch";
 import { ExtensionSettingsCards, useExtension } from "@/extension";
 import { notThereYet, serverStatus, serverStatusKey } from "@/lib/cloud-server";
@@ -221,6 +223,8 @@ export default function SettingsPage() {
         { id: "home-rows", title: "Home rows", el: <HomeRowsSettingsCard /> },
         // b2bhome build (0154): the Business Home and its starting profiles per type of business.
         { id: "business-home", title: "Business Home", el: <B2bHomeSettingsCard /> },
+        // veg build (0180): "My home is vegetarian" (point 136): the counts and the shelves without food.
+        { id: "vegetarian-home", title: "Vegetarian home", el: <VegHomeSettingsCard /> },
         { id: "ratings", title: "Ratings and the area waitlist", el: <CatalogSettingsCard /> },
         { id: "app-download", title: "App download on the website", el: <AppDownloadSettingsCard /> },
         { id: "login-codes", title: "Login codes", el: <LoginCodesCard /> },

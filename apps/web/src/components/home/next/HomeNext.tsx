@@ -7,6 +7,7 @@ import {
   buildCategoryTree,
   categoryIcon,
   findPlace,
+  vegPlace,
   homeLinkForWeb,
   kitchenGroups,
   morningClockText,
@@ -400,7 +401,8 @@ export function HomeNext({ storeId, store, personal, signedIn, loading, failed, 
   });
   const easyHides = new Set(arrangeHome(store, personal, { easy: true }).map((b) => (b.type === "place" ? b.place.kind : b.name)));
   const fresh = findPlace<HomeProduct>("fresh", store);
-  const freshOrdered = fresh ? { ...fresh, items: orderItems(fresh.items, personal?.order?.fresh) } : null;
+  // veg build (0180): the side card follows the Vegetarian home choice too.
+  const freshOrdered = fresh ? vegPlace({ ...fresh, items: orderItems(fresh.items, personal?.order?.fresh) }, store.categories, personal?.veg) : null;
   const topUp = (findPlace<TopUpItem>("top_up", personal)?.items ?? []) as TopUpItem[];
   const banners = [...store.banners, ...(personal?.banners ?? []).filter((b) => !store.banners.some((x) => x.id === b.id))];
   const rows = blocks.filter((b) => b.type === "place").length;

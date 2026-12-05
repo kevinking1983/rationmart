@@ -535,6 +535,9 @@ jobs:
       # standing build (0173, point 130): standing orders seen ahead by staff and the shop, billed just before dispatch, the on/off switch.
       - name: Standing orders seen ahead, billed at dispatch, on or off (0173, standing)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/standing.sql
+      # veg build (0180, point 136): "My home is vegetarian": non-veg at the bottom or hidden in categories, search, Home, suggestions, the smart monthly list and reminders; no veg mark counts as non-veg except on shelves without food; not at B2B shops.
+      - name: Vegetarian home (0180, veg)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/veg-home.sql
 
   e2e:
     name: End-to-end on the open-source stack

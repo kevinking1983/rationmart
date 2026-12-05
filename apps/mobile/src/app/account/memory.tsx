@@ -3,13 +3,18 @@ import { Stack } from "expo-router";
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Switch, View } from "react-native";
 
 import { RunsOut } from "@/components/preferences/RunsOut";
-import { Button, Screen, Typography } from "@/components/ui";
+import { Button, Screen, Segmented, Typography } from "@/components/ui";
 import { radius, spacing } from "@/constants/theme";
 import { preferencesApi } from "@/lib/api/preferences";
 import { queryKeys } from "@/lib/query";
 import { useAuth } from "@/stores/auth";
-import { DEFAULT_PREFERENCES } from "@ration/api";
+import { DEFAULT_PREFERENCES, VEG_HOME_CHOICE, VEG_HOME_LABEL, VEG_HOME_NOTE, VEG_HOME_TEXT, VEG_HOME_TITLE, type VegHome } from "@ration/api";
 import { makeStyles, useTheme } from "@/lib/theme";
+
+const VEG_OPTIONS = [
+  { value: "bottom", label: VEG_HOME_LABEL.bottom },
+  { value: "hide", label: VEG_HOME_LABEL.hide },
+] as const;
 
 /** What RATION remembers about your shopping: see it, change it, delete it. */
 export default function MemoryScreen() {
@@ -28,6 +33,10 @@ export default function MemoryScreen() {
     void qc.invalidateQueries({ queryKey: ["home"] });
   };
   const save = useMutation({ mutationFn: preferencesApi.save, onSuccess: refresh });
+  // veg build (0180): a new Vegetarian home choice refreshes every list already loaded (categories, search,
+  // suggestions, the monthly list); the choice shows at once while it saves.
+  const saveVeg = useMutation({ mutationFn: preferencesApi.save, onSuccess: () => void qc.invalidateQueries() });
+  const vegHome: VegHome = (saveVeg.isPending ? saveVeg.variables?.veg_home : current.veg_home) ?? "off";
   const unpin = useMutation({ mutationFn: (productId: string) => preferencesApi.setNeverSubstitute(productId, false), onSuccess: refresh });
   const unpair = useMutation({ mutationFn: (p: { product_id: string; suggest_id: string }) => preferencesApi.setPairing(p.product_id, p.suggest_id, false), onSuccess: refresh });
   const unalert = useMutation({ mutationFn: (a: { store_id: string; product_id: string }) => preferencesApi.stockAlert(a.store_id, a.product_id, false), onSuccess: refresh });
@@ -52,6 +61,24 @@ export default function MemoryScreen() {
             <Typography variant="caption" style={{ flex: 1 }}>Suggest my usual items in the cart and in my monthly plan, from what I ordered before. Off: only general suggestions.</Typography>
             <Switch value={current.personal_suggestions !== false} onValueChange={(v) => save.mutate({ ...current, personal_suggestions: v })} accessibilityLabel="Suggestions from my orders" />
           </View>
+        </View>
+
+        {/* veg build (0180, point 136): saved on the server with the other choices; Home, categories, search,
+            suggestions, reminders and the smart monthly list follow it. */}
+        <View style={styles.card}>
+          <Typography variant="heading">Vegetarian home</Typography>
+          <View style={styles.row}>
+            <Typography variant="label" style={{ flex: 1 }}>{VEG_HOME_TITLE}</Typography>
+            <Switch value={vegHome !== "off"} onValueChange={(v) => saveVeg.mutate({ ...current, veg_home: v ? "bottom" : "off" })} accessibilityLabel={VEG_HOME_TITLE} />
+          </View>
+          <Typography variant="caption" tone="muted">{VEG_HOME_TEXT}</Typography>
+          {vegHome !== "off" ? (
+            <>
+              <Typography variant="label">{VEG_HOME_CHOICE}</Typography>
+              <Segmented options={VEG_OPTIONS} value={vegHome} onChange={(v) => saveVeg.mutate({ ...current, veg_home: v })} accessibilityLabel={VEG_HOME_CHOICE} />
+              <Typography variant="caption" tone="muted">{VEG_HOME_NOTE}</Typography>
+            </>
+          ) : null}
         </View>
 
         {/* checkout build (0176): kept from the old choice, shown only while some remain, so they can be removed. */}
