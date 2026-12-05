@@ -37,9 +37,17 @@ const tagOf = (tag: string): string => {
 const PRELUDE = `
 \\set ON_ERROR_STOP on
 create function pg_temp.e2e_user(p_name text, p_role text default 'customer') returns uuid language plpgsql as $f$
-declare v uuid := gen_random_uuid();
+declare v uuid := gen_random_uuid(); c text;
 begin
   insert into auth.users (id, phone) values (v, '9170' || lpad(floor(random() * 100000000)::bigint::text, 8, '0'));
+  -- The login service reads these text columns as text and fails on a NULL (as ration-test's LOGIN_FIX_SQL
+  -- says): empty text, as it writes itself, only the columns this Auth version has.
+  foreach c in array array['confirmation_token', 'recovery_token', 'email_change_token_new', 'email_change', 'email_change_token_current',
+                           'phone_change', 'phone_change_token', 'reauthentication_token'] loop
+    if exists (select 1 from information_schema.columns where table_schema = 'auth' and table_name = 'users' and column_name = c) then
+      execute format('update auth.users set %I = '''' where id = $1 and %I is null', c, c) using v;
+    end if;
+  end loop;
   update public.profiles set full_name = p_name, role = p_role::public.user_role where id = v;
   return v;
 end $f$;
