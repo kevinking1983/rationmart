@@ -123,6 +123,10 @@ jobs:
       - name: The Razorpay webhook (build pay)
         working-directory: supabase/functions
         run: deno test --allow-env razorpay-webhook/
+      # b2bprice build (0174): automatic B2B prices read the sources with the service key only, never pass the data.gov.in key on, and hand each area's rates to the database.
+      - name: Automatic B2B prices, reading the sources (b2bprice)
+        working-directory: supabase/functions
+        run: deno check b2b-prices/index.ts && deno test --allow-env b2b-prices/
 
   vision:
     name: Vision service (its logic, with fake models)
@@ -515,6 +519,9 @@ jobs:
       # checkout build (0176): delivery notes kept with the address; out of stock while packing: flagged, called, replaced or refunded, no swap without a call.
       - name: Delivery notes with the address and out of stock while packing (0176, build checkout)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/checkout-notes-calls.sql
+      # b2bprice build (0174): automatic B2B prices from practice source prices: Off frozen, the formula, MRP capped, cost raised, a >30% jump held (accept, reject, typed), a stale source keeps the last price, every change logged.
+      - name: Automatic B2B prices (b2bprice)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/b2bprice.sql
 
   e2e:
     name: End-to-end on the open-source stack

@@ -27,6 +27,7 @@
 | `plan-two-day` | service role key (the database's job); staff or an admin for one slot | The 2-day plan by fixed rules (no AI); never saves a straight-line plan |
 | `assign-riders` | service role key | Picks the rider just after an order needs one (`run_rider_assign`, the same fixed rule as `auto_assign_rider`); the database also runs it every minute for the retry and the no-rider alert |
 | `cloudflare-purge` | service role key | Tells Cloudflare to forget changed catalogue pages (10 s time limit on each call) and warms them again; a broken `%` in a page address no longer stops the other purges |
+| `b2b-prices` | service role key | Automatic B2B prices (0174), a fixed rule the owner sets in Settings, not AI: started by the database (the hourly job `ration-b2b-prices` while the switch is On, or Console's **Read the sources now**); reads the DCA retail report and Agmarknet (data.gov.in, `DATA_GOV_IN_API_KEY`) for each area of the wholesale shops (both addresses as `ai-assist/market_prices.ts` has them, unverified) and hands the rates to `b2b_auto_prices_ingest`, which keeps them and runs the rule. Only whether the key is there is passed on, never the key |
 
 Settings and secrets: on our own systems (production and the test system) the runner writes them into the stack's
 `functions.env` from the system's settings file at every start (`scripts/system/stack.mjs`, `functionsEnv`); nothing is
@@ -35,18 +36,18 @@ or `production`; Cashfree signs webhooks with the secret key), `SITE_URL`, `CASH
 (optional: `cashfree` or `razorpay`), `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`,
 `MSG91_AUTH_KEY` (optional `MSG91_SMS_URL`), `SEND_SMS_HOOK_SECRET`, `OSRM_URL`, the Turnstile and Cloudflare keys, and
 for `ai-assist` (all optional): `OLLAMA_URL`, `OLLAMA_IMAGES`, `GEMINI_API_KEY` with `GEMINI_PRICES` (`in,out` in US$
-per million tokens, or `free`; without it the Gemini key is not used), `ANTHROPIC_API_KEY`.
+per million tokens, or `free`; without it the Gemini key is not used), `ANTHROPIC_API_KEY`; for `ai-assist`'s Market prices and `b2b-prices`: `DATA_GOV_IN_API_KEY` (optional; without it only the DCA report is read).
 
 Deploy: there is no separate deploy step. Every start of a system (`npm run prod -- start`, the test system's start)
 copies these folders into the stack and serves them. `supabase/config.toml` turns the login (JWT) check off for the
 functions a gateway, the login service, the database or a person before login calls (`[functions.<name>]
 verify_jwt = false`: the two webhooks, send-sms, notify-order, payments-worker, plan-two-day, morning-route,
-cloudflare-purge, assign-riders, delivery-eta, reviewer-login, login-code, waitlist-join). Each of them checks its own
+cloudflare-purge, assign-riders, b2b-prices, delivery-eta, reviewer-login, login-code, waitlist-join). Each of them checks its own
 signature or key; the service-key check (`_shared/serviceKey.ts`) never matches when the key is missing or the text
 "undefined".
 
 The database calls the functions itself through pg_net. Every start stores the functions address and the service
-key in Vault (`public.set_notify_config`), so nothing is set by hand. pg_cron runs 22 timed jobs (named `ration-...`,
+key in Vault (`public.set_notify_config`), so nothing is set by hand. pg_cron runs 23 timed jobs (named `ration-...`,
 listed in `docs/RUNBOOK.md`), among them `ration-payments-worker` every 5 minutes. A refund that fails six times is
 marked `failed`, raises a `refund_failed` Console alert and is listed on Console > Support > Failed refunds, where an
 admin tries it again or records it as paid by bank or UPI transfer.

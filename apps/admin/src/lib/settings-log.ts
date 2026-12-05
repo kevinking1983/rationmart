@@ -88,6 +88,9 @@ export const SETTING_LABEL: Record<string, string> = {
   // b2bhome build (0154).
   b2b_home: "Business Home (bulk packs, popular, festival words)",
   b2b_profiles: "Business Home: starting profiles per type of business",
+  // b2bprice build (0174).
+  b2b_auto_prices: "Automatic B2B prices (On / Off, how often, the move held)",
+  b2b_price_groups: "Automatic B2B prices: the formula per group",
   sms_sender: "SMS sender ID",
   // opensoon build (0116).
   opening_soon: "Opening soon",

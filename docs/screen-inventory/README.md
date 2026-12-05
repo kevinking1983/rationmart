@@ -45,3 +45,5 @@ are marked "4 Dec 2026 build" in `console-operations.md` (menu) and `console-rep
 <!-- whatif build (0177) -->
 5 Dec 2026, build "whatif": Reports › What-if in place (the morning prices, carry-bag price and van minimum tried; "how
 sure" beside each assumption; "What moves this answer most"): `built-5dec-whatif.md`.
+## 5 Dec 2026, automatic B2B prices (build b2bprice, 0174)
+The new Inventory › B2B prices page and the Settings card Automatic B2B prices: `b2bprice-5dec.md`.

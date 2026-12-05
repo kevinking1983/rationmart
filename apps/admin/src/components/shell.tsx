@@ -44,6 +44,8 @@ const CONSOLE_NAV: NavGroup[] = [
       ["/inventory/registers", "Registers"],
       ["/inventory/levels", "Low-stock levels"],
       ["/inventory/default-lists", "Default lists"],
+      // b2bprice build (0174): the wholesale shops' prices from government sources, the moves waiting, the backup line.
+      ["/inventory/b2b-prices", "B2B prices"],
       ["/stock", "Stock register"],
       // transfer build (0172): transfer sheets on the way, confirmed by the receiving store.
       ["/stock/transfers", "Transfers"],
