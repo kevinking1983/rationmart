@@ -63,3 +63,6 @@ real figures beside the four estimates ("Use the real figure"), Bag purchases, S
 ## 5 Dec 2026, Needs you today grouped and Built, waiting for you (build needs, 0178)
 The morning page's grouped Needs you today, the Home card Built, waiting for you, and the lists it opens already
 filtered: `needs-5dec.md`.
+## 5 Dec 2026, 2-day sheets and the rider scorecard (as built, opsreports build, 0179)
+Ops › 2-day plan's three print buttons and the new print page (pick list, bag labels, load sheets), Reports › Rider
+scorecard (per rider and the online log) and the Settings card "2-day bags and the rider report": `opsreports-5dec.md`.

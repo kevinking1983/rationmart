@@ -558,6 +558,9 @@ jobs:
       # needs build (0178, points 211 and 209): "Needs you today" grouped with counts, oldest and filtered links per group; "Built, waiting for you" (every settings switch listed, switches Off, AI features Off, timed jobs).
       - name: Needs you today and Built, waiting for you (0178, needs)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/needs.sql
+      # opsreports build (0179, points 142 and 143): the 2-day plan's pick list, bag labels and load sheets with their checks; the online log, "reached the store" (never a pickup) and the rider scorecard.
+      - name: 2-day sheets, rider scorecard and online log (0179, opsreports)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/opsreports.sql
 
   e2e:
     name: End-to-end on the open-source stack

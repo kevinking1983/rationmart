@@ -129,6 +129,8 @@ export const SETTING_LABEL: Record<string, string> = {
   // signals build (0181): the real figures' settings and the bag purchases.
   real_figures: "Real figures (days looked back, the fewest cases)",
   bag_purchases: "Bag purchases",
+  // opsreports build (0179).
+  ops_report_rules: "2-day bags and the rider report (bag size, reached the store)",
 };
 
 export const settingLabel = (key: string) => SETTING_LABEL[key] ?? key.replace(/_/g, " ");
@@ -210,6 +212,9 @@ const FIELD_LABEL: Record<string, string> = {
   bought_on: "Bought on",
   bags: "Bags",
   amount: "Paid",
+  // opsreports build (0179).
+  bag_kg: "A 2-day bag holds (kg)",
+  store_reach_m: "Reached the store within (m)",
 };
 
 /** Columns kept in paise: shown in rupees. */
