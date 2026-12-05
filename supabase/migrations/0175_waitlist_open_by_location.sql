@@ -26,8 +26,8 @@
 --
 -- New: open_waitlist_sends; open_waitlist columns open_store_id, push_token, push_state, sms_skipped;
 -- core.waitlist_store_open, core.waitlist_tell_open, core.open_waitlist_push_due,
--- public.open_waitlist_push_sent; trigger functions core.stores_waitlist_tell, core.opening_soon_waitlist_tell,
--- core.ordering_waitlist_tell and their triggers.
+-- public.open_waitlist_push_sent; trigger functions core.stores_waitlist_tell and core.opening_soon_waitlist_tell
+-- (also for the ordering switch) and their triggers stores_waitlist_tell, opening_soon_waitlist_tell, ordering_waitlist_tell.
 -- Replaced (latest definitions): waitlist_join_open (0151; dropped and made again with p_push_token),
 -- admin_open_waitlist (0151), admin_open_waitlist_queue (0151), core.open_waitlist_sms_due (0170),
 -- open_waitlist_sms_sent (0170), run_open_waitlist_sms (0166), purge_open_waitlist (0139).
