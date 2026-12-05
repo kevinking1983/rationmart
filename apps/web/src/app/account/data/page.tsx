@@ -8,6 +8,7 @@ import { useRequireLogin } from "@/components/account/useRequireLogin";
 import { Button } from "@/components/ui";
 import { addressesApi, discoverApi, familyCartApi, ordersApi, preferencesApi } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
+import { word } from "@ration/shared/src/words";
 
 /** Saves a JSON file in the browser (nothing is sent anywhere). */
 const saveJson = (name: string, data: unknown) => {
@@ -43,27 +44,27 @@ export default function YourDataPage() {
   const f = family.data;
   return (
     <div className="mx-auto max-w-2xl space-y-4 py-6">
-      <PageHead title="Your data" sub="What RationMart keeps about you, and how to change or delete it." back="/account" />
-      <Group label="What we keep">
-        <Row href="/account/profile" title="Your details" sub="Name, phone number and e-mail" />
-        <Row href="/account/addresses" title="Addresses" sub="Yours, your family's and people you send to" />
-        <Row href="/account/orders" title="Orders and bills" sub="Kept as tax law asks, even after you delete your account" />
-        <Row href="/account/memory" title="What RationMart remembers" sub="Your choices, searches and what you looked at" />
-        <Row href="/family" title="Family cart" sub={f?.household ? `You're in a family cart of ${f.household.members}; ${f.lines_added.length} ${f.lines_added.length === 1 ? "item" : "items"} you added` : "Not in a family cart"} />
-        <Row href="/account/notifications" title="Notifications" sub="What we may tell you" />
+      <PageHead title={word("account.yourData")} sub={word("account.whatRationmartKeepsAbout")} back="/account" />
+      <Group label={word("account.whatWeKeep")}>
+        <Row href="/account/profile" title={word("account.yourDetails")} sub={word("account.namePhoneNumberAnd")} />
+        <Row href="/account/addresses" title={word("account.addresses")} sub={word("account.yoursYourFamilyS")} />
+        <Row href="/account/orders" title={word("account.ordersAndBills")} sub={word("account.keptAsTaxLaw")} />
+        <Row href="/account/memory" title={word("common.whatRationmartRemembers")} sub={word("account.yourChoicesSearchesAndWhat")} />
+        <Row href="/family" title={word("common.familyCart")} sub={f?.household ? word("account.youReInA", { members: f.household.members, lines_added: f.lines_added.length, value: f.lines_added.length === 1 ? word("common.item3") : word("common.items2") }) : word("account.notInAFamily")} />
+        <Row href="/account/notifications" title={word("account.notifications")} sub={word("account.whatWeMayTell")} />
       </Group>
       <div className="rounded-box border border-line bg-card p-4">
-        <h2 className="text-card-title font-extrabold">Download a copy</h2>
-        <p className="mt-1 text-caption text-muted">Your details, addresses, orders, saved choices, family cart and requests in one file, saved on this device.</p>
-        <Button className="mt-3" variant="secondary" loading={download.isPending} onClick={() => download.mutate()}>Download my data</Button>
-        {download.isError ? <p className="mt-2 text-caption text-danger-ink" role="alert">Couldn&apos;t gather it. Check your internet and try again.</p> : null}
+        <h2 className="text-card-title font-extrabold">{word("account.downloadACopy")}</h2>
+        <p className="mt-1 text-caption text-muted">{word("account.yourDetailsAddressesOrders")}</p>
+        <Button className="mt-3" variant="secondary" loading={download.isPending} onClick={() => download.mutate()}>{word("account.downloadMyData")}</Button>
+        {download.isError ? <p className="mt-2 text-caption text-danger-ink" role="alert">{word("account.couldnTGatherIt")}</p> : null}
       </div>
       <div className="rounded-box bg-danger-tint p-4">
-        <h2 className="text-card-title font-extrabold text-danger-ink">Delete your account</h2>
-        <p className="mt-1 text-caption text-ink">Your details, addresses and shopping history are deleted after a few days; orders and bills stay as the law asks.</p>
-        <Link href="/account/delete" className="mt-3 inline-flex h-9 items-center rounded-xl bg-danger px-3 text-label font-extrabold text-on-primary">Delete my account</Link>
+        <h2 className="text-card-title font-extrabold text-danger-ink">{word("account.deleteYourAccount")}</h2>
+        <p className="mt-1 text-caption text-ink">{word("account.yourDetailsAddressesAnd")}</p>
+        <Link href="/account/delete" className="mt-3 inline-flex h-9 items-center rounded-xl bg-danger px-3 text-label font-extrabold text-on-primary">{word("account.deleteMyAccount")}</Link>
       </div>
-      <p className="px-1 text-caption text-muted">The <Link href="/privacy" className="font-bold text-primary-ink underline">privacy policy</Link> says what we keep and why.</p>
+      <p className="px-1 text-caption text-muted">{word("account.the")}<Link href="/privacy" className="font-bold text-primary-ink underline">{word("account.privacyPolicy")}</Link>{word("account.saysWhatWeKeep")}</p>
     </div>
   );
 }

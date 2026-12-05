@@ -51,6 +51,7 @@ import { MAX_PER_LINE, selectSubtotal, useCart } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useAssistantLang, useMicBusy, useVoice } from "@/stores/voice";
+import { word } from "@ration/shared/src/words";
 
 const ASKING_STAGES = new Set(["asking", "confirming", "offering", "pairing", "card"]);
 const profileApi = createProfileApi(supabase);
@@ -217,7 +218,7 @@ export default function AssistantScreen() {
       if (!speakOn) return;
       if (!(await hasVoiceFor(language.locale))) {
         if (!toldNoVoice.includes(lang)) {
-          setNotice(`This phone has no ${language.name} voice, so answers are shown on screen only. You can add a voice in the phone's text-to-speech settings.`);
+          setNotice(word("assistant.thisPhoneHasNo", { name: language.name }));
           markToldNoVoice(lang);
         }
         return;
@@ -236,13 +237,13 @@ export default function AssistantScreen() {
       return;
     }
     if (!canListen()) {
-      setError("Talking needs the newest RationMart app. Type below instead.");
+      setError(word("assistant.talkingNeedsTheNewest"));
       return;
     }
     const mic = await askMicrophone(MIC_NOTICE);
     if (mic !== "granted") {
       // "Not now" is no refusal: nothing to say. Blocked: the screen already offered "Open settings".
-      if (mic === "denied" || mic === "blocked") setError("Without the microphone, type below. Tap the microphone to allow it.");
+      if (mic === "denied" || mic === "blocked") setError(word("assistant.withoutTheMicrophoneType"));
       return;
     }
     if (!noticeSeen) setMicNoticeSeen();
@@ -274,11 +275,11 @@ export default function AssistantScreen() {
         stopListening();
         setHeardText("");
         setError(
-          e === "no-speech" ? "I did not hear anything. Tap the microphone and speak, or type below."
-          : e === "language-not-supported" ? `This phone cannot listen in ${language.name} yet. Type below instead.`
-          : e === "not-allowed" ? "The microphone is off for RationMart. Tap the microphone to allow it, or type below."
-          : e === "network" ? "Listening needs the internet on this phone for this language. Type below instead."
-          : "Listening stopped. Tap the microphone to try again, or type below.",
+          e === "no-speech" ? word("assistant.iDidNotHear")
+          : e === "language-not-supported" ? word("assistant.thisPhoneCannotListen", { name: language.name })
+          : e === "not-allowed" ? word("assistant.theMicrophoneIsOff")
+          : e === "network" ? word("assistant.listeningNeedsTheInternet")
+          : word("assistant.listeningStoppedTapThe"),
         );
       },
     });
@@ -363,7 +364,7 @@ export default function AssistantScreen() {
     const [p] = await catalogApi.byIds(store.id, [productId]).catch(() => []);
     if (!p || p.available <= 0) return;
     add(p, store.id);
-    setNotice(`${p.name} added to your cart.`);
+    setNotice(word("common.addedToYourCart", { name: p.name }));
     if (c?.recommendationId && !usedCards.current.has(c.recommendationId)) {
       usedCards.current.add(c.recommendationId);
       void aiApi.decide(c.recommendationId, "accepted").catch(() => {});
@@ -372,7 +373,7 @@ export default function AssistantScreen() {
 
   async function readText(text: string) {
     if (!store) {
-      setError("Choose your delivery location first.");
+      setError(word("assistant.chooseYourDeliveryLocation"));
       return;
     }
     setThinking(true);
@@ -380,7 +381,7 @@ export default function AssistantScreen() {
     setFailedText(null);
     try {
       const r = await aiApi.voiceOrder(store.id, text, { lang, section });
-      if (r.output.ai_unavailable) setNotice("The AI could not answer, so RationMart matched your words itself. Check each item.");
+      if (r.output.ai_unavailable) setNotice(word("common.theAiCouldNot"));
       await respond(Assistant.received(convRef.current, r.output, r.recommendation_id));
     } catch (e) {
       setError(describeAiError(e));
@@ -532,10 +533,10 @@ export default function AssistantScreen() {
   if (!voiceOn) {
     return (
       <Screen edges={["top", "bottom"]} keyboard>
-        <Typography variant="heading">The assistant is not available</Typography>
-        <Typography tone="muted">Search for items or paste your list instead.</Typography>
-        <Button title="Search" onPress={() => router.replace("/search")} />
-        <Button title="Back" variant="ghost" onPress={() => goBack()} />
+        <Typography variant="heading">{word("common.theAssistantIsNot")}</Typography>
+        <Typography tone="muted">{word("assistant.searchForItemsOr")}</Typography>
+        <Button title={word("common.search")} onPress={() => router.replace("/search")} />
+        <Button title={word("common.back")} variant="ghost" onPress={() => goBack()} />
       </Screen>
     );
   }
@@ -549,9 +550,9 @@ export default function AssistantScreen() {
   return (
     <Screen padded={false} edges={["top", "bottom"]} keyboard>
       <SmartHeader
-        title="Talk to us"
+        title={word("common.talkToUs2")}
         right={LANGUAGE_CHOICE_SHOWN ? (
-          <Pressable onPress={() => setPicker(true)} style={styles.lang} accessibilityRole="button" accessibilityLabel={`Language: ${language.name}. Change`}>
+          <Pressable onPress={() => setPicker(true)} style={styles.lang} accessibilityRole="button" accessibilityLabel={word("common.languageChange", { name: language.name })}>
             <Ionicons name="language-outline" size={18} color={c.primaryInk} />
             <Typography variant="label" weight="semibold" tone="primary">{language.native}</Typography>
           </Pressable>
@@ -561,32 +562,32 @@ export default function AssistantScreen() {
       <ScrollView contentContainerStyle={{ paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
         <View style={styles.scroll}>
           <View style={styles.introHead}>
-            <Text style={styles.eyebrow}>TALK TO US</Text>
+            <Text style={styles.eyebrow}>{word("common.talkToUs")}</Text>
             <AiBadge />
           </View>
           <View style={styles.tiles}>
             <View style={styles.tile}>
-              <Typography variant="label" weight="heavy">Tap and talk</Typography>
-              <Typography variant="caption" tone="muted">Tap the mic to start, tap again to stop.</Typography>
+              <Typography variant="label" weight="heavy">{word("common.tapAndTalk")}</Typography>
+              <Typography variant="caption" tone="muted">{word("common.tapTheMicTo")}</Typography>
             </View>
             <Pressable style={[styles.tile, styles.tileMint]} onPress={() => router.push("/account/assistant")} accessibilityRole="button"
-              accessibilityLabel={wakeOn ? "Just say Mira while the app is open. Change in settings" : "Turn on Mira in settings"}>
-              <Typography variant="label" weight="heavy">Just say it</Typography>
-              <Typography variant="caption" tone="muted">{wakeOn ? "“Mira” while the app is open." : "Turn on “Mira” to start hands free ›"}</Typography>
+              accessibilityLabel={wakeOn ? word("assistant.justSayMiraWhile") : word("assistant.turnOnMiraIn")}>
+              <Typography variant="label" weight="heavy">{word("common.justSayIt")}</Typography>
+              <Typography variant="caption" tone="muted">{wakeOn ? word("assistant.miraWhileTheApp") : word("assistant.turnOnMiraTo")}</Typography>
             </Pressable>
           </View>
           <Typography variant="caption" tone="muted">
-            AI understands what you say{section === "b2b" && store ? ` and finds it at ${store.name}` : " and finds it at your store"}. Prices, stock, orders and amounts come from RationMart. Nothing changes (cart, order, help request, settings) until you say yes or tap Accept.
+            {word("common.aiUnderstandsWhatYou")}{section === "b2b" && store ? word("common.andFindsItAt2", { name: store.name }) : word("common.andFindsItAt")}{word("assistant.pricesStockOrdersAnd")}
           </Typography>
 
           {backHere.length && store ? (
             <View style={styles.card}>
-              <Typography variant="label" weight="heavy">Back in stock</Typography>
+              <Typography variant="label" weight="heavy">{word("common.backInStock")}</Typography>
               {backHere.map((a) => (
                 <View key={a.product_id} style={styles.row}>
                   <Typography variant="caption" style={{ flex: 1 }}>{a.name} · {a.unit_label}</Typography>
-                  <Button title="Add" size="sm" variant="secondary" onPress={() => void (async () => { await addFromCard(a.product_id); await preferencesApi.stockAlert(store.id, a.product_id, false).catch(() => {}); void alerts.refetch(); })()} />
-                  <Button title="Remove" size="sm" variant="ghost" onPress={() => void preferencesApi.stockAlert(store.id, a.product_id, false).then(() => alerts.refetch())} />
+                  <Button title={word("common.add2")} size="sm" variant="secondary" onPress={() => void (async () => { await addFromCard(a.product_id); await preferencesApi.stockAlert(store.id, a.product_id, false).catch(() => {}); void alerts.refetch(); })()} />
+                  <Button title={word("common.remove")} size="sm" variant="ghost" onPress={() => void preferencesApi.stockAlert(store.id, a.product_id, false).then(() => alerts.refetch())} />
                 </View>
               ))}
             </View>
@@ -601,7 +602,7 @@ export default function AssistantScreen() {
             return (
               <View key={at} style={mine ? styles.mine : styles.theirs}>
                 <Text style={[mine ? styles.mineText : styles.theirsText, language.rtl ? styles.rtl : undefined]} accessibilityLiveRegion={mine ? "none" : "polite"}
-                  accessibilityLabel={`${mine ? "You" : "RationMart"}: ${t.text}`}>{t.text}</Text>
+                  accessibilityLabel={`${mine ? word("common.you") : word("common.rationmart")}: ${t.text}`}>{t.text}</Text>
                 {mine ? null : (
                   <ReportAi feature="voice_order" answer={t.text} asked={Assistant.askedBefore(conv, at)}
                     recommendationId={latest ? Assistant.latestRecommendationId(conv) : null} />
@@ -609,19 +610,19 @@ export default function AssistantScreen() {
               </View>
             );
           })}
-          {thinking ? <ActivityIndicator color={c.primaryInk} accessibilityLabel="Finding your items" /> : null}
+          {thinking ? <ActivityIndicator color={c.primaryInk} accessibilityLabel={word("assistant.findingYourItems")} /> : null}
           {notice ? <Typography variant="caption" tone="gold" accessibilityLiveRegion="polite">{notice}</Typography> : null}
           {error ? (
             <View style={{ gap: 6 }}>
               <Typography tone="danger" accessibilityLiveRegion="assertive">{error}</Typography>
-              {failedText ? <Button title={`Search for “${failedText.slice(0, 40)}”`} variant="secondary" size="sm" onPress={() => router.push({ pathname: "/search", params: { q: failedText } })} /> : null}
+              {failedText ? <Button title={word("assistant.searchFor2", { value: failedText.slice(0, 40) })} variant="secondary" size="sm" onPress={() => router.push({ pathname: "/search", params: { q: failedText } })} /> : null}
             </View>
           ) : null}
 
           {showLines ? (
             <View style={styles.card}>
               <View style={styles.introHead}>
-                <Typography variant="label" weight="heavy" style={{ flex: 1 }}>What I understood</Typography>
+                <Typography variant="label" weight="heavy" style={{ flex: 1 }}>{word("common.whatIUnderstood")}</Typography>
                 {drafts.some((d) => d.line.ai) ? <AiBadge /> : null}
               </View>
               {drafts.map((d, i) => {
@@ -631,19 +632,19 @@ export default function AssistantScreen() {
                 return (
                   <View key={i} style={[styles.line, d.skipped && { opacity: 0.5 }]}>
                     <View style={styles.row}>
-                      <Typography variant="caption" tone="muted" style={{ flex: 1 }}>from “{d.line.as_said}”</Typography>
+                      <Typography variant="caption" tone="muted" style={{ flex: 1 }}>{word("common.from2")}{d.line.as_said}”</Typography>
                       {!d.skipped ? (
-                        <Pressable onPress={() => setEditing(open ? null : i)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Edit ${d.line.as_said}`}>
-                          <Typography variant="caption" weight="semibold" tone="primary">{open ? "Done" : "Edit"}</Typography>
+                        <Pressable onPress={() => setEditing(open ? null : i)} hitSlop={8} accessibilityRole="button" accessibilityLabel={word("common.edit2", { as_said: d.line.as_said })}>
+                          <Typography variant="caption" weight="semibold" tone="primary">{open ? word("common.done") : word("common.edit")}</Typography>
                         </Pressable>
                       ) : null}
                     </View>
                     {d.skipped ? (
                       <Pressable onPress={() => tap(i, d.line.candidates.find((x) => x.available)?.product_id ?? null)} accessibilityRole="button">
-                        <Typography variant="caption">Left out. <Typography variant="caption" tone="primary">Put back</Typography></Typography>
+                        <Typography variant="caption">{word("common.leftOut")}<Typography variant="caption" tone="primary">{word("common.putBack")}</Typography></Typography>
                       </Pressable>
                     ) : chosen && !open ? (
-                      <Typography weight="semibold">{d.packs} × {Assistant.productLabel(chosen)} · {chosen.unit} · {formatInr(chosen.price * d.packs)}{d.line.why === "usual" ? <Typography variant="caption" tone="muted">  (your usual)</Typography> : null}</Typography>
+                      <Typography weight="semibold">{d.packs} × {Assistant.productLabel(chosen)} · {chosen.unit} · {formatInr(chosen.price * d.packs)}{d.line.why === "usual" ? <Typography variant="caption" tone="muted">{word("assistant.yourUsual")}</Typography> : null}</Typography>
                     ) : (
                       <View accessibilityRole="radiogroup" style={styles.chips}>
                         {d.line.candidates.map((x, k) => {
@@ -651,33 +652,33 @@ export default function AssistantScreen() {
                           return (
                             <Pressable key={x.product_id} disabled={!x.available} onPress={() => tap(i, x.product_id)} style={[styles.choice, on && styles.choiceOn, !x.available && { opacity: 0.45 }]}
                               accessibilityRole="radio" accessibilityState={{ checked: on, disabled: !x.available }}
-                              accessibilityLabel={`${k + 1}. ${Assistant.productLabel(x)}, ${x.unit}, ${x.available ? formatInr(x.price) : "out of stock"}`}>
-                              <Text style={styles.choiceText}>{k + 1}. {Assistant.productLabel(x)} {x.unit}{x.usual ? " · your usual" : ""} · {x.available ? formatInr(x.price) : "sold out"}</Text>
+                              accessibilityLabel={`${k + 1}. ${Assistant.productLabel(x)}, ${x.unit}, ${x.available ? formatInr(x.price) : word("common.outOfStock3")}`}>
+                              <Text style={styles.choiceText}>{k + 1}. {Assistant.productLabel(x)} {x.unit}{x.usual ? word("common.yourUsual") : ""} · {x.available ? formatInr(x.price) : word("common.soldOut")}</Text>
                             </Pressable>
                           );
                         })}
-                        <Pressable onPress={() => tap(i, null)} style={styles.choice} accessibilityRole="button" accessibilityLabel={`Leave out ${d.line.as_said}`}>
-                          <Text style={styles.choiceText}>Skip</Text>
+                        <Pressable onPress={() => tap(i, null)} style={styles.choice} accessibilityRole="button" accessibilityLabel={word("assistant.leaveOut", { as_said: d.line.as_said })}>
+                          <Text style={styles.choiceText}>{word("common.skip")}</Text>
                         </Pressable>
                       </View>
                     )}
                     {chosen && !d.skipped ? (
                       <View style={styles.row}>
-                        <Typography variant="caption" tone="muted">Packs</Typography>
-                        <Button title="−" size="sm" variant="secondary" accessibilityLabel={`Fewer packs of ${chosen.name}`} onPress={() => packs(i, d.packs - 1)} />
+                        <Typography variant="caption" tone="muted">{word("common.packs2")}</Typography>
+                        <Button title="−" size="sm" variant="secondary" accessibilityLabel={word("common.fewerPacksOf", { name: chosen.name })} onPress={() => packs(i, d.packs - 1)} />
                         <Typography accessibilityLiveRegion="polite">{d.packs}</Typography>
-                        <Button title="+" size="sm" variant="secondary" accessibilityLabel={`More packs of ${chosen.name}`} onPress={() => packs(i, d.packs + 1)} />
+                        <Button title="+" size="sm" variant="secondary" accessibilityLabel={word("common.morePacksOf", { name: chosen.name })} onPress={() => packs(i, d.packs + 1)} />
                       </View>
                     ) : null}
                   </View>
                 );
               })}
-              {chosenCount ? <Typography weight="heavy">Total {formatInr(total)}</Typography> : null}
+              {chosenCount ? <Typography weight="heavy">{word("common.total2")}{formatInr(total)}</Typography> : null}
               {section === "b2b" && store && store.min_order_amount > subtotal + total ? (
-                <Typography variant="caption" tone="muted">This shop&apos;s minimum order is {formatInr(store.min_order_amount)}.</Typography>
+                <Typography variant="caption" tone="muted">{word("common.thisShopSMinimum")}{formatInr(store.min_order_amount)}.</Typography>
               ) : null}
-              <Button title={`Add to cart${chosenCount ? ` (${chosenCount})` : ""}`} disabled={!chosenCount || conv.stage === "asking"} loading={thinking} onPress={() => void addToCart()} accessibilityHint="Accept: puts these items in your cart" />
-              <Button title="Reject" variant="ghost" onPress={() => void cancelAll()} accessibilityHint="Nothing is added" />
+              <Button title={word("assistant.addToCart", { value: chosenCount ? ` (${chosenCount})` : "" })} disabled={!chosenCount || conv.stage === "asking"} loading={thinking} onPress={() => void addToCart()} accessibilityHint={word("common.acceptPutsTheseItems")} />
+              <Button title={word("common.reject")} variant="ghost" onPress={() => void cancelAll()} accessibilityHint={word("common.nothingIsAdded")} />
             </View>
           ) : null}
 
@@ -687,13 +688,13 @@ export default function AssistantScreen() {
               <Typography weight="semibold">{conv.offer.name} · {conv.offer.unit} · {formatInr(conv.offer.price)}</Typography>
               {conv.stage === "offering" ? (
                 <View style={styles.row}>
-                  <Button title="Add" size="sm" onPress={() => void respond({ conv: convRef.current, say: null, action: { kind: "add_offer" } })} />
-                  <Button title="No, thanks" size="sm" variant="ghost" onPress={() => void respond(Assistant.heard(convRef.current, "no"))} />
+                  <Button title={word("common.add2")} size="sm" onPress={() => void respond({ conv: convRef.current, say: null, action: { kind: "add_offer" } })} />
+                  <Button title={word("common.noThanks")} size="sm" variant="ghost" onPress={() => void respond(Assistant.heard(convRef.current, "no"))} />
                 </View>
               ) : (
                 <View style={styles.row}>
-                  <Button title={`Always suggest with ${conv.offer.for_name ?? "it"}`} size="sm" variant="secondary" onPress={() => void savePairing()} />
-                  <Button title="No" size="sm" variant="ghost" onPress={() => void respond(Assistant.heard(convRef.current, "no"))} />
+                  <Button title={word("assistant.alwaysSuggestWith", { value: conv.offer.for_name ?? word("common.it") })} size="sm" variant="secondary" onPress={() => void savePairing()} />
+                  <Button title={word("common.no")} size="sm" variant="ghost" onPress={() => void respond(Assistant.heard(convRef.current, "no"))} />
                 </View>
               )}
             </View>
@@ -720,7 +721,7 @@ export default function AssistantScreen() {
           {photoResult && store ? (
             <AiResults
               storeId={store.id}
-              title="FIND BY PHOTO"
+              title={word("common.findByPhoto")}
               note={photoResult.output.what}
               ids={photoResult.output.product_ids}
               onAdded={() => {
@@ -731,11 +732,11 @@ export default function AssistantScreen() {
                 if (photoResult.id && !photoResult.used) void aiApi.decide(photoResult.id, "rejected").catch(() => {});
                 setPhotoResult(null);
               }}
-              report={{ feature: "photo_search", asked: "(a photo, not kept)", recommendationId: photoResult.id }}
+              report={{ feature: "photo_search", asked: word("common.aPhotoNotKept"), recommendationId: photoResult.id }}
             />
           ) : null}
         </View>
-        {conv.turns.length === 0 ? <Closing title="However you like to shop, we're listening." /> : null}
+        {conv.turns.length === 0 ? <Closing title={word("common.howeverYouLikeTo")} /> : null}
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: 12 + insets.bottom }]}>
@@ -750,44 +751,44 @@ export default function AssistantScreen() {
           />
         ) : null}
         {listening || heardText ? (
-          <Text style={[styles.heard, language.rtl ? styles.rtl : undefined]} accessibilityLiveRegion="polite" accessibilityLabel={`Heard: ${heardText}`}>
-            {heardText || "Listening…"}
+          <Text style={[styles.heard, language.rtl ? styles.rtl : undefined]} accessibilityLiveRegion="polite" accessibilityLabel={word("assistant.heard", { heardText })}>
+            {heardText || word("assistant.listening")}
           </Text>
         ) : null}
         <Pressable
           onPress={() => (listening ? stopTapped() : void startListening())}
           style={({ pressed }) => [styles.mic, listening && styles.micOn, pressed && { opacity: 0.88 }]}
           accessibilityRole="button"
-          accessibilityLabel={listening ? "Listening. Tap to stop" : "Tap to talk"}
-          accessibilityHint={listening ? "Stops the microphone" : `Listens in ${language.name}`}
+          accessibilityLabel={listening ? word("common.listeningTapToStop") : word("common.tapToTalk")}
+          accessibilityHint={listening ? word("assistant.stopsTheMicrophone") : word("assistant.listensIn", { name: language.name })}
           accessibilityState={{ busy: listening }}
         >
           <View style={styles.micIcon}><Ionicons name={listening ? "stop" : "mic"} size={20} color={c.onGold} /></View>
-          <Text style={styles.micText}>{listening ? "Listening… tap to stop" : "Tap to talk"}</Text>
+          <Text style={styles.micText}>{listening ? word("common.listeningTapToStop2") : word("common.tapToTalk")}</Text>
         </Pressable>
         <View style={styles.inputRow}>
           <TextInput
             value={typed}
             onChangeText={setTyped}
             onSubmitEditing={sendTyped}
-            placeholder="Or type: 1 kg tomatoes, where is my order?"
+            placeholder={word("assistant.orType1Kg")}
             placeholderTextColor={c.muted}
             style={[styles.input, language.rtl ? styles.rtl : undefined]}
             returnKeyType="send"
-            accessibilityLabel="Type what you want"
+            accessibilityLabel={word("common.typeWhatYouWant")}
             maxLength={600}
           />
           {listPhotoOn ? (
-            <Pressable onPress={() => void photo("list", "camera")} hitSlop={6} accessibilityRole="button" accessibilityLabel="Photo of a written list">
+            <Pressable onPress={() => void photo("list", "camera")} hitSlop={6} accessibilityRole="button" accessibilityLabel={word("assistant.photoOfAWritten")}>
               <Ionicons name="document-text-outline" size={21} color={c.primaryInk} />
             </Pressable>
           ) : null}
           {productPhotoOn ? (
-            <Pressable onPress={() => void photo("product", "camera")} hitSlop={6} accessibilityRole="button" accessibilityLabel="Photo of a product, to find it">
+            <Pressable onPress={() => void photo("product", "camera")} hitSlop={6} accessibilityRole="button" accessibilityLabel={word("assistant.photoOfAProduct")}>
               <Ionicons name="scan-outline" size={21} color={c.primaryInk} />
             </Pressable>
           ) : null}
-          <Pressable onPress={sendTyped} hitSlop={8} accessibilityRole="button" accessibilityLabel="Send">
+          <Pressable onPress={sendTyped} hitSlop={8} accessibilityRole="button" accessibilityLabel={word("common.send")}>
             <Ionicons name="send" size={20} color={c.primaryInk} />
           </Pressable>
         </View>
@@ -802,9 +803,9 @@ export default function AssistantScreen() {
           accessibilityState={{ checked: speakOn && keepListening }}
         >
           <Ionicons name={speakOn && keepListening ? "checkbox" : "square-outline"} size={22} color={c.primaryInk} />
-          <Typography variant="caption" style={{ flex: 1 }}>Answer out loud, and keep listening for my next item</Typography>
+          <Typography variant="caption" style={{ flex: 1 }}>{word("common.answerOutLoudAnd")}</Typography>
         </Pressable>
-        {listPhotoOn || productPhotoOn ? <Typography variant="micro" tone="muted">Photos are read by AI and not kept. Leave out phone numbers and addresses.</Typography> : null}
+        {listPhotoOn || productPhotoOn ? <Typography variant="micro" tone="muted">{word("assistant.photosAreReadBy")}</Typography> : null}
       </View>
 
       <LanguagePicker visible={picker} value={lang} followsPhone={followsPhone} onChoose={(l) => setLang(l)} onClose={() => setPicker(false)} />

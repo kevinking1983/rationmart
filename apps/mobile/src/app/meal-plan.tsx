@@ -15,6 +15,7 @@ import { dishesApi } from "@/lib/api/dishes";
 import { selectionFeedback } from "@/lib/haptics";
 import { useTheme } from "@/lib/theme";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 /** The most meals in one list (plan_meals takes up to 21: three a day for a week). */
 const MAX_MEALS = 21;
@@ -68,15 +69,15 @@ export default function MealPlanScreen() {
   return (
     <Screen padded={false}>
       <ScrollView contentContainerStyle={{ paddingBottom: bottomSpace + 24 }} showsVerticalScrollIndicator={false}>
-        <ScreenTitle title="A week of meals" sub="Pick your dishes for the week. We make one list, minus what you already have." />
+        <ScreenTitle title={word("mealPlan.aWeekOfMeals")} sub={word("mealPlan.pickYourDishesFor")} />
         <View style={[s.box, s.boxHead]}>
-          <Text style={[s.dishName, { flex: 1 }]}>Cooking for</Text>
+          <Text style={[s.dishName, { flex: 1 }]}>{word("mealPlan.cookingFor")}</Text>
           <PeopleStepper value={people} onChange={(n) => { setPeople(n); make.reset(); }} />
         </View>
 
-        {all.isLoading ? <ActivityIndicator color={c.primaryInk} style={{ marginTop: 32 }} accessibilityLabel="Loading" /> : null}
+        {all.isLoading ? <ActivityIndicator color={c.primaryInk} style={{ marginTop: 32 }} accessibilityLabel={word("common.loading")} /> : null}
         {meals.length > 1 ? (
-          <View style={s.chips} accessibilityRole="radiogroup" accessibilityLabel="Meal">
+          <View style={s.chips} accessibilityRole="radiogroup" accessibilityLabel={word("common.meal")}>
             {meals.map((m) => (
               <Chip key={m} label={MEAL_LABEL[m]} selected={m === meal} onPress={() => setMeal(m)} />
             ))}
@@ -93,12 +94,12 @@ export default function MealPlanScreen() {
                     <Text style={[s.lineText, s.bold]}>{d.name}</Text>
                     <Text style={s.lineSub}>{[d.is_veg ? "Veg" : "Non-veg", d.minutes ? `about ${d.minutes} minutes` : null].filter(Boolean).join(" · ")}</Text>
                   </View>
-                  <View style={s.stepper} accessibilityLabel={`${d.name}, ${n} ${n === 1 ? "time" : "times"} this week`}>
-                    <Pressable onPress={() => change(d, -1)} disabled={n === 0} style={s.stepBtn} accessibilityRole="button" accessibilityLabel={`One less ${d.name}`}>
+                  <View style={s.stepper} accessibilityLabel={word("mealPlan.thisWeek", { name: d.name, n, value: n === 1 ? word("mealPlan.time") : word("mealPlan.times") })}>
+                    <Pressable onPress={() => change(d, -1)} disabled={n === 0} style={s.stepBtn} accessibilityRole="button" accessibilityLabel={word("common.oneLess2", { name: d.name })}>
                       <Ionicons name="remove" size={18} color={n === 0 ? c.muted : c.ink} />
                     </Pressable>
                     <Text style={[s.stepText, { minWidth: 28 }]}>{n}</Text>
-                    <Pressable onPress={() => change(d, 1)} style={s.stepBtn} accessibilityRole="button" accessibilityLabel={`One more ${d.name}`}>
+                    <Pressable onPress={() => change(d, 1)} style={s.stepBtn} accessibilityRole="button" accessibilityLabel={word("common.oneMore2", { name: d.name })}>
                       <Ionicons name="add" size={18} color={c.ink} />
                     </Pressable>
                   </View>
@@ -110,38 +111,38 @@ export default function MealPlanScreen() {
 
         <View style={{ paddingHorizontal: 16, marginTop: 14 }}>
           <Button
-            title={chosen ? `Make my list · ${chosen} ${chosen === 1 ? "meal" : "meals"}` : "Pick a few dishes"}
+            title={chosen ? word("mealPlan.makeMyList", { chosen, value: chosen === 1 ? word("common.meal2") : word("common.meals") }) : word("mealPlan.pickAFewDishes")}
             disabled={!chosen}
             loading={make.isPending}
             onPress={() => make.mutate()}
           />
-          {chosen >= MAX_MEALS ? <Text style={s.muted}>That&apos;s a full week: three meals a day.</Text> : null}
-          {make.isError ? <Text style={s.muted}>Couldn&apos;t make the list just now. Please try again.</Text> : null}
+          {chosen >= MAX_MEALS ? <Text style={s.muted}>{word("mealPlan.thatSAFull")}</Text> : null}
+          {make.isError ? <Text style={s.muted}>{word("mealPlan.couldnTMakeThe")}</Text> : null}
         </View>
 
         {plan ? (
           <View style={s.box}>
-            <Text style={s.section}>Your list for the week</Text>
-            <Text style={s.sub}>{plan.dishes.map((d) => (d.times > 1 ? `${d.name} × ${d.times}` : d.name)).join(", ")} · for {plan.people}</Text>
+            <Text style={s.section}>{word("mealPlan.yourListForThe")}</Text>
+            <Text style={s.sub}>{plan.dishes.map((d) => (d.times > 1 ? `${d.name} × ${d.times}` : d.name)).join(", ")}{word("mealPlan.for")}{plan.people}</Text>
             {plan.lines.map((l) => {
               const on = ticked.has(l.product_id);
               return (
                 <Pressable key={l.product_id} onPress={() => toggle(l.product_id)} style={s.line} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
-                  accessibilityLabel={`${l.name}${l.quantity > 1 ? `, ${l.quantity} packs` : ""}, ${rupees(l.line_total)}, for ${l.dishes.join(", ")}`}>
+                  accessibilityLabel={word("mealPlan.for2", { name: l.name, value: l.quantity > 1 ? word("common.packs", { quantity: l.quantity }) : "", line_total: rupees(l.line_total), value2: l.dishes.join(", ") })}>
                   <View style={[s.box18, on && s.boxOn]}>{on ? <Ionicons name="checkmark" size={14} color={c.onPrimary} /> : null}</View>
                   <View style={{ flex: 1 }}>
                     <Text style={s.lineText}><Text style={s.bold}>{l.quantity > 1 ? `${l.quantity} × ` : ""}</Text>{l.name}</Text>
-                    <Text style={s.lineSub} numberOfLines={2}>For {joinNames(l.dishes, 3)}</Text>
-                    {!l.suggested ? <Text style={s.lineHave}>Probably already in your kitchen</Text> : l.enough === false ? <Text style={s.lineSub}>Only a little in stock here</Text> : null}
+                    <Text style={s.lineSub} numberOfLines={2}>{word("common.for2")}{joinNames(l.dishes, 3)}</Text>
+                    {!l.suggested ? <Text style={s.lineHave}>{word("common.probablyAlreadyInYour")}</Text> : l.enough === false ? <Text style={s.lineSub}>{word("common.onlyALittleIn")}</Text> : null}
                   </View>
                   <Text style={s.linePrice}>{rupees(l.line_total)}</Text>
                 </Pressable>
               );
             })}
-            {plan.unavailable.length ? <Text style={s.muted}>Not in stock here right now: {joinNames(plan.unavailable, 5)}.</Text> : null}
+            {plan.unavailable.length ? <Text style={s.muted}>{word("common.notInStockHere")}{joinNames(plan.unavailable, 5)}.</Text> : null}
             {store ? (
               <Button
-                title={pickedLines.length ? `Add ${pickedLines.length} ${pickedLines.length === 1 ? "item" : "items"} · ${rupees(total)}` : "Tick what you need"}
+                title={pickedLines.length ? word("common.add4", { length: pickedLines.length, value: pickedLines.length === 1 ? word("common.item3") : word("common.items2"), total: rupees(total) }) : word("common.tickWhatYouNeed")}
                 disabled={!pickedLines.length}
                 loading={adder.busy}
                 style={{ marginTop: 12 }}
@@ -149,8 +150,8 @@ export default function MealPlanScreen() {
               />
             ) : (
               <>
-                <Text style={s.muted}>Set your delivery location to see what&apos;s in stock near you and add it to your cart.</Text>
-                <Button title="Set delivery location" style={{ marginTop: 12 }} onPress={() => router.push("/location")} />
+                <Text style={s.muted}>{word("common.setYourDeliveryLocationToSee")}</Text>
+                <Button title={word("common.setDeliveryLocation")} style={{ marginTop: 12 }} onPress={() => router.push("/location")} />
               </>
             )}
             {adder.note ? <Text style={s.note} accessibilityLiveRegion="polite">{adder.note}</Text> : null}

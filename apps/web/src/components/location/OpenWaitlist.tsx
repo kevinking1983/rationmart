@@ -21,6 +21,7 @@ import { Button, TextField } from "@/components/ui";
 import { env } from "@/lib/env";
 import { supabase } from "@/lib/supabase";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 const DEVICE_KEY = "ration.waitlist-device";
 
@@ -55,7 +56,7 @@ export const browserId = (): string => {
  */
 export function OpenWaitlistForm({ at }: { at?: { lat: number; lng: number; label?: string; pincode?: string } | null }) {
   const [open, setOpen] = useState(false);
-  if (!open) return <Button className="mt-2" size="sm" variant="secondary" onClick={() => setOpen(true)} aria-expanded={false}>Join the list</Button>;
+  if (!open) return <Button className="mt-2" size="sm" variant="secondary" onClick={() => setOpen(true)} aria-expanded={false}>{word("location.joinTheList")}</Button>;
   return <JoinForm at={at} />;
 }
 
@@ -88,7 +89,7 @@ function JoinForm({ at }: { at?: { lat: number; lng: number; label?: string; pin
       <div className="mt-2 space-y-1 text-ink" aria-live="polite">
         <p className="font-semibold">{openWaitlistDoneWeb(done.result, done.area)}</p>
         <button type="button" className="cursor-pointer text-caption font-bold text-primary-ink underline" onClick={() => { setDone(null); setPhone(""); setName(""); setConsent(false); join.reset(); }}>
-          Add another number
+          {word("location.addAnotherNumber")}
         </button>
       </div>
     );
@@ -100,15 +101,15 @@ function JoinForm({ at }: { at?: { lat: number; lng: number; label?: string; pin
   };
   return (
     <form className="mt-2 space-y-3 text-ink" onSubmit={(e) => { e.preventDefault(); submit(); }} noValidate>
-      <TextField label="Your name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="name" error={tried ? errors.name : null} />
-      <TextField label="Mobile number" prefix="+91" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel-national" maxLength={16}
+      <TextField label={word("common.yourName")} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="name" error={tried ? errors.name : null} />
+      <TextField label={word("common.mobileNumber")} prefix="+91" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel-national" maxLength={16}
         error={tried ? errors.phone : null} />
       {planned.length ? (
         <label className="block space-y-1">
-          <span className="text-label font-semibold text-ink">Your area</span>
+          <span className="text-label font-semibold text-ink">{word("common.yourArea")}</span>
           <select value={choice} onChange={(e) => setChoice(e.target.value)}
             className={`h-12 w-full rounded-xl border bg-card px-3 text-body text-ink outline-none focus:border-primary-ink ${tried && errors.area && choice !== OPEN_WAITLIST_OTHER_AREA ? "border-danger-ink" : "border-line"}`}>
-            <option value="">Choose your area…</option>
+            <option value="">{word("location.chooseYourArea")}</option>
             {planned.map((a) => <option key={a} value={a}>{a}</option>)}
             <option value={OPEN_WAITLIST_OTHER_AREA}>{OPEN_WAITLIST_OTHER_AREA}</option>
           </select>
@@ -116,19 +117,19 @@ function JoinForm({ at }: { at?: { lat: number; lng: number; label?: string; pin
         </label>
       ) : null}
       {choice === OPEN_WAITLIST_OTHER_AREA ? (
-        <TextField label={planned.length ? "Type your area" : "Your area"} value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={60} placeholder="For example: Kondapur"
+        <TextField label={planned.length ? word("location.typeYourArea") : word("common.yourArea")} value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={60} placeholder={word("common.forExampleKondapur")}
           error={tried ? errors.area : null} />
       ) : null}
       <label className="flex items-start gap-2">
         <input type="checkbox" className="mt-1 h-4 w-4 accent-primary" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
         <span>{OPEN_WAITLIST_CONSENT_WEB}</span>
       </label>
-      {tried && !consent ? <p className="text-caption text-danger-ink">Tick the box to join the list.</p> : null}
+      {tried && !consent ? <p className="text-caption text-danger-ink">{word("location.tickTheBoxTo")}</p> : null}
       <p className="text-caption text-muted">
-        {OPEN_WAITLIST_PRIVACY_WEB} <Link href="/privacy#waitlist" className="font-semibold text-primary-ink underline">Privacy notice</Link>
+        {OPEN_WAITLIST_PRIVACY_WEB} <Link href="/privacy#waitlist" className="font-semibold text-primary-ink underline">{word("common.privacyNotice")}</Link>
       </p>
       {checkOn ? <HumanCheck siteKey={env.turnstileSiteKey} onToken={setToken} resetKey={checkRun} action="waitlist" className="min-h-[65px]" /> : null}
-      <Button type="submit" size="sm" loading={join.isPending} disabled={checkOn && !token}>Join the list</Button>
+      <Button type="submit" size="sm" loading={join.isPending} disabled={checkOn && !token}>{word("location.joinTheList")}</Button>
       {join.isError ? <p className="text-danger-ink" role="alert">{describeOpenWaitlistError(join.error)}</p> : null}
     </form>
   );

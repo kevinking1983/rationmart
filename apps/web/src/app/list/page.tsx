@@ -15,6 +15,7 @@ import { aiApi, catalogApi, uspApi } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
 import { MAX_PER_LINE, useCart } from "@/stores/cart";
 import { usePendingPhoto } from "@/stores/pendingPhoto";
+import { word } from "@ration/shared/src/words";
 
 type Choice = { productId: string | null; packs: number };
 
@@ -122,9 +123,9 @@ function ListToCartForm({ storeId, useAi, useReading }: { storeId: string; useAi
   return (
     <div className="mx-auto max-w-2xl space-y-3.5 py-6">
       <div>
-        <h1 className="text-display font-black leading-tight">Paste or type anything</h1>
+        <h1 className="text-display font-black leading-tight">{word("list.pasteOrTypeAnything")}</h1>
         <p className="mt-0.5 text-caption text-muted">
-          {useAi ? "Our assistant suggests; you check and decide. Anything marked AI can be reported in one tap." : "We match each line to what's in your store; you choose what goes in your cart."}
+          {useAi ? word("common.ourAssistantSuggestsYou") : word("list.weMatchEachLine")}
         </p>
       </div>
       {photoReading && file ? (
@@ -134,35 +135,35 @@ function ListToCartForm({ storeId, useAi, useReading }: { storeId: string; useAi
           onSendToStore={() => sendToStore(file, photoReading.id)} />
       ) : !result ? (
         <section className="space-y-3 rounded-[20px] border border-line bg-card p-4">
-          <p className="flex items-center gap-2"><label htmlFor="list" className="text-small font-extrabold tracking-[0.06em] text-mint-ink">YOUR LIST</label>{useAi ? <AiBadge /> : null}</p>
+          <p className="flex items-center gap-2"><label htmlFor="list" className="text-small font-extrabold tracking-[0.06em] text-mint-ink">{word("list.yourList")}</label>{useAi ? <AiBadge /> : null}</p>
           <textarea id="list" value={text} onChange={(e) => setText(e.target.value)} rows={6} maxLength={3000}
-            placeholder={"hi, pls send 2kg onions, some dal for sambar, milk (the usual one) and aashirvaad atta 5kg"}
+            placeholder={word("list.hiPlsSend2kg")}
             className="w-full rounded-box border border-line bg-mint/40 p-3 text-body text-ink outline-none placeholder:text-muted focus:border-primary-ink" />
-          <p className="text-caption text-muted">Any format: a WhatsApp message, a note, a long sentence. Leave out phone numbers and addresses; only the list is read.</p>
+          <p className="text-caption text-muted">{word("list.anyFormatAWhatsappMessage")}</p>
           {photoOn ? (
             <div>
-              <label className="block text-label font-bold" htmlFor="list-photo">Or a photo of your list</label>
+              <label className="block text-label font-bold" htmlFor="list-photo">{word("list.orAPhotoOf")}</label>
               <input id="list-photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="mt-1 block w-full text-label"
                 onChange={(e) => { setFile(e.target.files?.[0] ?? null); setPhotoFailed(false); }} />
-              {file ? <p className="mt-1 text-small text-muted">The photo is read by AI{useReading ? " on RationMart's computer" : ""} and not kept, unless you send it to the store.</p> : null}
+              {file ? <p className="mt-1 text-small text-muted">{word("list.thePhotoIsRead")}{useReading ? word("list.onRationmartSComputer") : ""}{word("list.andNotKeptUnless")}</p> : null}
             </div>
           ) : (
-            <p className="text-caption text-muted">Got a handwritten list? <Link className="font-bold text-primary-ink underline" href="/photo-order">Snap it</Link> and your store team reads it.</p>
+            <p className="text-caption text-muted">{word("list.gotAHandwrittenList")}<Link className="font-bold text-primary-ink underline" href="/photo-order">{word("list.snapIt")}</Link>{word("list.andYourStoreTeam")}</p>
           )}
           {error ? <p className="text-caption text-danger-ink" role="alert">{error}</p> : null}
           {photoFailed && file ? (
-            <p className="text-caption">The AI could not read this photo. <button type="button" className="font-bold text-primary-ink underline" onClick={() => sendToStore(file)}>Send it to your store instead</button>: they read it and call you to confirm.</p>
+            <p className="text-caption">{word("list.theAiCouldNot")}<button type="button" className="font-bold text-primary-ink underline" onClick={() => sendToStore(file)}>{word("list.sendItToYour")}</button>{word("list.theyReadItAnd")}</p>
           ) : null}
-          <Button loading={read.isPending} onClick={() => { setError(null); read.mutate(); }}>Make my cart</Button>
+          <Button loading={read.isPending} onClick={() => { setError(null); read.mutate(); }}>{word("list.makeMyCart")}</Button>
         </section>
       ) : (
         <section className="space-y-3 rounded-[20px] border border-line bg-card p-4">
           <div>
-            <p className="flex items-center gap-2"><span className="text-small font-extrabold tracking-[0.06em] text-mint-ink">{anyAi ? "SUGGESTED BY AI" : "MATCHED FOR YOU"}</span>{anyAi ? <AiBadge /> : null}</p>
-            <h2 className="mt-0.5 text-section font-extrabold">Here&apos;s your suggested cart</h2>
-            <p className="text-caption text-muted">{anyAi ? "Lines marked AI were read by AI; the rest matched by our search." : "Matched by our search."} Nothing goes in your cart until you tap Add.</p>
+            <p className="flex items-center gap-2"><span className="text-small font-extrabold tracking-[0.06em] text-mint-ink">{anyAi ? word("list.suggestedByAi") : word("list.matchedForYou")}</span>{anyAi ? <AiBadge /> : null}</p>
+            <h2 className="mt-0.5 text-section font-extrabold">{word("list.hereSYourSuggested")}</h2>
+            <p className="text-caption text-muted">{anyAi ? word("list.linesMarkedAiWere") : word("list.matchedByOurSearch")}{word("list.nothingGoesInYour")}</p>
           </div>
-          {result.output.ai_unavailable ? <p className="text-caption text-gold-ink">Some lines could not be matched right now. Search for those.</p> : null}
+          {result.output.ai_unavailable ? <p className="text-caption text-gold-ink">{word("common.someLinesCouldNot")}</p> : null}
           <ul className="divide-y divide-line-soft">
             {result.output.lines.map((l, i) => {
               const c = l.candidates.find((x) => x.product_id === choices[i]?.productId);
@@ -173,34 +174,34 @@ function ListToCartForm({ storeId, useAi, useReading }: { storeId: string; useAi
                     <div className="min-w-0 flex-1">
                       <p className="text-body">
                         {l.ai ? <AiBadge className="mr-1" /> : null}
-                        {c ? <><b>{choices[i].packs > 1 ? `${choices[i].packs} × ` : ""}</b>{c.name} <span className="text-muted">{c.unit}</span></> : <span className="text-muted">{choices[i]?.productId === null && l.candidates.length ? "Skipped" : "No match here"}</span>}
+                        {c ? <><b>{choices[i].packs > 1 ? `${choices[i].packs} × ` : ""}</b>{c.name} <span className="text-muted">{c.unit}</span></> : <span className="text-muted">{choices[i]?.productId === null && l.candidates.length ? word("common.skipped") : word("list.noMatchHere")}</span>}
                       </p>
-                      <p className="text-small text-muted">from “{l.as_written}”{l.corrected && l.candidates.length ? ` · showing results for ${l.corrected}` : ""}</p>
+                      <p className="text-small text-muted">{word("common.from2")}{l.as_written}”{l.corrected && l.candidates.length ? word("list.showingResultsFor", { corrected: l.corrected }) : ""}</p>
                     </div>
                     {c ? (
                       <span className="inline-flex shrink-0 items-center rounded-btn bg-primary text-on-primary">
-                        <button type="button" className="h-8 w-8 cursor-pointer font-bold" aria-label={`Fewer packs of ${c.name}`} onClick={() => setChoice(i, { packs: Math.max(1, choices[i].packs - 1) })}>−</button>
+                        <button type="button" className="h-8 w-8 cursor-pointer font-bold" aria-label={word("common.fewerPacksOf", { name: c.name })} onClick={() => setChoice(i, { packs: Math.max(1, choices[i].packs - 1) })}>−</button>
                         <span className="w-5 text-center text-caption font-extrabold" aria-live="polite">{choices[i].packs}</span>
-                        <button type="button" className="h-8 w-8 cursor-pointer font-bold" aria-label={`More packs of ${c.name}`} onClick={() => setChoice(i, { packs: Math.min(MAX_PER_LINE, choices[i].packs + 1) })}>+</button>
+                        <button type="button" className="h-8 w-8 cursor-pointer font-bold" aria-label={word("common.morePacksOf", { name: c.name })} onClick={() => setChoice(i, { packs: Math.min(MAX_PER_LINE, choices[i].packs + 1) })}>+</button>
                       </span>
                     ) : null}
                     {c ? <span className="w-16 shrink-0 text-right text-body font-extrabold">{formatInr(c.price * choices[i].packs)}</span> : null}
                   </div>
                   {l.candidates.length === 0 ? (
-                    <p className="text-caption text-muted"><Link className="font-bold text-primary-ink underline" href={`/search?q=${encodeURIComponent(l.search_terms[0] ?? l.as_written)}`}>Search for it</Link></p>
+                    <p className="text-caption text-muted"><Link className="font-bold text-primary-ink underline" href={`/search?q=${encodeURIComponent(l.search_terms[0] ?? l.as_written)}`}>{word("common.searchForIt")}</Link></p>
                   ) : unsure || !c ? (
                     <fieldset className="rounded-box bg-cream p-3">
-                      <legend className="sr-only">Which one for {l.as_written}?</legend>
-                      <p className="text-label font-extrabold" aria-hidden>{l.as_written}: which one?</p>
+                      <legend className="sr-only">{word("list.whichOneFor")}{l.as_written}?</legend>
+                      <p className="text-label font-extrabold" aria-hidden>{l.as_written}{word("list.whichOne")}</p>
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {l.candidates.map((x) => (
                           <button key={x.product_id} type="button" disabled={!x.available} aria-pressed={choices[i]?.productId === x.product_id} onClick={() => setChoice(i, { productId: x.product_id })}
                             className={`min-h-8 cursor-pointer rounded-lg border-[1.5px] bg-card px-2 text-small font-bold disabled:cursor-not-allowed disabled:opacity-50 ${choices[i]?.productId === x.product_id ? "border-primary-ink text-primary-ink" : "border-line text-ink"}`}>
-                            {x.name}{x.brand ? ` · ${x.brand}` : ""} · {x.unit} · {x.available ? formatInr(x.price) : "out of stock"}
+                            {x.name}{x.brand ? ` · ${x.brand}` : ""} · {x.unit} · {x.available ? formatInr(x.price) : word("common.outOfStock3")}
                           </button>
                         ))}
                         <button type="button" aria-pressed={choices[i]?.productId === null} onClick={() => setChoice(i, { productId: null })}
-                          className={`min-h-8 cursor-pointer rounded-lg border-[1.5px] bg-card px-2 text-small font-bold ${choices[i]?.productId === null ? "border-primary-ink text-primary-ink" : "border-line text-muted"}`}>Skip</button>
+                          className={`min-h-8 cursor-pointer rounded-lg border-[1.5px] bg-card px-2 text-small font-bold ${choices[i]?.productId === null ? "border-primary-ink text-primary-ink" : "border-line text-muted"}`}>{word("common.skip")}</button>
                       </div>
                     </fieldset>
                   ) : null}
@@ -208,20 +209,20 @@ function ListToCartForm({ storeId, useAi, useReading }: { storeId: string; useAi
               );
             })}
           </ul>
-          {result.output.unreadable.length ? <p className="text-caption text-muted">Could not read: {result.output.unreadable.join(", ")}</p> : null}
+          {result.output.unreadable.length ? <p className="text-caption text-muted">{word("list.couldNotRead")}{result.output.unreadable.join(", ")}</p> : null}
           {error ? <p className="text-caption text-danger-ink" role="alert">{error}</p> : null}
           <div className="flex flex-wrap items-center gap-2">
-            <Button disabled={!chosen} loading={addToCart.isPending} onClick={() => { setError(null); addToCart.mutate(); }}>Add {chosen} item{chosen === 1 ? "" : "s"}{chosen ? ` · ${formatInr(total)}` : ""}</Button>
-            <Button variant="ghost" onClick={discard}>Discard</Button>
+            <Button disabled={!chosen} loading={addToCart.isPending} onClick={() => { setError(null); addToCart.mutate(); }}>{word("common.add3")}{chosen}{word("common.item")}{chosen === 1 ? "" : word("common.s")}{chosen ? ` · ${formatInr(total)}` : ""}</Button>
+            <Button variant="ghost" onClick={discard}>{word("common.discard")}</Button>
             {anyAi ? (
               <span className="ml-auto">
-                <AiBadge report={{ feature: "list_to_cart", asked: file ? "(a photo of a list, not kept)" : text.trim(), recommendationId: result.id,
+                <AiBadge report={{ feature: "list_to_cart", asked: file ? word("common.aPhotoOfA") : text.trim(), recommendationId: result.id,
                   answer: () => result.output.lines.filter((l) => l.ai).map((l) => `${l.as_written} → ${l.candidates[0]?.name ?? "no match"}`).join("\n") }} />
               </span>
             ) : null}
           </div>
           {file ? (
-            <p className="text-caption text-muted">Not right? <button type="button" className="font-bold text-primary-ink underline" onClick={() => sendToStore(file, result.id)}>Send the photo to your store instead</button>: they read it and call you to confirm.</p>
+            <p className="text-caption text-muted">{word("common.notRight")}<button type="button" className="font-bold text-primary-ink underline" onClick={() => sendToStore(file, result.id)}>{word("list.sendThePhotoTo")}</button>{word("list.theyReadItAnd")}</p>
           ) : null}
         </section>
       )}

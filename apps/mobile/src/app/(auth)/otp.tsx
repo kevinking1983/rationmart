@@ -9,6 +9,7 @@ import { formatIndianMobile } from "@/lib/phone";
 import { supabase } from "@/lib/supabase";
 import { goBack } from "@/lib/nav";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 const OTP_LENGTH = 6;
 const RESEND_SECONDS = 30;
@@ -42,14 +43,14 @@ export default function OtpScreen() {
       // A reviewer login (Console > Settings, production only) is tried when the code is not an SMS code.
       const { error: verifyError } = await verifyLoginCode(supabase, phone, token, "customer");
       if (verifyError) {
-        setError("That code did not match. Check it and try again.");
+        setError(word("otp.thatCodeDidNot"));
         setCode("");
         input.current?.focus();
       }
       // On success the auth listener flips the route guards: the login screens close, back to where
       // the person was (the shop, the cart), and the root layout goes on to what they asked for.
     } catch {
-      setError("Could not check the code. Check your internet connection and try again.");
+      setError(word("common.couldNotCheckThe"));
     } finally {
       setLoading(false);
     }
@@ -64,13 +65,13 @@ export default function OtpScreen() {
       // Straight to the login service: the app never asks for the "are you human?" check.
       const { error: otpError } = await requestLoginCode(supabase, phone);
       if (otpError) {
-        setError(otpError.message ? loginCodeError(otpError, true) : "Could not send a code. Try again in a moment.");
+        setError(otpError.message ? loginCodeError(otpError, true) : word("otp.couldNotSendA"));
         return;
       }
       setSeconds(RESEND_SECONDS);
-      setNotice("A new code is on its way.");
+      setNotice(word("common.aNewCodeIs"));
     } catch {
-      setError("Could not send a code. Try again in a moment.");
+      setError(word("otp.couldNotSendA"));
     } finally {
       setSending(false);
     }
@@ -79,18 +80,18 @@ export default function OtpScreen() {
   const shown = phone ? formatIndianMobile(phone) : "your number";
   return (
     <Screen keyboard scroll>
-      <Pressable onPress={() => goBack("/(auth)/login")} hitSlop={12} style={styles.back} accessibilityRole="button" accessibilityLabel="Change number">
+      <Pressable onPress={() => goBack("/(auth)/login")} hitSlop={12} style={styles.back} accessibilityRole="button" accessibilityLabel={word("common.changeNumber")}>
         <Ionicons name="chevron-back" size={18} color={c.primaryInk} />
-        <Typography variant="label" tone="primary" weight="heavy">Change number</Typography>
+        <Typography variant="label" tone="primary" weight="heavy">{word("common.changeNumber")}</Typography>
       </Pressable>
       <View style={styles.head}>
         <View style={styles.icon}>
           <Ionicons name="chatbox-ellipses-outline" size={26} color={c.mintInk} />
         </View>
         <View style={styles.headText}>
-          <Typography variant="title" accessibilityRole="header">Enter the code</Typography>
+          <Typography variant="title" accessibilityRole="header">{word("common.enterTheCode")}</Typography>
           <Typography variant="body" tone="muted">
-            {given ? "For " : "Sent to "}
+            {given ? word("common.for2") : word("common.sentTo")}
             <Typography variant="body" weight="heavy">{shown}</Typography>
           </Typography>
         </View>
@@ -98,7 +99,7 @@ export default function OtpScreen() {
       <View style={styles.info}>
         <Ionicons name="chatbox-ellipses-outline" size={18} color={c.mintInk} />
         <Typography variant="caption" style={styles.infoText}>
-          {given ? "Enter the 6-digit code you were given. Need one? Tap Send me a code." : "We sent a 6-digit code by SMS. On most phones it fills in by itself."}
+          {given ? word("otp.enterThe6Digit") : word("otp.weSentA6")}
         </Typography>
       </View>
 
@@ -129,13 +130,13 @@ export default function OtpScreen() {
           maxLength={OTP_LENGTH}
           autoFocus
           caretHidden
-          accessibilityLabel={`Code, ${OTP_LENGTH} digits`}
+          accessibilityLabel={word("otp.codeDigits", { OTP_LENGTH })}
           style={styles.overlay}
         />
       </View>
       {error ? <Typography variant="label" tone="danger" weight="heavy" accessibilityLiveRegion="polite">{error}</Typography> : null}
 
-      <Button title="Verify" variant="accent" size="lg" fullWidth loading={loading} disabled={code.length !== OTP_LENGTH} onPress={() => verify(code)} style={styles.verify} />
+      <Button title={word("common.verify")} variant="accent" size="lg" fullWidth loading={loading} disabled={code.length !== OTP_LENGTH} onPress={() => verify(code)} style={styles.verify} />
 
       <Pressable
         onPress={resend}
@@ -145,7 +146,7 @@ export default function OtpScreen() {
         accessibilityState={{ disabled: seconds > 0 || sending, busy: sending }}
       >
         <Typography variant="label" weight="heavy" tone={seconds > 0 || sending ? "muted" : "gold"} center>
-          {sending ? "Sending…" : seconds > 0 ? `Resend code in ${seconds}s` : given ? "Send me a code" : "Resend code"}
+          {sending ? word("common.sending") : seconds > 0 ? word("otp.resendCodeInS", { seconds }) : given ? word("common.sendMeACode") : word("common.resendCode")}
         </Typography>
       </Pressable>
       {notice ? <Typography variant="label" tone="mint" weight="heavy" center accessibilityLiveRegion="polite">{notice}</Typography> : null}

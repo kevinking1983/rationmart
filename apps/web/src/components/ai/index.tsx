@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 
 import { aiApi } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
+import { word } from "@ration/shared/src/words";
 
 /**
  * Whether an AI feature works for the signed-in customer. The server says which features this
@@ -24,7 +25,7 @@ export function useAiFeature(feature: AiFeature): boolean {
 export function AiLabel({ children }: { children: ReactNode }) {
   return (
     <p className="flex flex-wrap items-center gap-2 text-xs">
-      <span className="rounded-[5px] bg-primary px-[5px] py-px text-[0.5625rem] font-black tracking-[0.08em] text-on-primary">AI</span>
+      <span className="rounded-[5px] bg-primary px-[5px] py-px text-[0.5625rem] font-black tracking-[0.08em] text-on-primary">{word("common.ai")}</span>
       <span className="text-muted">{children}</span>
     </p>
   );

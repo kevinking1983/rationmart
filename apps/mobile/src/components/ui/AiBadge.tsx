@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { ReportAi } from "@/components/assistant/ReportAi";
 import { makeStyles } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -22,8 +23,8 @@ export function AiBadge({ report }: {
 }) {
   const s = useStyles();
   const badge = (
-    <View style={s.badge} accessible accessibilityLabel="Suggested by AI">
-      <Text style={s.text}>AI</Text>
+    <View style={s.badge} accessible accessibilityLabel={word("ui.suggestedByAi2")}>
+      <Text style={s.text}>{word("common.ai")}</Text>
     </View>
   );
   if (!report) return badge;

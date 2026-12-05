@@ -20,6 +20,7 @@ import { firstNameOf, receiverProblem, sameSpot } from "../cart/checkoutRules";
 import { SITE_URL, forOthers } from "./api";
 import { locationOfAddress, locationOfFamily, locationOfReceiver, placeLabel, shortPlace } from "./places";
 import { EMPTY_DRAFT, useWho, type ReceiverPoint } from "./who";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -209,15 +210,15 @@ export function WhoSheet() {
       set({ draft: { ...EMPTY_DRAFT, save: draft.save }, open: false });
     },
     onSuccess: () => setError(null),
-    onError: (e) => setError(e instanceof Error ? describeForOthersError(e) : "Could not save. Check your connection and try again."),
+    onError: (e) => setError(e instanceof Error ? describeForOthersError(e) : word("forOthers.couldNotSaveCheck")),
   });
 
   const chosen: ForWhom = tab === "family" || tab === "family-new" ? "family" : tab;
   const ownLine = (current && (current.kind ?? "mine") === "mine" ? current : mine[0]) ?? null;
   const familyFirst = family.data?.[0];
   const hint = (v: ForWhom) =>
-    v === "me" ? (ownLine ? `${placeLabel(ownLine)} · ${[ownLine.line1, ownLine.line2].filter(Boolean).join(", ")}` : "Add your address")
-      : v === "family" ? (familyFirst ? `${familyFirst.for_name} · ${shortPlace(familyFirst)}${(family.data?.length ?? 0) > 1 ? ` and ${family.data!.length - 1} more` : ""}` : "Your parents' or family's address")
+    v === "me" ? (ownLine ? `${placeLabel(ownLine)} · ${[ownLine.line1, ownLine.line2].filter(Boolean).join(", ")}` : word("forOthers.addYourAddress"))
+      : v === "family" ? (familyFirst ? `${familyFirst.for_name} · ${shortPlace(familyFirst)}${(family.data?.length ?? 0) > 1 ? word("forOthers.andMore", { value: family.data!.length - 1 }) : ""}` : word("forOthers.yourParentsOrFamily"))
         : FOR_WHOM_CHOICES.find((x) => x.value === v)!.hint;
 
   const receiverForm = tab === "someone_else" || tab === "family-new";
@@ -227,7 +228,7 @@ export function WhoSheet() {
     <View style={{ gap: 6 }}>
       {error ? <Typography variant="caption" tone="danger" accessibilityLiveRegion="polite">{error}</Typography> : null}
       <Button
-        title={tab === "family-new" ? `Save and deliver to ${draft.forName.trim() || firstNameOf(name) || "them"}` : `Deliver to ${firstNameOf(name) ?? "them"}`}
+        title={tab === "family-new" ? word("forOthers.saveAndDeliverTo", { value: draft.forName.trim() || firstNameOf(name) || word("common.them") }) : word("forOthers.deliverTo", { value: firstNameOf(name) ?? word("common.them") })}
         size="lg"
         fullWidth
         loading={deliver.isPending}
@@ -237,15 +238,15 @@ export function WhoSheet() {
   ) : undefined;
 
   return (
-    <Sheet visible={open} onClose={close} title="Who is this order for?" subtitle="Pick who receives it. You can change it any time." footer={footer}>
-      <View style={s.choices} accessibilityRole="radiogroup" accessibilityLabel="Who is this order for">
+    <Sheet visible={open} onClose={close} title={word("common.whoIsThisOrder")} subtitle={word("forOthers.pickWhoReceivesIt")} footer={footer}>
+      <View style={s.choices} accessibilityRole="radiogroup" accessibilityLabel={word("forOthers.whoIsThisOrder")}>
         {FOR_WHOM_CHOICES.map((x) => {
           const on = chosen === x.value;
           return (
             <Pressable key={x.value} onPress={() => pickTab(x.value)} style={[s.who, on && s.whoOn]} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${x.title}. ${hint(x.value)}`}>
               <View style={[s.dot, on && s.dotOn]} />
               <View style={{ flex: 1 }}>
-                <Typography variant="body" weight="heavy">{x.value === "me" && profile?.full_name ? `Me · ${firstNameOf(profile.full_name)}` : x.title}</Typography>
+                <Typography variant="body" weight="heavy">{x.value === "me" && profile?.full_name ? word("forOthers.me", { full_name: firstNameOf(profile.full_name) }) : x.title}</Typography>
                 <Typography variant="caption" tone="muted" numberOfLines={2}>{hint(x.value)}</Typography>
               </View>
             </Pressable>
@@ -270,7 +271,7 @@ export function WhoSheet() {
               })
             : null}
           <Pressable onPress={() => { close(); router.push("/location"); }} hitSlop={8} accessibilityRole="button">
-            <Typography variant="label" weight="heavy" tone="primary">+ Add or change my address</Typography>
+            <Typography variant="label" weight="heavy" tone="primary">{word("forOthers.addOrChangeMy")}</Typography>
           </Pressable>
         </View>
       ) : null}
@@ -290,14 +291,14 @@ export function WhoSheet() {
             );
           })}
           <Pressable onPress={() => { setDraft({ ...EMPTY_DRAFT }); set({ tab: "family-new" }); }} hitSlop={8} accessibilityRole="button">
-            <Typography variant="label" weight="heavy" tone="primary">+ Add family</Typography>
+            <Typography variant="label" weight="heavy" tone="primary">{word("common.addFamily")}</Typography>
           </Pressable>
         </View>
       ) : null}
 
       {tab === "someone_else" && savedOthers.length ? (
         <View style={s.part}>
-          <Typography variant="caption" weight="bold" tone="muted">People you&apos;ve sent to</Typography>
+          <Typography variant="caption" weight="bold" tone="muted">{word("forOthers.peopleYouVeSent")}</Typography>
           {savedOthers.map((a) => {
             const on = a.id === location?.addressId;
             return (
@@ -310,53 +311,53 @@ export function WhoSheet() {
               </Pressable>
             );
           })}
-          <Typography variant="caption" weight="bold" tone="muted">Or someone new</Typography>
+          <Typography variant="caption" weight="bold" tone="muted">{word("forOthers.orSomeoneNew")}</Typography>
         </View>
       ) : null}
 
       {receiverForm ? (
         <View style={s.part}>
           {tab === "family-new" ? (
-            <TextField label="Who is it for?" placeholder="For example, Amma & Nanna" value={draft.forName} onChangeText={(v) => setDraft({ forName: v })} maxLength={60} />
+            <TextField label={word("forOthers.whoIsItFor")} placeholder={word("forOthers.forExampleAmmaNanna")} value={draft.forName} onChangeText={(v) => setDraft({ forName: v })} maxLength={60} />
           ) : null}
-          <TextField label="Who receives it" placeholder="Their name" value={draft.name} onChangeText={(v) => setDraft({ name: v })} maxLength={80} autoCapitalize="words" />
+          <TextField label={word("common.whoReceivesIt")} placeholder={word("forOthers.theirName")} value={draft.name} onChangeText={(v) => setDraft({ name: v })} maxLength={80} autoCapitalize="words" />
           <TextField
-            label="Receiver's phone"
-            placeholder="10-digit mobile number"
+            label={word("common.receiverSPhone")}
+            placeholder={word("forOthers.n10DigitMobileNumber")}
             prefix={<Typography tone="muted">+91</Typography>}
             keyboardType="phone-pad"
             value={draft.phone}
             onChangeText={(v) => setDraft({ phone: v.replace(/[^\d ]/g, "") })}
             maxLength={14}
-            hint="The delivery partner calls this number."
+            hint={word("forOthers.theDeliveryPartnerCalls")}
           />
 
-          <Typography variant="caption" weight="bold" tone="muted" style={s.label}>Where to deliver</Typography>
+          <Typography variant="caption" weight="bold" tone="muted" style={s.label}>{word("common.whereToDeliver")}</Typography>
           <View style={s.ways}>
-            <Pressable onPress={() => ask.mutate()} disabled={ask.isPending} style={[s.way, (waiting || point?.requestId) && s.wayOn]} accessibilityRole="button" accessibilityLabel={`Ask ${them} for their location. We make a link you share.`}>
-              <Typography variant="caption" weight="heavy" tone="primary">Ask {them} for their location</Typography>
-              <Typography variant="small" tone="muted" weight="regular">We make a link you share</Typography>
+            <Pressable onPress={() => ask.mutate()} disabled={ask.isPending} style={[s.way, (waiting || point?.requestId) && s.wayOn]} accessibilityRole="button" accessibilityLabel={word("forOthers.askForTheirLocation", { them })}>
+              <Typography variant="caption" weight="heavy" tone="primary">{word("forOthers.ask")}{them}{word("forOthers.forTheirLocation")}</Typography>
+              <Typography variant="small" tone="muted" weight="regular">{word("forOthers.weMakeALink")}</Typography>
             </Pressable>
-            <Pressable onPress={pickOnMap} style={[s.way, point && !point.requestId && s.wayOn]} accessibilityRole="button" accessibilityLabel="Search or pin on map, if you know the place">
-              <Typography variant="caption" weight="heavy">Search or pin on map</Typography>
-              <Typography variant="small" tone="muted" weight="regular">If you know the place</Typography>
+            <Pressable onPress={pickOnMap} style={[s.way, point && !point.requestId && s.wayOn]} accessibilityRole="button" accessibilityLabel={word("forOthers.searchOrPinOnMap")}>
+              <Typography variant="caption" weight="heavy">{word("forOthers.searchOrPinOn")}</Typography>
+              <Typography variant="small" tone="muted" weight="regular">{word("forOthers.ifYouKnowThe")}</Typography>
             </Pressable>
           </View>
 
           {waiting && !point ? (
             <View style={s.waiting} accessibilityLiveRegion="polite">
-              <Typography variant="label" weight="bold">Waiting for {who ?? "them"} to share their location…</Typography>
-              <Typography variant="caption" tone="muted">It shows here as soon as they do. You can keep shopping meanwhile.</Typography>
+              <Typography variant="label" weight="bold">{word("common.waitingFor")}{who ?? word("common.them")}{word("common.toShareTheirLocation")}</Typography>
+              <Typography variant="caption" tone="muted">{word("forOthers.itShowsHereAs")}</Typography>
               <View style={s.linkRow}>
-                <Pressable onPress={() => ask.mutate()} hitSlop={8} accessibilityRole="button"><Typography variant="caption" weight="heavy" tone="primary">Send the link again</Typography></Pressable>
-                <Pressable onPress={() => cancelAsk.mutate()} hitSlop={8} accessibilityRole="button"><Typography variant="caption" weight="heavy" tone="muted">Cancel the request</Typography></Pressable>
+                <Pressable onPress={() => ask.mutate()} hitSlop={8} accessibilityRole="button"><Typography variant="caption" weight="heavy" tone="primary">{word("forOthers.sendTheLinkAgain")}</Typography></Pressable>
+                <Pressable onPress={() => cancelAsk.mutate()} hitSlop={8} accessibilityRole="button"><Typography variant="caption" weight="heavy" tone="muted">{word("forOthers.cancelTheRequest")}</Typography></Pressable>
               </View>
             </View>
           ) : null}
           {stopped && !point ? (
             <View style={s.waiting}>
-              <Typography variant="label" weight="bold">{request.data?.status === "expired" ? "That link has stopped working" : "That request was cancelled"}</Typography>
-              <Pressable onPress={() => { setDraft({ request: null }); ask.mutate(); }} hitSlop={8} accessibilityRole="button"><Typography variant="caption" weight="heavy" tone="primary">Ask again</Typography></Pressable>
+              <Typography variant="label" weight="bold">{request.data?.status === "expired" ? word("forOthers.thatLinkHasStopped") : word("forOthers.thatRequestWasCancelled")}</Typography>
+              <Pressable onPress={() => { setDraft({ request: null }); ask.mutate(); }} hitSlop={8} accessibilityRole="button"><Typography variant="caption" weight="heavy" tone="primary">{word("common.askAgain")}</Typography></Pressable>
             </View>
           ) : null}
 
@@ -368,17 +369,17 @@ export function WhoSheet() {
                 <Typography variant="caption" tone="muted">{[point.landmark ? `Near ${point.landmark}` : null, point.requestId ? `shared by ${them}` : null].filter(Boolean).join(" · ") || point.city}</Typography>
               </View>
               <Typography variant="small" weight="heavy" tone={serving.isSuccess && !served ? "danger" : "mint"}>
-                {serving.isLoading ? "Checking…" : !served ? "We don't deliver here yet" : soon?.on ? openingSoonLine(soon) : quick ? `✓ Delivers in ${promiseLabel(quick, "min")}` : "✓ 2-day delivery"}
+                {serving.isLoading ? word("forOthers.checking") : !served ? word("forOthers.weDonTDeliver") : soon?.on ? openingSoonLine(soon) : quick ? word("forOthers.deliversIn", { quick: promiseLabel(quick, "min") }) : word("forOthers.n2DayDelivery")}
               </Typography>
             </View>
           ) : null}
           {point && !point.house ? (
-            <TextField label="House, flat or building" placeholder="For example, Plot 14" value={draft.house} onChangeText={(v) => setDraft({ house: v })} maxLength={120} />
+            <TextField label={word("common.houseFlatOrBuilding")} placeholder={word("forOthers.forExamplePlot14")} value={draft.house} onChangeText={(v) => setDraft({ house: v })} maxLength={120} />
           ) : null}
 
           <TextField
-            label="Note for the delivery partner"
-            placeholder={who ? `For example: ring the bell, ask for ${who}` : "For example: ring the bell twice"}
+            label={word("common.noteForTheDelivery")}
+            placeholder={who ? word("forOthers.forExampleRingTheBell", { who }) : word("forOthers.forExampleRingThe")}
             value={note}
             onChangeText={(v) => set({ note: v })}
             maxLength={200}
@@ -386,18 +387,18 @@ export function WhoSheet() {
 
           {tab === "someone_else" ? (
             <Pressable onPress={() => setDraft({ save: !draft.save })} style={s.toggle} accessibilityRole="switch" accessibilityState={{ checked: draft.save }}>
-              <Switch value={draft.save} onValueChange={(v) => setDraft({ save: v })} trackColor={{ true: c.primary, false: c.line }} thumbColor={c.onPrimary} accessibilityLabel={`Save ${them} for next time`} />
-              <Typography variant="label" weight="semibold" style={{ flex: 1 }}>Save {them} for next time</Typography>
+              <Switch value={draft.save} onValueChange={(v) => setDraft({ save: v })} trackColor={{ true: c.primary, false: c.line }} thumbColor={c.onPrimary} accessibilityLabel={word("forOthers.saveForNextTime", { them })} />
+              <Typography variant="label" weight="semibold" style={{ flex: 1 }}>{word("forOthers.save")}{them}{word("forOthers.forNextTime")}</Typography>
             </Pressable>
           ) : null}
 
           <View style={s.privacy}>
             <Ionicons name="shield-checkmark-outline" size={18} color={c.muted} />
             <Typography variant="caption" style={{ flex: 1 }}>
-              Your delivery partner sees <Typography variant="caption" weight="heavy">{who ? `${who}'s` : "the receiver's"} name and number</Typography> and calls {them}, not you. They call you only if {who ?? "the receiver"} doesn&apos;t pick up. {who ? `${who}'s` : "Their"} number is hidden from them once the order is delivered.
+              {word("common.yourDeliveryPartnerSees")}<Typography variant="caption" weight="heavy">{who ? word("forOthers.s", { who }) : word("forOthers.theReceiverS")}{word("common.nameAndNumber")}</Typography>{word("common.andCalls")}{them}{word("common.notYouTheyCall")}{who ?? word("forOthers.theReceiver")}{word("forOthers.doesnTPickUp")}{who ? word("forOthers.s", { who }) : word("common.their")}{word("common.numberIsHiddenFrom")}
             </Typography>
           </View>
-          <Typography variant="caption" tone="muted">After you order, you can share a link so {them} can follow the delivery.</Typography>
+          <Typography variant="caption" tone="muted">{word("forOthers.afterYouOrderYou")}{them}{word("forOthers.canFollowTheDelivery")}</Typography>
         </View>
       ) : null}
     </Sheet>

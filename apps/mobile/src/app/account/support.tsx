@@ -13,6 +13,7 @@ import { openWithLogin } from "@/lib/login";
 import { companyLineOf, formatSupportPhone, grievanceTextOf } from "@ration/shared";
 import { useAuth } from "@/stores/auth";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 
 export default function SupportScreen() {
@@ -37,38 +38,38 @@ export default function SupportScreen() {
   );
   // No phone / mail app (common on emulators and some phones): say so instead of failing silently.
   const open = (url: string, app: string, fallback?: string) =>
-    void Linking.openURL(url).catch(() => Alert.alert("Could not open", `${app} is not available on this phone.${fallback ? ` Write to us at ${fallback}.` : ""}`));
+    void Linking.openURL(url).catch(() => Alert.alert(word("account.couldNotOpen"), word("account.isNotAvailableOn", { app, value: fallback ? word("account.writeToUsAt", { fallback }) : "" })));
 
   return (
     <Screen scroll edges={["bottom"]}>
-      <Stack.Screen options={{ title: "Talk to us" }} />
+      <Stack.Screen options={{ title: word("common.talkToUs2") }} />
       <View style={styles.actions}>
-        <Pressable onPress={() => openWithLogin("/help/new", "Log in to chat with us.")} style={styles.action} accessibilityRole="button" accessibilityLabel="Chat with us">
+        <Pressable onPress={() => openWithLogin("/help/new", "Log in to chat with us.")} style={styles.action} accessibilityRole="button" accessibilityLabel={word("common.chatWithUs")}>
           <Ionicons name="chatbubbles-outline" size={24} color={c.primaryInk} />
-          <Typography variant="label" weight="semibold">Chat with us</Typography>
+          <Typography variant="label" weight="semibold">{word("common.chatWithUs")}</Typography>
         </Pressable>
         {SUPPORT_PHONE ? (
-          <Pressable onPress={() => open(`tel:${SUPPORT_PHONE}`, "the phone app")} style={styles.action} accessibilityRole="button" accessibilityLabel={`Call us on ${formatSupportPhone(company.supportPhone!)}`}>
+          <Pressable onPress={() => open(`tel:${SUPPORT_PHONE}`, "the phone app")} style={styles.action} accessibilityRole="button" accessibilityLabel={word("account.callUsOn", { supportPhone: formatSupportPhone(company.supportPhone!) })}>
             <Ionicons name="call-outline" size={24} color={c.primaryInk} />
-            <Typography variant="label" weight="semibold">Call us</Typography>
+            <Typography variant="label" weight="semibold">{word("account.callUs")}</Typography>
           </Pressable>
         ) : null}
-        <Pressable onPress={() => open(`mailto:${SUPPORT_EMAIL}`, "an email app", SUPPORT_EMAIL)} style={styles.action} accessibilityRole="button" accessibilityLabel="Email us">
+        <Pressable onPress={() => open(`mailto:${SUPPORT_EMAIL}`, "an email app", SUPPORT_EMAIL)} style={styles.action} accessibilityRole="button" accessibilityLabel={word("account.emailUs")}>
           <Ionicons name="mail-outline" size={24} color={c.primaryInk} />
-          <Typography variant="label" weight="semibold">Email</Typography>
+          <Typography variant="label" weight="semibold">{word("account.email")}</Typography>
         </Pressable>
       </View>
       {SUPPORT_PHONE ? (
-        <Pressable onPress={() => open(`tel:${SUPPORT_PHONE}`, "the phone app")} accessibilityRole="link" accessibilityLabel={`Call us on ${formatSupportPhone(company.supportPhone!)}`} style={styles.phone}>
-          <Typography variant="caption" tone="muted">Support line: <Typography variant="caption" weight="semibold" style={{ color: c.primaryInk }}>{formatSupportPhone(company.supportPhone!)}</Typography></Typography>
+        <Pressable onPress={() => open(`tel:${SUPPORT_PHONE}`, "the phone app")} accessibilityRole="link" accessibilityLabel={word("account.callUsOn", { supportPhone: formatSupportPhone(company.supportPhone!) })} style={styles.phone}>
+          <Typography variant="caption" tone="muted">{word("account.supportLine")}<Typography variant="caption" weight="semibold" style={{ color: c.primaryInk }}>{formatSupportPhone(company.supportPhone!)}</Typography></Typography>
         </Pressable>
       ) : null}
 
       {signedIn ? (
         <>
           <View style={styles.requestsHeader}>
-            <Typography variant="heading" style={{ flex: 1 }}>Your help requests</Typography>
-            <Button title="New help request" size="sm" left={<Ionicons name="add" size={18} color={c.onPrimary} />} onPress={() => router.push("/help/new")} />
+            <Typography variant="heading" style={{ flex: 1 }}>{word("common.yourHelpRequests")}</Typography>
+            <Button title={word("common.newHelpRequest")} size="sm" left={<Ionicons name="add" size={18} color={c.onPrimary} />} onPress={() => router.push("/help/new")} />
           </View>
           {tickets.isLoading ? (
             <ActivityIndicator color={c.primaryInk} style={{ marginVertical: spacing.md }} />
@@ -76,13 +77,13 @@ export default function SupportScreen() {
             tickets.data.map((t) => <TicketRow key={t.id} ticket={t} label={playbookLabel(playbooks.data, t.category)} />)
           ) : (
             <Typography variant="caption" tone="muted">
-              {tickets.isError ? "We could not load your help requests. Please try again." : "No help requests yet. For a problem with an order, open the order and tap Get help."}
+              {tickets.isError ? word("account.weCouldNotLoad") : word("account.noHelpRequestsYet")}
             </Typography>
           )}
         </>
       ) : null}
 
-      <Typography variant="heading" style={{ marginTop: spacing.xl, marginBottom: spacing.sm }}>Common questions</Typography>
+      <Typography variant="heading" style={{ marginTop: spacing.xl, marginBottom: spacing.sm }}>{word("account.commonQuestions")}</Typography>
       {faq.map((f) => (
         <View key={f.q} style={styles.faq}>
           <Typography variant="label" weight="semibold">{f.q}</Typography>
@@ -92,11 +93,11 @@ export default function SupportScreen() {
 
       {/* The grievance officer and the brand line (Consumer Protection (E-Commerce) Rules; brandlegal build). */}
       <View style={styles.faq}>
-        <Typography variant="label" weight="semibold">Grievance officer</Typography>
-        <Typography variant="caption" tone="muted" selectable>{grievanceTextOf(company) ?? `To be added. Until then, write to ${SUPPORT_EMAIL}.`} We acknowledge a complaint within 48 hours and resolve it within one month.</Typography>
+        <Typography variant="label" weight="semibold">{word("account.grievanceOfficer")}</Typography>
+        <Typography variant="caption" tone="muted" selectable>{grievanceTextOf(company) ?? word("account.toBeAddedUntil", { SUPPORT_EMAIL })}{word("common.weAcknowledgeAComplaint")}</Typography>
       </View>
       <Pressable onPress={() => router.push("/account/about")} accessibilityRole="link" style={styles.phone}>
-        <Typography variant="caption" tone="muted">{companyLineOf(company)}. <Typography variant="caption" weight="semibold" style={{ color: c.primaryInk }}>Company details</Typography></Typography>
+        <Typography variant="caption" tone="muted">{companyLineOf(company)}. <Typography variant="caption" weight="semibold" style={{ color: c.primaryInk }}>{word("common.companyDetails")}</Typography></Typography>
       </Pressable>
     </Screen>
   );

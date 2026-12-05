@@ -8,6 +8,7 @@ import { OpenWaitlistForm } from "@/components/location/OpenWaitlist";
 import { Button } from "@/components/ui";
 import { browseApi } from "@/lib/browse";
 import { useAuth } from "@/stores/auth";
+import { word } from "@ration/shared/src/words";
 
 /**
  * "We don't deliver here yet": the customer can ask for one message when we do. Saved with their
@@ -32,8 +33,8 @@ export function AreaWaitlist({ at }: { at: { lat: number; lng: number; label?: s
   if (joined.data) {
     return (
       <div className="mt-2 space-y-1 text-ink" aria-live="polite">
-        <p>You are on the list. We will message you once when we deliver here.</p>
-        <Button size="sm" variant="ghost" loading={leave.isPending} onClick={() => leave.mutate()}>Remove me</Button>
+        <p>{word("location.youAreOnThe")}</p>
+        <Button size="sm" variant="ghost" loading={leave.isPending} onClick={() => leave.mutate()}>{word("location.removeMe")}</Button>
       </div>
     );
   }
@@ -41,9 +42,9 @@ export function AreaWaitlist({ at }: { at: { lat: number; lng: number; label?: s
     <div className="mt-2 space-y-2 text-ink">
       <label className="flex items-start gap-2">
         <input type="checkbox" className="mt-1 h-4 w-4 accent-primary" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-        <span>Message me once when RationMart delivers here. We keep this place with your account for up to 12 months, then delete it.</span>
+        <span>{word("location.messageMeOnceWhen")}</span>
       </label>
-      <Button size="sm" variant="secondary" disabled={!consent} loading={join.isPending} onClick={() => join.mutate()}>Tell me when you deliver here</Button>
+      <Button size="sm" variant="secondary" disabled={!consent} loading={join.isPending} onClick={() => join.mutate()}>{word("location.tellMeWhenYou")}</Button>
       {join.isError ? <p className="text-danger-ink" role="alert">{describeBrowseError(join.error)}</p> : null}
     </div>
   );

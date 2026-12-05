@@ -11,6 +11,7 @@ import { ReportAi } from "@/components/ai/ReportAi";
 import { AiBadge, Button, Card } from "@/components/ui";
 import { aiApi, catalogApi, uspApi } from "@/lib/api";
 import { MAX_PER_LINE, useCart } from "@/stores/cart";
+import { word } from "@ration/shared/src/words";
 
 type Line = PhotoReadingLine & { typed?: boolean };
 type Choice = { productId: string | null; packs: number };
@@ -23,14 +24,14 @@ const BOX: Record<PhotoReadingLine["status"], string> = {
 };
 
 /** The photo with each line the reader found boxed and numbered (the boxes are fractions of the photo). */
-export function MarkedPhoto({ src, lines, alt = "Your list", onPick }: { src: string; lines: Pick<PhotoReadingLine, "n" | "box" | "status">[]; alt?: string; onPick?: (n: number) => void }) {
+export function MarkedPhoto({ src, lines, alt = word("common.yourList"), onPick }: { src: string; lines: Pick<PhotoReadingLine, "n" | "box" | "status">[]; alt?: string; onPick?: (n: number) => void }) {
   return (
     <div className="relative w-full overflow-hidden rounded-card border border-line bg-sunken">
       {/* eslint-disable-next-line @next/next/no-img-element -- the customer's own photo (data URL), never sent to an image optimiser */}
       <img src={src} alt={alt} className="block h-auto w-full" />
       {/* A line without its place on the photo (a reading made elsewhere) is listed below, not boxed. */}
       {lines.filter((l) => Array.isArray(l.box) && l.box.length === 4).map((l) => (
-        <button key={l.n} type="button" onClick={() => onPick?.(l.n)} aria-label={`Line ${l.n}`}
+        <button key={l.n} type="button" onClick={() => onPick?.(l.n)} aria-label={word("ai.line", { n: l.n })}
           className={`absolute rounded border-2 ${BOX[l.status]}`}
           style={{ left: `${l.box[0] * 100}%`, top: `${l.box[1] * 100}%`, width: `${l.box[2] * 100}%`, height: `${l.box[3] * 100}%` }}>
           <span className="absolute -left-2 -top-2 grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1 text-micro font-bold text-page">{l.n}</span>
@@ -106,55 +107,55 @@ export function PhotoReadingReview({ storeId, src, recommendationId, reading, on
 
   return (
     <Card className="space-y-4">
-      <AiLabel>Read by AI on RationMart&apos;s computer. Each line is marked on your photo with the item we matched and how sure we are. Check each one; nothing is added until you press Add to cart.</AiLabel>
-      {reading.ai_unavailable ? <p className="text-xs text-gold-ink">Some lines could not be matched right now. Search for those.</p> : null}
-      <ReportAi feature="photo_reading" asked="(a photo of a list, not kept)" recommendationId={recommendationId}
+      <AiLabel>{word("ai.readByAiOn")}</AiLabel>
+      {reading.ai_unavailable ? <p className="text-xs text-gold-ink">{word("common.someLinesCouldNot")}</p> : null}
+      <ReportAi feature="photo_reading" asked={word("common.aPhotoOfA")} recommendationId={recommendationId}
         answer={() => reading.lines.map((l) => `${l.n}. ${l.text || "(not read)"} → ${l.candidates[0]?.name ?? "no match"}`).join("\n")} />
       <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="space-y-2">
           {src ? <MarkedPhoto src={src} lines={lines} onPick={jump} /> : null}
-          <p className="text-xs text-muted"><span className="text-mint-ink">Green</span>: matched · <span className="text-gold-ink">yellow</span>: read, no match here · <span className="text-danger-ink">red</span>: couldn&apos;t read, please type it.{sendLabel ? "" : " The photo is not kept."}</p>
+          <p className="text-xs text-muted"><span className="text-mint-ink">{word("ai.green")}</span>{word("ai.matched")}<span className="text-gold-ink">{word("ai.yellow")}</span>{word("ai.readNoMatchHere")}<span className="text-danger-ink">{word("ai.red")}</span>{word("ai.couldnTReadPlease")}{sendLabel ? "" : word("ai.thePhotoIsNot")}</p>
         </div>
         <ol className="divide-y divide-line-soft">
-          {!lines.length ? <li className="py-3 text-sm text-muted">No writing was found on this photo. Take it again in good light, or type your list.</li> : null}
+          {!lines.length ? <li className="py-3 text-sm text-muted">{word("ai.noWritingWasFound")}</li> : null}
           {lines.map((l, i) => (
             <li key={l.n} id={`photo-line-${l.n}`} className="space-y-2 py-3">
               <p className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1 text-micro font-bold text-page">{l.n}</span>
-                {l.status === "unread" ? <span className="font-semibold text-danger-ink">Couldn&apos;t read this line</span> : <span className="font-semibold">“{l.text}”</span>}
+                {l.status === "unread" ? <span className="font-semibold text-danger-ink">{word("ai.couldnTReadThis")}</span> : <span className="font-semibold">“{l.text}”</span>}
                 {l.status !== "unread" && !l.typed ? <Sureness value={l.confidence} /> : null}
-                {l.typed ? <span className="text-xs text-muted">typed by you</span> : l.matched_by === "ai" ? <AiBadge /> : null}
+                {l.typed ? <span className="text-xs text-muted">{word("ai.typedByYou")}</span> : l.matched_by === "ai" ? <AiBadge /> : null}
               </p>
               {l.status === "unread" ? (
                 <div className="flex gap-2">
-                  <input value={typed[l.n] ?? ""} onChange={(e) => setTyped({ ...typed, [l.n]: e.target.value })} maxLength={80} placeholder="Type what this line says, e.g. Sugar 1 kg"
-                    aria-label={`What line ${l.n} says`} className="h-10 min-w-0 flex-1 rounded-lg border border-line bg-card px-2 text-sm text-ink" />
-                  <Button size="sm" variant="secondary" loading={find.isPending && find.variables === i} onClick={() => { setError(null); find.mutate(i); }}>Find</Button>
+                  <input value={typed[l.n] ?? ""} onChange={(e) => setTyped({ ...typed, [l.n]: e.target.value })} maxLength={80} placeholder={word("ai.typeWhatThisLine")}
+                    aria-label={word("ai.whatLineSays", { n: l.n })} className="h-10 min-w-0 flex-1 rounded-lg border border-line bg-card px-2 text-sm text-ink" />
+                  <Button size="sm" variant="secondary" loading={find.isPending && find.variables === i} onClick={() => { setError(null); find.mutate(i); }}>{word("common.find")}</Button>
                 </div>
               ) : l.candidates.length === 0 ? (
-                <p className="text-sm text-muted">No match at this store. <Link className="text-primary-ink underline" href={`/search?q=${encodeURIComponent(l.search_terms[0] ?? l.text)}`}>Search for it</Link></p>
+                <p className="text-sm text-muted">{word("ai.noMatchAtThis")}<Link className="text-primary-ink underline" href={`/search?q=${encodeURIComponent(l.search_terms[0] ?? l.text)}`}>{word("common.searchForIt")}</Link></p>
               ) : (
                 <fieldset className="space-y-1">
-                  <legend className="sr-only">Item for line {l.n}</legend>
+                  <legend className="sr-only">{word("ai.itemForLine")}{l.n}</legend>
                   {l.candidates.map((c) => (
                     <label key={c.product_id} className={`flex items-center gap-2 text-sm ${c.available ? "" : "opacity-60"}`}>
                       <input type="radio" name={`photo-line-${i}`} disabled={!c.available} checked={choices[i]?.productId === c.product_id} onChange={() => setChoice(i, { productId: c.product_id })} />
                       <span className="flex-1">{c.name}{c.brand ? ` · ${c.brand}` : ""} <span className="text-muted">· {c.unit}</span></span>
-                      <span>{c.available ? formatInr(c.price) : "Out of stock"}</span>
+                      <span>{c.available ? formatInr(c.price) : word("common.outOfStock2")}</span>
                     </label>
                   ))}
                   <label className="flex items-center gap-2 text-sm text-muted">
                     <input type="radio" name={`photo-line-${i}`} checked={choices[i]?.productId === null} onChange={() => setChoice(i, { productId: null })} />
-                    Skip this line
+                    {word("ai.skipThisLine")}
                   </label>
                 </fieldset>
               )}
               {choices[i]?.productId ? (
                 <div className="flex items-center gap-2 text-sm">
-                  <span className="text-muted">Packs</span>
-                  <Button size="sm" variant="secondary" aria-label={`Fewer packs for line ${l.n}`} onClick={() => setChoice(i, { packs: Math.max(1, choices[i].packs - 1) })}>−</Button>
+                  <span className="text-muted">{word("common.packs2")}</span>
+                  <Button size="sm" variant="secondary" aria-label={word("ai.fewerPacksForLine", { n: l.n })} onClick={() => setChoice(i, { packs: Math.max(1, choices[i].packs - 1) })}>−</Button>
                   <span aria-live="polite" className="w-6 text-center">{choices[i].packs}</span>
-                  <Button size="sm" variant="secondary" aria-label={`More packs for line ${l.n}`} onClick={() => setChoice(i, { packs: Math.min(MAX_PER_LINE, choices[i].packs + 1) })}>+</Button>
+                  <Button size="sm" variant="secondary" aria-label={word("ai.morePacksForLine", { n: l.n })} onClick={() => setChoice(i, { packs: Math.min(MAX_PER_LINE, choices[i].packs + 1) })}>+</Button>
                 </div>
               ) : null}
             </li>
@@ -163,10 +164,10 @@ export function PhotoReadingReview({ storeId, src, recommendationId, reading, on
       </div>
       {error ? <p className="text-sm text-danger-ink" role="alert">{error}</p> : null}
       <div className="flex flex-wrap gap-2">
-        <Button disabled={!chosen} loading={addToCart.isPending} onClick={() => { setError(null); addToCart.mutate(); }}>Add {chosen} item{chosen === 1 ? "" : "s"} to cart</Button>
-        <Button variant="ghost" onClick={onDiscard}>Discard</Button>
+        <Button disabled={!chosen} loading={addToCart.isPending} onClick={() => { setError(null); addToCart.mutate(); }}>{word("common.add3")}{chosen}{word("common.item")}{chosen === 1 ? "" : word("common.s")}{word("ai.toCart")}</Button>
+        <Button variant="ghost" onClick={onDiscard}>{word("common.discard")}</Button>
       </div>
-      <p className="text-sm text-muted">{sendLabel ?? <>Not right? <button type="button" className="font-semibold text-primary-ink underline" onClick={onSendToStore}>Send the photo to the store instead</button>: they read it and call you to confirm before packing.</>}</p>
+      <p className="text-sm text-muted">{sendLabel ?? <>{word("common.notRight")}<button type="button" className="font-semibold text-primary-ink underline" onClick={onSendToStore}>{word("ai.sendThePhotoTo")}</button>{word("ai.theyReadItAnd")}</>}</p>
     </Card>
   );
 }

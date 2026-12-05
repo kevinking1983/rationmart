@@ -10,6 +10,7 @@ import { accountKeys, myAccountApi } from "@/lib/api/myAccount";
 import { registerForPush, usePushAllowed } from "@/lib/push";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -47,65 +48,65 @@ export default function NotificationsScreen() {
   const setOrderUpdates = (on: boolean) => {
     if (on) return save.mutate({ order_updates: true });
     Alert.alert(
-      "Turn off order updates?",
-      "You won't hear when your order is packed, on its way or delivered. You can still follow it in the app.",
+      word("account.turnOffOrderUpdates"),
+      word("account.youWonTHearWhen"),
       [
-        { text: "Keep them on", style: "cancel" },
-        { text: "Turn off", style: "destructive", onPress: () => save.mutate({ order_updates: false }) },
+        { text: word("account.keepThemOn"), style: "cancel" },
+        { text: word("account.turnOff"), style: "destructive", onPress: () => save.mutate({ order_updates: false }) },
       ],
     );
   };
 
   return (
     <Screen padded={false} edges={["bottom"]}>
-      <Stack.Screen options={{ title: "Notifications" }} />
+      <Stack.Screen options={{ title: word("account.notifications") }} />
       <ScrollView contentContainerStyle={s.scroll}>
         {pushAllowed === false ? (
           <View style={s.phoneOff}>
-            <Typography variant="label" weight="heavy">Notifications are off on this phone</Typography>
-            <Typography variant="caption" tone="muted">Turn them on to know when your order is on its way and when we reply to you.</Typography>
+            <Typography variant="label" weight="heavy">{word("account.notificationsAreOffOn")}</Typography>
+            <Typography variant="caption" tone="muted">{word("account.turnThemOnTo")}</Typography>
             <View style={{ flexDirection: "row", gap: 8 }}>
-              <Button title="Turn on" size="sm" onPress={() => void turnOnPhone()} />
-              <Button title="Phone settings" size="sm" variant="ghost" onPress={() => void Linking.openSettings()} />
+              <Button title={word("account.turnOn")} size="sm" onPress={() => void turnOnPhone()} />
+              <Button title={word("account.phoneSettings")} size="sm" variant="ghost" onPress={() => void Linking.openSettings()} />
             </View>
           </View>
         ) : null}
 
         {prefs.isLoading ? (
-          <ActivityIndicator color={c.primaryInk} style={{ marginTop: 32 }} accessibilityLabel="Loading" />
+          <ActivityIndicator color={c.primaryInk} style={{ marginTop: 32 }} accessibilityLabel={word("common.loading")} />
         ) : !p ? (
           <View style={[s.intro, { gap: 12, marginTop: 24, alignItems: "center" }]}>
-            <Typography tone="muted" center>Could not load your choices. Check your internet connection.</Typography>
-            <Button title="Try again" variant="secondary" onPress={() => void prefs.refetch()} />
+            <Typography tone="muted" center>{word("account.couldNotLoadYourChoices")}</Typography>
+            <Button title={word("common.tryAgain")} variant="secondary" onPress={() => void prefs.refetch()} />
           </View>
         ) : (
           <>
-            <Group label="Your orders">
+            <Group label={word("common.yourOrders")}>
               <SettingRow
-                title="Order updates"
-                subtitle="When your order is packed, on its way and delivered"
-                right={<Switch value={p.order_updates} onValueChange={setOrderUpdates} disabled={save.isPending} trackColor={{ false: c.line, true: c.primary }} thumbColor={c.card} accessibilityLabel="Order updates" />}
+                title={word("account.orderUpdates")}
+                subtitle={word("account.whenYourOrderIs")}
+                right={<Switch value={p.order_updates} onValueChange={setOrderUpdates} disabled={save.isPending} trackColor={{ false: c.line, true: c.primary }} thumbColor={c.card} accessibilityLabel={word("account.orderUpdates")} />}
               />
             </Group>
             {/* b2border build (0151): Business messages. The standing order's evening message is the business's own order: always sent. */}
             {hasBusiness ? (
-              <Group label="Business">
-                <SettingRow title="Business messages" subtitle={BUSINESS_MESSAGES_LINE} value="Always on" />
+              <Group label={word("common.business")}>
+                <SettingRow title={word("account.businessMessages")} subtitle={BUSINESS_MESSAGES_LINE} value={word("account.alwaysOn")} />
               </Group>
             ) : null}
-            <Group label="Offers">
+            <Group label={word("account.offers")}>
               <View style={s.offers}>
-                <Typography variant="body" weight="bold">Offers and new arrivals</Typography>
+                <Typography variant="body" weight="bold">{word("account.offersAndNewArrivals")}</Typography>
                 <Segmented
                   options={OFFERS_CHOICES.map((o) => ({ value: o.value, label: o.label }))}
                   value={p.offers}
                   onChange={(v) => save.mutate({ offers: v })}
-                  accessibilityLabel="How often to hear about offers"
+                  accessibilityLabel={word("account.howOftenToHear")}
                 />
                 <Typography variant="small" tone="muted">{OFFERS_CHOICES.find((o) => o.value === p.offers)?.hint}</Typography>
               </View>
             </Group>
-            {save.isError ? <Typography variant="caption" tone="danger" style={s.note} accessibilityLiveRegion="polite">That didn&apos;t save. Check your internet connection and try again.</Typography> : null}
+            {save.isError ? <Typography variant="caption" tone="danger" style={s.note} accessibilityLiveRegion="polite">{word("account.thatDidnTSave")}</Typography> : null}
           </>
         )}
       </ScrollView>

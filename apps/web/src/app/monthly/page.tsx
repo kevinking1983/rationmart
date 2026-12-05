@@ -15,6 +15,7 @@ import { catalogApi, notifierApi } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
 import { MAX_PER_LINE, useCart } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 type Line = { product: Product; quantity: number; similarFor: string | null };
 
@@ -55,8 +56,8 @@ function Monthly({ storeId }: { storeId: string }) {
   if (!store) {
     return (
       <section className={`${card} mt-5`}>
-        <h1 className="text-section font-extrabold">Set your delivery location</h1>
-        <p className="text-caption text-muted">The list uses today&apos;s prices and stock at the store that delivers to you.</p>
+        <h1 className="text-section font-extrabold">{word("common.setYourDeliveryLocation")}</h1>
+        <p className="text-caption text-muted">{word("monthly.theListUsesToday")}</p>
       </section>
     );
   }
@@ -64,8 +65,8 @@ function Monthly({ storeId }: { storeId: string }) {
   if (list.isError) {
     return (
       <section className={`${card} mt-5`}>
-        <p className="text-body text-muted">Could not load the list. Check your internet connection.</p>
-        <Button variant="secondary" className="mt-3" onClick={() => void list.refetch()}>Try again</Button>
+        <p className="text-body text-muted">{word("monthly.couldNotLoadThe")}</p>
+        <Button variant="secondary" className="mt-3" onClick={() => void list.refetch()}>{word("common.tryAgain")}</Button>
       </section>
     );
   }
@@ -84,7 +85,7 @@ function Monthly({ storeId }: { storeId: string }) {
       for (let i = 0; i < times; i++) add(l.product, storeId);
       if (times > 0) n += 1;
     }
-    if (!n) return setNote("Those aren't in stock here right now.");
+    if (!n) return setNote(word("monthly.thoseArenTIn"));
     router.push("/checkout");
   };
   const shown = <T extends { product_id: string }>(arr: T[]) => arr.filter((x) => !added.includes(x.product_id));
@@ -92,10 +93,10 @@ function Monthly({ storeId }: { storeId: string }) {
   if (!d || (!lines?.length && !d.left_out.length && !d.over_budget.length)) {
     return (
       <section className="mt-5 rounded-[20px] bg-mint p-4">
-        <Eyebrow tone="primary">Your monthly list</Eyebrow>
-        <h1 className="mt-0.5 text-section font-extrabold">A month of staples, in one list</h1>
-        <p className="text-caption text-muted">Tell us your budget and how many eat at home. We suggest the staples; you choose what stays.</p>
-        <Link href="/account/plan" className="mt-3 inline-flex h-10 items-center rounded-btn bg-primary px-4 text-label font-extrabold text-on-primary">Make my list</Link>
+        <Eyebrow tone="primary">{word("common.yourMonthlyList")}</Eyebrow>
+        <h1 className="mt-0.5 text-section font-extrabold">{word("common.aMonthOfStaples")}</h1>
+        <p className="text-caption text-muted">{word("common.tellUsYourBudget")}</p>
+        <Link href="/account/plan" className="mt-3 inline-flex h-10 items-center rounded-btn bg-primary px-4 text-label font-extrabold text-on-primary">{word("common.makeMyList")}</Link>
       </section>
     );
   }
@@ -103,11 +104,11 @@ function Monthly({ storeId }: { storeId: string }) {
   return (
     <div className="space-y-3.5 py-5 lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
       <section className={card} aria-labelledby="monthly-title">
-        <Eyebrow>The monthly list · {d.month.split(" ")[0]}</Eyebrow>
-        <h1 id="monthly-title" className="mt-0.5 text-section font-extrabold">{lines?.length ?? 0} {(lines?.length ?? 0) === 1 ? "item" : "items"} · {formatInr(total)}</h1>
+        <Eyebrow>{word("monthly.theMonthlyList2")}{d.month.split(" ")[0]}</Eyebrow>
+        <h1 id="monthly-title" className="mt-0.5 text-section font-extrabold">{lines?.length ?? 0} {(lines?.length ?? 0) === 1 ? word("common.item3") : word("common.items2")} · {formatInr(total)}</h1>
         <p className="text-caption text-muted">
-          {d.budget ? (total <= d.budget ? `Fits your monthly budget of ${formatInr(d.budget)}. ` : `A little over your monthly budget of ${formatInr(d.budget)}. `) : ""}
-          Change any amount; remove anything.
+          {d.budget ? (total <= d.budget ? word("monthly.fitsYourMonthlyBudgetOf", { budget: formatInr(d.budget) }) : word("monthly.aLittleOverYourMonthly", { budget: formatInr(d.budget) })) : ""}
+          {word("monthly.changeAnyAmountRemove")}
         </p>
         <ul className="mt-2 divide-y divide-line-soft">
           {(lines ?? []).map((l, i) => (
@@ -115,70 +116,70 @@ function Monthly({ storeId }: { storeId: string }) {
               <Thumb src={l.product.images[0]} alt="" className="h-11 w-11 rounded-btn" />
               <div className="min-w-0 flex-1">
                 <p className="text-body font-semibold">{l.product.name} <span className="text-caption font-normal text-muted">· {l.product.unit_label} · {formatInr(l.product.price)}</span></p>
-                {l.similarFor ? <p className="mt-0.5 flex items-center gap-1.5 text-small text-muted"><Tag label="Similar" tone="cream" /> for {l.similarFor}, out of stock</p> : null}
-                {l.product.available <= 0 ? <p className="text-small text-danger-ink">Out of stock right now</p> : null}
+                {l.similarFor ? <p className="mt-0.5 flex items-center gap-1.5 text-small text-muted"><Tag label={word("monthly.similar")} tone="cream" />{word("common.for")}{l.similarFor}{word("common.outOfStock")}</p> : null}
+                {l.product.available <= 0 ? <p className="text-small text-danger-ink">{word("common.outOfStockRight")}</p> : null}
               </div>
               <span className="inline-flex items-center gap-1 rounded-btn bg-primary text-on-primary">
-                <button type="button" className="h-8 w-8 cursor-pointer font-bold" aria-label={`One less ${l.product.name}`} onClick={() => setQty(i, l.quantity - 1)}>−</button>
+                <button type="button" className="h-8 w-8 cursor-pointer font-bold" aria-label={word("common.oneLess2", { name: l.product.name })} onClick={() => setQty(i, l.quantity - 1)}>−</button>
                 <span className="w-5 text-center text-caption font-extrabold" aria-live="polite">{l.quantity}</span>
-                <button type="button" className="h-8 w-8 cursor-pointer font-bold" aria-label={`One more ${l.product.name}`} onClick={() => setQty(i, l.quantity + 1)}>+</button>
+                <button type="button" className="h-8 w-8 cursor-pointer font-bold" aria-label={word("common.oneMore2", { name: l.product.name })} onClick={() => setQty(i, l.quantity + 1)}>+</button>
               </span>
               <span className="w-20 text-right text-body font-extrabold">{formatInr(l.product.price * l.quantity)}</span>
             </li>
           ))}
         </ul>
-        <p className="mt-2 flex justify-between border-t border-line pt-3 text-card-title font-extrabold"><span>Total</span><span>{formatInr(total)}</span></p>
+        <p className="mt-2 flex justify-between border-t border-line pt-3 text-card-title font-extrabold"><span>{word("monthly.total")}</span><span>{formatInr(total)}</span></p>
         {note ? <p className="mt-2 text-caption font-semibold text-mint-ink" role="status">{note}</p> : null}
         <div className="mt-3.5 flex flex-wrap gap-2">
-          <Button disabled={!lines?.length} onClick={approve}>Approve and add to cart</Button>
-          <Link href={`/account/plan`} className="inline-flex h-10 items-center rounded-btn border-[1.5px] border-primary-ink px-4 text-label font-extrabold text-primary-ink hover:bg-mint">Edit</Link>
+          <Button disabled={!lines?.length} onClick={approve}>{word("monthly.approveAndAddTo")}</Button>
+          <Link href={`/account/plan`} className="inline-flex h-10 items-center rounded-btn border-[1.5px] border-primary-ink px-4 text-label font-extrabold text-primary-ink hover:bg-mint">{word("common.edit")}</Link>
         </div>
-        <p className="mt-2 text-small text-muted">The list is yours: nothing is added, swapped or paid without your tap.</p>
+        <p className="mt-2 text-small text-muted">{word("monthly.theListIsYours")}</p>
       </section>
 
       <div className="space-y-3.5">
         {shown(d.left_out).length ? (
-          <section className={card} aria-label="Left out this month">
-            <Eyebrow>Left out this month</Eyebrow>
+          <section className={card} aria-label={word("monthly.leftOutThisMonth2")}>
+            <Eyebrow>{word("monthly.leftOutThisMonth2")}</Eyebrow>
             <ul className="mt-1.5 space-y-2">
               {shown(d.left_out).map((x) => (
                 <li key={x.product_id} className="flex items-center justify-between gap-3 text-body">
-                  <span>{x.name} {x.unit_label}{x.bought_at ? `, bought on ${dayText(x.bought_at)}` : ""}</span>
-                  {byId.get(x.product_id) ? <Button size="sm" variant="secondary" onClick={() => putBack(x.product_id, x.quantity ?? 1)}>Add back</Button> : null}
+                  <span>{x.name} {x.unit_label}{x.bought_at ? word("monthly.boughtOn", { bought_at: dayText(x.bought_at) }) : ""}</span>
+                  {byId.get(x.product_id) ? <Button size="sm" variant="secondary" onClick={() => putBack(x.product_id, x.quantity ?? 1)}>{word("monthly.addBack")}</Button> : null}
                 </li>
               ))}
             </ul>
           </section>
         ) : null}
         {shown(d.over_budget).length ? (
-          <section className={card} aria-label="Over the budget">
-            <Eyebrow>Over the budget</Eyebrow>
+          <section className={card} aria-label={word("monthly.overTheBudget2")}>
+            <Eyebrow>{word("monthly.overTheBudget2")}</Eyebrow>
             <ul className="mt-1.5 space-y-2">
               {shown(d.over_budget).map((x) => (
                 <li key={x.product_id} className="flex items-center justify-between gap-3 text-body">
                   <span>{x.name} {x.unit_label}</span>
-                  {byId.get(x.product_id) ? <Button size="sm" variant="secondary" onClick={() => putBack(x.product_id, x.quantity ?? 1)}>Add back</Button> : null}
+                  {byId.get(x.product_id) ? <Button size="sm" variant="secondary" onClick={() => putBack(x.product_id, x.quantity ?? 1)}>{word("monthly.addBack")}</Button> : null}
                 </li>
               ))}
             </ul>
           </section>
         ) : null}
         {d.unavailable.length ? (
-          <section className={card} aria-label="Not in stock now">
-            <Eyebrow>Not in stock now</Eyebrow>
+          <section className={card} aria-label={word("common.notInStockNow")}>
+            <Eyebrow>{word("common.notInStockNow")}</Eyebrow>
             <p className="mt-1 text-body text-muted">{d.unavailable.map((x) => `${x.name} ${x.unit_label}`).join(", ")}</p>
           </section>
         ) : null}
         {shown(d.extras).some((x) => byId.get(x.product_id)) ? (
-          <section className="rounded-[20px] bg-cream p-4" aria-label="Seasonal extras">
-            <Eyebrow tone="gold">{d.extras[0].why} extras · not in the total</Eyebrow>
+          <section className="rounded-[20px] bg-cream p-4" aria-label={word("monthly.seasonalExtras")}>
+            <Eyebrow tone="gold">{d.extras[0].why}{word("monthly.extrasNotInTheTotal")}</Eyebrow>
             <ul className="mt-1.5 space-y-2">
               {shown(d.extras).flatMap((x) => {
                 const p = byId.get(x.product_id);
                 return p ? [(
                   <li key={x.product_id} className="flex items-center justify-between gap-3 text-body">
                     <span>{p.name} {p.unit_label} · {formatInr(p.price)}</span>
-                    <Button size="sm" variant="secondary" onClick={() => putBack(x.product_id, x.quantity)}>Add</Button>
+                    <Button size="sm" variant="secondary" onClick={() => putBack(x.product_id, x.quantity)}>{word("common.add2")}</Button>
                   </li>
                 )] : [];
               })}

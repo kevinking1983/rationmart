@@ -19,6 +19,7 @@ import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
 import { MAX_PER_LINE } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -103,7 +104,7 @@ export default function MonthlyListScreen() {
   const approve = () => {
     let n = 0;
     for (const l of lines ?? []) if (l.product.available > 0 && addProduct(l.product, l.quantity, storeId) > 0) n += 1;
-    if (!n) return setNote("Those aren't in stock here right now.");
+    if (!n) return setNote(word("monthly.thoseArenTIn"));
     router.push("/cart");
   };
   const d: SmartMonthlyList | undefined = list.data;
@@ -113,37 +114,37 @@ export default function MonthlyListScreen() {
     <Screen padded={false}>
       <Stack.Screen options={{ headerShown: false }} />
       <ScrollView contentContainerStyle={{ paddingBottom: bottomSpace + 24 }} showsVerticalScrollIndicator={false}>
-        <ScreenTitle title={d ? `The monthly list · ${d.month.split(" ")[0]}` : "The monthly list"} sub="Your month's essentials, ready to check. Change any amount; remove anything." />
+        <ScreenTitle title={d ? word("monthly.theMonthlyList3", { value: d.month.split(" ")[0] }) : word("monthly.theMonthlyList")} sub={word("monthly.yourMonthSEssentials")} />
         {!signedIn ? (
           <View style={[s.box, s.mint]}>
-            <Text style={s.h}>Log in to see your monthly list</Text>
-            <Button title="Log in" size="sm" style={{ alignSelf: "flex-start" }} onPress={() => askLogin({ reason: "Log in to see your monthly list." })} />
+            <Text style={s.h}>{word("monthly.logInToSee")}</Text>
+            <Button title={word("common.logIn")} size="sm" style={{ alignSelf: "flex-start" }} onPress={() => askLogin({ reason: word("monthly.logInToSeeYour") })} />
           </View>
         ) : !storeId ? (
           <View style={[s.box, s.mint]}>
-            <Text style={s.h}>Set your delivery location</Text>
-            <Text style={s.sub}>The list uses today&apos;s prices and stock at the store that delivers to you.</Text>
-            <Button title="Set delivery location" size="sm" style={{ alignSelf: "flex-start" }} onPress={() => router.push("/location")} />
+            <Text style={s.h}>{word("common.setYourDeliveryLocation")}</Text>
+            <Text style={s.sub}>{word("monthly.theListUsesToday")}</Text>
+            <Button title={word("common.setDeliveryLocation")} size="sm" style={{ alignSelf: "flex-start" }} onPress={() => router.push("/location")} />
           </View>
         ) : list.isLoading || (ids.length > 0 && products.isLoading) ? (
-          <ActivityIndicator color={c.primaryInk} style={{ marginTop: 32 }} accessibilityLabel="Loading" />
+          <ActivityIndicator color={c.primaryInk} style={{ marginTop: 32 }} accessibilityLabel={word("common.loading")} />
         ) : list.isError ? (
           <View style={s.box}>
-            <Text style={s.sub}>Could not load the list. Check your internet connection.</Text>
-            <Button title="Try again" variant="secondary" size="sm" style={{ alignSelf: "flex-start" }} onPress={() => void list.refetch()} />
+            <Text style={s.sub}>{word("monthly.couldNotLoadThe")}</Text>
+            <Button title={word("common.tryAgain")} variant="secondary" size="sm" style={{ alignSelf: "flex-start" }} onPress={() => void list.refetch()} />
           </View>
         ) : !d || (!lines?.length && !d.left_out.length && !d.over_budget.length) ? (
           <View style={[s.box, s.mint]}>
-            <Text style={s.h}>A month of staples, in one list</Text>
-            <Text style={s.sub}>Tell us your budget and how many eat at home. We suggest the staples; you choose what stays.</Text>
-            <Button title="Make my list" size="sm" style={{ alignSelf: "flex-start" }} onPress={() => router.push("/account/plan")} />
+            <Text style={s.h}>{word("common.aMonthOfStaples")}</Text>
+            <Text style={s.sub}>{word("common.tellUsYourBudget")}</Text>
+            <Button title={word("common.makeMyList")} size="sm" style={{ alignSelf: "flex-start" }} onPress={() => router.push("/account/plan")} />
           </View>
         ) : (
           <>
             <View style={s.box}>
-              <Text style={s.k}>{(lines?.length ?? 0)} {(lines?.length ?? 0) === 1 ? "ITEM" : "ITEMS"} · {rupees(total)}</Text>
+              <Text style={s.k}>{(lines?.length ?? 0)} {(lines?.length ?? 0) === 1 ? word("common.item2") : word("common.items")} · {rupees(total)}</Text>
               {d.budget ? (
-                <Text style={s.sub}>{total <= d.budget ? `Fits your monthly budget of ${rupees(d.budget)}.` : `A little over your monthly budget of ${rupees(d.budget)}.`}</Text>
+                <Text style={s.sub}>{total <= d.budget ? word("monthly.fitsYourMonthlyBudget", { budget: rupees(d.budget) }) : word("monthly.aLittleOverYour", { budget: rupees(d.budget) })}</Text>
               ) : null}
               {(lines ?? []).map((l, i) => (
                 <View key={l.product.id} style={s.line}>
@@ -153,17 +154,17 @@ export default function MonthlyListScreen() {
                     <Text style={s.size}>{l.product.unit_label} · {rupees(l.product.price)}</Text>
                     {l.similarFor ? (
                       <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                        <Tag label="Similar" tone="cream" />
-                        <Text style={s.size} numberOfLines={2}>for {l.similarFor}, out of stock</Text>
+                        <Tag label={word("monthly.similar")} tone="cream" />
+                        <Text style={s.size} numberOfLines={2}>{word("monthly.for")}{l.similarFor}{word("common.outOfStock")}</Text>
                       </View>
                     ) : null}
                   </View>
                   <View style={s.stepper}>
-                    <Pressable onPress={() => setQty(i, l.quantity - 1)} style={s.stepBtn} accessibilityRole="button" accessibilityLabel={`One less ${l.product.name}`}>
+                    <Pressable onPress={() => setQty(i, l.quantity - 1)} style={s.stepBtn} accessibilityRole="button" accessibilityLabel={word("common.oneLess2", { name: l.product.name })}>
                       <Ionicons name="remove" size={16} color={c.onPrimary} />
                     </Pressable>
                     <Text style={s.qty} accessibilityLiveRegion="polite">{l.quantity}</Text>
-                    <Pressable onPress={() => setQty(i, l.quantity + 1)} style={s.stepBtn} accessibilityRole="button" accessibilityLabel={`One more ${l.product.name}`}>
+                    <Pressable onPress={() => setQty(i, l.quantity + 1)} style={s.stepBtn} accessibilityRole="button" accessibilityLabel={word("common.oneMore2", { name: l.product.name })}>
                       <Ionicons name="add" size={16} color={c.onPrimary} />
                     </Pressable>
                   </View>
@@ -171,22 +172,22 @@ export default function MonthlyListScreen() {
                 </View>
               ))}
               <View style={s.totalRow}>
-                <Text style={s.total}>Total</Text>
+                <Text style={s.total}>{word("monthly.total")}</Text>
                 <Text style={s.total}>{rupees(total)}</Text>
               </View>
               {note ? <Text style={s.note} accessibilityLiveRegion="polite">{note}</Text> : null}
-              <Button title="Approve and add to cart" disabled={!lines?.length} onPress={approve} />
-              <Button title="Edit" variant="secondary" onPress={() => router.push({ pathname: "/account/plan", params: { section: d.section } })} />
-              <Text style={s.sub}>The list is yours: nothing is added, swapped or paid without your tap.</Text>
+              <Button title={word("monthly.approveAndAddTo")} disabled={!lines?.length} onPress={approve} />
+              <Button title={word("common.edit")} variant="secondary" onPress={() => router.push({ pathname: "/account/plan", params: { section: d.section } })} />
+              <Text style={s.sub}>{word("monthly.theListIsYours")}</Text>
             </View>
 
             {shown(d.left_out).length ? (
               <View style={s.box}>
-                <Text style={s.k}>LEFT OUT THIS MONTH</Text>
+                <Text style={s.k}>{word("monthly.leftOutThisMonth")}</Text>
                 {shown(d.left_out).map((x) => (
                   <View key={x.product_id} style={s.other}>
-                    <Text style={s.otherText}>{x.name} {x.unit_label}{x.bought_at ? `, bought on ${dayText(x.bought_at)}` : ""}</Text>
-                    {byId.get(x.product_id) ? <Button title="Add back" size="sm" variant="secondary" onPress={() => putBack(x.product_id, x.quantity ?? 1)} /> : null}
+                    <Text style={s.otherText}>{x.name} {x.unit_label}{x.bought_at ? word("monthly.boughtOn", { bought_at: dayText(x.bought_at) }) : ""}</Text>
+                    {byId.get(x.product_id) ? <Button title={word("monthly.addBack")} size="sm" variant="secondary" onPress={() => putBack(x.product_id, x.quantity ?? 1)} /> : null}
                   </View>
                 ))}
               </View>
@@ -194,11 +195,11 @@ export default function MonthlyListScreen() {
 
             {shown(d.over_budget).length ? (
               <View style={s.box}>
-                <Text style={s.k}>OVER THE BUDGET</Text>
+                <Text style={s.k}>{word("monthly.overTheBudget")}</Text>
                 {shown(d.over_budget).map((x) => (
                   <View key={x.product_id} style={s.other}>
                     <Text style={s.otherText}>{x.name} {x.unit_label}</Text>
-                    {byId.get(x.product_id) ? <Button title="Add back" size="sm" variant="secondary" onPress={() => putBack(x.product_id, x.quantity ?? 1)} /> : null}
+                    {byId.get(x.product_id) ? <Button title={word("monthly.addBack")} size="sm" variant="secondary" onPress={() => putBack(x.product_id, x.quantity ?? 1)} /> : null}
                   </View>
                 ))}
               </View>
@@ -206,20 +207,20 @@ export default function MonthlyListScreen() {
 
             {d.unavailable.length ? (
               <View style={s.box}>
-                <Text style={s.k}>NOT IN STOCK NOW</Text>
+                <Text style={s.k}>{word("monthly.notInStockNow")}</Text>
                 <Text style={s.sub}>{d.unavailable.map((x) => `${x.name} ${x.unit_label}`).join(", ")}</Text>
               </View>
             ) : null}
 
             {shown(d.extras).filter((x) => byId.get(x.product_id)).length ? (
               <View style={[s.box, s.cream]}>
-                <Text style={[s.k, { color: c.goldInk }]}>{d.extras[0].why.toUpperCase()} EXTRAS · NOT IN THE TOTAL</Text>
+                <Text style={[s.k, { color: c.goldInk }]}>{d.extras[0].why.toUpperCase()}{word("monthly.extrasNotInThe")}</Text>
                 {shown(d.extras).flatMap((x) => {
                   const p = byId.get(x.product_id);
                   return p ? [(
                     <View key={x.product_id} style={s.other}>
                       <Text style={s.otherText}>{p.name} {p.unit_label} · {rupees(p.price)}</Text>
-                      <Button title="Add" size="sm" variant="secondary" onPress={() => putBack(x.product_id, x.quantity)} />
+                      <Button title={word("common.add2")} size="sm" variant="secondary" onPress={() => putBack(x.product_id, x.quantity)} />
                     </View>
                   )] : [];
                 })}

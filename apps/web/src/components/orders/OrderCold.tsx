@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { supabase } from "@/lib/supabase";
+import { word } from "@ration/shared/src/words";
 
 type Cold = { frozen: number; chilled: number };
 
@@ -22,8 +23,8 @@ export function OrderCold({ orderId, status }: { orderId: string; status: string
   if (!show || !cold.data || cold.data.frozen + cold.data.chilled === 0) return null;
   return (
     <div className="rounded-card bg-mint p-4 text-body text-primary-ink" role="note">
-      <p className="font-semibold">{cold.data.frozen ? "Contains frozen items: into the freezer soon." : "Contains chilled items: into the fridge soon."}</p>
-      <p className="mt-1 text-muted">They come in an insulated bag{cold.data.frozen && cold.data.chilled ? "; the chilled ones go into the fridge" : ""}.</p>
+      <p className="font-semibold">{cold.data.frozen ? word("orders.containsFrozenItemsInto") : word("orders.containsChilledItemsInto")}</p>
+      <p className="mt-1 text-muted">{word("orders.theyComeInAn")}{cold.data.frozen && cold.data.chilled ? word("orders.theChilledOnesGo") : ""}.</p>
     </div>
   );
 }

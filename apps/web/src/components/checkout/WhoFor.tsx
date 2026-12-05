@@ -15,6 +15,7 @@ import { shareMessage, shareNote, whatsappLink, type ShareResult } from "@/lib/s
 import { useLocation } from "@/stores/location";
 
 import { receiverProblem, type Receiver } from "./checkoutRules";
+import { word } from "@ration/shared/src/words";
 
 /*
  * "Who is this order for?" (mockup screen 6; 0120, docs/for-others.md): Me, My family or Someone
@@ -28,9 +29,9 @@ export function WhoForRow({ forWhom, who, me, onOpen }: { forWhom: ForWhom; who:
   return (
     <button type="button" onClick={onOpen} className="flex w-full cursor-pointer items-center gap-3 rounded-box border border-line bg-card px-4 py-3 text-left hover:bg-sunken">
       <span className="min-w-0 flex-1 truncate text-label">
-        {forWhom === "me" ? <><b className="font-extrabold">Order for you</b>{me ? <span className="text-muted"> · {me}</span> : null}</> : <><b className="font-extrabold">Order for {who ?? "someone else"}</b><span className="text-muted"> · {forWhom === "family" ? "your family" : "someone else"}</span></>}
+        {forWhom === "me" ? <><b className="font-extrabold">{word("checkout.orderForYou")}</b>{me ? <span className="text-muted"> · {me}</span> : null}</> : <><b className="font-extrabold">{word("checkout.orderFor")}{who ?? word("checkout.someoneElse")}</b><span className="text-muted"> · {forWhom === "family" ? word("checkout.yourFamily") : word("checkout.someoneElse")}</span></>}
       </span>
-      <span className="shrink-0 text-label font-extrabold text-primary-ink">{forWhom === "me" ? "Family or someone else?" : "Change"}</span>
+      <span className="shrink-0 text-label font-extrabold text-primary-ink">{forWhom === "me" ? word("common.familyOrSomeoneElse") : word("common.change")}</span>
     </button>
   );
 }
@@ -38,12 +39,12 @@ export function WhoForRow({ forWhom, who, me, onOpen }: { forWhom: ForWhom; who:
 /** The cream question when the customer picks a point that isn't one of their saved addresses. */
 export function NewAddressQuestion({ onYes, onNo }: { onYes: () => void; onNo: () => void }) {
   return (
-    <div className="rounded-box bg-cream p-4" role="region" aria-label="Is this order for someone else?">
-      <p className="text-small font-extrabold uppercase tracking-wide text-gold-ink">When you pick a new address</p>
-      <p className="mt-0.5 text-card-title font-extrabold text-ink">This isn&apos;t one of your saved addresses. Is this order for someone else?</p>
+    <div className="rounded-box bg-cream p-4" role="region" aria-label={word("checkout.isThisOrderFor")}>
+      <p className="text-small font-extrabold uppercase tracking-wide text-gold-ink">{word("checkout.whenYouPickA")}</p>
+      <p className="mt-0.5 text-card-title font-extrabold text-ink">{word("common.thisIsnTOne")}</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button size="sm" onClick={onYes}>Yes, add who receives it</Button>
-        <button type="button" onClick={onNo} className="h-9 cursor-pointer rounded-xl border-[1.5px] border-gold-ink px-3 text-label font-extrabold text-gold-ink hover:bg-page">No, it&apos;s for me</button>
+        <Button size="sm" onClick={onYes}>{word("common.yesAddWhoReceives")}</Button>
+        <button type="button" onClick={onNo} className="h-9 cursor-pointer rounded-xl border-[1.5px] border-gold-ink px-3 text-label font-extrabold text-gold-ink hover:bg-page">{word("common.noItSFor")}</button>
       </div>
     </div>
   );
@@ -83,9 +84,9 @@ function ServedLine({ point, section }: { point: GeoPoint; section: Section }) {
   const store = (served.data as Partial<Record<Section, ServingStore>> | undefined)?.[section];
   // Honest while Opening soon (waitlist build).
   const soon = useLocation((s) => s.openingSoon);
-  if (served.isLoading) return <span className="text-caption text-muted">Checking we deliver there…</span>;
+  if (served.isLoading) return <span className="text-caption text-muted">{word("checkout.checkingWeDeliverThere")}</span>;
   if (!served.data) return null;
-  return store ? <span className="text-caption font-extrabold text-mint-ink">✓ {honestPromise(soon, deliveryPromise(section, store))}</span> : <span className="text-caption font-extrabold text-danger-ink">We don&apos;t deliver there yet</span>;
+  return store ? <span className="text-caption font-extrabold text-mint-ink">✓ {honestPromise(soon, deliveryPromise(section, store))}</span> : <span className="text-caption font-extrabold text-danger-ink">{word("checkout.weDonTDeliverThere")}</span>;
 }
 
 /** "Ask Ravi for their location": the link to share, then waiting for the answer (polled every 5 seconds). */
@@ -120,11 +121,11 @@ function AskForLocation({ receiver, setReceiver, onAnswered }: { receiver: Recei
     return (
       <div className="space-y-2 rounded-card border border-line bg-card p-3">
         <p className="text-caption text-muted">
-          {r?.status === "expired" ? "That link has expired. " : r?.status === "cancelled" ? "That request was cancelled. " : ""}
-          We make a private link you send {first} on WhatsApp or any app. They open it in the RationMart app and show where it should go.
+          {r?.status === "expired" ? word("checkout.thatLinkHasExpired") : r?.status === "cancelled" ? word("checkout.thatRequestWasCancelled") : ""}
+          {word("checkout.weMakeAPrivate")}{first}{word("checkout.onWhatsappOrAny")}
         </p>
-        <Button size="sm" loading={create.isPending} disabled={!receiver.name.trim()} onClick={() => create.mutate()}>{r ? "Ask again" : `Send ${first} the link`}</Button>
-        {!receiver.name.trim() ? <p className="text-caption text-muted">Add their name first.</p> : null}
+        <Button size="sm" loading={create.isPending} disabled={!receiver.name.trim()} onClick={() => create.mutate()}>{r ? word("common.askAgain") : word("checkout.sendTheLink", { first })}</Button>
+        {!receiver.name.trim() ? <p className="text-caption text-muted">{word("checkout.addTheirNameFirst")}</p> : null}
         {create.isError ? <p className="text-caption text-danger-ink" role="alert">{describeForOthersError(create.error)}</p> : null}
       </div>
     );
@@ -132,12 +133,12 @@ function AskForLocation({ receiver, setReceiver, onAnswered }: { receiver: Recei
   if (r?.status === "answered") return null;
   return (
     <div className="space-y-2 rounded-card bg-cream p-3" aria-live="polite">
-      <p className="text-label font-extrabold text-ink">Waiting for {first} to share their location…</p>
-      <p className="text-caption text-muted">We fill it in here as soon as they do. Keep this open, or come back to it.</p>
+      <p className="text-label font-extrabold text-ink">{word("common.waitingFor")}{first}{word("common.toShareTheirLocation")}</p>
+      <p className="text-caption text-muted">{word("checkout.weFillItIn")}</p>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="secondary" onClick={async () => setShared(await shareMessage(message))}>Share the link again</Button>
-        <a href={whatsappLink(message)} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center rounded-xl px-3 text-label font-extrabold text-primary-ink hover:bg-mint">WhatsApp</a>
-        <button type="button" className="h-9 cursor-pointer rounded-xl px-3 text-label font-bold text-muted hover:bg-page" onClick={() => cancel.mutate()}>Cancel</button>
+        <Button size="sm" variant="secondary" onClick={async () => setShared(await shareMessage(message))}>{word("common.shareTheLinkAgain")}</Button>
+        <a href={whatsappLink(message)} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center rounded-xl px-3 text-label font-extrabold text-primary-ink hover:bg-mint">{word("common.whatsapp")}</a>
+        <button type="button" className="h-9 cursor-pointer rounded-xl px-3 text-label font-bold text-muted hover:bg-page" onClick={() => cancel.mutate()}>{word("common.cancel")}</button>
       </div>
       {shareNote(shared) ? <p className="text-caption text-muted" role="status">{shareNote(shared)}</p> : null}
     </div>
@@ -152,7 +153,7 @@ function SomeoneElse({ receiver, setReceiver, section, start }: { receiver: Rece
     if (a.lat === undefined || a.lng === undefined) return;
     setReceiver({
       ...receiver,
-      point: { lat: a.lat, lng: a.lng, label: a.area ?? a.city ?? "Shared location", line1: [a.area, a.city].filter(Boolean).join(", "), city: a.city ?? "", state: a.state ?? "", pincode: a.pincode ?? "" },
+      point: { lat: a.lat, lng: a.lng, label: a.area ?? a.city ?? word("checkout.sharedLocation"), line1: [a.area, a.city].filter(Boolean).join(", "), city: a.city ?? "", state: a.state ?? "", pincode: a.pincode ?? "" },
       house: a.line1 ?? receiver.house,
       landmark: a.landmark ?? receiver.landmark,
       // Their own number when they chose to share it; what was typed otherwise.
@@ -164,10 +165,10 @@ function SomeoneElse({ receiver, setReceiver, section, start }: { receiver: Rece
   const p = receiver.point;
   return (
     <div className="mt-4 space-y-3">
-      <TextField label="Who receives it" name="receiver-name" autoComplete="off" maxLength={60} placeholder="Ravi Kumar" value={receiver.name} onChange={(e) => set({ name: e.target.value })} />
-      <TextField label="Receiver's phone" name="receiver-phone" prefix="+91" inputMode="numeric" maxLength={10} placeholder="98480 12345" value={receiver.phone} onChange={(e) => set({ phone: e.target.value.replace(/\D/g, "") })} />
+      <TextField label={word("common.whoReceivesIt")} name="receiver-name" autoComplete="off" maxLength={60} placeholder={word("checkout.raviKumar")} value={receiver.name} onChange={(e) => set({ name: e.target.value })} />
+      <TextField label={word("common.receiverSPhone")} name="receiver-phone" prefix="+91" inputMode="numeric" maxLength={10} placeholder="98480 12345" value={receiver.phone} onChange={(e) => set({ phone: e.target.value.replace(/\D/g, "") })} />
       <fieldset>
-        <legend className="mb-1 text-label font-semibold text-ink">Where to deliver</legend>
+        <legend className="mb-1 text-label font-semibold text-ink">{word("common.whereToDeliver")}</legend>
         <div className="grid grid-cols-2 gap-2">
           {([["ask", `Ask ${first ?? "them"} for their location`, "We make a link you share"], ["pin", "Search or pin on map", "If you know the place"]] as const).map(([v, t, s]) => (
             <button key={v} type="button" aria-pressed={how === v} onClick={() => setHow(v)}
@@ -185,7 +186,7 @@ function SomeoneElse({ receiver, setReceiver, section, start }: { receiver: Rece
         <div className="flex items-start gap-2 rounded-card bg-mint p-3">
           <span aria-hidden className="text-primary-ink">⌖</span>
           <div className="min-w-0 flex-1">
-            <p className="text-label font-extrabold text-ink">{[receiver.house, p.label].filter(Boolean).join(", ") || "The chosen point"}</p>
+            <p className="text-label font-extrabold text-ink">{[receiver.house, p.label].filter(Boolean).join(", ") || word("checkout.theChosenPoint")}</p>
             <p className="text-caption text-muted">{[receiver.landmark, receiver.shared && first ? `shared by ${first}` : null].filter(Boolean).join(" · ") || p.line1}</p>
           </div>
           <ServedLine point={p} section={section} />
@@ -193,18 +194,18 @@ function SomeoneElse({ receiver, setReceiver, section, start }: { receiver: Rece
       ) : null}
       {p ? (
         <div className="grid gap-3 sm:grid-cols-2">
-          <TextField label="House / Flat / Building" name="receiver-house" maxLength={200} value={receiver.house} onChange={(e) => set({ house: e.target.value })} />
-          <TextField label="Landmark (optional)" name="receiver-landmark" maxLength={200} value={receiver.landmark} onChange={(e) => set({ landmark: e.target.value })} />
+          <TextField label={word("common.houseFlatBuilding")} name="receiver-house" maxLength={200} value={receiver.house} onChange={(e) => set({ house: e.target.value })} />
+          <TextField label={word("common.landmarkOptional")} name="receiver-landmark" maxLength={200} value={receiver.landmark} onChange={(e) => set({ landmark: e.target.value })} />
           {/^[1-9][0-9]{5}$/.test(p.pincode) ? null : (
-            <TextField label="Pincode" name="receiver-pincode" inputMode="numeric" maxLength={6} value={p.pincode} onChange={(e) => set({ point: { ...p, pincode: e.target.value.replace(/\D/g, "") } })} />
+            <TextField label={word("common.pincode")} name="receiver-pincode" inputMode="numeric" maxLength={6} value={p.pincode} onChange={(e) => set({ point: { ...p, pincode: e.target.value.replace(/\D/g, "") } })} />
           )}
         </div>
       ) : null}
-      <TextField label="Note for the delivery partner" name="receiver-note" maxLength={200} placeholder={`Ring the bell, ask for ${first ?? "them"}`} value={receiver.note} onChange={(e) => set({ note: e.target.value })} />
-      <Toggle checked={receiver.save} onChange={(save) => set({ save })} label={`Save ${first ?? "them"} for next time`} />
+      <TextField label={word("common.noteForTheDelivery")} name="receiver-note" maxLength={200} placeholder={word("checkout.ringTheBellAsk", { value: first ?? word("common.them") })} value={receiver.note} onChange={(e) => set({ note: e.target.value })} />
+      <Toggle checked={receiver.save} onChange={(save) => set({ save })} label={word("checkout.saveForNextTime", { value: first ?? word("common.them") })} />
       <p className="flex gap-2 rounded-card bg-sunken p-3 text-caption text-muted">
         <span aria-hidden>🛡</span>
-        <span>Your delivery partner sees <b className="text-ink">{first ? `${first}'s` : "their"} name and number</b> and calls {first ?? "them"}, not you. They call you only if {first ?? "they"} {first ? "doesn't" : "don't"} pick up. {first ? `${first}'s` : "Their"} number is hidden from them once the order is delivered.</span>
+        <span>{word("common.yourDeliveryPartnerSees")}<b className="text-ink">{first ? word("checkout.s", { first }) : word("common.their2")}{word("common.nameAndNumber")}</b>{word("common.andCalls")}{first ?? word("common.them")}{word("common.notYouTheyCall")}{first ?? word("checkout.they")} {first ? word("checkout.doesnT") : word("checkout.donT")}{word("checkout.pickUp")}{first ? word("checkout.s", { first }) : word("common.their")}{word("common.numberIsHiddenFrom")}</span>
       </p>
     </div>
   );
@@ -238,17 +239,17 @@ export function WhoForSheet({ open, onClose, choice, setChoice, addresses, curre
   const hint = (v: ForWhom) => {
     if (v === "me") {
       const a = mine.find((x) => x.id === currentId) ?? mine[0];
-      return a ? `${ownTitle(a)} · ${addressText(a)}` : "Your saved address";
+      return a ? `${ownTitle(a)} · ${addressText(a)}` : word("checkout.yourSavedAddress");
     }
-    if (v === "family") return family.length ? family.map((a) => a.for_name ?? a.recipient_name).filter(Boolean).join(", ") : "Amma & Nanna, or anyone at another home";
+    if (v === "family") return family.length ? family.map((a) => a.for_name ?? a.recipient_name).filter(Boolean).join(", ") : word("checkout.ammaNannaOrAnyone");
     return FOR_WHOM_CHOICES.find((c) => c.value === v)!.hint;
   };
   return (
-    <Sheet open={open} onClose={onClose} title="Who is this order for?" subtitle="Pick once; we remember it for next time."
+    <Sheet open={open} onClose={onClose} title={word("common.whoIsThisOrder")} subtitle={word("checkout.pickOnceWeRemember")}
       footer={choice === "someone_else" ? (
         <div className="space-y-1">
           {error ? <p className="text-caption text-danger-ink" role="alert">{error}</p> : null}
-          <Button full size="lg" loading={delivering} disabled={!!problem} onClick={onDeliver}>Deliver to {first ?? "them"}</Button>
+          <Button full size="lg" loading={delivering} disabled={!!problem} onClick={onDeliver}>{word("checkout.deliverTo")}{first ?? word("common.them")}</Button>
           {problem ? <p className="text-center text-caption text-muted">{problem}</p> : null}
         </div>
       ) : undefined}>
@@ -256,24 +257,24 @@ export function WhoForSheet({ open, onClose, choice, setChoice, addresses, curre
         {FOR_WHOM_CHOICES.map((c) => (
           <div key={c.value}>
             <Choice value={c.value} title={c.title} hint={hint(c.value)} selected={choice === c.value} onSelect={setChoice}
-              extra={c.value === "family" ? <> · <button type="button" className="cursor-pointer font-extrabold text-primary-ink hover:underline" onClick={(e) => { e.preventDefault(); onAddFamily(); }}>+ add family</button></> : undefined} />
+              extra={c.value === "family" ? <> · <button type="button" className="cursor-pointer font-extrabold text-primary-ink hover:underline" onClick={(e) => { e.preventDefault(); onAddFamily(); }}>{word("checkout.addFamily")}</button></> : undefined} />
             {choice === c.value && c.value === "me" ? (
               <div className="mt-2 space-y-2 pl-2">
                 {mine.map((a) => <AddressPick key={a.id} a={a} title={ownTitle(a)} selected={a.id === currentId} onPick={() => onPick(a)} />)}
-                <button type="button" onClick={onAddMine} className="cursor-pointer px-1 text-label font-extrabold text-primary-ink hover:underline">+ Add an address</button>
+                <button type="button" onClick={onAddMine} className="cursor-pointer px-1 text-label font-extrabold text-primary-ink hover:underline">{word("checkout.addAnAddress")}</button>
               </div>
             ) : null}
             {choice === c.value && c.value === "family" ? (
               <div className="mt-2 space-y-2 pl-2">
-                {family.map((a) => <AddressPick key={a.id} a={a} title={a.for_name ?? a.recipient_name ?? "Family"} selected={a.id === currentId} onPick={() => onPick(a)} />)}
-                {family.length ? null : <p className="px-1 text-caption text-muted">Add their home once; next time it&apos;s one tap. The delivery partner calls them, not you.</p>}
-                <Button size="sm" variant="secondary" onClick={onAddFamily}>+ Add family</Button>
+                {family.map((a) => <AddressPick key={a.id} a={a} title={a.for_name ?? a.recipient_name ?? word("common.family")} selected={a.id === currentId} onPick={() => onPick(a)} />)}
+                {family.length ? null : <p className="px-1 text-caption text-muted">{word("checkout.addTheirHomeOnce")}</p>}
+                <Button size="sm" variant="secondary" onClick={onAddFamily}>{word("common.addFamily")}</Button>
               </div>
             ) : null}
             {choice === c.value && c.value === "someone_else" && others.length ? (
               <div className="mt-2 space-y-2 pl-2">
-                {others.map((a) => <AddressPick key={a.id} a={a} title={a.recipient_name ?? "Someone else"} selected={a.id === currentId} onPick={() => onPick(a)} />)}
-                <p className="px-1 text-caption text-muted">Or someone new: fill in their details below.</p>
+                {others.map((a) => <AddressPick key={a.id} a={a} title={a.recipient_name ?? word("common.someoneElse")} selected={a.id === currentId} onPick={() => onPick(a)} />)}
+                <p className="px-1 text-caption text-muted">{word("checkout.orSomeoneNewFill")}</p>
               </div>
             ) : null}
           </div>

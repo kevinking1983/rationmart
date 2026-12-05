@@ -7,6 +7,7 @@ import { catalogApi } from "@/lib/api/catalog";
 import { makeStyles } from "@/lib/theme";
 
 import { initials } from "./BrandPromise";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -34,12 +35,12 @@ export function BrandsInShelf({ storeId, categoryId, categoryName, current }: { 
     <Rail
       items={brands}
       min={3}
-      head={{ title: `Brands in ${categoryName}`, subtitle: "Stocked at your store" }}
+      head={{ title: word("product.brandsIn", { categoryName }), subtitle: word("product.stockedAtYourStore") }}
       itemWidth={72}
       keyOf={(b) => b.name}
       renderItem={(b) => (
         <Pressable onPress={() => router.push({ pathname: "/search", params: { q: b.name } })} style={s.item} accessibilityRole="button"
-          accessibilityLabel={`${b.name}, ${b.count} product${b.count === 1 ? "" : "s"}`}>
+          accessibilityLabel={word("product.product2", { name: b.name, count: b.count, value: b.count === 1 ? "" : word("common.s") })}>
           <View style={s.circle}><Text style={s.letters}>{initials(b.name)}</Text></View>
           <Text style={s.name} numberOfLines={2}>{b.name}</Text>
         </Pressable>

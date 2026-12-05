@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 
 import { useDialog } from "@/lib/dialog";
+import { word } from "@ration/shared/src/words";
 
 /**
  * A bottom sheet on a phone, a centred dialog on a wide screen (the app's Sheet, for the website's
@@ -30,7 +31,7 @@ export function Sheet({ open, onClose, title, subtitle, footer, children, wide =
             <h2 className="text-section font-extrabold">{title}</h2>
             {subtitle ? <p className="mt-0.5 text-caption text-muted">{subtitle}</p> : null}
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-full bg-sunken text-ink hover:brightness-95">✕</button>
+          <button type="button" onClick={onClose} aria-label={word("common.close")} className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-full bg-sunken text-ink hover:brightness-95">✕</button>
         </div>
         <div className={`min-h-0 flex-1 overflow-y-auto ${bodyClass}`}>{children}</div>
         {footer ? <div className="border-t border-line-soft p-3">{footer}</div> : null}

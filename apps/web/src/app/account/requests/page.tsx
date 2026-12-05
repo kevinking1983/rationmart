@@ -10,11 +10,12 @@ import { useRequireLogin } from "@/components/account/useRequireLogin";
 import { Button, TextField, Tag, formatDate } from "@/components/ui";
 import { discoverApi } from "@/lib/api";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 const STATUS: Record<MyProductRequest["status"], { label: string; tone: "mint" | "cream" | "muted" }> = {
-  open: { label: "Asked", tone: "cream" },
-  added: { label: "It's in", tone: "mint" },
-  declined: { label: "Not this time", tone: "muted" },
+  open: { label: word("account.asked"), tone: "cream" },
+  added: { label: word("account.itSIn"), tone: "mint" },
+  declined: { label: word("account.notThisTime"), tone: "muted" },
 };
 
 const requestError = (e: unknown): string => {
@@ -41,15 +42,15 @@ export default function RequestsPage() {
   });
   return (
     <div className="mx-auto max-w-2xl space-y-4 py-6">
-      <PageHead title="Request a product" sub="Can't find something? Tell us. We tell you when it arrives." back="/account" />
+      <PageHead title={word("account.requestAProduct")} sub={word("account.canTFindSomething")} back="/account" />
       <form className="space-y-3 rounded-box border border-line bg-card p-4" onSubmit={(e) => { e.preventDefault(); if (words.trim().length >= 2) { setSent(false); ask.mutate(); } }}>
-        <TextField label="What should we stock?" name="words" placeholder="For example: Aashirvaad multigrain atta 5 kg" maxLength={120} value={words} onChange={(e) => setWords(e.target.value)} error={ask.isError ? requestError(ask.error) : null} />
-        <Button type="submit" loading={ask.isPending} disabled={words.trim().length < 2}>Send request</Button>
-        {sent ? <p className="text-label font-bold text-mint-ink" role="status">Thanks! We&apos;ll look for it.</p> : null}
+        <TextField label={word("common.whatShouldWeStock")} name="words" placeholder={word("common.forExampleAashirvaadMultigrain")} maxLength={120} value={words} onChange={(e) => setWords(e.target.value)} error={ask.isError ? requestError(ask.error) : null} />
+        <Button type="submit" loading={ask.isPending} disabled={words.trim().length < 2}>{word("account.sendRequest")}</Button>
+        {sent ? <p className="text-label font-bold text-mint-ink" role="status">{word("account.thanksWeLlLook")}</p> : null}
       </form>
       {mine.isLoading ? <Skeleton className="h-24" /> : mine.data?.length ? (
         <section aria-labelledby="asked-title">
-          <h2 id="asked-title" className="mb-2 mt-6 text-section font-extrabold">What you asked for</h2>
+          <h2 id="asked-title" className="mb-2 mt-6 text-section font-extrabold">{word("account.whatYouAskedFor")}</h2>
           <ul className="divide-y divide-line-soft rounded-box border border-line bg-card">
             {mine.data.map((r) => (
               <li key={r.id} className="flex items-center gap-3 px-4 py-3">
@@ -57,7 +58,7 @@ export default function RequestsPage() {
                   <p className="text-card-title font-extrabold leading-tight">{r.words}</p>
                   <p className="text-caption text-muted">
                     {formatDate(r.created_at)}
-                    {r.product ? <> · <Link href={`/product/${r.product.slug}`} className="font-bold text-primary-ink underline">See {r.product.name}</Link></> : null}
+                    {r.product ? <> · <Link href={`/product/${r.product.slug}`} className="font-bold text-primary-ink underline">{word("account.see")}{r.product.name}</Link></> : null}
                   </p>
                 </div>
                 <Tag label={STATUS[r.status].label} tone={STATUS[r.status].tone} />

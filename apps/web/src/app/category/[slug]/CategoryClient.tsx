@@ -16,11 +16,12 @@ import { categoryGroups, sortLabel, toBrowseOptions } from "@/components/product
 import { balancedGrid, Empty, Spinner } from "@/components/ui";
 import { catalogApi, queryKeys } from "@/lib/api";
 import { useCategories } from "@/lib/categories";
+import { word } from "@ration/shared/src/words";
 
 function Breadcrumbs({ path }: { path: CategoryNode[] }) {
   return (
-    <nav aria-label="Breadcrumb" className="text-caption text-muted">
-      <Link href="/" className="hover:text-primary-ink">Home</Link>
+    <nav aria-label={word("common.breadcrumb")} className="text-caption text-muted">
+      <Link href="/" className="hover:text-primary-ink">{word("common.home")}</Link>
       {path.map((n, i) => (
         <span key={n.id}>
           {" / "}
@@ -75,7 +76,7 @@ function ShelfBrowser({ storeId, tree, category, selected }: { storeId: string; 
 
   return (
     <div className="mt-4 flex gap-3 sm:gap-6">
-      <aside className="w-20 shrink-0 sm:w-52" aria-label={`${category.name} sections`}>
+      <aside className="w-20 shrink-0 sm:w-52" aria-label={word("category.sections", { name: category.name })}>
         <ul className="sticky top-56 max-h-[calc(100vh-15rem)] space-y-1 overflow-y-auto pb-6 xl:top-40 xl:max-h-[calc(100vh-11rem)]">
           {shelves.map((s) => {
             const on = s.slug === active;
@@ -98,13 +99,13 @@ function ShelfBrowser({ storeId, tree, category, selected }: { storeId: string; 
         </ul>
       </aside>
       <div className="min-w-0 flex-1">
-        <h2 className="mb-2 text-section font-extrabold">{selected ? selected.name : `All ${category.name}`}{first ? <span className="ml-2 text-caption font-normal text-muted">{first.total} item{first.total === 1 ? "" : "s"}</span> : null}</h2>
+        <h2 className="mb-2 text-section font-extrabold">{selected ? selected.name : word("category.all", { name: category.name })}{first ? <span className="ml-2 text-caption font-normal text-muted">{first.total}{word("common.item")}{first.total === 1 ? "" : word("common.s")}</span> : null}</h2>
         <FilterBar groups={groups} value={filters} onChange={setFilters} sortLabel={sortLabel(groups, filters)} />
         {/* veg build (0180): say so when the customer's vegetarian home hid items here. */}
         {first?.vegHidden ? <p className="mb-2 text-caption text-muted">{vegHiddenLine(first.vegHidden)}</p> : null}
-        {products.isLoading ? <div className="py-20 text-center"><Spinner /></div> : list.length ? <ProductGrid products={list} side /> : options.veg != null || options.brand ? <Empty title="Nothing matches these filters" body="Remove a filter above to see more." /> : <Empty title="Nothing stocked here yet" body="Try another section, or check back soon." />}
+        {products.isLoading ? <div className="py-20 text-center"><Spinner /></div> : list.length ? <ProductGrid products={list} side /> : options.veg != null || options.brand ? <Empty title={word("common.nothingMatchesTheseFilters")} body={word("category.removeAFilterAbove")} /> : <Empty title={word("category.nothingStockedHereYet")} body={word("category.tryAnotherSectionOr")} />}
         <div ref={end} aria-hidden />
-        {isFetchingNextPage ? <div className="py-6 text-center"><Spinner /></div> : hasNextPage ? <div className="py-4 text-center"><button type="button" className="cursor-pointer rounded-xl border-[1.5px] border-primary-ink px-4 py-2 text-label font-bold text-primary-ink hover:bg-mint" onClick={() => void fetchNextPage()}>Show more</button></div> : null}
+        {isFetchingNextPage ? <div className="py-6 text-center"><Spinner /></div> : hasNextPage ? <div className="py-4 text-center"><button type="button" className="cursor-pointer rounded-xl border-[1.5px] border-primary-ink px-4 py-2 text-label font-bold text-primary-ink hover:bg-mint" onClick={() => void fetchNextPage()}>{word("category.showMore")}</button></div> : null}
       </div>
     </div>
   );
@@ -118,7 +119,7 @@ function CategoryListing({ storeId, slug }: { storeId: string; slug: string }) {
 
   if (categories.isLoading) return <div className="py-20 text-center"><Spinner /></div>;
   const node = path[path.length - 1];
-  if (!node) return <Empty title="Category not found" action="Back to home" href="/" />;
+  if (!node) return <Empty title={word("category.categoryNotFound")} action={word("common.backToHome")} href="/" />;
 
   // Department: its categories as tiles.
   if (node.depth === 0) {

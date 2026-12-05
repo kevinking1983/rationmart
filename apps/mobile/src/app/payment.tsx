@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet, View } from "react-native";
 
 import { Screen, Typography } from "@/components/ui";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -29,8 +30,8 @@ export default function PaymentReturnScreen() {
     <Screen edges={["top", "bottom"]}>
       <View style={s.box} accessibilityLiveRegion="polite">
         <View style={s.ring}><ActivityIndicator color={c.primaryInk} /></View>
-        <Typography variant="heading" weight="heavy" center>Back from your payment</Typography>
-        <Typography tone="muted" center>Taking you to your order…</Typography>
+        <Typography variant="heading" weight="heavy" center>{word("payment.backFromYourPayment")}</Typography>
+        <Typography tone="muted" center>{word("payment.takingYouToYour")}</Typography>
       </View>
     </Screen>
   );

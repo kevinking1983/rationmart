@@ -14,6 +14,7 @@ import { makeStyles, useTheme } from "@/lib/theme";
 import { freshWords } from "../words";
 
 import { openHomeLink } from "./links";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -73,8 +74,8 @@ export function Hero({ hero }: { hero: (HomeHeroDay & { kind: HomeDayKind }) | n
         {hero.action_label && hero.action_link ? (
           <Button title={hero.action_label} variant="accent" size="sm" onPress={() => openHomeLink(hero.action_link)} />
         ) : <View />}
-        <Pressable onPress={() => router.navigate("/(tabs)/for-you")} hitSlop={12} accessibilityRole="button" accessibilityLabel="All, For you">
-          <Text style={s.all}>All ›</Text>
+        <Pressable onPress={() => router.navigate("/(tabs)/for-you")} hitSlop={12} accessibilityRole="button" accessibilityLabel={word("home.allForYou")}>
+          <Text style={s.all}>{word("home.all")}</Text>
         </Pressable>
       </View>
     </View>
@@ -90,9 +91,9 @@ export function SideCard({ fresh, newCustomer }: { fresh: HomePlace<HomeProduct>
   if (newCustomer) {
     return (
       <View style={s.plan}>
-        <Text style={s.sideTitle}>A month&apos;s ration, planned in a minute.</Text>
+        <Text style={s.sideTitle}>{word("home.aMonthSRation")}</Text>
         <View style={{ flexDirection: "row" }}>
-          <Button title="Start a list" size="sm" onPress={() => openHomeLink("/monthly-list")} />
+          <Button title={word("home.startAList")} size="sm" onPress={() => openHomeLink("/monthly-list")} />
         </View>
       </View>
     );
@@ -102,7 +103,7 @@ export function SideCard({ fresh, newCustomer }: { fresh: HomePlace<HomeProduct>
   const note = items.map((f) => freshWords({ packed_for_order: !!f.packed_for_order, arrived_today: !!f.arrived_today, best_before: null, shelf_life: null })).find(Boolean);
   return (
     <View style={s.side}>
-      <Text style={s.sideTitle} accessibilityRole="header">{fresh?.title ?? "Fresh on the shelves today."}</Text>
+      <Text style={s.sideTitle} accessibilityRole="header">{fresh?.title ?? word("home.freshOnTheShelvesToday")}</Text>
       <View style={s.freshRow}>
         {items.map((f) => (
           <Pressable key={f.id} onPress={() => router.push({ pathname: "/product/[slug]", params: { slug: f.slug } })} style={s.fresh} accessibilityRole="link" accessibilityLabel={`${f.name}, ${f.unit_label}, ${formatInr(f.price)}`}>
@@ -114,8 +115,8 @@ export function SideCard({ fresh, newCustomer }: { fresh: HomePlace<HomeProduct>
       <View style={s.sideFoot}>
         {note ? <Text style={s.note}>{note}</Text> : <View />}
         {fresh?.link ? (
-          <Pressable onPress={() => openHomeLink(fresh.link)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Shop fresh">
-            <Text style={s.link}>Shop fresh ›</Text>
+          <Pressable onPress={() => openHomeLink(fresh.link)} hitSlop={12} accessibilityRole="button" accessibilityLabel={word("home.shopFresh")}>
+            <Text style={s.link}>{word("home.shopFresh2")}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -153,14 +154,14 @@ export function ListSheet({ visible, onClose }: { visible: boolean; onClose: () 
     openHomeLink(link);
   };
   const ways = [
-    ...(voice ? [{ key: "say", icon: "mic-outline" as const, title: "Say it", body: "Speak the list; we turn it into a cart", link: "/assistant?listen=1", ai: true }] : []),
-    { key: "write", icon: "create-outline" as const, title: "Write it", body: "Paste or type a list, a message, a note", link: "/list", ai: listAi },
-    { key: "photo", icon: "camera-outline" as const, title: "Photo", body: "Snap a handwritten list; the store team calls to confirm", link: "/photo-order", ai: false },
+    ...(voice ? [{ key: "say", icon: "mic-outline" as const, title: word("home.sayIt"), body: word("home.speakTheListWe"), link: "/assistant?listen=1", ai: true }] : []),
+    { key: "write", icon: "create-outline" as const, title: word("home.writeIt"), body: word("home.pasteOrTypeA"), link: "/list", ai: listAi },
+    { key: "photo", icon: "camera-outline" as const, title: word("home.photo"), body: word("home.snapAHandwrittenList"), link: "/photo-order", ai: false },
   ];
   return (
-    <Sheet visible={visible} onClose={onClose} title="Order from a list">
+    <Sheet visible={visible} onClose={onClose} title={word("home.orderFromAList")}>
       {ways.map((w) => (
-        <Pressable key={w.key} onPress={() => go(w.link)} style={({ pressed }) => [s.way, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel={`${w.title}. ${w.body}${w.ai ? ". Uses AI; you check every item" : ""}`}>
+        <Pressable key={w.key} onPress={() => go(w.link)} style={({ pressed }) => [s.way, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel={`${w.title}. ${w.body}${w.ai ? word("home.usesAiYouCheck") : ""}`}>
           <View style={s.wayIcon}><Ionicons name={w.icon} size={20} color={c.primaryInk} /></View>
           <View style={{ flex: 1 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>

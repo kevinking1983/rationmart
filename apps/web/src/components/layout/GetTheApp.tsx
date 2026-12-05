@@ -12,6 +12,7 @@ import { useLocation } from "@/stores/location";
 import { analytics } from "@/lib/analytics";
 import { useDialog } from "@/lib/dialog";
 import { supabase } from "@/lib/supabase";
+import { word } from "@ration/shared/src/words";
 
 // "Get the app" (0095): Console > Settings > App download on the website switches it on and holds
 // the link. Off (or not readable): nothing here shows.
@@ -73,7 +74,7 @@ export function GetTheAppButton() {
         <span className="relative inline-flex h-3 w-3 rounded-full bg-gold" />
       </span>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden className="hidden sm:block"><path d="M17 1H7a2 2 0 0 0-2 2v18a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3a2 2 0 0 0-2-2Zm0 18H7V5h10v14Zm-5 3a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z" /></svg>
-      Get the app
+      {word("common.getTheApp")}
     </button>
   );
 }
@@ -117,17 +118,17 @@ export function GetTheAppPopup() {
         <div className="flex items-start gap-3">
           <Image src="/logo.png" alt="" width={56} height={56} className="h-14 w-14 shrink-0" />
           <div className="min-w-0 flex-1">
-            <h2 id="get-the-app-title" className="text-xl font-extrabold">{device === "ios" ? "iPhone app coming soon" : "Get the RationMart app"}</h2>
+            <h2 id="get-the-app-title" className="text-xl font-extrabold">{device === "ios" ? word("app.iphoneAppComingSoon") : word("app.getTheRationmartApp")}</h2>
             <p className="mt-1 text-sm text-muted">
-              {device === "ios" ? "The RationMart app is on Android for now. Everything works here on the website too." : soonOn ? "Browse the whole shop, join the list and get offers first in the app." : "Groceries in minutes, your orders live on the map, and offers first in the app."}
+              {device === "ios" ? word("app.theRationmartAppIs") : soonOn ? word("app.browseTheWholeShop") : word("app.groceriesInMinutesYour")}
             </p>
           </div>
-          <button type="button" onClick={close} aria-label="Close" className="-mr-2 -mt-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-2xl leading-none text-muted hover:bg-sunken hover:text-ink">×</button>
+          <button type="button" onClick={close} aria-label={word("common.close")} className="-mr-2 -mt-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-2xl leading-none text-muted hover:bg-sunken hover:text-ink">×</button>
         </div>
         {device === "android" ? <AndroidDownload link={link!} from={openedFrom!} /> : device === "ios" ? (
-          <button type="button" onClick={close} className="mt-5 w-full rounded-xl bg-primary px-4 py-3 text-center font-semibold text-white hover:bg-primary-dark">Explore on the website</button>
+          <button type="button" onClick={close} className="mt-5 w-full rounded-xl bg-primary px-4 py-3 text-center font-semibold text-white hover:bg-primary-dark">{word("app.exploreOnTheWebsite")}</button>
         ) : <QrDownload link={link!} />}
-        {device === "ios" ? null : <button type="button" onClick={close} className="mt-3 w-full py-2 text-center text-sm font-semibold text-primary-ink hover:underline">Not now</button>}
+        {device === "ios" ? null : <button type="button" onClick={close} className="mt-3 w-full py-2 text-center text-sm font-semibold text-primary-ink hover:underline">{word("common.notNow")}</button>}
       </div>
     </div>
   );
@@ -145,12 +146,12 @@ function AndroidDownload({ link, from }: { link: string; from: OpenedFrom }) {
           void analytics.flush();
         }}
       >
-        Download the app
+        {word("app.downloadTheApp")}
       </a>
       <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-sm text-muted">
-        <li>Tap <b className="text-ink">Download the app</b> and open the file when it finishes.</li>
-        <li>Android warns about apps from outside the Play Store; that is expected. Tap <b className="text-ink">Settings</b>, allow installing from your browser, and go back.</li>
-        <li>Tap <b className="text-ink">Install</b>, then open RationMart.</li>
+        <li>{word("common.tap")}<b className="text-ink">{word("app.downloadTheApp")}</b>{word("common.andOpenTheFile")}</li>
+        <li>{word("app.androidWarnsAboutApps")}<b className="text-ink">{word("common.settings")}</b>{word("app.allowInstallingFromYour")}</li>
+        <li>{word("common.tap")}<b className="text-ink">{word("common.install")}</b>{word("app.thenOpenRationmart")}</li>
       </ol>
     </>
   );
@@ -175,9 +176,9 @@ function QrDownload({ link }: { link: string }) {
     <figure className="mt-5 flex flex-col items-center gap-2">
       {qr?.link === link ? (
         // The SVG comes from the qrcode package, built from this website's own address.
-        <div className="h-[200px] w-[200px] rounded-lg bg-white p-2" role="img" aria-label="QR code to download the RationMart app" dangerouslySetInnerHTML={{ __html: qr.svg }} />
+        <div className="h-[200px] w-[200px] rounded-lg bg-white p-2" role="img" aria-label={word("app.qrCodeToDownload")} dangerouslySetInnerHTML={{ __html: qr.svg }} />
       ) : <div className="h-[200px] w-[200px] animate-pulse rounded-lg bg-sunken" aria-hidden />}
-      <figcaption className="text-center text-sm text-muted">Scan with your Android phone&apos;s camera to download the app. On an iPhone? The iPhone app is coming soon.</figcaption>
+      <figcaption className="text-center text-sm text-muted">{word("app.scanWithYourAndroid")}</figcaption>
     </figure>
   );
 }

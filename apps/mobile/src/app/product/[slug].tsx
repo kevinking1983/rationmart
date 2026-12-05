@@ -34,6 +34,7 @@ import { queryKeys } from "@/lib/query";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
 import { useCatalogSource, useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -110,7 +111,7 @@ export default function ProductScreen() {
 
   const plainBar = (
     <View style={s.bar}>
-      <Pressable onPress={() => goBack()} hitSlop={8} style={s.back} accessibilityRole="button" accessibilityLabel="Back">
+      <Pressable onPress={() => goBack()} hitSlop={8} style={s.back} accessibilityRole="button" accessibilityLabel={word("common.back")}>
         <Ionicons name="arrow-back" size={24} color={c.ink} />
       </Pressable>
     </View>
@@ -121,20 +122,20 @@ export default function ProductScreen() {
         {plainBar}
         {!source ? (
           <View style={s.notice}>
-            <Typography tone="muted" center>Set your delivery location to see the price and stock here.</Typography>
-            <Button title="Set delivery location" onPress={() => router.push("/location")} />
+            <Typography tone="muted" center>{word("product.setYourDeliveryLocation")}</Typography>
+            <Button title={word("common.setDeliveryLocation")} onPress={() => router.push("/location")} />
           </View>
         ) : product.isLoading ? (
-          <ActivityIndicator color={c.primaryInk} style={{ marginTop: 48 }} accessibilityLabel="Loading" />
+          <ActivityIndicator color={c.primaryInk} style={{ marginTop: 48 }} accessibilityLabel={word("common.loading")} />
         ) : product.isError ? (
           <View style={s.notice}>
-            <Typography tone="muted" center>Could not load this product. Check your internet connection.</Typography>
-            <Button title="Try again" onPress={() => void product.refetch()} />
+            <Typography tone="muted" center>{word("product.couldNotLoadThis")}</Typography>
+            <Button title={word("common.tryAgain")} onPress={() => void product.refetch()} />
           </View>
         ) : (
           <View style={s.notice}>
-            <Typography tone="muted" center>{storeId ? "This product is not available at your store." : "This product is not available right now."}</Typography>
-            <Button title="Search for something like it" variant="secondary" onPress={() => router.replace("/search")} />
+            <Typography tone="muted" center>{storeId ? word("product.thisProductIsNot") : word("product.thisProductIsNotAvailable")}</Typography>
+            <Button title={word("product.searchForSomethingLike")} variant="secondary" onPress={() => router.replace("/search")} />
           </View>
         )}
       </Screen>
@@ -159,11 +160,11 @@ export default function ProductScreen() {
           name={p.name}
           outOfStock={out}
           isVeg={p.is_veg}
-          tag={off >= 5 && !hasSizes(p) ? { label: `${off}% OFF`, tone: "primary" } : null}
+          tag={off >= 5 && !hasSizes(p) ? { label: word("product.off3", { off }), tone: "primary" } : null}
           actions={[
-            { icon: "chevron-down", label: "Back", onPress: () => goBack(), left: true },
-            { icon: "search", label: "Search", onPress: () => router.push("/search") },
-            { icon: "share-outline", label: `Share ${p.name}`, onPress: share },
+            { icon: "chevron-down", label: word("common.back"), onPress: () => goBack(), left: true },
+            { icon: "search", label: word("common.search"), onPress: () => router.push("/search") },
+            { icon: "share-outline", label: word("product.share", { name: p.name }), onPress: share },
           ]}
         />
         {p.images[0] && p.image_credit ? <Typography variant="micro" tone="muted" center style={{ marginTop: 4, paddingHorizontal: 16 }}>{p.image_credit}</Typography> : null}
@@ -174,20 +175,20 @@ export default function ProductScreen() {
           {hasSizes(p) ? (
             <SizeCards product={p} selected={size.id} onSelect={(z) => setPickedId(z.id)} />
           ) : (
-            <View style={s.price} accessible accessibilityLabel={`${formatInr(size.price)}, MRP ${formatInr(size.mrp)} inclusive of all taxes${off ? `, ${off}% off` : ""}`}>
+            <View style={s.price} accessible accessibilityLabel={word("product.mrpInclusiveOfAll", { price: formatInr(size.price), mrp: formatInr(size.mrp), value: off ? word("product.off2", { off }) : "" })}>
               <View style={s.priceRow}>
                 <Text style={s.bigPrice}>{formatInr(size.price)}</Text>
-                <Text style={s.mrp}>MRP <Text style={off ? s.strike : undefined}>{formatInr(size.mrp)}</Text></Text>
-                {off ? <Text style={s.off}>{off}% OFF</Text> : null}
+                <Text style={s.mrp}>{word("common.mrp")}<Text style={off ? s.strike : undefined}>{formatInr(size.mrp)}</Text></Text>
+                {off ? <Text style={s.off}>{off}{word("product.off")}</Text> : null}
               </View>
-              <Text style={s.small}>Inclusive of all taxes{per ? ` · ${per}` : ""}</Text>
+              <Text style={s.small}>{word("product.inclusiveOfAllTaxes2")}{per ? ` · ${per}` : ""}</Text>
             </View>
           )}
 
-          {size.orderable === false ? <Typography variant="caption" tone="muted" style={{ paddingHorizontal: 16 }}>We are getting this ready for delivery. It will be available to order soon.</Typography> : null}
+          {size.orderable === false ? <Typography variant="caption" tone="muted" style={{ paddingHorizontal: 16 }}>{word("product.weAreGettingThis")}</Typography> : null}
           {out ? (
             <View style={s.pad}>
-              <Typography variant="label" tone="danger">Out of stock at this store right now.</Typography>
+              <Typography variant="label" tone="danger">{word("product.outOfStockAt")}</Typography>
               <NotifyMe storeId={storeId} productId={size.id} />
             </View>
           ) : null}
@@ -202,7 +203,7 @@ export default function ProductScreen() {
         <Grid
           items={similar.data}
           max={6}
-          head={{ title: "Similar products", subtitle: "The same shelf and size, here" }}
+          head={{ title: word("product.similarProducts"), subtitle: word("product.theSameShelfAnd") }}
           keyOf={(x) => x.id}
           renderItem={(x) => <ProductCard product={x} fill />}
         />
@@ -210,19 +211,19 @@ export default function ProductScreen() {
           <Grid
             items={alsoBought}
             max={6}
-            head={{ title: "People also bought", subtitle: "With this, at your store" }}
+            head={{ title: word("product.peopleAlsoBought"), subtitle: word("product.withThisAtYour") }}
             keyOf={(x) => x.id}
             renderItem={(x) => <ProductCard product={x} fill />}
           />
         )}
         {category ? (
           <Pressable onPress={() => router.push({ pathname: "/category/[slug]", params: { slug: category.slug } })} style={({ pressed }) => [s.seeAll, pressed && { opacity: 0.85 }]}
-            accessibilityRole="button" accessibilityLabel={`See all ${category.name}`}>
-            <Text style={s.seeAllText}>See all {category.name} ›</Text>
+            accessibilityRole="button" accessibilityLabel={word("product.seeAll2", { name: category.name })}>
+            <Text style={s.seeAllText}>{word("product.seeAll")}{category.name} ›</Text>
           </Pressable>
         ) : null}
         {!easyMode && storeId && category ? <BrandsInShelf storeId={storeId} categoryId={category.id} categoryName={category.name} current={p.brand_name} /> : null}
-        <Closing title={food ? "Good food starts with good staples." : "Good things for your home, from your store nearby."} />
+        <Closing title={food ? word("product.goodFoodStartsWith") : word("product.goodThingsForYour")} />
       </ScrollView>
       <StickyAdd size={size} />
       <CartBar bottom={STICKY_ADD_HEIGHT} />

@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { makeStyles } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -27,9 +28,9 @@ export function CategoryStrip({ departments }: { departments: CategoryNode[] }) 
   if (departments.length < 2) return null;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.track} accessibilityRole="tablist">
-      <View style={[s.tab, s.on]} accessible accessibilityRole="tab" accessibilityState={{ selected: true }} accessibilityLabel="All, the home page">
-        <View style={s.icon}><Text style={s.all}>All</Text></View>
-        <Text style={s.label}>All</Text>
+      <View style={[s.tab, s.on]} accessible accessibilityRole="tab" accessibilityState={{ selected: true }} accessibilityLabel={word("home.allTheHomePage")}>
+        <View style={s.icon}><Text style={s.all}>{word("common.all")}</Text></View>
+        <Text style={s.label}>{word("common.all")}</Text>
       </View>
       {departments.map((d) => (
         <Pressable

@@ -5,6 +5,7 @@ import { getOpeningSoon } from "@/lib/openingSoon";
 import { seoCategory } from "@/lib/seo";
 
 import { CategoryClient } from "./CategoryClient";
+import { word } from "@ration/shared/src/words";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -18,7 +19,7 @@ export const generateStaticParams = async (): Promise<{ slug: string }[]> => [];
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const [c, soon] = await Promise.all([seoCategory(slug), getOpeningSoon()]);
-  if (!c) return { title: "Category" };
+  if (!c) return { title: word("category.category") };
   const url = `${env.siteUrl}/category/${encodeURIComponent(slug)}`;
   // Honest while Opening soon (waitlist build).
   const description = c.description ?? (soon.on ? `${c.name}: fresh stock from your nearest RationMart store. Opening soon in ${soon.city}.` : `${c.name}: fresh stock from your nearest RationMart store, delivered in minutes.`);

@@ -6,6 +6,7 @@ import { queryKeys } from "@/lib/query";
 import { useWalletOn } from "@/lib/api/wallet";
 import { supabase } from "@/lib/supabase";
 import { makeStyles } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 type Wait = { stage: "slow" | "cancel" | null; since: string | null; cancel_from: string | null };
 
@@ -41,30 +42,30 @@ export function OrderWait({ orderId, status }: { orderId: string; status: string
       void qc.invalidateQueries({ queryKey: queryKeys.order(orderId) });
       void qc.invalidateQueries({ queryKey: ["order-wait", orderId] });
     },
-    onError: () => Alert.alert("Could not cancel", "Please try again, or use Get help below."),
+    onError: () => Alert.alert(word("orders.couldNotCancel"), word("orders.pleaseTryAgainOr")),
   });
   const stage = waiting ? wait.data?.stage : null;
   if (!stage) return null;
   return (
     <View style={styles.card} accessibilityLiveRegion="polite">
-      <Typography variant="label" weight="semibold">The store is taking longer to confirm, we&apos;re on it.</Typography>
+      <Typography variant="label" weight="semibold">{word("orders.theStoreIsTaking")}</Typography>
       {stage === "cancel" ? (
         <>
-          <Typography variant="caption" tone="muted">Sorry for the wait. You can keep waiting, or cancel this order and get a full refund.</Typography>
+          <Typography variant="caption" tone="muted">{word("orders.sorryForTheWait")}</Typography>
           <Button
-            title="Cancel for a full refund"
+            title={word("orders.cancelForAFull")}
             variant="secondary"
             loading={cancel.isPending}
             onPress={() =>
-              Alert.alert("Cancel this order?", walletOn ? "You get a full refund: back to how you paid, or all to your RationMart wallet if you chose that in Wallet and refunds." : "You get a full refund, back to how you paid.", [
-                { text: "Keep waiting", style: "cancel" },
-                { text: "Cancel order", style: "destructive", onPress: () => cancel.mutate() },
+              Alert.alert(word("orders.cancelThisOrder"), walletOn ? word("orders.youGetAFullRefund") : word("orders.youGetAFull"), [
+                { text: word("orders.keepWaiting"), style: "cancel" },
+                { text: word("orders.cancelOrder"), style: "destructive", onPress: () => cancel.mutate() },
               ])
             }
           />
         </>
       ) : (
-        <Typography variant="caption" tone="muted">We have asked the store to confirm it now. You will get a message as soon as it moves.</Typography>
+        <Typography variant="caption" tone="muted">{word("orders.weHaveAskedTheStore")}</Typography>
       )}
     </View>
   );

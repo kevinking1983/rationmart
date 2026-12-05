@@ -17,6 +17,7 @@ import { queryKeys } from "@/lib/query";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -68,8 +69,8 @@ export default function ForYouScreen() {
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => void refresh()} tintColor={c.primaryInk} />}
       >
         <View style={s.head}>
-          <Text style={s.title} accessibilityRole="header">{firstName && signedIn ? `Picked for you, ${firstName}` : "Picked for you"}</Text>
-          <Text style={s.sub}>A few things that might make today easier.</Text>
+          <Text style={s.title} accessibilityRole="header">{firstName && signedIn ? word("forYou.pickedForYou2", { firstName }) : word("forYou.pickedForYou")}</Text>
+          <Text style={s.sub}>{word("forYou.aFewThingsThat")}</Text>
         </View>
 
         {signedIn ? (
@@ -87,21 +88,21 @@ export default function ForYouScreen() {
 
         <EntryCard
           icon="camera-outline"
-          title="Snap or paste your list"
-          body="A handwritten list, or one copied from WhatsApp."
-          action="Try it"
+          title={word("forYou.snapOrPasteYour")}
+          body={word("forYou.aHandwrittenListOr")}
+          action={word("common.tryIt")}
           onPress={() => openWithLogin("/list", "Log in to fill your cart from a list.")}
         />
         {voiceOn ? (
-          <EntryCard icon="mic-outline" title="Talk to us" body="Say what you need. You check every item." action="Talk" onPress={() => openWithLogin({ pathname: "/assistant", params: { listen: "1" } }, "Log in to talk to RationMart.")} />
+          <EntryCard icon="mic-outline" title={word("common.talkToUs2")} body={word("forYou.sayWhatYouNeed")} action={word("forYou.talk")} onPress={() => openWithLogin({ pathname: "/assistant", params: { listen: "1" } }, "Log in to talk to RationMart.")} />
         ) : null}
-        <EntryCard icon="restaurant-outline" title="Cook tonight" body="Pick a dish, we list what you need." action="Open" onPress={() => router.push("/cook")} />
-        <EntryCard icon="people-outline" title="Family cart" body="Everyone at home adds. One person checks and pays." action="Open" onPress={() => openWithLogin("/family", "Log in to share a cart with your family.")} />
-        <EntryCard icon="home-outline" title="Order for your parents" body="Send groceries to their home. You pay, and share the order so they can follow it." action="Choose address" onPress={() => router.push("/location")} />
+        <EntryCard icon="restaurant-outline" title={word("common.cookTonight")} body={word("forYou.pickADishWe")} action={word("forYou.open")} onPress={() => router.push("/cook")} />
+        <EntryCard icon="people-outline" title={word("common.familyCart")} body={word("common.everyoneAtHomeAdds")} action={word("forYou.open")} onPress={() => openWithLogin("/family", "Log in to share a cart with your family.")} />
+        <EntryCard icon="home-outline" title={word("common.orderForYourParents")} body={word("forYou.sendGroceriesToTheir")} action={word("common.chooseAddress")} onPress={() => router.push("/location")} />
         {signedIn ? (
           <>
-            <EntryCard icon="repeat-outline" title="Buy again" body="Everything you ordered before, at today's prices." action="Open" onPress={() => router.push("/buy-again")} />
-            <EntryCard icon="bookmark-outline" title="What RationMart remembers" body="Your choices, and your history." action="Open" onPress={() => router.push("/account/memory")} />
+            <EntryCard icon="repeat-outline" title={word("common.buyAgain")} body={word("forYou.everythingYouOrderedBefore")} action={word("forYou.open")} onPress={() => router.push("/buy-again")} />
+            <EntryCard icon="bookmark-outline" title={word("common.whatRationmartRemembers")} body={word("forYou.yourChoicesAndYour")} action={word("forYou.open")} onPress={() => router.push("/account/memory")} />
           </>
         ) : null}
       </ScrollView>

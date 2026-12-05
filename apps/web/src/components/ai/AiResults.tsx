@@ -8,6 +8,7 @@ import { ReportAi } from "@/components/ai/ReportAi";
 import { ProductGrid } from "@/components/catalog/ProductCard";
 import { Button, Card, Spinner } from "@/components/ui";
 import { catalogApi } from "@/lib/api";
+import { word } from "@ration/shared/src/words";
 
 /** A picked or captured photo as the AI service takes it (read there, not kept). */
 export const readPhoto = (file: File) =>
@@ -50,20 +51,20 @@ export function AiResults({ storeId, note, ids, searches, onSearch, onAdded, onR
       <AiLabel>
         <span aria-live="polite">{note}</span>
       </AiLabel>
-      <p className="text-xs text-muted">Suggested by AI from this store&apos;s products and prices. Add what you want; nothing is added for you.</p>
+      <p className="text-xs text-muted">{word("common.suggestedByAiFrom")}</p>
       {searches?.length ? (
         <p className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="text-muted">Searched for:</span>
+          <span className="text-muted">{word("ai.searchedFor")}</span>
           {searches.map((s) => (
-            <button key={s} type="button" onClick={() => onSearch?.(s)} className="rounded-full border border-line bg-card px-2 py-1" title="Edit: search for this word instead">{s}</button>
+            <button key={s} type="button" onClick={() => onSearch?.(s)} className="rounded-full border border-line bg-card px-2 py-1" title={word("common.editSearchForThis")}>{s}</button>
           ))}
         </p>
       ) : null}
       {products.isLoading ? <Spinner /> : null}
-      {!products.isLoading && !(products.data ?? []).length ? <p className="text-sm text-muted">Nothing like that at this store right now.</p> : null}
+      {!products.isLoading && !(products.data ?? []).length ? <p className="text-sm text-muted">{word("common.nothingLikeThatAt")}</p> : null}
       {(products.data ?? []).length ? <ProductGrid products={products.data!} onAdd={onAdded} /> : null}
       <div className="flex flex-wrap items-center gap-3">
-        <Button variant="ghost" size="sm" onClick={onReject}>Not what I wanted</Button>
+        <Button variant="ghost" size="sm" onClick={onReject}>{word("common.notWhatIWanted")}</Button>
         {report ? (
           <ReportAi feature={report.feature} asked={report.asked} recommendationId={report.recommendationId}
             answer={() => [note, ...(searches?.length ? [`Searched for: ${searches.join(", ")}`] : []), ...(products.data ?? []).map((p) => `${p.name} · ${p.unit_label}`)].join("\n")} />
@@ -77,9 +78,9 @@ export function AiResults({ storeId, note, ids, searches, onSearch, onAdded, onR
 export function MicNotice({ onOk, onCancel }: { onOk: () => void; onCancel: () => void }) {
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-lg bg-mint p-2 text-sm" role="status">
-      <span className="flex-1">Your browser&apos;s speech service turns your voice into text; RationMart gets only the words.</span>
-      <Button size="sm" onClick={onOk}>OK, talk</Button>
-      <Button size="sm" variant="ghost" onClick={onCancel}>Type instead</Button>
+      <span className="flex-1">{word("ai.yourBrowserSSpeech")}</span>
+      <Button size="sm" onClick={onOk}>{word("common.okTalk")}</Button>
+      <Button size="sm" variant="ghost" onClick={onCancel}>{word("common.typeInstead")}</Button>
     </div>
   );
 }

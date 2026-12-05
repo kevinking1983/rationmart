@@ -11,6 +11,7 @@ import { openCheckout, usePaymentOptions } from "@/lib/payments";
 import { useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 /**
  * Dues (0073): a penalty for an order the customer could not be reached for, or refused at the
@@ -38,54 +39,54 @@ export default function DuesScreen() {
       if (r.checkout) await openCheckout(r.checkout);
       return doorApi.customer.checkOnline(d.id);
     },
-    onSuccess: (r) => setMessage(r.status === "paid" ? "Paid. Cash on delivery is back once nothing else is due." : r.payment === "pending" ? "Your payment is still being confirmed. Do not pay again: check here in a few minutes." : "The payment did not go through. You can try again."),
-    onError: (e) => Alert.alert("Could not pay", describeDoorError(e)),
+    onSuccess: (r) => setMessage(r.status === "paid" ? word("account.paidCashOnDelivery") : r.payment === "pending" ? word("account.yourPaymentIsStill") : word("account.thePaymentDidNot")),
+    onError: (e) => Alert.alert(word("account.couldNotPay"), describeDoorError(e)),
     onSettled: done,
   });
   const wallet = useMutation({
     mutationFn: (d: Dues) => doorApi.customer.payFromWallet(d.id),
-    onSuccess: () => setMessage("Paid from your RationMart wallet."),
-    onError: (e) => Alert.alert("Could not pay", describeDoorError(e)),
+    onSuccess: () => setMessage(word("account.paidFromYourRationmart")),
+    onError: (e) => Alert.alert(word("account.couldNotPay"), describeDoorError(e)),
     onSettled: done,
   });
 
   const list = dues.data?.dues ?? [];
   return (
     <Screen padded={false} edges={["bottom"]}>
-      <Stack.Screen options={{ title: "Dues" }} />
+      <Stack.Screen options={{ title: word("account.dues") }} />
       {dues.isLoading ? (
-        <ActivityIndicator color={c.primaryInk} style={{ marginTop: spacing.xl }} accessibilityLabel="Loading" />
+        <ActivityIndicator color={c.primaryInk} style={{ marginTop: spacing.xl }} accessibilityLabel={word("common.loading")} />
       ) : dues.isError ? (
         <View style={styles.center}>
-          <Typography tone="muted" center>Could not load your dues.</Typography>
-          <Button title="Try again" onPress={() => void dues.refetch()} />
+          <Typography tone="muted" center>{word("account.couldNotLoadYourDues")}</Typography>
+          <Button title={word("common.tryAgain")} onPress={() => void dues.refetch()} />
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.list}>
           <Typography tone="muted">
             {dues.data?.cod_blocked
-              ? `Cash on delivery is off until ${formatInr(dues.data.open_total)} is paid. It comes back as soon as you pay.`
-              : "Nothing is due. Cash on delivery is on."}
+              ? word("account.cashOnDeliveryIsOffUntil", { open_total: formatInr(dues.data.open_total) })
+              : word("account.nothingIsDueCash")}
           </Typography>
           {message ? <Typography variant="label" tone="success">{message}</Typography> : null}
           {list.map((d) => (
             <View key={d.id} style={styles.card}>
               <View style={styles.line}>
-                <Typography variant="heading">Order #{d.order_number}</Typography>
+                <Typography variant="heading">{word("common.order2")}{d.order_number}</Typography>
                 <Typography variant="label" weight="semibold" tone={d.status === "open" ? "danger" : "success"}>{DUES_STATUS_LABEL[d.status]}</Typography>
               </View>
               <Typography variant="caption" tone="muted">{DUES_REASON_LABEL[d.reason]} · {new Date(d.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}</Typography>
               {penaltyLines(d.breakdown).map((l) => (
                 <View key={l.label} style={styles.line}><Typography variant="label">{l.label}</Typography><Typography variant="label">{formatInr(l.amount)}</Typography></View>
               ))}
-              <View style={styles.line}><Typography variant="label" weight="semibold">Penalty</Typography><Typography variant="label" weight="semibold">{formatInr(d.amount)}</Typography></View>
-              {d.from_refund > 0 ? <Typography variant="caption" tone="muted">{formatInr(d.from_refund)} kept from your refund.</Typography> : null}
+              <View style={styles.line}><Typography variant="label" weight="semibold">{word("common.penalty")}</Typography><Typography variant="label" weight="semibold">{formatInr(d.amount)}</Typography></View>
+              {d.from_refund > 0 ? <Typography variant="caption" tone="muted">{formatInr(d.from_refund)}{word("account.keptFromYourRefund")}</Typography> : null}
               {d.status === "open" ? (
                 <>
-                  <Typography variant="label" tone="danger">Due: {formatInr(d.owed)}</Typography>
-                  {options.online ? <Button title={`Pay online · ${formatInr(d.owed)}`} variant="accent" fullWidth loading={online.isPending && online.variables?.id === d.id} onPress={() => online.mutate(d)} /> : null}
+                  <Typography variant="label" tone="danger">{word("account.due")}{formatInr(d.owed)}</Typography>
+                  {options.online ? <Button title={word("account.payOnline2", { owed: formatInr(d.owed) })} variant="accent" fullWidth loading={online.isPending && online.variables?.id === d.id} onPress={() => online.mutate(d)} /> : null}
                   {walletOn ? <Button
-                    title={`Pay from wallet (balance ${formatInr(balance)})`}
+                    title={word("account.payFromWalletBalance2", { balance: formatInr(balance) })}
                     variant="secondary"
                     fullWidth
                     disabled={balance < d.owed}
@@ -94,11 +95,11 @@ export default function DuesScreen() {
                   /> : null}
                 </>
               ) : d.owed > 0 ? (
-                <Typography variant="caption" tone="success">{d.status === "waived" ? "Waived by RationMart." : `Paid${d.paid_via ? `, ${DUES_PAID_VIA_LABEL[d.paid_via]}` : ""}.`}</Typography>
+                <Typography variant="caption" tone="success">{d.status === "waived" ? word("common.waivedByRationmart") : word("common.paid", { value: d.paid_via ? `, ${DUES_PAID_VIA_LABEL[d.paid_via]}` : "" })}</Typography>
               ) : null}
             </View>
           ))}
-          <Typography variant="caption" tone="muted">Think a penalty is wrong? Open the order and use Get help.</Typography>
+          <Typography variant="caption" tone="muted">{word("account.thinkAPenaltyIsWrong")}</Typography>
         </ScrollView>
       )}
     </Screen>

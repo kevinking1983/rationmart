@@ -7,6 +7,7 @@ import { rupees } from "@/components/home/words";
 import { selectionFeedback } from "@/lib/haptics";
 import { goBack } from "@/lib/nav";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 export const useCookStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -47,7 +48,7 @@ export function ScreenTitle({ title, sub }: { title: string; sub?: string }) {
   return (
     <>
       <View style={s.bar}>
-        <Pressable onPress={() => goBack()} hitSlop={8} style={s.back} accessibilityRole="button" accessibilityLabel="Back">
+        <Pressable onPress={() => goBack()} hitSlop={8} style={s.back} accessibilityRole="button" accessibilityLabel={word("common.back")}>
           <Ionicons name="arrow-back" size={24} color={c.ink} />
         </Pressable>
       </View>
@@ -71,14 +72,14 @@ export function PeopleStepper({ value, onChange, min = 1, max = 12 }: { value: n
     }
   };
   return (
-    <View style={s.stepper} accessibilityRole="adjustable" accessibilityLabel={`${value} people`}
+    <View style={s.stepper} accessibilityRole="adjustable" accessibilityLabel={word("cook.people", { value })}
       accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
       onAccessibilityAction={(e) => step(e.nativeEvent.actionName === "increment" ? 1 : -1)}>
-      <Pressable onPress={() => step(-1)} style={s.stepBtn} disabled={value <= min} accessibilityRole="button" accessibilityLabel="Fewer people" hitSlop={4}>
+      <Pressable onPress={() => step(-1)} style={s.stepBtn} disabled={value <= min} accessibilityRole="button" accessibilityLabel={word("common.fewerPeople")} hitSlop={4}>
         <Ionicons name="remove" size={18} color={value <= min ? c.muted : c.ink} />
       </Pressable>
-      <Text style={s.stepText}>{value} {value === 1 ? "person" : "people"}</Text>
-      <Pressable onPress={() => step(1)} style={s.stepBtn} disabled={value >= max} accessibilityRole="button" accessibilityLabel="More people" hitSlop={4}>
+      <Text style={s.stepText}>{value} {value === 1 ? word("common.person") : word("common.people2")}</Text>
+      <Pressable onPress={() => step(1)} style={s.stepBtn} disabled={value >= max} accessibilityRole="button" accessibilityLabel={word("common.morePeople")} hitSlop={4}>
         <Ionicons name="add" size={18} color={value >= max ? c.muted : c.ink} />
       </Pressable>
     </View>
@@ -88,15 +89,15 @@ export function PeopleStepper({ value, onChange, min = 1, max = 12 }: { value: n
 /** Why a line is not ticked, in kind words. */
 const lineWhy = (l: PlanLine): { text: string; have: boolean } | null =>
   !l.product
-    ? { text: "Not in stock here right now", have: false }
+    ? { text: word("cook.notInStockHere"), have: false }
     : l.have
-      ? { text: "Probably already in your kitchen", have: true }
+      ? { text: word("common.probablyAlreadyInYour"), have: true }
       : l.basic
-        ? { text: "Most kitchens have this", have: true }
+        ? { text: word("cook.mostKitchensHaveThis"), have: true }
         : l.optional
-          ? { text: "Optional", have: false }
+          ? { text: word("cook.optional"), have: false }
           : l.enough === false
-            ? { text: "Only a little in stock here", have: false }
+            ? { text: word("common.onlyALittleIn"), have: false }
             : null;
 
 /**
@@ -121,7 +122,7 @@ export function PlanList({ lines, ticked, onToggle }: { lines: PlanLine[]; ticke
             style={s.line}
             accessibilityRole="checkbox"
             accessibilityState={{ checked: on, disabled: !can }}
-            accessibilityLabel={`${l.amount} ${l.label}${l.product ? `, ${l.product.name}${l.quantity && l.quantity > 1 ? `, ${l.quantity} packs` : ""}, ${rupees(l.line_total ?? 0)}` : ""}${why ? `. ${why.text}` : ""}`}
+            accessibilityLabel={`${l.amount} ${l.label}${l.product ? `, ${l.product.name}${l.quantity && l.quantity > 1 ? word("common.packs", { quantity: l.quantity }) : ""}, ${rupees(l.line_total ?? 0)}` : ""}${why ? `. ${why.text}` : ""}`}
           >
             <View style={[s.box18, on ? s.boxOn : !can ? s.boxOff : null]}>
               {on ? <Ionicons name="checkmark" size={14} color={c.onPrimary} /> : null}

@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { HumanCheck } from "@/components/auth/HumanCheck";
 import { env } from "@/lib/env";
+import { word } from "@ration/shared/src/words";
 
 declare global {
   interface Window {
@@ -31,14 +32,14 @@ export default function HumanCheckPage() {
         <span className="grid h-14 w-14 place-items-center rounded-full bg-mint text-primary-ink" aria-hidden>
           <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6l-7-3Zm-3 9 2 2 4-4" /></svg>
         </span>
-        <h1 className="text-heading font-black">One quick check</h1>
+        <h1 className="text-heading font-black">{word("humanCheck.oneQuickCheck")}</h1>
         {!humanCheckOn(env.turnstileSiteKey) ? (
-          <p className="text-body text-muted">No check is needed right now.</p>
+          <p className="text-body text-muted">{word("humanCheck.noCheckIsNeeded")}</p>
         ) : done ? (
-          <p className="text-body text-muted">Done. Going back to the app…</p>
+          <p className="text-body text-muted">{word("humanCheck.doneGoingBackTo")}</p>
         ) : (
           <>
-            <p className="text-body text-muted">This keeps login codes for real people.</p>
+            <p className="text-body text-muted">{word("humanCheck.thisKeepsLoginCodes")}</p>
             <HumanCheck siteKey={env.turnstileSiteKey} onToken={onToken} className="flex min-h-[65px] justify-center" />
           </>
         )}

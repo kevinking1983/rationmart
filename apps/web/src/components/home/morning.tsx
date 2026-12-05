@@ -7,6 +7,7 @@ import Link from "next/link";
 import { morningApi, useMyMornings } from "@/lib/morning";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 /**
  * Home's Morning deliveries card (0144, morning build): only for a signed-in customer whose address a
@@ -23,11 +24,11 @@ export function MorningCard() {
   return (
     <div className="mt-[var(--section-gap)] flex items-center gap-3 rounded-tile bg-cream p-3.5 lg:p-[18px]">
       <div className="min-w-0 flex-1">
-        <p className="text-micro font-extrabold tracking-wide text-gold-ink">MORNING DELIVERIES · {morningClockText(offer.data.window_from).toUpperCase()} TO {morningClockText(offer.data.window_to).toUpperCase()}</p>
-        <p className="mt-0.5 text-title font-extrabold">Milk, curd, bread, eggs and paneer at your door</p>
-        <p className="text-caption text-muted">Left in a bag with the rider&apos;s photo. No doorbell.</p>
+        <p className="text-micro font-extrabold tracking-wide text-gold-ink">{word("common.morningDeliveries")}{morningClockText(offer.data.window_from).toUpperCase()}{word("common.to")}{morningClockText(offer.data.window_to).toUpperCase()}</p>
+        <p className="mt-0.5 text-title font-extrabold">{word("common.milkCurdBreadEggs")}</p>
+        <p className="text-caption text-muted">{word("home.leftInABag")}</p>
       </div>
-      <Link href={active ? "/account/morning" : "/account/morning/book"} className="shrink-0 rounded-xl bg-gold px-4 py-2 font-extrabold text-on-gold hover:brightness-95">{active ? "Your calendar" : "Book"}</Link>
+      <Link href={active ? "/account/morning" : "/account/morning/book"} className="shrink-0 rounded-xl bg-gold px-4 py-2 font-extrabold text-on-gold hover:brightness-95">{active ? word("home.yourCalendar") : word("home.book")}</Link>
     </div>
   );
 }

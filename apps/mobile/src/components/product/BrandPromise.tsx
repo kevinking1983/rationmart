@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { supportApi } from "@/lib/api/support";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -40,11 +41,11 @@ export function BrandPromise({ brand, fresh, onBrand }: { brand: string | null; 
   return (
     <View style={s.box}>
       {brand ? (
-        <Pressable onPress={onBrand} style={({ pressed }) => [s.row, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={`${brand}: see everything from this brand`}>
+        <Pressable onPress={onBrand} style={({ pressed }) => [s.row, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={word("product.seeEverythingFromThisBrand", { brand })}>
           <View style={s.logo}><Text style={s.logoText}>{initials(brand)}</Text></View>
           <View style={{ flex: 1 }}>
             <Text style={s.title} numberOfLines={1}>{brand}</Text>
-            <Text style={s.sub}>See everything from this brand</Text>
+            <Text style={s.sub}>{word("product.seeEverythingFromThis")}</Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={c.muted} />
         </Pressable>
@@ -53,10 +54,10 @@ export function BrandPromise({ brand, fresh, onBrand }: { brand: string | null; 
         <View style={[s.row, brand ? s.split : null]} accessible>
           <Ionicons name="shield-checkmark-outline" size={22} color={c.primaryInk} />
           <Text style={s.text}>
-            <Text style={s.bold}>Fresh promise. </Text>
-            At least {fresh.days} day{fresh.days === 1 ? "" : "s"} before its expiry date when it reaches you
-            {fresh.fresh_until ? ` (today: best before ${shortDate(fresh.fresh_until)} or later)` : ""}.
-            {hours ? ` Not right? Report it from your order within ${hours} hours.` : " Not right? Report it from your order."}
+            <Text style={s.bold}>{word("product.freshPromise2")}</Text>
+            {word("product.atLeast")}{fresh.days}{word("product.day")}{fresh.days === 1 ? "" : word("common.s")}{word("product.beforeItsExpiryDate")}
+            {fresh.fresh_until ? word("product.todayBestBeforeOr", { fresh_until: shortDate(fresh.fresh_until) }) : ""}.
+            {hours ? word("product.notRightReportIt", { hours }) : word("product.notRightReportItFrom")}
           </Text>
         </View>
       ) : null}

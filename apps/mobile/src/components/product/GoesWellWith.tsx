@@ -10,6 +10,7 @@ import { tapFeedback } from "@/lib/haptics";
 import { makeStyles } from "@/lib/theme";
 
 import { addQuantities } from "./cart";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -44,23 +45,23 @@ export function GoesWellWith({ size, partners, storeId }: { size: Product; partn
   };
   return (
     <View style={s.box}>
-      <Text style={s.eyebrow}>GOES WELL WITH</Text>
+      <Text style={s.eyebrow}>{word("product.goesWellWith")}</Text>
       <View style={s.row}>
         {items.map((p, i) => (
           <View key={p.id} style={[s.row, { flex: 1 }]}>
             {i > 0 ? <Text style={s.plus} importantForAccessibility="no">+</Text> : null}
             <Pressable style={s.tile} disabled={i === 0} onPress={() => router.push({ pathname: "/product/[slug]", params: { slug: p.slug } })}
-              accessibilityRole={i === 0 ? undefined : "button"} accessibilityLabel={i === 0 ? `This one, ${p.unit_label}` : `${p.name}, ${p.unit_label}, ${formatInr(p.price)}`}>
+              accessibilityRole={i === 0 ? undefined : "button"} accessibilityLabel={i === 0 ? word("product.thisOne2", { unit_label: p.unit_label }) : `${p.name}, ${p.unit_label}, ${formatInr(p.price)}`}>
               <View style={s.photo}><ProductImage uri={p.images[0]} fill /></View>
-              <Text style={s.name} numberOfLines={2}>{i === 0 ? "This one" : p.name}</Text>
+              <Text style={s.name} numberOfLines={2}>{i === 0 ? word("product.thisOne") : p.name}</Text>
             </Pressable>
           </View>
         ))}
       </View>
       <View style={s.foot}>
-        <Text style={s.why}>Often bought together here</Text>
-        <Button title={added ? "Added to cart" : `Add all 3 · ${formatInr(total)}`} size="sm" disabled={added} onPress={addAll}
-          accessibilityHint="Adds one of each to your cart" />
+        <Text style={s.why}>{word("product.oftenBoughtTogetherHere")}</Text>
+        <Button title={added ? word("product.addedToCart") : word("product.addAll3", { total: formatInr(total) })} size="sm" disabled={added} onPress={addAll}
+          accessibilityHint={word("product.addsOneOfEach")} />
       </View>
     </View>
   );

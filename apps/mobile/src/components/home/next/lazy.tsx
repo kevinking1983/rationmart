@@ -4,6 +4,7 @@ import { Dimensions, Pressable, StyleSheet, Text, View, type NativeScrollEvent, 
 import { create } from "zustand";
 
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 /**
  * Photos below the first screen load as the customer scrolls (home build): each block draws its
@@ -60,9 +61,9 @@ export function BackToTopPill({ top, onPress }: { top: number; onPress: () => vo
   if (!show) return null;
   return (
     <View style={[s.slot, { top }]} pointerEvents="box-none">
-      <Pressable onPress={onPress} style={({ pressed }) => [s.pill, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel="Back to top">
+      <Pressable onPress={onPress} style={({ pressed }) => [s.pill, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={word("home.backToTop")}>
         <Ionicons name="arrow-up" size={14} color={c.ink} />
-        <Text style={s.text}>Back to top</Text>
+        <Text style={s.text}>{word("home.backToTop")}</Text>
       </Pressable>
     </View>
   );

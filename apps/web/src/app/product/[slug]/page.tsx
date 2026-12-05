@@ -6,6 +6,7 @@ import { env } from "@/lib/env";
 import { describedProductBySlug } from "@/lib/seo";
 
 import { ProductClient } from "./ProductClient";
+import { word } from "@ration/shared/src/words";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -20,7 +21,7 @@ export const generateStaticParams = async (): Promise<{ slug: string }[]> => [];
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const p = await describedProductBySlug(slug);
-  if (!p) return { title: "Product" };
+  if (!p) return { title: word("product.product") };
   const url = productUrl(env.siteUrl, p.slug);
   const description = describedPreview(p);
   return {

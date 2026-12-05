@@ -26,6 +26,7 @@ import { Button, Card, Chip, Screen, Sheet, Typography } from "@/components/ui";
 import { morningApi, morningPaidText, myMorningsKey, payMorning, useMyMornings } from "@/lib/api/morning";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
+import { word } from "@ration/shared/src/words";
 
 type Panel = null | "items" | "more" | "pattern";
 
@@ -43,18 +44,18 @@ export default function MorningCalendarScreen() {
   const booking = (mine.data?.bookings ?? []).find((b) => (params.id ? b.id === params.id : b.status === "active")) ?? null;
   return (
     <Screen padded={false} edges={["bottom"]}>
-      <Stack.Screen options={{ title: "Your morning deliveries" }} />
-      {mine.isLoading ? <ActivityIndicator color={c.primaryInk} style={s.loading} accessibilityLabel="Loading" /> : null}
+      <Stack.Screen options={{ title: word("account.yourMorningDeliveries") }} />
+      {mine.isLoading ? <ActivityIndicator color={c.primaryInk} style={s.loading} accessibilityLabel={word("common.loading")} /> : null}
       {mine.isError ? (
         <View style={s.center}>
-          <Typography tone="muted" center>Could not load your morning deliveries.</Typography>
-          <Button title="Try again" onPress={() => void mine.refetch()} />
+          <Typography tone="muted" center>{word("account.couldNotLoadYourMorning")}</Typography>
+          <Button title={word("common.tryAgain")} onPress={() => void mine.refetch()} />
         </View>
       ) : null}
       {mine.data && !booking ? (
         <View style={s.center}>
-          <Typography tone="muted" center>No morning deliveries booked.</Typography>
-          <Button title="Book morning deliveries" onPress={() => router.replace("/account/morning-book")} />
+          <Typography tone="muted" center>{word("account.noMorningDeliveriesBooked2")}</Typography>
+          <Button title={word("account.bookMorningDeliveries")} onPress={() => router.replace("/account/morning-book")} />
         </View>
       ) : null}
       {booking && mine.data ? <Calendar b={booking} cutoff={mine.data.cutoff} initialPanel={params.panel === "more" ? "more" : null} /> : null}
@@ -78,16 +79,16 @@ function Calendar({ b, cutoff, initialPanel }: { b: MorningBooking; cutoff: stri
   }, [b.days]);
   const day = picked ? (byDate.get(picked) ?? []).find((d) => d.status !== "skipped") ?? (byDate.get(picked) ?? [])[0] ?? null : null;
   const refresh = () => void qc.invalidateQueries({ queryKey: myMorningsKey(userId) });
-  const fail = (e: unknown) => setNote({ text: describeMorningError(e) ?? "Could not change it. Please try again.", ok: false });
+  const fail = (e: unknown) => setNote({ text: describeMorningError(e) ?? word("account.couldNotChangeIt"), ok: false });
 
   const skip = useMutation({
     mutationFn: (id: string) => morningApi.customer.skip(id),
-    onSuccess: (r) => { setNote({ text: `Skipped. This delivery moves to the end: ${morningDate(r.moved_to)}.`, ok: true }); refresh(); },
+    onSuccess: (r) => { setNote({ text: word("account.skippedThisDeliveryMoves", { moved_to: morningDate(r.moved_to) }), ok: true }); refresh(); },
     onError: fail,
   });
   const paid = useMutation({
     mutationFn: async (start: () => Promise<MorningToPay>) => payMorning((await start()).payment_id),
-    onSuccess: (r) => { setPanel(null); setNote(r.status === "captured" ? { text: "Paid and added.", ok: true } : { text: morningPaidText(r.payment, r.status) ?? "", ok: false }); refresh(); },
+    onSuccess: (r) => { setPanel(null); setNote(r.status === "captured" ? { text: word("account.paidAndAdded"), ok: true } : { text: morningPaidText(r.payment, r.status) ?? "", ok: false }); refresh(); },
     onError: fail,
   });
   const extras = b.days.filter((d) => d.kind === "extra" && d.status !== "skipped").length;
@@ -95,7 +96,7 @@ function Calendar({ b, cutoff, initialPanel }: { b: MorningBooking; cutoff: stri
 
   return (
     <ScrollView contentContainerStyle={s.list}>
-      <Typography variant="caption" tone="muted">{b.deliveries} deliveries · {patternLabel(b.pattern).toLowerCase()}{extras ? ` · + ${extras} extra ${extras === 1 ? "day" : "days"}` : ""}</Typography>
+      <Typography variant="caption" tone="muted">{b.deliveries}{word("account.deliveries")}{patternLabel(b.pattern).toLowerCase()}{extras ? word("account.extra", { extras, value: extras === 1 ? word("account.day") : word("account.days") }) : ""}</Typography>
       {morningMonths(b.days, b.open_from).map((m) => <Month key={m} month={m} byDate={byDate} picked={picked} onPick={(d) => { setPicked(d); setNote(null); }} />)}
       <Legend />
       {note ? <Typography tone={note.ok ? "mint" : "danger"} accessibilityLiveRegion="polite">{note.text}</Typography> : null}
@@ -106,31 +107,31 @@ function Calendar({ b, cutoff, initialPanel }: { b: MorningBooking; cutoff: stri
             <>
               <Typography variant="label" weight="heavy">{itemsLine(day.items)} · {formatInr(day.value)}</Typography>
               <Typography variant="caption" tone="muted">
-                {day.status === "skipped" ? "Skipped: this delivery moved to the end." : day.changeable ? `Changes for this morning close at ${morningClockText(cutoff)} the night before.` : MORNING_DAY_LABEL[day.status]}
-                {day.moved_from ? ` Moved here from ${morningDate(day.moved_from)}.` : ""}{day.kind === "extra" ? " An extra day." : ""}
+                {day.status === "skipped" ? word("account.skippedThisDeliveryMoved") : day.changeable ? word("account.changesForThisMorning", { cutoff: morningClockText(cutoff) }) : MORNING_DAY_LABEL[day.status]}
+                {day.moved_from ? word("account.movedHereFrom", { moved_from: morningDate(day.moved_from) }) : ""}{day.kind === "extra" ? word("account.anExtraDay") : ""}
               </Typography>
               {day.changeable ? (
                 <View style={s.actions}>
-                  <Button title="Skip this day" variant="secondary" loading={skip.isPending} onPress={() => skip.mutate(day.id)} />
-                  <Button title="Add items" variant="secondary" onPress={() => setPanel("items")} />
-                  <Button title="More of an item" variant="secondary" onPress={() => setPanel("more")} />
-                  <Button title="Switch pattern" variant="secondary" onPress={() => setPanel("pattern")} />
+                  <Button title={word("account.skipThisDay")} variant="secondary" loading={skip.isPending} onPress={() => skip.mutate(day.id)} />
+                  <Button title={word("account.addItems2")} variant="secondary" onPress={() => setPanel("items")} />
+                  <Button title={word("account.moreOfAnItem")} variant="secondary" onPress={() => setPanel("more")} />
+                  <Button title={word("account.switchPattern")} variant="secondary" onPress={() => setPanel("pattern")} />
                 </View>
               ) : null}
-              {day.order_id && day.status !== "planned" ? <Button title="Open the order" variant="ghost" onPress={() => router.push({ pathname: "/order/[id]", params: { id: day.order_id! } })} /> : null}
+              {day.order_id && day.status !== "planned" ? <Button title={word("common.openTheOrder")} variant="ghost" onPress={() => router.push({ pathname: "/order/[id]", params: { id: day.order_id! } })} /> : null}
             </>
           ) : canExtra ? (
             <>
-              <Typography variant="label" weight="heavy">An extra day</Typography>
-              <Typography variant="caption" tone="muted">A morning outside your pattern with your usual items, {formatInr(b.items.reduce((n, i) => n + i.unit_price * i.quantity, 0))}, paid when you add it. {b.fee_per_morning === 0 ? "No delivery fee: your booking already has free delivery." : "That day's own delivery fee, if any, is added."}</Typography>
-              <Button title={`Add ${morningDate(picked)}`} variant="accent" loading={paid.isPending} onPress={() => paid.mutate(() => morningApi.customer.extraDay(b.id, picked))} style={s.top} />
+              <Typography variant="label" weight="heavy">{word("account.anExtraDay2")}</Typography>
+              <Typography variant="caption" tone="muted">{word("account.aMorningOutsideYour")}{formatInr(b.items.reduce((n, i) => n + i.unit_price * i.quantity, 0))}{word("account.paidWhenYouAdd")}{b.fee_per_morning === 0 ? word("account.noDeliveryFeeYour") : word("account.thatDaySOwn")}</Typography>
+              <Button title={word("account.add2", { picked: morningDate(picked) })} variant="accent" loading={paid.isPending} onPress={() => paid.mutate(() => morningApi.customer.extraDay(b.id, picked))} style={s.top} />
             </>
           ) : (
-            <Typography variant="caption" tone="muted">No delivery on this day.</Typography>
+            <Typography variant="caption" tone="muted">{word("account.noDeliveryOnThis")}</Typography>
           )}
         </Card>
       ) : null}
-      {firstOpen ? <Button title="Switch pattern" variant="ghost" onPress={() => setPanel("pattern")} /> : null}
+      {firstOpen ? <Button title={word("account.switchPattern")} variant="ghost" onPress={() => setPanel("pattern")} /> : null}
 
       <AddItemsSheet visible={panel === "items"} b={b} day={day} busy={paid.isPending} onClose={() => setPanel(null)} onPay={(items) => day && paid.mutate(() => morningApi.customer.extraItems(b.id, day.id, items))} />
       <MoreSheet visible={panel === "more"} b={b} busy={paid.isPending} onClose={() => setPanel(null)} onPay={(id, n) => paid.mutate(() => morningApi.customer.increase(b.id, id, n))} />
@@ -157,7 +158,7 @@ function Month({ month, byDate, picked, onPick }: { month: string; byDate: Map<s
           const tone = live ? (live.status === "delivered" ? s.delivered : live.kind === "extra" ? s.extra : live.moved_from ? s.moved : s.coming) : list.length ? s.skipped : null;
           return (
             <Pressable key={d} onPress={() => onPick(d)} style={[s.cell, s.day, tone, d === picked && s.picked]} accessibilityRole="button"
-              accessibilityLabel={`${morningDate(d)}${live ? `, ${MORNING_DAY_LABEL[live.status]}` : list.length ? ", skipped" : ""}`} accessibilityState={{ selected: d === picked }}>
+              accessibilityLabel={`${morningDate(d)}${live ? `, ${MORNING_DAY_LABEL[live.status]}` : list.length ? word("account.skipped") : ""}`} accessibilityState={{ selected: d === picked }}>
               <Typography variant="label" weight={live ? "heavy" : "regular"} style={list.length && !live ? s.strike : undefined}>{Number(d.slice(8))}</Typography>
             </Pressable>
           );
@@ -188,8 +189,8 @@ function AddItemsSheet({ visible, b, day, busy, onClose, onPay }: { visible: boo
   const total = items.reduce((n, i) => n + (qty[i.product_id] ?? 0) * price(i.product_id, i.price), 0);
   const lines = Object.entries(qty).filter(([, n]) => n > 0).map(([product_id, quantity]) => ({ product_id, quantity }));
   return (
-    <Sheet visible={visible} onClose={onClose} title="Add items" subtitle={day ? `For ${morningDate(day.on_date)} only, paid now.` : undefined}
-      footer={<Button title={total ? `Pay ${formatInr(total)}` : "Pay"} variant="accent" fullWidth disabled={!lines.length} loading={busy} onPress={() => onPay(lines)} />}>
+    <Sheet visible={visible} onClose={onClose} title={word("account.addItems2")} subtitle={day ? word("account.forOnlyPaidNow", { on_date: morningDate(day.on_date) }) : undefined}
+      footer={<Button title={total ? word("account.pay3", { total: formatInr(total) }) : word("account.pay")} variant="accent" fullWidth disabled={!lines.length} loading={busy} onPress={() => onPay(lines)} />}>
       {items.map((i) => (
         <View key={i.product_id} style={s.sheetRow}>
           <View style={s.flex}><Typography variant="label" weight="heavy">{i.name}</Typography><Typography variant="caption" tone="muted">{i.unit_label} · {formatInr(price(i.product_id, i.price))}</Typography></View>
@@ -208,12 +209,12 @@ function MoreSheet({ visible, b, busy, onClose, onPay }: { visible: boolean; b: 
   const item = b.items.find((i) => i.product_id === (pid ?? b.items[0]?.product_id)) ?? null;
   const amount = item ? item.unit_price * n * open : 0;
   return (
-    <Sheet visible={visible} onClose={onClose} title="More of an item" subtitle={`From ${b.days.find((d) => d.changeable) ? morningDate(b.days.find((d) => d.changeable)!.on_date) : "the next morning"}. There is no “less”: skip a day instead.`}
-      footer={<Button title={amount ? `Pay ${formatInr(amount)}` : "Pay"} variant="accent" fullWidth disabled={!item || !open} loading={busy} onPress={() => item && onPay(item.product_id, n)} />}>
+    <Sheet visible={visible} onClose={onClose} title={word("account.moreOfAnItem")} subtitle={word("account.fromThereIsNo", { value: b.days.find((d) => d.changeable) ? morningDate(b.days.find((d) => d.changeable)!.on_date) : word("account.theNextMorning") })}
+      footer={<Button title={amount ? word("account.pay2", { amount: formatInr(amount) }) : word("account.pay")} variant="accent" fullWidth disabled={!item || !open} loading={busy} onPress={() => item && onPay(item.product_id, n)} />}>
       <View style={s.chips}>{b.items.map((i) => <Chip key={i.product_id} label={i.name} selected={i.product_id === item?.product_id} onPress={() => setPid(i.product_id)} />)}</View>
       {item ? (
         <View style={s.sheetRow}>
-          <View style={s.flex}><Typography variant="label" weight="heavy">{item.name}: {item.quantity + n} each morning</Typography><Typography variant="caption" tone="muted">{open} {open === 1 ? "morning" : "mornings"} × {n} more · {formatInr(item.unit_price)} each</Typography></View>
+          <View style={s.flex}><Typography variant="label" weight="heavy">{item.name}: {item.quantity + n}{word("account.eachMorning")}</Typography><Typography variant="caption" tone="muted">{open} {open === 1 ? word("account.morning") : word("account.mornings")} × {n}{word("account.more")}{formatInr(item.unit_price)}{word("common.each")}</Typography></View>
           <Stepper n={n} min={1} label={item.name} onChange={setN} />
         </View>
       ) : null}
@@ -230,11 +231,11 @@ function PatternSheet({ visible, b, cutoff, onClose, onDone, onError }: { visibl
   const label = patternLabel(days);
   const sw = useMutation({ mutationFn: () => morningApi.customer.switchPattern(b.id, days), onSuccess: (r) => onDone(`Switched to ${label.toLowerCase()}. New dates: ${r.dates.map(morningDate).join(", ")}.`), onError });
   return (
-    <Sheet visible={visible} onClose={onClose} title="Switch pattern" subtitle={`By ${morningClockText(cutoff)}. The count stays at ${moving.length}; the dates change.`}
-      footer={<Button title={`Switch to ${label.toLowerCase() || "…"}`} fullWidth disabled={!days.length || !moving.length} loading={sw.isPending} onPress={() => sw.mutate()} />}>
+    <Sheet visible={visible} onClose={onClose} title={word("account.switchPattern")} subtitle={word("account.byTheCountStays", { cutoff: morningClockText(cutoff), moving: moving.length })}
+      footer={<Button title={word("account.switchTo3", { value: label.toLowerCase() || "…" })} fullWidth disabled={!days.length || !moving.length} loading={sw.isPending} onPress={() => sw.mutate()} />}>
       <View style={s.chips}>{MORNING_PATTERNS.map((p) => <Chip key={p.key} label={p.label} selected={patternLabel(p.days) === label} onPress={() => setDays(p.days)} />)}</View>
       <View style={s.chips}>{ALL_WEEKDAYS.map((d) => <Chip key={d} label={WEEKDAY_SHORT[d]} selected={days.includes(d)} onPress={() => setDays(days.includes(d) ? days.filter((x) => x !== d) : [...days, d].sort())} />)}</View>
-      {preview.length ? <Typography variant="caption" tone="muted">New dates: {preview.map(morningDate).join(", ")}.</Typography> : null}
+      {preview.length ? <Typography variant="caption" tone="muted">{word("account.newDates")}{preview.map(morningDate).join(", ")}.</Typography> : null}
     </Sheet>
   );
 }
@@ -244,9 +245,9 @@ function Stepper({ n, min = 0, label, onChange }: { n: number; min?: number; lab
   const { colors: c } = useTheme();
   return (
     <View style={s.stepper}>
-      <Pressable onPress={() => onChange(Math.max(min, n - 1))} style={s.step} accessibilityRole="button" accessibilityLabel={`One less ${label}`}><Ionicons name="remove" size={18} color={c.onPrimary} /></Pressable>
+      <Pressable onPress={() => onChange(Math.max(min, n - 1))} style={s.step} accessibilityRole="button" accessibilityLabel={word("account.oneLess", { label })}><Ionicons name="remove" size={18} color={c.onPrimary} /></Pressable>
       <Typography variant="label" weight="heavy" tone="onPrimary" style={s.count}>{n}</Typography>
-      <Pressable onPress={() => onChange(Math.min(10, n + 1))} style={s.step} accessibilityRole="button" accessibilityLabel={`One more ${label}`}><Ionicons name="add" size={18} color={c.onPrimary} /></Pressable>
+      <Pressable onPress={() => onChange(Math.min(10, n + 1))} style={s.step} accessibilityRole="button" accessibilityLabel={word("account.oneMore", { label })}><Ionicons name="add" size={18} color={c.onPrimary} /></Pressable>
     </View>
   );
 }

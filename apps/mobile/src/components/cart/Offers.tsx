@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Button, Sheet, TextField, Typography } from "@/components/ui";
 import type { Coupon } from "@ration/api";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -44,10 +45,10 @@ export function Offers({ coupons, applied, saving, subtotal, error, onApply, onR
   const [busy, setBusy] = useState(false);
   const fit = coupons.filter((x) => x.min_order_amount <= subtotal).length;
   const line = applied
-    ? saving > 0 ? `${applied} applied · you save ${formatInr(saving)}` : error ?? `${applied} applied`
-    : fit ? `${fit} ${fit === 1 ? "coupon fits" : "coupons fit"} this cart`
-    : coupons.length ? `${coupons.length} ${coupons.length === 1 ? "offer" : "offers"} for you`
-    : "Have a code? Add it here";
+    ? saving > 0 ? word("cart.appliedYouSave", { applied, saving: formatInr(saving) }) : error ?? word("cart.applied2", { applied })
+    : fit ? word("cart.thisCart", { fit, value: fit === 1 ? word("common.couponFits") : word("common.couponsFit") })
+    : coupons.length ? word("cart.forYou", { coupons: coupons.length, value: coupons.length === 1 ? word("cart.offer") : word("cart.offers") })
+    : word("cart.haveACodeAdd");
   const apply = async (value: string) => {
     if (!value.trim()) return;
     setBusy(true);
@@ -61,20 +62,20 @@ export function Offers({ coupons, applied, saving, subtotal, error, onApply, onR
   };
   return (
     <>
-      <Pressable onPress={() => setOpen(true)} style={s.row} accessibilityRole="button" accessibilityLabel={`Offers and coupons. ${line}`}>
+      <Pressable onPress={() => setOpen(true)} style={s.row} accessibilityRole="button" accessibilityLabel={word("cart.offersAndCoupons", { line })}>
         <Ionicons name="pricetag-outline" size={20} color={c.primaryInk} />
         <View style={{ flex: 1 }}>
-          <Typography variant="body" weight="heavy">Offers and coupons</Typography>
+          <Typography variant="body" weight="heavy">{word("common.offersAndCoupons")}</Typography>
           <Typography variant="caption" tone={applied && error && !saving ? "danger" : applied ? "mint" : "muted"}>{line}</Typography>
         </View>
-        <Typography variant="label" weight="heavy" tone="primary">{applied ? "Change ›" : "See all ›"}</Typography>
+        <Typography variant="label" weight="heavy" tone="primary">{applied ? word("cart.change") : word("cart.seeAll")}</Typography>
       </Pressable>
-      <Sheet visible={open} onClose={() => setOpen(false)} title="Offers and coupons" subtitle="Pick one, or type a code you have.">
+      <Sheet visible={open} onClose={() => setOpen(false)} title={word("common.offersAndCoupons")} subtitle={word("cart.pickOneOrType")}>
         <View style={s.entry}>
           <View style={{ flex: 1 }}>
             <TextField
-              accessibilityLabel="Coupon code"
-              placeholder="Enter coupon code"
+              accessibilityLabel={word("common.couponCode")}
+              placeholder={word("common.enterCouponCode")}
               autoCapitalize="characters"
               autoCorrect={false}
               value={code}
@@ -87,10 +88,10 @@ export function Offers({ coupons, applied, saving, subtotal, error, onApply, onR
               error={typedError}
             />
           </View>
-          <Button title="Apply" variant="secondary" loading={busy} onPress={() => void apply(code)} />
+          <Button title={word("common.apply")} variant="secondary" loading={busy} onPress={() => void apply(code)} />
         </View>
         {applied ? (
-          <Button title={`Remove ${applied}`} variant="ghost" onPress={() => { onRemove(); setOpen(false); }} style={{ alignSelf: "flex-start" }} />
+          <Button title={word("cart.remove", { applied })} variant="ghost" onPress={() => { onRemove(); setOpen(false); }} style={{ alignSelf: "flex-start" }} />
         ) : null}
         {coupons.map((x) => {
           const on = applied?.toUpperCase() === x.code.toUpperCase();
@@ -102,15 +103,15 @@ export function Offers({ coupons, applied, saving, subtotal, error, onApply, onR
               style={[s.coupon, on && s.on]}
               accessibilityRole="radio"
               accessibilityState={{ selected: on }}
-              accessibilityLabel={`Coupon ${x.code}, ${x.title}${short > 0 ? `, add ${formatInr(short)} more to use it` : ""}`}
+              accessibilityLabel={word("cart.coupon", { code: x.code, title: x.title, value: short > 0 ? word("cart.addMoreToUse", { short: formatInr(short) }) : "" })}
             >
               <View style={s.head}>
                 <View style={s.code}><Typography variant="small" weight="heavy" tone="primary">{x.code}</Typography></View>
-                <Typography variant="caption" weight="heavy" tone={on ? "mint" : "primary"}>{on ? "Applied" : "Apply"}</Typography>
+                <Typography variant="caption" weight="heavy" tone={on ? "mint" : "primary"}>{on ? word("cart.applied") : word("common.apply")}</Typography>
               </View>
               <Typography variant="label" weight="bold">{x.title}</Typography>
               {x.description ? <Typography variant="caption" tone="muted">{x.description}</Typography> : null}
-              {short > 0 ? <Typography variant="caption" tone="gold">Add {formatInr(short)} more to use it</Typography> : null}
+              {short > 0 ? <Typography variant="caption" tone="gold">{word("common.add3")}{formatInr(short)}{word("cart.moreToUseIt")}</Typography> : null}
             </Pressable>
           );
         })}

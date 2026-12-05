@@ -10,7 +10,47 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import * as P from "./console-pages.mjs";
-import { consolePages, publicFunctions, read } from "./lib.mjs";
+import { consolePages, exists, publicFunctions, read } from "./lib.mjs";
+
+/** A Console component's file ("@/components/x" is x.tsx or x.ts). */
+const componentFile = (name) => [`apps/admin/src/components/${name}.tsx`, `apps/admin/src/components/${name}.ts`].find(exists);
+
+/** The code of one export of a file, from its declaration to the next top-level export ("" when not found). */
+const exportCode = (text, name) => {
+  const i = text.search(new RegExp(`\\nexport\\s+(?:default\\s+)?(?:async\\s+)?(?:function|const|class)\\s+${name}\\b`));
+  if (i < 0) return "";
+  const j = text.slice(i + 1).search(/\nexport\s/);
+  return text.slice(i, j < 0 ? undefined : i + 1 + j);
+};
+
+/**
+ * What a page shows: its own code and the code of each Console component it uses (rv-customer review: a page that
+ * shows a component with the "Real numbers" button has the button, though its own file never names it). Only the
+ * exports the page imports count, so a page showing a settings card is not taken for the page beside it in the
+ * same file.
+ */
+const shownCode = (file) => {
+  const own = read(file);
+  const parts = [own];
+  for (const m of own.matchAll(/import\s*\{([^}]*)\}\s*from\s*"@\/components\/([a-z0-9-]+)"/g)) {
+    const f = componentFile(m[2]);
+    if (!f) continue;
+    const text = "\n" + read(f);
+    for (const name of m[1].split(",").map((x) => x.trim().replace(/^type\s+/, "").split(/\s+as\s+/)[0]).filter(Boolean)) parts.push(exportCode(text, name));
+  }
+  return parts.join("\n");
+};
+
+/** A page, the Console components it imports and the components those import (whole files). */
+const withComponents = (file) => {
+  const seen = new Set([file]);
+  let level = [file];
+  for (let depth = 0; depth < 2; depth++) {
+    level = level.flatMap((f) => [...read(f).matchAll(/from "@\/components\/([a-z0-9-]+)"/g)].map((m) => componentFile(m[1]))).filter((f) => f && !seen.has(f));
+    for (const f of level) seen.add(f);
+  }
+  return [...seen].map(read).join("\n");
+};
 
 const pages = consolePages();
 const routes = new Set(pages.map((p) => p.route));
@@ -43,9 +83,9 @@ test("every Console page is sorted once: with the filter, still counting every o
 test("each page with the filter shows the button for its reports and takes its numbers from the filter", () => {
   for (const [route, reports] of Object.entries(P.FILTERED)) {
     const page = pages.find((p) => p.route === route);
-    // The page itself, or the cards it imports (Pricing and margins' real figures, the rider scorecard's two cards).
-    const own = read(page.file);
-    const text = [own, ...[...own.matchAll(/from "@\/components\/([a-z0-9-]+)"/g)].map((m) => read(`apps/admin/src/components/${m[1]}.tsx`))].join("\n");
+    // The page itself, or the cards it imports and theirs (Pricing and margins' real figures, the rider scorecard's two
+    // cards, Business Home's real buying through components/real-figures).
+    const text = withComponents(page.file);
     assert.match(text, /<ExtensionStatsFilter\s+report=/, `${route}: no "Real numbers" button (ExtensionStatsFilter)`);
     assert.match(text, /useStatsSource\(\)/, `${route}: the button is there but the numbers do not follow it (useStatsSource)`);
     for (const r of reports) {
@@ -59,6 +99,8 @@ test("no other page has the button, and every report Console 2 serves is shown o
   for (const p of pages) {
     if (P.FILTERED[p.route]) continue;
     assert.doesNotMatch(read(p.file), /ExtensionStatsFilter|useStatsSource/, `${p.route} has the filter: list it in FILTERED`);
+    // rv-customer review: the button in a component the page shows counts too.
+    assert.doesNotMatch(shownCode(p.file), /<ExtensionStatsFilter\b/, `${p.route} shows a component with the "Real numbers" button: list it in FILTERED`);
   }
   const shown = new Set(Object.values(P.FILTERED).flat());
   assert.deepEqual(statsReports.filter((r) => !shown.has(r)), [], "a report in StatsReports that no page shows");

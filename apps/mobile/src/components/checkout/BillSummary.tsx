@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { Tag, Typography } from "@/components/ui";
 import { makeStyles } from "@/lib/theme";
 import { formatInr, type Bill } from "@ration/shared";
+import { word } from "@ration/shared/src/words";
 
 function Row({ label, value, struck, tone }: { label: string; value: string; struck?: string | null; tone?: "mint" | "default" }) {
   const styles = useStyles();
@@ -31,11 +32,11 @@ export function BillSummary({ bill, waivedDelivery }: {
   const saved = bill.item_savings + bill.discount + (bill.delivery_fee === 0 && waivedDelivery ? waivedDelivery : 0);
   return (
     <View style={styles.card}>
-      <Typography variant="heading" weight="heavy" accessibilityRole="header">Bill</Typography>
+      <Typography variant="heading" weight="heavy" accessibilityRole="header">{word("common.bill")}</Typography>
       <View style={styles.row}>
         <View style={styles.itemsLabel}>
-          <Typography variant="label">Items</Typography>
-          {bill.item_savings > 0 ? <Tag label={`You save ${formatInr(bill.item_savings)}`} tone="mint" /> : null}
+          <Typography variant="label">{word("checkout.items")}</Typography>
+          {bill.item_savings > 0 ? <Tag label={word("checkout.youSave2", { item_savings: formatInr(bill.item_savings) })} tone="mint" /> : null}
         </View>
         <View style={styles.value}>
           {bill.mrp_total > bill.subtotal ? <Typography variant="small" tone="muted" style={styles.strike}>{formatInr(bill.mrp_total)}</Typography> : null}
@@ -44,28 +45,28 @@ export function BillSummary({ bill, waivedDelivery }: {
       </View>
       {bill.discount > 0 ? <Row label={`Coupon ${bill.coupon_code ?? ""}`.trim()} value={`-${formatInr(bill.discount)}`} tone="mint" /> : null}
       <Row
-        label="Delivery"
-        value={bill.delivery_fee === 0 ? "FREE" : formatInr(bill.delivery_fee)}
+        label={word("common.delivery")}
+        value={bill.delivery_fee === 0 ? word("common.free") : formatInr(bill.delivery_fee)}
         struck={bill.delivery_fee === 0 && waivedDelivery ? formatInr(waivedDelivery) : null}
         tone={bill.delivery_fee === 0 ? "mint" : "default"}
       />
       {/* pricing build (0141): the small cart fee and carry bags (by choice) replace the ₹5 handling fee. */}
-      {bill.small_order_fee > 0 ? <Row label="Small cart fee" value={formatInr(bill.small_order_fee)} /> : null}
-      {bill.bag_fee > 0 ? <Row label="Carry bags" value={formatInr(bill.bag_fee)} /> : null}
-      {bill.handling_fee > 0 ? <Row label="Handling fee" value={formatInr(bill.handling_fee)} /> : null}
-      {bill.tip > 0 ? <Row label="Delivery partner tip" value={formatInr(bill.tip)} /> : null}
+      {bill.small_order_fee > 0 ? <Row label={word("checkout.smallCartFee")} value={formatInr(bill.small_order_fee)} /> : null}
+      {bill.bag_fee > 0 ? <Row label={word("checkout.carryBags")} value={formatInr(bill.bag_fee)} /> : null}
+      {bill.handling_fee > 0 ? <Row label={word("checkout.handlingFee")} value={formatInr(bill.handling_fee)} /> : null}
+      {bill.tip > 0 ? <Row label={word("checkout.deliveryPartnerTip")} value={formatInr(bill.tip)} /> : null}
       <View style={styles.divider} />
       <View style={styles.row}>
-        <Typography variant="heading" weight="black">To pay</Typography>
+        <Typography variant="heading" weight="black">{word("checkout.toPay")}</Typography>
         <Typography variant="heading" weight="black">{formatInr(bill.total)}</Typography>
       </View>
       {saved > 0 ? (
-        <View style={styles.savings} accessible accessibilityLabel={`Your savings on this order: ${formatInr(saved)}`}>
-          <Typography variant="label" weight="heavy" tone="onPrimary">Your savings on this order</Typography>
+        <View style={styles.savings} accessible accessibilityLabel={word("checkout.yourSavingsOnThisOrder", { saved: formatInr(saved) })}>
+          <Typography variant="label" weight="heavy" tone="onPrimary">{word("checkout.yourSavingsOnThis")}</Typography>
           <Typography variant="label" weight="heavy" tone="onPrimary">{formatInr(saved)}</Typography>
         </View>
       ) : null}
-      <Typography variant="caption" tone="muted">Prices include all taxes.</Typography>
+      <Typography variant="caption" tone="muted">{word("checkout.pricesIncludeAllTaxes")}</Typography>
     </View>
   );
 }

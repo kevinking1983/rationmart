@@ -6,6 +6,7 @@ import { ProductCard } from "@/components/catalog/ProductCard";
 import { AiBadge, Button, Rail, Typography } from "@/components/ui";
 import { catalogApi } from "@/lib/api/catalog";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -31,7 +32,7 @@ export function AiChip() {
  * its own ADD counts as using the suggestion; "Not what I wanted" rejects it; tapping a search word
  * searches it normally (an edit). Nothing is added for the customer.
  */
-export function AiResults({ storeId, note, ids, searches, onSearch, onAdded, onReject, report, title = "AI SEARCH" }: {
+export function AiResults({ storeId, note, ids, searches, onSearch, onAdded, onReject, report, title = word("common.aiSearch") }: {
   storeId: string;
   /** Report on this answer (0112): which AI feature answered, what was asked, the suggestion. */
   report?: { feature: AiReportFeature; asked: string | null; recommendationId: string | null };
@@ -65,11 +66,11 @@ export function AiResults({ storeId, note, ids, searches, onSearch, onAdded, onR
           <AiBadge report={report ? { feature: report.feature, asked: report.asked, recommendationId: report.recommendationId, answer } : undefined} />
         </View>
         <Typography variant="label" weight="semibold" accessibilityLiveRegion="polite">{note}</Typography>
-        <Typography variant="caption" tone="muted">Suggested by AI from this store&apos;s products and prices. Add what you want; nothing is added for you.</Typography>
+        <Typography variant="caption" tone="muted">{word("common.suggestedByAiFrom")}</Typography>
         {searches?.length ? (
           <View style={s.chips}>
             {searches.map((term) => (
-              <Pressable key={term} onPress={() => onSearch?.(term)} style={s.term} accessibilityRole="button" accessibilityLabel={`Search for ${term}`} accessibilityHint="Edit: search for this word instead">
+              <Pressable key={term} onPress={() => onSearch?.(term)} style={s.term} accessibilityRole="button" accessibilityLabel={word("assistant.searchFor", { term })} accessibilityHint={word("common.editSearchForThis")}>
                 <Text style={s.termText}>{term}</Text>
               </Pressable>
             ))}
@@ -77,10 +78,10 @@ export function AiResults({ storeId, note, ids, searches, onSearch, onAdded, onR
         ) : null}
       </View>
       {products.isLoading ? <ActivityIndicator color={c.primaryInk} /> : null}
-      {!products.isLoading && !list.length ? <Typography variant="caption" tone="muted" style={{ paddingHorizontal: 14 }}>Nothing like that at this store right now.</Typography> : null}
+      {!products.isLoading && !list.length ? <Typography variant="caption" tone="muted" style={{ paddingHorizontal: 14 }}>{word("common.nothingLikeThatAt")}</Typography> : null}
       <Rail items={list} min={1} keyOf={(p) => p.id} renderItem={(p) => <ProductCard product={p} onAdd={onAdded} />} />
       <View style={s.actions}>
-        <Button title="Not what I wanted" variant="ghost" size="sm" onPress={onReject} accessibilityHint="Reject the AI's suggestions" />
+        <Button title={word("common.notWhatIWanted")} variant="ghost" size="sm" onPress={onReject} accessibilityHint={word("assistant.rejectTheAiS")} />
       </View>
     </View>
   );

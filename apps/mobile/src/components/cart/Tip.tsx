@@ -8,6 +8,7 @@ import { selectionFeedback } from "@/lib/haptics";
 import { makeStyles, useTheme } from "@/lib/theme";
 
 import { TIP_CHOICES } from "./checkoutRules";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -41,16 +42,16 @@ export function Tip({ tip, onChange }: { tip: number; onChange: (paise: number) 
     <View style={s.box}>
       <View style={s.head}>
         <View style={{ flex: 1 }}>
-          <Typography variant="heading" weight="heavy" accessibilityRole="header">Thank your delivery partner</Typography>
-          <Typography variant="caption" tone="muted">Your whole tip goes to the person who brings your order.</Typography>
+          <Typography variant="heading" weight="heavy" accessibilityRole="header">{word("common.thankYourDeliveryPartner")}</Typography>
+          <Typography variant="caption" tone="muted">{word("common.yourWholeTipGoes")}</Typography>
         </View>
         <View style={s.icon}><Ionicons name="bicycle" size={22} color={c.goldInk} /></View>
       </View>
-      <View style={s.row} accessibilityRole="radiogroup" accessibilityLabel="Tip">
+      <View style={s.row} accessibilityRole="radiogroup" accessibilityLabel={word("common.tip")}>
         {TIP_CHOICES.map((p) => {
           const on = tip === p && !other;
           return (
-            <Pressable key={p} onPress={() => choose(p)} style={[s.opt, on && s.on]} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`Tip ${formatInr(p)}`}>
+            <Pressable key={p} onPress={() => choose(p)} style={[s.opt, on && s.on]} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={word("cart.tip", { p: formatInr(p) })}>
               <Typography variant="label" weight="heavy">{formatInr(p)}</Typography>
             </Pressable>
           );
@@ -67,15 +68,15 @@ export function Tip({ tip, onChange }: { tip: number; onChange: (paise: number) 
           style={[s.opt, other && s.on]}
           accessibilityRole="radio"
           accessibilityState={{ checked: other }}
-          accessibilityLabel="Another amount"
+          accessibilityLabel={word("cart.anotherAmount")}
         >
-          <Typography variant="label" weight="heavy">Other</Typography>
+          <Typography variant="label" weight="heavy">{word("common.other")}</Typography>
         </Pressable>
       </View>
       {other ? (
         <TextField
-          accessibilityLabel="Tip amount in rupees"
-          placeholder={`Any amount up to ₹${max}`}
+          accessibilityLabel={word("cart.tipAmountInRupees")}
+          placeholder={word("cart.anyAmountUpTo", { max })}
           keyboardType="number-pad"
           prefix={<Typography tone="muted">₹</Typography>}
           value={typed}

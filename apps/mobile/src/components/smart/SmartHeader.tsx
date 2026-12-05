@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { goBack } from "@/lib/nav";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -18,7 +19,7 @@ export function SmartHeader({ title, right }: { title: string; right?: React.Rea
   const { colors: c } = useTheme();
   return (
     <View style={s.bar}>
-      <Pressable onPress={() => goBack()} hitSlop={8} style={s.back} accessibilityRole="button" accessibilityLabel="Back">
+      <Pressable onPress={() => goBack()} hitSlop={8} style={s.back} accessibilityRole="button" accessibilityLabel={word("common.back")}>
         <Ionicons name="arrow-back" size={24} color={c.ink} />
       </Pressable>
       <Text style={s.title} numberOfLines={1} accessibilityRole="header">{title}</Text>

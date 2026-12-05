@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 
 import { AiBadge, Typography } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
+import { word } from "@ration/shared/src/words";
 
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
@@ -16,7 +17,7 @@ export function DeliveryEstimate({ orderId }: { orderId: string }) {
   const est = useQuery({ queryKey: ["order-delivery-estimate", orderId], queryFn: () => orderDeliveryEstimate(supabase, orderId), staleTime: 60_000, retry: false });
   const e = est.data;
   if (!e) return null;
-  const text = `Arriving about ${clock(e.expected_at)}, latest ${clock(e.latest_at)} · an estimate from recent deliveries`;
+  const text = word("orders.arrivingAboutLatestAn", { expected_at: clock(e.expected_at), latest_at: clock(e.latest_at) });
   return (
     <View style={styles.row}>
       {/* With Report (0112, 0127): what the estimate said goes to Console > AI reports. */}

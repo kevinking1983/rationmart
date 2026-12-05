@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { Card } from "@/components/ui";
 import { doorApi } from "@/lib/door";
+import { word } from "@ration/shared/src/words";
 
 /**
  * The delivery code on an open order (0073), and "your delivery partner is here" once they tap
@@ -16,15 +17,15 @@ export function DoorCode({ orderId, status }: { orderId: string; status: string 
   if (!c) return null;
   return (
     <Card>
-      {c.arrived_at ? <p className="mb-3 rounded-lg bg-mint p-2 text-body font-semibold text-mint-ink">Your delivery partner is at your address. Please answer their call.</p> : null}
+      {c.arrived_at ? <p className="mb-3 rounded-lg bg-mint p-2 text-body font-semibold text-mint-ink">{word("common.yourDeliveryPartnerIs")}</p> : null}
       <div className="flex items-center gap-4">
         <div className="flex-1">
-          <h2 className="text-card-title font-extrabold">Delivery code</h2>
+          <h2 className="text-card-title font-extrabold">{word("common.deliveryCode")}</h2>
           <p className="text-body text-muted">
-            {c.required ? "Give it to your delivery partner when they hand over the order." : "Your delivery partner may ask for it if they hand over away from your address."} Never share it with anyone else.
+            {c.required ? word("common.giveItToYour") : word("common.yourDeliveryPartnerMay")}{word("common.neverShareItWith")}
           </p>
         </div>
-        <p className="font-mono text-display font-bold tracking-[0.3em] text-primary-ink" aria-label={`Delivery code ${c.code.split("").join(" ")}`}>{c.code}</p>
+        <p className="font-mono text-display font-bold tracking-[0.3em] text-primary-ink" aria-label={word("common.deliveryCode2", { value: c.code.split("").join(" ") })}>{c.code}</p>
       </div>
     </Card>
   );

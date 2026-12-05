@@ -10,6 +10,7 @@ import { selectionFeedback } from "@/lib/haptics";
 import { makeStyles, useTheme } from "@/lib/theme";
 
 import { INSTRUCTIONS, type Instruction } from "./checkoutRules";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -50,8 +51,8 @@ export function Instructions({ canSave = false }: { canSave?: boolean }) {
   return (
     <View style={s.box}>
       <View>
-        <Typography variant="heading" weight="heavy" accessibilityRole="header">Delivery instructions</Typography>
-        <Typography variant="caption" tone="muted">Your delivery partner sees these.</Typography>
+        <Typography variant="heading" weight="heavy" accessibilityRole="header">{word("common.deliveryInstructions")}</Typography>
+        <Typography variant="caption" tone="muted">{word("cart.yourDeliveryPartnerSees")}</Typography>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.row}>
         {INSTRUCTIONS.map((i) => {
@@ -63,26 +64,26 @@ export function Instructions({ canSave = false }: { canSave?: boolean }) {
             </Pressable>
           );
         })}
-        <Pressable onPress={() => setWriting(true)} style={[s.tile, showNote && s.on]} accessibilityRole="button" accessibilityLabel="Add a note for the delivery partner">
+        <Pressable onPress={() => setWriting(true)} style={[s.tile, showNote && s.on]} accessibilityRole="button" accessibilityLabel={word("cart.addANoteFor")}>
           <Ionicons name="create-outline" size={20} color={c.primaryInk} />
-          <Typography variant="caption" weight="semibold" tone="primary">Add a note</Typography>
+          <Typography variant="caption" weight="semibold" tone="primary">{word("common.addANote")}</Typography>
         </Pressable>
       </ScrollView>
       {showNote ? (
         <TextField
-          accessibilityLabel="Note for the delivery partner"
-          placeholder="For example: ring the bell twice, gate code 1234"
+          accessibilityLabel={word("common.noteForTheDelivery")}
+          placeholder={word("cart.forExampleRingThe")}
           value={note}
           onChangeText={(v) => set({ note: v })}
           maxLength={200}
           autoFocus={writing && !note}
         />
       ) : null}
-      {fromAddress ? <Typography variant="caption" tone="muted">Saved with this address. Change them here for this order.</Typography> : null}
+      {fromAddress ? <Typography variant="caption" tone="muted">{word("common.savedWithThisAddress")}</Typography> : null}
       {saveDefault !== null ? (
-        <Pressable onPress={() => { selectionFeedback(); set({ saveNote: !saving }); }} style={s.saveRow} accessibilityRole="checkbox" accessibilityState={{ checked: !!saving }} accessibilityLabel="Save for next time at this address">
+        <Pressable onPress={() => { selectionFeedback(); set({ saveNote: !saving }); }} style={s.saveRow} accessibilityRole="checkbox" accessibilityState={{ checked: !!saving }} accessibilityLabel={word("common.saveForNextTime")}>
           <Ionicons name={saving ? "checkbox" : "square-outline"} size={22} color={saving ? c.primaryInk : c.muted} />
-          <Typography variant="caption" style={{ flex: 1 }}>Save for next time at this address</Typography>
+          <Typography variant="caption" style={{ flex: 1 }}>{word("common.saveForNextTime")}</Typography>
         </Pressable>
       ) : null}
     </View>

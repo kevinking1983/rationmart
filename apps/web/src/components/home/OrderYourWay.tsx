@@ -7,6 +7,7 @@ import { useAiFeature } from "@/components/ai";
 import { useVoice } from "@/stores/voice";
 
 import { TileButton } from "./parts";
+import { word } from "@ration/shared/src/words";
 
 const noSubscribe = () => () => undefined;
 
@@ -25,9 +26,9 @@ export function OrderYourWay() {
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
   const wake = mounted && wakeSaved;
   const ways = [
-    { key: "list", eyebrow: "LIST", title: "Paste any text", line: "A message, a note, anything", href: "/list", tone: "bg-mint text-ink", eye: "text-primary-ink" },
-    ...(voiceOn ? [{ key: "voice", eyebrow: "VOICE", title: "Talk to us", line: wake ? "Tap the mic or say “Mira”" : "Tap the mic and say what you need", href: "/assistant", tone: "bg-gold text-on-gold", eye: "text-on-gold" }] : []),
-    ...(lensOn || photoOn ? [{ key: "lens", eyebrow: "LENS", title: "Find by photo", line: "Point at any pack", href: "/search?lens=1", tone: "bg-mint text-ink", eye: "text-primary-ink" }] : []),
+    { key: "list", eyebrow: word("home.list"), title: word("home.pasteAnyText"), line: word("home.aMessageANote"), href: "/list", tone: "bg-mint text-ink", eye: "text-primary-ink" },
+    ...(voiceOn ? [{ key: "voice", eyebrow: word("home.voice"), title: word("common.talkToUs2"), line: wake ? word("home.tapTheMicOr") : word("home.tapTheMicAnd"), href: "/assistant", tone: "bg-gold text-on-gold", eye: "text-on-gold" }] : []),
+    ...(lensOn || photoOn ? [{ key: "lens", eyebrow: word("common.lens"), title: word("common.findByPhoto2"), line: word("home.pointAtAnyPack"), href: "/search?lens=1", tone: "bg-mint text-ink", eye: "text-primary-ink" }] : []),
   ];
   return (
     // web build: a phone keeps its card; a tablet or laptop shows two columns (the mockup), the
@@ -36,10 +37,10 @@ export function OrderYourWay() {
     <section aria-labelledby="order-your-way" className="mt-3.5 rounded-tile border border-line bg-card p-3 sm:mt-[var(--section-gap)] sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0">
       <div className="flex items-center justify-between gap-3 pb-2.5 sm:mb-3.5 sm:items-end sm:pb-0">
         <div className="min-w-0">
-          <h2 id="order-your-way" className="text-body font-extrabold sm:text-title lg:text-[1.375rem]">Order your way</h2>
-          <p className="hidden text-label text-muted sm:block">Any way you like: we turn it into a cart</p>
+          <h2 id="order-your-way" className="text-body font-extrabold sm:text-title lg:text-[1.375rem]">{word("home.orderYourWay")}</h2>
+          <p className="hidden text-label text-muted sm:block">{word("home.anyWayYouLike")}</p>
         </div>
-        <Link href="/smart" className="shrink-0 text-caption font-bold text-primary-ink hover:underline sm:text-label lg:text-body">How it works ›</Link>
+        <Link href="/smart" className="shrink-0 text-caption font-bold text-primary-ink hover:underline sm:text-label lg:text-body">{word("home.howItWorks")}</Link>
       </div>
       <div className={ways.length ? "sm:grid sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] sm:gap-4" : ""}>
         <div className="flex items-center gap-3 rounded-box bg-cream p-3.5 sm:gap-6 sm:rounded-[20px] sm:p-6">
@@ -47,10 +48,10 @@ export function OrderYourWay() {
             <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className="sm:h-14 sm:w-14"><path d="M7 3h8l4 4v14H7z" /><path d="M15 3v4h4M10 11h6M10 14h6M10 17h4" /></svg>
           </span>
           <div className="min-w-0 flex-1">
-            <p className="hidden text-caption font-extrabold tracking-[0.06em] text-gold-ink sm:block">MOST LOVED</p>
-            <p className="text-card-title font-black leading-tight sm:mt-1 sm:text-[1.375rem] lg:text-[1.625rem]">Got a handwritten list?</p>
-            <p className="mt-0.5 text-caption text-muted sm:mb-4 sm:mt-2 sm:text-body sm:leading-relaxed lg:text-card-title">Just snap it. Your store team reads it and gives you a call to confirm before packing.</p>
-            <TileButton href="/photo-order" className="mt-2 sm:mt-0">Snap your list</TileButton>
+            <p className="hidden text-caption font-extrabold tracking-[0.06em] text-gold-ink sm:block">{word("home.mostLoved")}</p>
+            <p className="text-card-title font-black leading-tight sm:mt-1 sm:text-[1.375rem] lg:text-[1.625rem]">{word("home.gotAHandwrittenList")}</p>
+            <p className="mt-0.5 text-caption text-muted sm:mb-4 sm:mt-2 sm:text-body sm:leading-relaxed lg:text-card-title">{word("home.justSnapItYour")}</p>
+            <TileButton href="/photo-order" className="mt-2 sm:mt-0">{word("common.snapYourList")}</TileButton>
           </div>
         </div>
         {ways.length ? (

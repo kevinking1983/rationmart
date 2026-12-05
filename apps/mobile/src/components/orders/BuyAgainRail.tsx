@@ -8,6 +8,7 @@ import { buyAgainApi } from "@/lib/api/buyAgain";
 import { useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 /**
  * "Buy again": what the customer ordered before, in stock at their store today, most ordered first
@@ -28,10 +29,10 @@ export function BuyAgainRail({ business = false }: { business?: boolean }) {
   return (
     <Rail
       items={products}
-      head={{ title: "Buy again", subtitle: business ? B2B_BUY_AGAIN_TITLE : "Your regulars, one tap away", onAction: () => router.push("/buy-again") }}
+      head={{ title: word("common.buyAgain"), subtitle: business ? B2B_BUY_AGAIN_TITLE : word("common.yourRegularsOneTap"), onAction: () => router.push("/buy-again") }}
       keyOf={(p) => p.id}
       itemWidth={fs(132)}
-      renderItem={(p) => <ProductCard product={p} fill tag={{ label: "Your regular", tone: "mint" }} />}
+      renderItem={(p) => <ProductCard product={p} fill tag={{ label: word("common.yourRegular"), tone: "mint" }} />}
     />
   );
 }

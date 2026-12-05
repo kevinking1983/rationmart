@@ -19,6 +19,7 @@ import { env } from "@/lib/env";
 import { brandMark } from "@ration/shared";
 
 import "./globals.css";
+import { word } from "@ration/shared/src/words";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
 
@@ -29,11 +30,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(env.siteUrl),
     title: { default: soon.on ? `RationMart · Opening soon in ${soon.city}` : "RationMart · Groceries in minutes", template: "%s · RationMart" },
-    description: soon.on ? `Fresh groceries and daily essentials from neighbourhood stores. Opening soon in ${soon.city}.` : "Fresh groceries and daily essentials delivered to your door in minutes.",
+    description: soon.on ? word("app.freshGroceriesAndDailyEssentialsFrom", { city: soon.city }) : word("app.freshGroceriesAndDaily"),
     applicationName: "RationMart",
     // Added to the home screen, it opens full screen like an app (manifest.ts).
-    appleWebApp: { capable: true, title: "RationMart", statusBarStyle: "default" },
-    openGraph: { type: "website", siteName: "RationMart", locale: "en_IN", images: [{ url: "/logo.png", width: 512, height: 512, alt: "RationMart" }] },
+    appleWebApp: { capable: true, title: word("common.rationmart"), statusBarStyle: "default" },
+    openGraph: { type: "website", siteName: "RationMart", locale: "en_IN", images: [{ url: "/logo.png", width: 512, height: 512, alt: word("common.rationmart") }] },
   };
 }
 
@@ -52,7 +53,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script dangerouslySetInnerHTML={{ __html: APPEARANCE_SCRIPT }} />
       </head>
       <body className="flex min-h-full flex-col">
-        <a href="#main" className="sr-only z-50 rounded-lg bg-primary px-3 py-2 font-semibold text-white focus:not-sr-only focus:fixed focus:left-2 focus:top-2">Skip to content</a>
+        <a href="#main" className="sr-only z-50 rounded-lg bg-primary px-3 py-2 font-semibold text-white focus:not-sr-only focus:fixed focus:left-2 focus:top-2">{word("app.skipToContent")}</a>
         <Providers>
           <Header mark={brandMark(company)} />
           {/* web build: the home's "Hi" and categories continue the green header edge to edge (not

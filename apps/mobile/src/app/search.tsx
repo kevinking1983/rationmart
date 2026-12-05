@@ -45,6 +45,7 @@ import { useAuth } from "@/stores/auth";
 import { useCatalogSource, useLocation } from "@/stores/location";
 import { useRecentSearches } from "@/stores/recentSearches";
 import { useAssistantLang, useMicBusy, useVoice } from "@/stores/voice";
+import { word } from "@ration/shared/src/words";
 
 /** An AI search or product-photo answer shown above the normal results. */
 type AiAnswer = { id: string | null; note: string; ids: string[]; searches?: string[]; used: boolean; feature: AiReportFeature; asked: string | null };
@@ -146,14 +147,14 @@ export default function SearchScreen() {
           try {
             const r = await aiApi.lensSearch(storeId, image);
             const read = r.output.read_text.length ? ` Read on the pack: ${r.output.read_text.join(" ")}.` : "";
-            const note = r.output.not_indexed ? "Lens is still learning the catalogue's photos. Try again later, or type a search." : `The closest-looking products here, the best match first.${read}`;
-            return { id: r.recommendation_id, note, ids: r.output.product_ids, used: false, feature: "lens_search", asked: "(a photo, not kept)" };
+            const note = r.output.not_indexed ? word("search.lensIsStillLearning") : word("search.theClosestLookingProducts", { read });
+            return { id: r.recommendation_id, note, ids: r.output.product_ids, used: false, feature: "lens_search", asked: word("common.aPhotoNotKept") };
           } catch (e) {
             if (!(photoOn && isVisionUnavailable(e))) throw e;
           }
         }
         const r = await aiApi.photoSearch(storeId, image, lang);
-        return { id: r.recommendation_id, note: r.output.what, ids: r.output.product_ids, used: false, feature: "photo_search", asked: "(a photo, not kept)" };
+        return { id: r.recommendation_id, note: r.output.what, ids: r.output.product_ids, used: false, feature: "photo_search", asked: word("common.aPhotoNotKept") };
       });
     } catch (e) {
       setAiError(describeAiError(e));
@@ -272,50 +273,50 @@ export default function SearchScreen() {
     staleTime: 60_000,
   });
   const readyRow = readyList.length > 0 && debounced === (q ?? "").trim() ? (
-    <Rail items={readyItems.data} min={1} head={{ title: "Ready for you", subtitle: "Your regular items, first" }} keyOf={(p) => p.id}
-      renderItem={(p) => <ProductCard product={p} tag={{ label: "Your regular", tone: "mint" }} />} />
+    <Rail items={readyItems.data} min={1} head={{ title: word("search.readyForYou"), subtitle: word("search.yourRegularItemsFirst") }} keyOf={(p) => p.id}
+      renderItem={(p) => <ProductCard product={p} tag={{ label: word("common.yourRegular"), tone: "mint" }} />} />
   ) : null;
 
   const cols = easyMode ? 2 : 3;
   const aiCard = ai ? (
     <View style={{ paddingHorizontal: 12, paddingBottom: 12 }}>
-      <AiResults storeId={storeId} note={ai.note} ids={ai.ids} searches={ai.searches} title={ai.feature === "smart_search" ? "AI SEARCH" : "FIND BY PHOTO"}
+      <AiResults storeId={storeId} note={ai.note} ids={ai.ids} searches={ai.searches} title={ai.feature === "smart_search" ? word("common.aiSearch") : word("common.findByPhoto")}
         onSearch={(t) => { dropAi(null); setText(t); }} onAdded={usedAi} onReject={() => dropAi("rejected")}
         report={{ feature: ai.feature, asked: ai.asked, recommendationId: ai.id }} />
     </View>
   ) : null;
   const aiBar = smartOn && storeId && debounced.length >= 2 && !ai ? (
     <Pressable onPress={() => void askAi()} disabled={aiBusy} style={[s.askAi, looksLikeRequest(debounced) && s.askAiStrong]} accessibilityRole="button"
-      accessibilityLabel={`Ask RationMart AI: ${debounced}`} accessibilityHint="AI turns your words into searches of this store">
+      accessibilityLabel={word("search.askRationmartAi", { debounced })} accessibilityHint={word("search.aiTurnsYourWords")}>
       <AiBadge />
-      <Text style={s.askText} numberOfLines={1}>Ask: “{debounced}”</Text>
+      <Text style={s.askText} numberOfLines={1}>{word("search.ask")}{debounced}”</Text>
       {aiBusy ? <ActivityIndicator color={c.primaryInk} /> : <Ionicons name="arrow-forward" size={18} color={c.primaryInk} />}
     </Pressable>
   ) : null;
 
   const onRequest = () => {
     // The login sheet, which comes back here (as everywhere else a login is needed).
-    if (!signedIn) return askLogin({ reason: "Log in to request a product." });
+    if (!signedIn) return askLogin({ reason: word("search.logInToRequest") });
     request.mutate();
   };
   const requestCard = (
     <View style={s.request}>
-      <Text style={s.requestEyebrow}>COULDN&apos;T FIND IT?</Text>
-      <Typography variant="cardTitle" weight="heavy">Tell us and we&apos;ll try to stock it</Typography>
-      <Typography variant="caption" tone="muted">We read every request. When “{debounced}” is in, we&apos;ll let you know.</Typography>
+      <Text style={s.requestEyebrow}>{word("search.couldnTFindIt")}</Text>
+      <Typography variant="cardTitle" weight="heavy">{word("search.tellUsAndWe")}</Typography>
+      <Typography variant="caption" tone="muted">{word("search.weReadEveryRequest")}{debounced}{word("search.isInWeLl")}</Typography>
       {request.isSuccess ? (
-        <Typography variant="label" tone="mint" accessibilityLiveRegion="polite">Thanks, we&apos;ve noted it. You can see it in Account.</Typography>
+        <Typography variant="label" tone="mint" accessibilityLiveRegion="polite">{word("search.thanksWeVeNoted")}</Typography>
       ) : (
-        <Button title={signedIn ? "Request it" : "Sign in to request it"} variant="accent" loading={request.isPending} onPress={onRequest} style={{ alignSelf: "flex-start" }} />
+        <Button title={signedIn ? word("common.requestIt") : word("search.signInToRequest")} variant="accent" loading={request.isPending} onPress={onRequest} style={{ alignSelf: "flex-start" }} />
       )}
-      {request.isError ? <Typography variant="caption" tone="danger">Could not send it. Check your internet and try again.</Typography> : null}
+      {request.isError ? <Typography variant="caption" tone="danger">{word("search.couldNotSendIt")}</Typography> : null}
     </View>
   );
 
   return (
     <Screen padded={false} edges={["top"]} keyboard>
       <View style={s.header}>
-        <Pressable onPress={() => goBack()} hitSlop={8} style={s.back} accessibilityRole="button" accessibilityLabel="Back">
+        <Pressable onPress={() => goBack()} hitSlop={8} style={s.back} accessibilityRole="button" accessibilityLabel={word("common.back")}>
           <Ionicons name="arrow-back" size={24} color={c.ink} />
         </Pressable>
         <View style={s.field}>
@@ -323,28 +324,28 @@ export default function SearchScreen() {
           <TextInput
             value={text}
             onChangeText={setText}
-            placeholder={smartOn ? "Search or ask" : "Search for products"}
+            placeholder={smartOn ? word("common.searchOrAsk") : word("common.searchForProducts")}
             placeholderTextColor={c.muted}
             style={s.input}
             autoFocus={lens !== "1"}
             autoCorrect={false}
             returnKeyType="search"
             onSubmitEditing={() => recent.add(text)}
-            accessibilityLabel={smartOn ? "Search or ask" : "Search products"}
+            accessibilityLabel={smartOn ? word("common.searchOrAsk") : word("common.searchProducts")}
           />
           {text ? (
-            <Pressable onPress={() => { setText(""); dropAi(null); }} hitSlop={10} accessibilityRole="button" accessibilityLabel="Clear search">
+            <Pressable onPress={() => { setText(""); dropAi(null); }} hitSlop={10} accessibilityRole="button" accessibilityLabel={word("common.clearSearch")}>
               <Ionicons name="close-circle" size={18} color={c.muted} />
             </Pressable>
           ) : null}
           {(photoOn || lensOn) && storeId ? (
-            <Pressable onPress={() => void photoSearch()} hitSlop={8} accessibilityRole="button" accessibilityLabel={lensOn ? "Lens: search with a photo" : "Find a product from a photo"}>
+            <Pressable onPress={() => void photoSearch()} hitSlop={8} accessibilityRole="button" accessibilityLabel={lensOn ? word("search.lensSearchWithA") : word("search.findAProductFrom")}>
               <Ionicons name="scan-outline" size={21} color={c.primaryInk} />
             </Pressable>
           ) : null}
           {voiceOn ? (
             <Pressable onPress={() => void dictate()} hitSlop={6} style={[s.mic, listening && s.micOn]} accessibilityRole="button"
-              accessibilityLabel={listening ? "Listening. Tap to stop" : "Search by voice"} accessibilityState={{ busy: listening }}>
+              accessibilityLabel={listening ? word("common.listeningTapToStop") : word("search.searchByVoice")} accessibilityState={{ busy: listening }}>
               <Ionicons name={listening ? "stop" : "mic"} size={17} color={listening ? c.onPrimary : c.onGold} />
             </Pressable>
           ) : null}
@@ -355,10 +356,10 @@ export default function SearchScreen() {
           <MicNotice onOk={() => { useVoice.getState().setMicNoticeSeen(); setMicNotice(false); void dictate(); }} onCancel={() => setMicNotice(false)} />
         </View>
       ) : null}
-      {listening ? <Typography variant="caption" tone="primary" style={{ paddingHorizontal: 16, paddingBottom: 6 }} accessibilityLiveRegion="polite">Listening… tap the mic to stop</Typography> : null}
+      {listening ? <Typography variant="caption" tone="primary" style={{ paddingHorizontal: 16, paddingBottom: 6 }} accessibilityLiveRegion="polite">{word("search.listeningTapTheMic")}</Typography> : null}
       {aiBar}
       {aiError ? <Typography variant="caption" tone="danger" style={{ paddingHorizontal: 16 }} accessibilityLiveRegion="polite">{aiError}</Typography> : null}
-      {aiBusy && !aiBar ? <ActivityIndicator color={c.primaryInk} accessibilityLabel="Looking at your photo" /> : null}
+      {aiBusy && !aiBar ? <ActivityIndicator color={c.primaryInk} accessibilityLabel={word("search.lookingAtYourPhoto")} /> : null}
 
       {debounced.length < 2 ? (
         <ScrollView contentContainerStyle={{ paddingBottom: bottomSpace }} keyboardShouldPersistTaps="handled">
@@ -366,12 +367,12 @@ export default function SearchScreen() {
           {recent.list.length ? (
             <View style={s.block}>
               <View style={s.rowHead}>
-                <Text style={s.eyebrow}>RECENT SEARCHES</Text>
-                <Pressable onPress={recent.clear} hitSlop={8} accessibilityRole="button" accessibilityLabel="Clear recent searches"><Text style={s.link}>Clear</Text></Pressable>
+                <Text style={s.eyebrow}>{word("search.recentSearches")}</Text>
+                <Pressable onPress={recent.clear} hitSlop={8} accessibilityRole="button" accessibilityLabel={word("search.clearRecentSearches")}><Text style={s.link}>{word("common.clear")}</Text></Pressable>
               </View>
               <View style={s.chips}>
                 {recent.list.map((r) => (
-                  <Pressable key={r} onPress={() => setText(r)} style={s.chip} accessibilityRole="button" accessibilityLabel={`Search again for ${r}`}>
+                  <Pressable key={r} onPress={() => setText(r)} style={s.chip} accessibilityRole="button" accessibilityLabel={word("search.searchAgainFor", { r })}>
                     <Ionicons name="time-outline" size={14} color={c.muted} />
                     <Text style={s.chipText}>{r}</Text>
                   </Pressable>
@@ -380,34 +381,34 @@ export default function SearchScreen() {
             </View>
           ) : null}
           <View style={s.block}>
-            <View style={s.rowHead}><Text style={s.eyebrow}>SUGGESTED SEARCHES</Text></View>
+            <View style={s.rowHead}><Text style={s.eyebrow}>{word("search.suggestedSearches")}</Text></View>
             <View style={s.chips}>
               {SUGGESTIONS.map((x) => (
-                <Pressable key={x} onPress={() => setText(x)} style={s.chip} accessibilityRole="button" accessibilityLabel={`Search for ${x}`}>
+                <Pressable key={x} onPress={() => setText(x)} style={s.chip} accessibilityRole="button" accessibilityLabel={word("search.searchFor", { x })}>
                   <Ionicons name="trending-up-outline" size={14} color={c.muted} />
                   <Text style={s.chipText}>{x}</Text>
                 </Pressable>
               ))}
             </View>
-            {smartOn && storeId ? <Typography variant="caption" tone="muted">Or ask in your own words: “breakfast for 4 under ₹300”.</Typography> : null}
+            {smartOn && storeId ? <Typography variant="caption" tone="muted">{word("search.orAskInYour")}</Typography> : null}
           </View>
           {easyMode ? null : (
-            <Rail items={viewed.data} head={{ title: "Recently viewed", subtitle: "Pick up where you left off" }} keyOf={(p) => p.id} renderItem={(p) => <ProductCard product={p} />} />
+            <Rail items={viewed.data} head={{ title: word("common.recentlyViewed"), subtitle: word("search.pickUpWhereYou") }} keyOf={(p) => p.id} renderItem={(p) => <ProductCard product={p} />} />
           )}
         </ScrollView>
       ) : !source ? (
         <View style={s.empty}>
-          <Typography variant="heading" center>Set your delivery location</Typography>
-          <Typography tone="muted" center>We search the store that delivers to you.</Typography>
-          <Button title="Set delivery location" onPress={() => router.push("/location")} />
+          <Typography variant="heading" center>{word("common.setYourDeliveryLocation")}</Typography>
+          <Typography tone="muted" center>{word("search.weSearchTheStore")}</Typography>
+          <Button title={word("common.setDeliveryLocation")} onPress={() => router.push("/location")} />
         </View>
       ) : results.isLoading ? (
-        <ActivityIndicator color={c.primaryInk} style={{ marginTop: 32 }} accessibilityLabel="Searching" />
+        <ActivityIndicator color={c.primaryInk} style={{ marginTop: 32 }} accessibilityLabel={word("search.searching")} />
       ) : results.isError ? (
         <View style={s.empty}>
-          <Typography variant="heading" center>Search did not work</Typography>
-          <Typography tone="muted" center>Check your internet connection and try again.</Typography>
-          <Button title="Try again" onPress={() => void results.refetch()} />
+          <Typography variant="heading" center>{word("search.searchDidNotWork")}</Typography>
+          <Typography tone="muted" center>{word("common.checkYourInternetConnection")}</Typography>
+          <Button title={word("common.tryAgain")} onPress={() => void results.refetch()} />
         </View>
       ) : (
         <FlashList
@@ -432,8 +433,8 @@ export default function SearchScreen() {
                     onRemove={(g, k) => setFilters((f) => toggleFilter(f, g as FilterGroupKey, k))}
                   />
                   <View style={s.meta}>
-                    {corrected.data ? <Typography variant="caption" tone="muted">Showing results for <Typography variant="caption" weight="bold">“{corrected.data}”</Typography></Typography> : null}
-                    <Typography variant="caption" tone="muted">{shown.length} item{shown.length === 1 ? "" : "s"}</Typography>
+                    {corrected.data ? <Typography variant="caption" tone="muted">{word("search.showingResultsFor")}<Typography variant="caption" weight="bold">“{corrected.data}”</Typography></Typography> : null}
+                    <Typography variant="caption" tone="muted">{shown.length}{word("common.item")}{shown.length === 1 ? "" : word("common.s")}</Typography>
                   </View>
                 </>
               ) : null}
@@ -441,14 +442,14 @@ export default function SearchScreen() {
           }
           ListEmptyComponent={results.data?.length ? (
             <View style={s.empty}>
-              <Typography variant="heading" center>Nothing matches these filters</Typography>
-              <Button title="Clear filters" variant="secondary" onPress={() => setFilters({})} />
+              <Typography variant="heading" center>{word("common.nothingMatchesTheseFilters")}</Typography>
+              <Button title={word("common.clearFilters")} variant="secondary" onPress={() => setFilters({})} />
             </View>
           ) : (
             <View>
               <View style={s.empty}>
-                <Typography variant="heading" center>No results for “{debounced}”</Typography>
-                <Typography tone="muted" center>Try another spelling, or ask in your own words.</Typography>
+                <Typography variant="heading" center>{word("search.noResultsFor")}{debounced}”</Typography>
+                <Typography tone="muted" center>{word("search.tryAnotherSpellingOr")}</Typography>
               </View>
               {requestCard}
             </View>

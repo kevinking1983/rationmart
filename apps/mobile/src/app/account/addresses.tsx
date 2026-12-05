@@ -12,6 +12,7 @@ import { queryKeys } from "@/lib/query";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -54,7 +55,7 @@ export default function AddressesScreen() {
       await selectSavedAddress(a);
       router.navigate("/(tabs)");
     } catch {
-      Alert.alert("Could not switch", "Check your internet connection and try again.");
+      Alert.alert(word("account.couldNotSwitch"), word("common.checkYourInternetConnection"));
     } finally {
       setBusy(null);
     }
@@ -71,7 +72,7 @@ export default function AddressesScreen() {
           disabled={busy !== null}
           style={({ pressed }) => [s.main, pressed && { opacity: 0.7 }]}
           accessibilityRole="button"
-          accessibilityLabel={`Deliver to ${title}, ${addressText(a)}`}
+          accessibilityLabel={word("account.deliverTo", { title, a: addressText(a) })}
         >
           <View style={[s.tile, a.kind === "family" && s.family]}>
             {busy === a.id ? <ActivityIndicator size="small" color={c.primaryInk} /> : <Ionicons name={ICON[a.kind ?? "mine"]} size={fs(16)} color={c.primaryInk} />}
@@ -82,10 +83,10 @@ export default function AddressesScreen() {
             {/* heavy build: "3rd floor, no lift". */}
             {floorLiftLine(a) ? <Typography variant="small" tone="muted">{floorLiftLine(a)}</Typography> : null}
             {receiver ? <Typography variant="small" tone="muted">{receiver}</Typography> : null}
-            {a.id === currentId ? <Typography variant="small" tone="mint" weight="bold" style={s.current}>Delivering here now</Typography> : null}
+            {a.id === currentId ? <Typography variant="small" tone="mint" weight="bold" style={s.current}>{word("account.deliveringHereNow")}</Typography> : null}
           </View>
         </Pressable>
-        <Pressable onPress={() => router.push({ pathname: "/location/form", params: { id: a.id } })} hitSlop={4} style={s.edit} accessibilityRole="button" accessibilityLabel={`Edit ${title}`}>
+        <Pressable onPress={() => router.push({ pathname: "/location/form", params: { id: a.id } })} hitSlop={4} style={s.edit} accessibilityRole="button" accessibilityLabel={word("account.edit", { title })}>
           <Ionicons name="create-outline" size={fs(20)} color={c.primaryInk} />
         </Pressable>
       </View>
@@ -96,29 +97,29 @@ export default function AddressesScreen() {
     <Pressable key={`add-${kind}`} onPress={() => add(kind)} style={({ pressed }) => [s.add, pressed && { opacity: 0.7 }]} accessibilityRole="button">
       <Ionicons name="add" size={fs(18)} color={c.primaryInk} />
       <Typography variant="label" tone="primary" weight="heavy">
-        {kind === "family" ? (groups.family.length ? "Add another family address" : "Add your family's address") : kind === "mine" ? "Add an address" : "Add someone you send to"}
+        {kind === "family" ? (groups.family.length ? word("account.addAnotherFamilyAddress") : word("common.addYourFamilyS")) : kind === "mine" ? word("account.addAnAddress") : word("account.addSomeoneYouSend")}
       </Typography>
     </Pressable>
   );
 
   return (
     <Screen padded={false} edges={["bottom"]}>
-      <Stack.Screen options={{ title: familyFirst ? "Order for your parents" : "Addresses" }} />
+      <Stack.Screen options={{ title: familyFirst ? word("common.orderForYourParents") : word("account.addresses") }} />
       <ScrollView contentContainerStyle={s.scroll}>
         {familyFirst ? (
           <View style={s.intro}>
-            <Typography variant="label" weight="heavy">Their address, your payment</Typography>
+            <Typography variant="label" weight="heavy">{word("account.theirAddressYourPayment")}</Typography>
             <Typography variant="caption" tone="muted">
-              Choose their address and shop as usual: the order goes to them, and you pay. Share the order with them from the order page so they can follow it.
+              {word("account.chooseTheirAddressAnd")}
             </Typography>
           </View>
         ) : null}
         {addresses.isLoading ? (
-          <ActivityIndicator color={c.primaryInk} style={{ marginTop: 32 }} accessibilityLabel="Loading" />
+          <ActivityIndicator color={c.primaryInk} style={{ marginTop: 32 }} accessibilityLabel={word("common.loading")} />
         ) : addresses.isError ? (
           <View style={s.empty}>
-            <Typography tone="muted" center>Could not load your addresses. Check your internet connection.</Typography>
-            <Button title="Try again" variant="secondary" onPress={() => void addresses.refetch()} />
+            <Typography tone="muted" center>{word("account.couldNotLoadYour")}</Typography>
+            <Button title={word("common.tryAgain")} variant="secondary" onPress={() => void addresses.refetch()} />
           </View>
         ) : (
           order.map((g) =>

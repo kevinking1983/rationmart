@@ -26,13 +26,14 @@ import { usePaymentOptions } from "@/lib/payments";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 type Count = "1" | "3" | "7" | "custom";
 type Way = "upi" | "card" | "netbanking";
 const WAYS: { value: Way; label: string }[] = [
-  { value: "upi", label: "UPI" },
-  { value: "card", label: "Card" },
-  { value: "netbanking", label: "Netbanking" },
+  { value: "upi", label: word("common.upi") },
+  { value: "card", label: word("account.card") },
+  { value: "netbanking", label: word("common.netbanking") },
 ];
 
 /**
@@ -88,21 +89,21 @@ export default function MorningBookScreen() {
       if (r.status === "captured") setDone({ dates });
       else setMessage(morningPaidText(r.payment, r.status));
     },
-    onError: (e) => setMessage(describeMorningError(e) ?? "Could not book. Please try again."),
+    onError: (e) => setMessage(describeMorningError(e) ?? word("account.couldNotBookPlease")),
   });
 
   if (done) {
     return (
       <Screen padded={false} edges={["bottom"]}>
-        <Stack.Screen options={{ title: "Morning deliveries" }} />
+        <Stack.Screen options={{ title: word("common.morningDeliveries2") }} />
         <ScrollView contentContainerStyle={s.list}>
           <Card tone="mint">
-            <Typography variant="heading" accessibilityRole="header">Booked</Typography>
+            <Typography variant="heading" accessibilityRole="header">{word("account.booked")}</Typography>
             <Typography>
-              Your first delivery is {done.dates[0] ? morningDate(done.dates[0]) : "soon"}, {morningClockText(o?.window_from ?? "05:30")} to {morningClockText(o?.window_to ?? "07:00")}. You can skip or change a day until {morningClockText(o?.cutoff ?? "21:00")} the night before.
+              {word("account.yourFirstDeliveryIs")}{done.dates[0] ? morningDate(done.dates[0]) : word("common.soon")}, {morningClockText(o?.window_from ?? "05:30")}{word("account.to")}{morningClockText(o?.window_to ?? "07:00")}{word("account.youCanSkipOr")}{morningClockText(o?.cutoff ?? "21:00")}{word("account.theNightBefore")}
             </Typography>
           </Card>
-          <Button title="See the calendar" size="lg" fullWidth onPress={() => router.replace("/account/morning-calendar")} />
+          <Button title={word("account.seeTheCalendar")} size="lg" fullWidth onPress={() => router.replace("/account/morning-calendar")} />
         </ScrollView>
       </Screen>
     );
@@ -110,59 +111,59 @@ export default function MorningBookScreen() {
 
   return (
     <Screen padded={false} edges={["bottom"]}>
-      <Stack.Screen options={{ title: "Morning deliveries" }} />
-      {offer.isLoading ? <ActivityIndicator color={c.primaryInk} style={s.loading} accessibilityLabel="Loading" /> : null}
+      <Stack.Screen options={{ title: word("common.morningDeliveries2") }} />
+      {offer.isLoading ? <ActivityIndicator color={c.primaryInk} style={s.loading} accessibilityLabel={word("common.loading")} /> : null}
       {offer.isError ? (
         <View style={s.center}>
-          <Typography tone="muted" center>Could not load morning deliveries.</Typography>
-          <Button title="Try again" onPress={() => void offer.refetch()} />
+          <Typography tone="muted" center>{word("account.couldNotLoadMorning")}</Typography>
+          <Button title={word("common.tryAgain")} onPress={() => void offer.refetch()} />
         </View>
       ) : null}
       {o ? (
         <ScrollView contentContainerStyle={s.list} keyboardShouldPersistTaps="handled">
           <Card tone="cream">
-            <Typography variant="micro" tone="gold">MORNING DELIVERIES · {morningClockText(o.window_from).toUpperCase()} TO {morningClockText(o.window_to).toUpperCase()}</Typography>
-            <Typography variant="heading" accessibilityRole="header">Milk, curd, bread, eggs and paneer at your door</Typography>
-            <Typography variant="caption" tone="muted">From your nearby store. Left at the door in a bag, with the rider&apos;s photo so you know it arrived. No doorbell, no code.</Typography>
+            <Typography variant="micro" tone="gold">{word("common.morningDeliveries")}{morningClockText(o.window_from).toUpperCase()}{word("common.to")}{morningClockText(o.window_to).toUpperCase()}</Typography>
+            <Typography variant="heading" accessibilityRole="header">{word("common.milkCurdBreadEggs")}</Typography>
+            <Typography variant="caption" tone="muted">{word("account.fromYourNearbyStore")}</Typography>
           </Card>
           {!o.address ? (
             <Card>
-              <Typography>Add your address first, so we know which store brings your mornings.</Typography>
-              <Button title="Add an address" variant="secondary" onPress={() => router.push("/account/addresses")} style={s.top} />
+              <Typography>{word("account.addYourAddressFirst")}</Typography>
+              <Button title={word("account.addAnAddress")} variant="secondary" onPress={() => router.push("/account/addresses")} style={s.top} />
             </Card>
           ) : !o.store ? (
             <Card>
-              <Typography>Morning deliveries do not come to {o.address.line1} yet.</Typography>
-              <Typography variant="caption" tone="muted">They start store by store. Choose another saved address on Home to check it.</Typography>
+              <Typography>{word("account.morningDeliveriesDoNot")}{o.address.line1}{word("account.yet")}</Typography>
+              <Typography variant="caption" tone="muted">{word("account.theyStartStoreBy")}</Typography>
             </Card>
           ) : (
             <>
               <View style={s.block}>
-                <Typography variant="label" weight="heavy">How many deliveries?</Typography>
-                <Typography variant="caption" tone="muted">{first ? "Your first booking. “Days” means deliveries." : `10 or more, your number (up to ${o.max}).`}</Typography>
+                <Typography variant="label" weight="heavy">{word("account.howManyDeliveries")}</Typography>
+                <Typography variant="caption" tone="muted">{first ? word("account.yourFirstBookingDays") : word("account.n10OrMoreYour", { max: o.max })}</Typography>
                 <View style={s.chips}>
                   {first ? (
                     <>
-                      <Chip label="1 day · try once" selected={theCount === "1"} onPress={() => setCount("1")} />
-                      <Chip label="3 days · a trial" selected={theCount === "3"} onPress={() => setCount("3")} />
-                      <Chip label="7 days · a week" selected={theCount === "7"} onPress={() => setCount("7")} />
+                      <Chip label={word("account.n1DayTryOnce")} selected={theCount === "1"} onPress={() => setCount("1")} />
+                      <Chip label={word("account.n3DaysATrial")} selected={theCount === "3"} onPress={() => setCount("3")} />
+                      <Chip label={word("account.n7DaysAWeek")} selected={theCount === "7"} onPress={() => setCount("7")} />
                     </>
                   ) : null}
-                  <Chip label="10+ · your number" selected={theCount === "custom"} onPress={() => setCount("custom")} />
+                  <Chip label={word("account.n10YourNumber")} selected={theCount === "custom"} onPress={() => setCount("custom")} />
                 </View>
                 {theCount === "custom" ? (
                   <View style={s.row}>
                     <TextInput value={custom} onChangeText={(t) => setCustom(t.replace(/\D/g, "").slice(0, 2))} keyboardType="number-pad" style={s.input}
-                      accessibilityLabel="Number of deliveries" placeholderTextColor={c.muted} />
-                    <Typography variant="caption" tone={okCount ? "muted" : "danger"}>{okCount ? "deliveries" : `10 to ${o.max} deliveries`}</Typography>
+                      accessibilityLabel={word("account.numberOfDeliveries")} placeholderTextColor={c.muted} />
+                    <Typography variant="caption" tone={okCount ? "muted" : "danger"}>{okCount ? word("common.deliveries") : word("account.n10ToDeliveries", { max: o.max })}</Typography>
                   </View>
                 ) : null}
-                {first ? <Typography variant="caption" tone="muted">From your second booking: 10 or more, your number (up to {o.max}).</Typography> : null}
+                {first ? <Typography variant="caption" tone="muted">{word("account.fromYourSecondBooking")}{o.max}).</Typography> : null}
               </View>
 
               <View style={s.block}>
-                <Typography variant="label" weight="heavy">Which days?</Typography>
-                <Typography variant="caption" tone="muted">Switch any time, by {morningClockText(o.cutoff)} the night before. The number of deliveries stays the same.</Typography>
+                <Typography variant="label" weight="heavy">{word("account.whichDays2")}</Typography>
+                <Typography variant="caption" tone="muted">{word("account.switchAnyTimeBy")}{morningClockText(o.cutoff)}{word("account.theNightBeforeThe")}</Typography>
                 <View style={s.chips}>
                   {MORNING_PATTERNS.map((p) => (
                     <Chip key={p.key} label={p.label} selected={sameDays(days, p.days)} onPress={() => setDays(p.days)} />
@@ -171,60 +172,60 @@ export default function MorningBookScreen() {
                 <View style={s.chips}>
                   {ALL_WEEKDAYS.map((d) => (
                     <Chip key={d} label={WEEKDAY_SHORT[d]} selected={days.includes(d)}
-                      onPress={() => setDays(days.includes(d) ? days.filter((x) => x !== d) : [...days, d].sort())} accessibilityLabel={`${WEEKDAY_SHORT[d]}${days.includes(d) ? ", on" : ", off"}`} />
+                      onPress={() => setDays(days.includes(d) ? days.filter((x) => x !== d) : [...days, d].sort())} accessibilityLabel={`${WEEKDAY_SHORT[d]}${days.includes(d) ? word("account.on2") : word("account.off")}`} />
                   ))}
                 </View>
               </View>
 
               {easyMode ? null : (
                 <View style={s.block}>
-                  <Typography variant="label" weight="heavy">Starts</Typography>
+                  <Typography variant="label" weight="heavy">{word("account.starts")}</Typography>
                   <View style={s.chips}>
-                    {first7.map((d, i) => <Chip key={d} label={i === 0 && d === o.open_from ? `Tomorrow, ${morningDate(d)}` : morningDate(d)} selected={d === theStart} onPress={() => setStarts(d)} />)}
+                    {first7.map((d, i) => <Chip key={d} label={i === 0 && d === o.open_from ? word("account.tomorrow", { d: morningDate(d) }) : morningDate(d)} selected={d === theStart} onPress={() => setStarts(d)} />)}
                   </View>
                 </View>
               )}
               {q ? (
                 <Typography variant="caption" tone="muted">
-                  Your {q.dates.length === 1 ? "morning" : `${q.dates.length} mornings`}: {q.dates.slice(0, 12).map(morningDate).join(", ")}{q.dates.length > 12 ? ` … ${morningDate(q.dates[q.dates.length - 1])}` : ""}. Days need not be in a row.
+                  {word("account.your")}{q.dates.length === 1 ? word("account.morning") : word("account.mornings2", { dates: q.dates.length })}: {q.dates.slice(0, 12).map(morningDate).join(", ")}{q.dates.length > 12 ? ` … ${morningDate(q.dates[q.dates.length - 1])}` : ""}{word("account.daysNeedNotBe")}
                 </Typography>
               ) : null}
 
               <View style={s.block}>
-                <Typography variant="label" weight="heavy">Each morning</Typography>
+                <Typography variant="label" weight="heavy">{word("account.eachMorning2")}</Typography>
                 {o.items.map((i) => <ItemRow key={i.product_id} item={i} n={qty[i.product_id] ?? 0} onChange={(n) => setQty({ ...qty, [i.product_id]: n })} />)}
               </View>
 
               <Card tone={nudge?.free ? "mint" : "card"}>
-                <View style={s.line}><Typography variant="label" weight="heavy">Each morning</Typography><Typography variant="label" weight="heavy">{formatInr(each)}</Typography></View>
+                <View style={s.line}><Typography variant="label" weight="heavy">{word("account.eachMorning2")}</Typography><Typography variant="label" weight="heavy">{formatInr(each)}</Typography></View>
                 {nudge && each > 0 ? <Typography variant="label" tone={nudge.free ? "mint" : "gold"}>{nudge.free ? "✓ " : ""}{nudge.text}</Typography> : null}
                 <Typography variant="caption" tone="muted">{freeDeliveryLine(o.break_even, o.free_from_deliveries)}</Typography>
               </Card>
 
               {q ? (
                 <Card>
-                  <Typography variant="label" weight="heavy">Bill</Typography>
-                  <View style={s.line}><Typography variant="label">{q.deliveries} {q.deliveries === 1 ? "morning" : "mornings"} × {formatInr(q.each_morning)}</Typography><Typography variant="label">{formatInr(q.items_total)}</Typography></View>
-                  <View style={s.line}><Typography variant="label">Delivery</Typography><Typography variant="label" tone={q.fee_per_morning ? "default" : "mint"}>{q.fee_per_morning ? `${formatInr(q.fee_per_morning)} a morning` : "FREE"}</Typography></View>
-                  <View style={[s.line, s.total]}><Typography variant="label" weight="heavy">To pay now</Typography><Typography variant="label" weight="heavy">{formatInr(q.total)}</Typography></View>
-                  <Typography variant="caption" tone="muted">Paid now for the whole booking; prices are locked. Once paid it cannot be cancelled. A quality problem or a missing item is refunded through Help, to how you paid.</Typography>
+                  <Typography variant="label" weight="heavy">{word("common.bill")}</Typography>
+                  <View style={s.line}><Typography variant="label">{q.deliveries} {q.deliveries === 1 ? word("account.morning") : word("account.mornings")} × {formatInr(q.each_morning)}</Typography><Typography variant="label">{formatInr(q.items_total)}</Typography></View>
+                  <View style={s.line}><Typography variant="label">{word("common.delivery")}</Typography><Typography variant="label" tone={q.fee_per_morning ? "default" : "mint"}>{q.fee_per_morning ? word("account.aMorning", { fee_per_morning: formatInr(q.fee_per_morning) }) : word("common.free")}</Typography></View>
+                  <View style={[s.line, s.total]}><Typography variant="label" weight="heavy">{word("account.toPayNow")}</Typography><Typography variant="label" weight="heavy">{formatInr(q.total)}</Typography></View>
+                  <Typography variant="caption" tone="muted">{word("account.paidNowForThe")}</Typography>
                 </Card>
-              ) : quote.isError ? <Typography tone="danger">{describeMorningError(quote.error) ?? "Could not work out the price."}</Typography> : null}
+              ) : quote.isError ? <Typography tone="danger">{describeMorningError(quote.error) ?? word("account.couldNotWorkOut")}</Typography> : null}
 
               {message ? <Typography tone="danger" accessibilityLiveRegion="polite">{message}</Typography> : null}
               {options.online ? (
                 <View style={s.block}>
-                  <Typography variant="label" weight="heavy">Pay with</Typography>
+                  <Typography variant="label" weight="heavy">{word("account.payWith")}</Typography>
                   <View style={s.chips}>
                     {WAYS.filter((w) => !options.methods.length || options.methods.includes(w.value)).map((w) => <Chip key={w.value} label={w.label} selected={way === w.value} onPress={() => setWay(w.value)} />)}
                   </View>
-                  <Typography variant="caption" tone="muted">Through Cashfree, like every online payment.</Typography>
+                  <Typography variant="caption" tone="muted">{word("account.throughCashfreeLikeEvery")}</Typography>
                 </View>
               ) : null}
               {options.loading ? null : options.online ? (
-                <Button title={q ? `Continue to pay · ${formatInr(q.total)}` : "Continue to pay"} variant="accent" size="lg" fullWidth disabled={!q || book.isPending} loading={book.isPending} onPress={() => { setMessage(null); book.mutate(); }} />
+                <Button title={q ? word("account.continueToPay2", { total: formatInr(q.total) }) : word("account.continueToPay")} variant="accent" size="lg" fullWidth disabled={!q || book.isPending} loading={book.isPending} onPress={() => { setMessage(null); book.mutate(); }} />
               ) : (
-                <Typography tone="muted">Online payment is not available right now, so morning deliveries cannot be booked. Please try again later.</Typography>
+                <Typography tone="muted">{word("account.onlinePaymentIsNot")}</Typography>
               )}
             </>
           )}
@@ -252,12 +253,12 @@ function ItemRow({ item, n, onChange }: { item: MorningItem; n: number; onChange
       </View>
       {n > 0 ? (
         <View style={s.stepper}>
-          <Pressable onPress={() => onChange(n - 1)} style={s.step} accessibilityRole="button" accessibilityLabel={`One less ${item.name}`}><Ionicons name="remove" size={18} color={c.onPrimary} /></Pressable>
+          <Pressable onPress={() => onChange(n - 1)} style={s.step} accessibilityRole="button" accessibilityLabel={word("common.oneLess2", { name: item.name })}><Ionicons name="remove" size={18} color={c.onPrimary} /></Pressable>
           <Typography variant="label" weight="heavy" tone="onPrimary" style={s.count}>{n}</Typography>
-          <Pressable onPress={() => onChange(Math.min(20, n + 1))} style={s.step} accessibilityRole="button" accessibilityLabel={`One more ${item.name}`}><Ionicons name="add" size={18} color={c.onPrimary} /></Pressable>
+          <Pressable onPress={() => onChange(Math.min(20, n + 1))} style={s.step} accessibilityRole="button" accessibilityLabel={word("common.oneMore2", { name: item.name })}><Ionicons name="add" size={18} color={c.onPrimary} /></Pressable>
         </View>
       ) : (
-        <Button title="ADD" size="sm" variant="secondary" onPress={() => onChange(1)} accessibilityLabel={`Add ${item.name}`} />
+        <Button title={word("common.add")} size="sm" variant="secondary" onPress={() => onChange(1)} accessibilityLabel={word("common.add5", { name: item.name })} />
       )}
     </View>
   );

@@ -5,6 +5,7 @@ import { View } from "react-native";
 
 import { Button, Typography } from "@/components/ui";
 import { taxInvoiceApi } from "@/lib/api/taxInvoice";
+import { word } from "@ration/shared/src/words";
 
 /**
  * "Download tax invoice" on a B2B order (b2bbill build, 0155): the shop's GST tax invoice, made on RationMart.
@@ -24,7 +25,7 @@ export function TaxInvoiceButton({ order }: { order: { id: string; channel?: str
   return (
     <View style={{ marginTop: 8, gap: 4 }}>
       <Button title={state === "ready" ? TAX_INVOICE_WORDS.button : TAX_INVOICE_WORDS.after} variant="secondary" fullWidth disabled={state !== "ready"} loading={open.isPending}
-        onPress={() => open.mutate()} accessibilityHint="Opens the PDF in the browser" />
+        onPress={() => open.mutate()} accessibilityHint={word("orders.opensThePdfIn")} />
       <Typography variant="caption" tone="muted">{TAX_INVOICE_WORDS.note}</Typography>
       {open.error ? <Typography variant="caption" tone="danger">{describeTaxInvoiceError(open.error)}</Typography> : null}
     </View>

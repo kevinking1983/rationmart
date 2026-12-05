@@ -5,12 +5,13 @@ import { useSections } from "@/lib/api/sections";
 import { selectionFeedback } from "@/lib/haptics";
 import { makeStyles } from "@/lib/theme";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 /** The three ways to shop, as the mockup names them: what each is for, under its name. */
 const LOOK: Record<Section, { title: string; sub: string }> = {
-  ten_min: { title: "10 min", sub: "Daily needs" },
-  two_day: { title: "2-day", sub: "Monthly bulk" },
-  b2b: { title: "Business", sub: "For shops (GST)" },
+  ten_min: { title: word("common.n10Min"), sub: word("common.dailyNeeds") },
+  two_day: { title: word("common.n2Day"), sub: word("common.monthlyBulk") },
+  b2b: { title: word("common.business"), sub: word("common.forShopsGst") },
 };
 
 const useStyles = makeStyles((c, t) =>
@@ -40,7 +41,7 @@ export function SectionTabs() {
         const st = sections?.find((x) => x.channel === key);
         const on = key === section;
         const soon = !!st && !st.is_enabled;
-        const sub = soon ? "Coming soon" : LOOK[key].sub;
+        const sub = soon ? word("common.comingSoon") : LOOK[key].sub;
         return (
           <Pressable
             key={key}

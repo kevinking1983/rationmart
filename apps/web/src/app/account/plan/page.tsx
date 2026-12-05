@@ -20,6 +20,7 @@ import { useAuth } from "@/stores/auth";
 import { MAX_PER_LINE, useCart } from "@/stores/cart";
 import { useFirstList, useListAddedNote } from "@/stores/firstList";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 type Line = { product: Product; quantity: number; reason: string | null };
 
@@ -94,7 +95,7 @@ function Plan({ storeId, section, saved, plansKey }: { storeId: string; section:
     mutationFn: () => uspApi.plan.save(section, budgetPaise(answers.budget), answers.people || 1, (lines ?? []).map((l) => ({ product_id: l.product.id, quantity: l.quantity })), answers.grain, answers.food),
     // The saved list is read back before the first list's answers are let go (else the page would show the questions).
     onSuccess: async () => { setMessage(W.saved); await qc.invalidateQueries({ queryKey: plansKey }); doneFirst(); },
-    onError: (e) => setMessage(e instanceof Error ? e.message : "Could not save the plan."),
+    onError: (e) => setMessage(e instanceof Error ? e.message : word("account.couldNotSaveThe")),
   });
 
   const addAll = () => {
@@ -126,7 +127,7 @@ function Plan({ storeId, section, saved, plansKey }: { storeId: string; section:
         <p className="mt-0.5 text-caption text-muted">{W.answersSub}</p>
         <div className="mt-2 grid gap-3 sm:grid-cols-2">
           <TextField label={W.budgetLabel} inputMode="numeric" value={answers.budget} onChange={(e) => set({ budget: e.target.value.replace(/[^\d]/g, "").slice(0, 7) })} placeholder="4500" />
-          <TextField label="People at home" inputMode="numeric" value={answers.people ? String(answers.people) : ""} onChange={(e) => { const n = Number(e.target.value.replace(/[^\d]/g, "").slice(0, 2)); set({ people: n ? Math.min(20, n) : null }); }} />
+          <TextField label={word("account.peopleAtHome")} inputMode="numeric" value={answers.people ? String(answers.people) : ""} onChange={(e) => { const n = Number(e.target.value.replace(/[^\d]/g, "").slice(0, 2)); set({ people: n ? Math.min(20, n) : null }); }} />
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2" role="radiogroup" aria-label={W.mostly}>
           <span className="w-28 text-caption font-bold">{W.mostly}</span>
@@ -136,13 +137,13 @@ function Plan({ storeId, section, saved, plansKey }: { storeId: string; section:
           <span className="w-28 text-caption font-bold">{W.food}</span>
           {FOOD_CHOICES.map((f) => <Chip key={f.value} selected={answers.food === f.value} onClick={() => set({ food: f.value })}>{f.label}</Chip>)}
         </div>
-        <div className="mt-3"><Button loading={suggest.isPending} onClick={() => suggest.mutate()}>{lines ? "Suggest again" : "Suggest my month"}</Button></div>
+        <div className="mt-3"><Button loading={suggest.isPending} onClick={() => suggest.mutate()}>{lines ? word("account.suggestAgain") : word("account.suggestMyMonth")}</Button></div>
       </section>
       {message ? <p className="text-caption font-semibold text-primary-ink" role="status">{message}</p> : null}
       {lines ? (
-        <section className="rounded-[20px] border border-line bg-card p-4" aria-label="The list">
-          <Eyebrow>{saved && !edited ? "Saved list" : "Suggested list"}{lines.length ? ` · ${lines.length} ${lines.length === 1 ? "item" : "items"}` : ""}</Eyebrow>
-          {lines.length === 0 ? <p className="mt-2 text-body text-muted">Nothing fits yet. Try a higher budget.</p> : (
+        <section className="rounded-[20px] border border-line bg-card p-4" aria-label={word("account.theList")}>
+          <Eyebrow>{saved && !edited ? word("account.savedList") : word("account.suggestedList")}{lines.length ? ` · ${lines.length} ${lines.length === 1 ? word("common.item3") : word("common.items2")}` : ""}</Eyebrow>
+          {lines.length === 0 ? <p className="mt-2 text-body text-muted">{word("account.nothingFitsYetTry")}</p> : (
             <ul className="mt-1 divide-y divide-line-soft">
               {lines.map((l, i) => (
                 <li key={l.product.id} className="flex items-center gap-3 py-2.5">
@@ -150,21 +151,21 @@ function Plan({ storeId, section, saved, plansKey }: { storeId: string; section:
                   <div className="min-w-0 flex-1">
                     <p className="text-body font-semibold">{l.product.name} <span className="text-caption font-normal text-muted">· {l.product.unit_label}</span></p>
                     {l.reason ? <p className="text-small text-muted">{l.reason}</p> : null}
-                    {l.product.available <= 0 ? <p className="text-small text-danger-ink">Out of stock right now</p> : null}
+                    {l.product.available <= 0 ? <p className="text-small text-danger-ink">{word("common.outOfStockRight")}</p> : null}
                   </div>
                   <span className="inline-flex items-center gap-1 rounded-btn bg-primary text-on-primary">
-                    <button type="button" className="h-8 w-8 cursor-pointer font-bold" aria-label={`One less ${l.product.name}`} onClick={() => setQty(i, l.quantity - 1)}>−</button>
+                    <button type="button" className="h-8 w-8 cursor-pointer font-bold" aria-label={word("common.oneLess2", { name: l.product.name })} onClick={() => setQty(i, l.quantity - 1)}>−</button>
                     <span className="w-5 text-center text-caption font-extrabold" aria-live="polite">{l.quantity}</span>
-                    <button type="button" className="h-8 w-8 cursor-pointer font-bold" aria-label={`One more ${l.product.name}`} onClick={() => setQty(i, l.quantity + 1)}>+</button>
+                    <button type="button" className="h-8 w-8 cursor-pointer font-bold" aria-label={word("common.oneMore2", { name: l.product.name })} onClick={() => setQty(i, l.quantity + 1)}>+</button>
                   </span>
                   <span className="w-20 text-right text-body font-extrabold">{formatInr(l.product.price * l.quantity)}</span>
                 </li>
               ))}
             </ul>
           )}
-          {leftOut.length ? <p className="mt-2 text-small text-muted">Left out: {leftOut.map((x) => `${x.label} (${x.why.toLowerCase()})`).join(", ")}</p> : null}
+          {leftOut.length ? <p className="mt-2 text-small text-muted">{word("account.leftOut")}{leftOut.map((x) => `${x.label} (${x.why.toLowerCase()})`).join(", ")}</p> : null}
           <div className="mt-3 border-t border-line-soft pt-3">
-            <p className="flex justify-between text-body font-extrabold"><span>Month&apos;s total</span><span>{formatInr(total)}{budgetInPaise > 0 ? <span className="text-caption font-normal text-muted"> of {formatInr(budgetInPaise)}</span> : null}</span></p>
+            <p className="flex justify-between text-body font-extrabold"><span>{word("account.monthSTotal")}</span><span>{formatInr(total)}{budgetInPaise > 0 ? <span className="text-caption font-normal text-muted">{word("common.of")}{formatInr(budgetInPaise)}</span> : null}</span></p>
             {budgetInPaise > 0 && lines.length ? (
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-sunken" aria-hidden>
                 <div className={`h-full rounded-full ${total <= budgetInPaise ? "bg-primary" : "bg-gold"}`} style={{ width: `${Math.min(100, Math.round((total / budgetInPaise) * 100))}%` }} />
@@ -173,7 +174,7 @@ function Plan({ storeId, section, saved, plansKey }: { storeId: string; section:
           </div>
           <div className="mt-3.5 flex flex-wrap gap-2">
             <Button disabled={!lines.length} onClick={addAll}>{addAllLabel(section)}</Button>
-            <Button variant="secondary" disabled={!lines.length || !answers.people} loading={save.isPending} onClick={() => save.mutate()}>Save this list</Button>
+            <Button variant="secondary" disabled={!lines.length || !answers.people} loading={save.isPending} onClick={() => save.mutate()}>{word("account.saveThisList")}</Button>
           </div>
         </section>
       ) : null}
@@ -191,9 +192,9 @@ function TwoDayStore({ children }: { children: (storeId: string) => React.ReactN
   if (id) return <>{children(id)}</>;
   return (
     <div className="py-16 text-center">
-      <h2 className="text-xl font-bold">{location ? "We are not here yet" : "Where should we deliver?"}</h2>
-      <p className="mx-auto mt-2 max-w-md text-muted">{location ? "RationMart 2-day delivery does not reach this location yet. Pick another address." : "Choose your delivery location to see today's prices for your list."}</p>
-      <Button className="mt-4" onClick={open}>{location ? "Change location" : "Choose location"}</Button>
+      <h2 className="text-xl font-bold">{location ? word("common.weAreNotHere") : word("common.whereShouldWeDeliver")}</h2>
+      <p className="mx-auto mt-2 max-w-md text-muted">{location ? word("account.rationmart2DayDelivery") : word("account.chooseYourDeliveryLocation")}</p>
+      <Button className="mt-4" onClick={open}>{location ? word("common.changeLocation") : word("account.chooseLocation")}</Button>
     </div>
   );
 }
@@ -246,9 +247,9 @@ function OtherSection({ section }: { section: Section }) {
     <div className="mx-auto max-w-2xl space-y-3.5 py-6">
       <h1 className="text-display font-black leading-tight">{W.title}</h1>
       <section className="rounded-[20px] bg-cream p-4">
-        <h2 className="text-section font-extrabold">This list is for {SECTION_NAME[section]} delivery</h2>
-        <p className="text-caption text-muted">Switch to {SECTION_NAME[section]} to see today&apos;s prices and order it.</p>
-        <Button className="mt-3" onClick={() => setSection(section)}>Switch to {SECTION_NAME[section]}</Button>
+        <h2 className="text-section font-extrabold">{word("account.thisListIsFor")}{SECTION_NAME[section]}{word("account.delivery")}</h2>
+        <p className="text-caption text-muted">{word("account.switchTo")}{SECTION_NAME[section]}{word("account.toSeeTodayS")}</p>
+        <Button className="mt-3" onClick={() => setSection(section)}>{word("account.switchTo")}{SECTION_NAME[section]}</Button>
       </section>
     </div>
   );

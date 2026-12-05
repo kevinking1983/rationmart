@@ -35,6 +35,7 @@ import { errorDetail, SHOW_TEST_DETAILS } from "@/lib/testBuild";
 import { makeStyles, useLightStatusBar, useTheme } from "@/lib/theme";
 import { selectSubtotal, useCart } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 /**
  * Everyday shelves for the end of Home when the personal and discovery rows are still thin (a new
@@ -192,40 +193,40 @@ export default function HomeScreen() {
   ) : section === "b2b" && !location ? (
     <View style={s.notice}>
       <Ionicons name="location-outline" size={44} color={c.primaryInk} />
-      <Typography variant="heading" center>Where should we deliver?</Typography>
-      <Typography tone="muted" center>Set your delivery location to see what is available near you.</Typography>
-      <Button title="Set delivery location" onPress={() => router.push("/location")} />
+      <Typography variant="heading" center>{word("common.whereShouldWeDeliver")}</Typography>
+      <Typography tone="muted" center>{word("home.setYourDeliveryLocation")}</Typography>
+      <Button title={word("common.setDeliveryLocation")} onPress={() => router.push("/location")} />
     </View>
   ) : status === "error" ? (
     <View style={s.notice} accessibilityLiveRegion="polite">
       <Ionicons name="cloud-offline-outline" size={44} color={c.muted} />
-      <Typography variant="heading" center>Could not load your store</Typography>
-      <Typography tone="muted" center>{error ?? "Check your internet connection and try again."}</Typography>
-      <Button title="Try again" onPress={() => void refreshStore()} />
+      <Typography variant="heading" center>{word("home.couldNotLoadYour")}</Typography>
+      <Typography tone="muted" center>{error ?? word("common.checkYourInternetConnection")}</Typography>
+      <Button title={word("common.tryAgain")} onPress={() => void refreshStore()} />
     </View>
   ) : status === "unserviceable" && !soon ? (
     <View style={s.notice}>
-      <Typography variant="heading" center>We are not here yet</Typography>
-      <Typography tone="muted" center>{section === "two_day" ? "RationMart 2-day delivery does not reach this location yet." : "RationMart 10-minute delivery does not reach this location yet."} Pick another address, or try the other section.</Typography>
-      <Button title="Change location" onPress={() => router.push("/location")} />
+      <Typography variant="heading" center>{word("common.weAreNotHere")}</Typography>
+      <Typography tone="muted" center>{section === "two_day" ? word("common.rationmart2DayDelivery") : word("common.rationmart10MinuteDelivery")}{word("common.pickAnotherAddressOr")}</Typography>
+      <Button title={word("common.changeLocation")} onPress={() => router.push("/location")} />
     </View>
   ) : !storeId || catLoading ? (
-    <ActivityIndicator color={c.primaryInk} style={{ marginTop: 48 }} accessibilityLabel="Loading" />
+    <ActivityIndicator color={c.primaryInk} style={{ marginTop: 48 }} accessibilityLabel={word("common.loading")} />
   ) : catError ? (
     <View style={s.notice}>
-      <Typography variant="heading" center>Could not load the shelves</Typography>
-      <Typography tone="muted" center>Check your internet connection and try again.</Typography>
-      {SHOW_TEST_DETAILS ? <Typography variant="caption" tone="muted" center>Test build: {errorDetail(pkg.error)}</Typography> : null}
-      <Button title="Try again" onPress={() => void pkg.refetch()} />
+      <Typography variant="heading" center>{word("home.couldNotLoadThe")}</Typography>
+      <Typography tone="muted" center>{word("common.checkYourInternetConnection")}</Typography>
+      {SHOW_TEST_DETAILS ? <Typography variant="caption" tone="muted" center>{word("common.testBuild")}{errorDetail(pkg.error)}</Typography> : null}
+      <Button title={word("common.tryAgain")} onPress={() => void pkg.refetch()} />
     </View>
   ) : (
     <>
       {/* The notices first: they change what the customer can do today. */}
       {section === "b2b" && store ? (
         <View style={s.shop}>
-          <Text style={s.shopText} numberOfLines={1}>Shopping at <Text style={s.shopName}>{store.name}</Text></Text>
-          <Pressable onPress={() => chooseRetailer(null)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Change shop">
-            <Text style={s.change}>Change shop</Text>
+          <Text style={s.shopText} numberOfLines={1}>{word("common.shoppingAt")}<Text style={s.shopName}>{store.name}</Text></Text>
+          <Pressable onPress={() => chooseRetailer(null)} hitSlop={12} accessibilityRole="button" accessibilityLabel={word("common.changeShop")}>
+            <Text style={s.change}>{word("common.changeShop")}</Text>
           </Pressable>
         </View>
       ) : null}

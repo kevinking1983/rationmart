@@ -4,6 +4,7 @@ import { looseDetailsLine, productDetailRows } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 
 import { catalogApi } from "@/lib/api";
+import { word } from "@ration/shared/src/words";
 
 /**
  * "Product details" (point 79; 0109, the details the law requires): for a branded or supplier-packed
@@ -22,7 +23,7 @@ export function ProductDetailsBlock({ storeId, productId }: { storeId: string; p
   if (d.kind === "packed" && rows.length <= 1) return null;
   return (
     <section className="mt-6">
-      <h2 className="font-semibold">Product details</h2>
+      <h2 className="font-semibold">{word("common.productDetails")}</h2>
       {d.kind === "loose" ? <p className="mt-1 text-sm text-muted">{looseDetailsLine(d)}</p> : null}
       <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         {rows.map(([k, v]) => (

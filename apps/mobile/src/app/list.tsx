@@ -18,6 +18,7 @@ import { uspApi } from "@/lib/api/usp";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { MAX_PER_LINE } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 type Line = ListToCart["lines"][number];
 type Choice = { productId: string | null; packs: number };
@@ -121,14 +122,14 @@ export default function ListToCartScreen() {
       <View key={`row-${i}`} style={s.line}>
         <View style={{ flex: 1 }}>
           <Typography variant="label"><Text style={s.qty}>{ch.packs} ×</Text> {cand.name}{cand.brand ? ` · ${cand.brand}` : ""} · {cand.unit}</Typography>
-          <Text style={s.from} numberOfLines={1}>from “{l.as_written}”{l.corrected ? ` (read as ${l.corrected})` : ""}</Text>
+          <Text style={s.from} numberOfLines={1}>{word("common.from2")}{l.as_written}”{l.corrected ? word("list.readAs", { corrected: l.corrected }) : ""}</Text>
         </View>
         <View style={s.step}>
           <Pressable onPress={() => (ch.packs <= 1 ? setChoice(i, { productId: null }) : setChoice(i, { packs: ch.packs - 1 }))} style={s.stepButton} hitSlop={4}
-            accessibilityRole="button" accessibilityLabel={ch.packs <= 1 ? `Leave out ${cand.name}` : `One fewer ${cand.name}`}>
+            accessibilityRole="button" accessibilityLabel={ch.packs <= 1 ? word("list.leaveOut", { name: cand.name }) : word("common.oneFewer", { name: cand.name })}>
             <Ionicons name={ch.packs <= 1 ? "close" : "remove"} size={15} color={c.ink} />
           </Pressable>
-          <Pressable onPress={() => setChoice(i, { packs: Math.min(MAX_PER_LINE, ch.packs + 1) })} style={s.stepButton} hitSlop={4} accessibilityRole="button" accessibilityLabel={`One more ${cand.name}`}>
+          <Pressable onPress={() => setChoice(i, { packs: Math.min(MAX_PER_LINE, ch.packs + 1) })} style={s.stepButton} hitSlop={4} accessibilityRole="button" accessibilityLabel={word("common.oneMore2", { name: cand.name })}>
             <Ionicons name="add" size={15} color={c.ink} />
           </Pressable>
         </View>
@@ -139,19 +140,19 @@ export default function ListToCartScreen() {
 
   const askBox = (l: Line, i: number) => (
     <View key={`ask-${i}`} style={s.ask} accessibilityRole="radiogroup">
-      <Typography variant="label" weight="heavy">“{l.as_written}”: which one?</Typography>
+      <Typography variant="label" weight="heavy">“{l.as_written}{word("list.whichOne2")}</Typography>
       <View style={s.options}>
         {l.candidates.slice(0, 4).map((x) => {
           const on = choices[i]?.productId === x.product_id;
           return (
             <Pressable key={x.product_id} disabled={!x.available} onPress={() => setChoice(i, { productId: x.product_id })} style={[s.option, on && s.optionOn, !x.available && s.optionOff]}
-              accessibilityRole="radio" accessibilityState={{ checked: on, disabled: !x.available }} accessibilityLabel={`${x.name}, ${x.unit}, ${x.available ? formatInr(x.price) : "out of stock"}`}>
-              <Text style={s.optionText}>{x.name} {x.unit} · {x.available ? formatInr(x.price) : "sold out"}</Text>
+              accessibilityRole="radio" accessibilityState={{ checked: on, disabled: !x.available }} accessibilityLabel={`${x.name}, ${x.unit}, ${x.available ? formatInr(x.price) : word("common.outOfStock3")}`}>
+              <Text style={s.optionText}>{x.name} {x.unit} · {x.available ? formatInr(x.price) : word("common.soldOut")}</Text>
             </Pressable>
           );
         })}
         <Pressable onPress={() => setChoice(i, { productId: null })} style={[s.option, choices[i]?.productId === null && s.optionOn]} accessibilityRole="radio" accessibilityState={{ checked: choices[i]?.productId === null }}>
-          <Text style={s.optionText}>Skip</Text>
+          <Text style={s.optionText}>{word("common.skip")}</Text>
         </Pressable>
       </View>
     </View>
@@ -159,42 +160,42 @@ export default function ListToCartScreen() {
 
   return (
     <Screen padded={false} edges={["top"]} keyboard>
-      <SmartHeader title="Paste or type anything" />
+      <SmartHeader title={word("list.pasteOrTypeAnything")} />
       <ScrollView contentContainerStyle={{ paddingBottom: 24 + insets.bottom }} keyboardShouldPersistTaps="handled">
         <View style={s.scroll}>
           {!result ? (
             <Card>
               <View style={s.eyebrowRow}>
-                <Text style={s.eyebrow}>PASTE OR TYPE ANYTHING</Text>
+                <Text style={s.eyebrow}>{word("common.pasteOrTypeAnything")}</Text>
                 {useAi ? <AiBadge /> : null}
               </View>
               <TextInput value={text} onChangeText={setText} multiline maxLength={3000} style={s.input} placeholderTextColor={c.muted}
-                placeholder={"hi, pls send 2kg onions, some dal for sambar, milk (the usual one), brown bread if there…"}
-                accessibilityLabel="Your list" />
-              <Typography variant="caption" tone="muted">Any format: a WhatsApp message, a note, a long sentence. Leave out phone numbers and addresses.</Typography>
+                placeholder={word("list.hiPlsSend2kgOnions")}
+                accessibilityLabel={word("common.yourList")} />
+              <Typography variant="caption" tone="muted">{word("list.anyFormatAWhatsapp")}</Typography>
               <View style={s.tools}>
-                <Pressable onPress={() => void paste()} style={s.tool} accessibilityRole="button" accessibilityLabel="Paste what you copied">
+                <Pressable onPress={() => void paste()} style={s.tool} accessibilityRole="button" accessibilityLabel={word("list.pasteWhatYouCopied")}>
                   <Ionicons name="clipboard-outline" size={16} color={c.primaryInk} />
-                  <Text style={s.toolText}>Paste</Text>
+                  <Text style={s.toolText}>{word("list.paste")}</Text>
                 </Pressable>
-                <Pressable onPress={() => router.replace("/photo-order")} style={s.tool} accessibilityRole="link" accessibilityLabel="Got a handwritten list? Snap it instead">
+                <Pressable onPress={() => router.replace("/photo-order")} style={s.tool} accessibilityRole="link" accessibilityLabel={word("list.gotAHandwrittenListSnap")}>
                   <Ionicons name="camera-outline" size={16} color={c.primaryInk} />
-                  <Text style={s.toolText}>Handwritten? Snap it instead</Text>
+                  <Text style={s.toolText}>{word("list.handwrittenSnapItInstead")}</Text>
                 </Pressable>
               </View>
               {error ? <Typography tone="danger" accessibilityLiveRegion="polite">{error}</Typography> : null}
-              <Button title="Make my cart" loading={read.isPending} disabled={!text.trim()} onPress={() => { setError(null); read.mutate(); }}
-                accessibilityHint={useAi ? "AI reads your list and suggests a cart; you decide" : "We match each line; you decide"} />
+              <Button title={word("list.makeMyCart")} loading={read.isPending} disabled={!text.trim()} onPress={() => { setError(null); read.mutate(); }}
+                accessibilityHint={useAi ? word("list.aiReadsYourList") : word("list.weMatchEachLineYou")} />
             </Card>
           ) : (
             <Card>
               <View style={s.eyebrowRow}>
-                <Text style={s.eyebrow}>YOUR SUGGESTED CART</Text>
+                <Text style={s.eyebrow}>{word("list.yourSuggestedCart")}</Text>
                 {aiRead ? <AiBadge /> : null}
               </View>
-              <Typography variant="heading" weight="heavy" accessibilityRole="header">Here&apos;s your suggested cart</Typography>
+              <Typography variant="heading" weight="heavy" accessibilityRole="header">{word("list.hereSYourSuggested")}</Typography>
               <Typography variant="caption" tone="muted">
-                {aiRead ? "Read by AI, matched to your store's real products and prices. Check each line; nothing is added until you tap Add." : "Matched by RationMart's search. Check each line; nothing is added until you tap Add."}
+                {aiRead ? word("list.readByAiMatched") : word("list.matchedByRationmartS")}
               </Typography>
               <View>
                 {result.output.lines.map((l, i) => (l.candidates.length > 1 ? null : lineRow(l, i)))}
@@ -207,16 +208,16 @@ export default function ListToCartScreen() {
               ) : null))}
               {result.output.lines.filter((l) => l.candidates.length <= 1 && !l.candidates.some((x) => x.available)).map((l, i) => (
                 <Pressable key={`none-${i}`} onPress={() => router.push({ pathname: "/search", params: { q: l.search_terms[0] ?? l.as_written } })} accessibilityRole="link">
-                  <Typography variant="caption" tone="muted">Nothing in stock here for “{l.as_written}”. <Text style={s.link}>Search for it ›</Text></Typography>
+                  <Typography variant="caption" tone="muted">{word("list.nothingInStockHere")}{l.as_written}”. <Text style={s.link}>{word("list.searchForIt")}</Text></Typography>
                 </Pressable>
               ))}
-              {result.output.unreadable.length ? <Typography variant="caption" tone="muted">Could not read: {result.output.unreadable.join(", ")}</Typography> : null}
-              {result.output.ai_unavailable ? <Typography variant="caption" tone="gold">Some lines could not be matched right now. Search for those.</Typography> : null}
+              {result.output.unreadable.length ? <Typography variant="caption" tone="muted">{word("list.couldNotRead")}{result.output.unreadable.join(", ")}</Typography> : null}
+              {result.output.ai_unavailable ? <Typography variant="caption" tone="gold">{word("common.someLinesCouldNot")}</Typography> : null}
               {error ? <Typography tone="danger" accessibilityLiveRegion="polite">{error}</Typography> : null}
               <View style={s.foot}>
-                <Button title={chosen.length ? `Add ${chosen.length} item${chosen.length === 1 ? "" : "s"} · ${formatInr(total)}` : "Nothing chosen yet"} disabled={!chosen.length}
+                <Button title={chosen.length ? word("list.addItem", { chosen: chosen.length, value: chosen.length === 1 ? "" : word("common.s"), total: formatInr(total) }) : word("list.nothingChosenYet")} disabled={!chosen.length}
                   loading={addToCart.isPending} onPress={() => { setError(null); addToCart.mutate(); }} style={{ flexGrow: 1 }} />
-                <Button title="Start again" variant="ghost" size="sm" onPress={startAgain} />
+                <Button title={word("list.startAgain")} variant="ghost" size="sm" onPress={startAgain} />
               </View>
               {aiRead ? (
                 <AiBadge report={{ feature: "list_to_cart", asked: result.asked, recommendationId: result.id,
@@ -225,7 +226,7 @@ export default function ListToCartScreen() {
             </Card>
           )}
         </View>
-        <Closing title="However you like to shop, we're listening." />
+        <Closing title={word("common.howeverYouLikeTo")} />
       </ScrollView>
     </Screen>
   );

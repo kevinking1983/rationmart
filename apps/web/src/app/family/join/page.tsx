@@ -13,6 +13,7 @@ import { useAppDownload } from "@/components/layout/GetTheApp";
 import { Button } from "@/components/ui";
 import { familyCartApi } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
+import { word } from "@ration/shared/src/words";
 
 /**
  * A family cart invite link (/family/join?code=...; 0122). The family cart lives in the app and on
@@ -37,46 +38,46 @@ function Join() {
   const p = preview.data;
 
   const body = !code ? (
-    <p className="text-body text-muted">This link doesn&apos;t look right. Ask for a new one.</p>
+    <p className="text-body text-muted">{word("family.thisLinkDoesnT")}</p>
   ) : status === "loading" || (userId && preview.isLoading) ? (
     <Skeleton className="h-24" />
   ) : !userId ? (
     <>
-      <p className="text-body text-muted">Someone at home invited you to their family cart: everyone adds, one person checks and pays. Log in to see who and join.</p>
-      <Link href={`/login?next=${encodeURIComponent(here)}`} className="block rounded-xl bg-primary px-4 py-3 font-extrabold text-on-primary hover:bg-primary-dark">Log in to join</Link>
+      <p className="text-body text-muted">{word("family.someoneAtHomeInvited")}</p>
+      <Link href={`/login?next=${encodeURIComponent(here)}`} className="block rounded-xl bg-primary px-4 py-3 font-extrabold text-on-primary hover:bg-primary-dark">{word("family.logInToJoin")}</Link>
     </>
   ) : preview.isError ? (
     <p className="text-body text-danger-ink">{describeFamilyCartError(preview.error)}</p>
   ) : p?.status === "ok" ? (
     <>
-      <p className="text-body text-muted">{p.payer} invited you{p.members ? ` · ${p.members} ${p.members === 1 ? "person" : "people"} in it now` : ""}. Add what you need with a note; {p.payer} checks the list and orders.</p>
-      <Button size="lg" full loading={join.isPending} onClick={() => join.mutate()}>Join the family cart</Button>
+      <p className="text-body text-muted">{p.payer}{word("family.invitedYou")}{p.members ? word("family.inItNow2", { members: p.members, value: p.members === 1 ? word("common.person") : word("common.people2") }) : ""}{word("family.addWhatYouNeed")}{p.payer}{word("family.checksTheListAndOrders")}</p>
+      <Button size="lg" full loading={join.isPending} onClick={() => join.mutate()}>{word("family.joinTheFamilyCart")}</Button>
       {join.isError ? <p className="text-caption text-danger-ink" role="alert">{describeFamilyCartError(join.error)}</p> : null}
     </>
   ) : p?.status === "member" ? (
     <>
-      <p className="text-body text-muted">You&apos;re already in this family cart.</p>
-      <Link href="/family" className="block rounded-xl bg-primary px-4 py-3 font-extrabold text-on-primary hover:bg-primary-dark">Open the family cart</Link>
+      <p className="text-body text-muted">{word("family.youReAlreadyIn")}</p>
+      <Link href="/family" className="block rounded-xl bg-primary px-4 py-3 font-extrabold text-on-primary hover:bg-primary-dark">{word("family.openTheFamilyCart")}</Link>
     </>
   ) : p?.status === "in_another" ? (
     <>
-      <p className="text-body text-muted">You&apos;re in another family cart. Leave it first to join {p.payer ? `${p.payer}'s` : "this one"}.</p>
-      <Link href="/family" className="block rounded-xl border-[1.5px] border-primary-ink px-4 py-3 font-extrabold text-primary-ink hover:bg-mint">Your family cart</Link>
+      <p className="text-body text-muted">{word("family.youReInAnother")}{p.payer ? word("family.s", { payer: p.payer }) : word("family.thisOne")}.</p>
+      <Link href="/family" className="block rounded-xl border-[1.5px] border-primary-ink px-4 py-3 font-extrabold text-primary-ink hover:bg-mint">{word("family.yourFamilyCart")}</Link>
     </>
   ) : (
-    <p className="text-body text-muted">{p?.status === "full" ? "This family cart is full." : p?.status === "expired" ? "This invite link has expired. Ask for a new one." : "This invite link doesn't work. Ask for a new one."}</p>
+    <p className="text-body text-muted">{p?.status === "full" ? word("family.thisFamilyCartIs") : p?.status === "expired" ? word("family.thisInviteLinkHas") : word("family.thisInviteLinkDoesn")}</p>
   );
 
   return (
     <div className="mx-auto max-w-md space-y-5 py-10 text-center">
       <Image src="/logo.png" alt="" width={64} height={64} className="mx-auto h-16 w-16" />
-      <h1 className="text-display font-black">{p?.status === "ok" && p.payer ? `Join ${p.payer}'s family cart` : "You're invited to a family cart"}</h1>
+      <h1 className="text-display font-black">{p?.status === "ok" && p.payer ? word("family.joinSFamilyCart", { payer: p.payer }) : word("family.youReInvitedTo")}</h1>
       <div className="space-y-3 rounded-tile border border-line bg-card p-5">{body}</div>
       {code ? (
         <div className="space-y-2">
-          <p className="text-caption text-muted">Using the RationMart app?</p>
-          <a href={appSchemeUrl("ration", here)} className="block rounded-xl border-[1.5px] border-primary-ink px-4 py-3 font-extrabold text-primary-ink hover:bg-mint">Open in the RationMart app</a>
-          <a href={on && link ? link : "/download"} className="block text-label font-bold text-primary-ink underline">Don&apos;t have the app? Get it here</a>
+          <p className="text-caption text-muted">{word("family.usingTheRationmartApp")}</p>
+          <a href={appSchemeUrl("ration", here)} className="block rounded-xl border-[1.5px] border-primary-ink px-4 py-3 font-extrabold text-primary-ink hover:bg-mint">{word("common.openInTheRationmart")}</a>
+          <a href={on && link ? link : "/download"} className="block text-label font-bold text-primary-ink underline">{word("common.donTHaveThe")}</a>
         </div>
       ) : null}
     </div>

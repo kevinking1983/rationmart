@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ProductImage } from "@/components/catalog/ProductImage";
 import { Tag, Typography, type TagTone } from "@/components/ui";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -59,10 +60,10 @@ export function Gallery({ images, name, outOfStock, isVeg, tag, actions }: {
   return (
     <View style={[s.box, { height: height + insets.top, paddingTop: insets.top }]}>
       <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={onScroll}
-        accessibilityLabel={list.length > 1 ? `${name}: ${list.length} photos, swipe to see more` : name}>
+        accessibilityLabel={list.length > 1 ? word("product.photosSwipeToSee", { name, list: list.length }) : name}>
         {list.map((uri, i) => (
           <Pressable key={uri ?? i} onPress={() => uri && setZoom(i)} disabled={!uri} accessibilityRole={uri ? "imagebutton" : undefined}
-            accessibilityLabel={uri ? `Photo ${i + 1} of ${list.length}. Tap to see it bigger` : undefined}>
+            accessibilityLabel={uri ? word("product.photoOfTapTo", { value: i + 1, list: list.length }) : undefined}>
             <ProductImage uri={uri} size={width} style={{ width, height, borderRadius: 0 }} outOfStock={outOfStock} />
           </Pressable>
         ))}
@@ -79,7 +80,7 @@ export function Gallery({ images, name, outOfStock, isVeg, tag, actions }: {
         </View>
       ) : null}
       {isVeg != null ? (
-        <View style={[s.veg, { borderColor: isVeg ? c.veg : c.nonVeg }]} accessible accessibilityLabel={isVeg ? "Vegetarian" : "Non-vegetarian"}>
+        <View style={[s.veg, { borderColor: isVeg ? c.veg : c.nonVeg }]} accessible accessibilityLabel={isVeg ? word("common.vegetarian") : word("common.nonVegetarian")}>
           <View style={[s.vegDot, { backgroundColor: isVeg ? c.veg : c.nonVeg }]} />
         </View>
       ) : null}
@@ -96,17 +97,17 @@ export function Gallery({ images, name, outOfStock, isVeg, tag, actions }: {
             renderItem={({ item, index: i }) => (
               // iOS pinches inside a zoomable ScrollView; Android shows the photo the whole width.
               <ScrollView style={{ width }} maximumZoomScale={3} minimumZoomScale={1} centerContent contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}
-                accessibilityLabel={`Photo ${i + 1} of ${images.length}`}>
+                accessibilityLabel={word("common.photoOf", { value: i + 1, images: images.length })}>
                 <ProductImage uri={item} size={width} style={{ borderRadius: 0 }} />
               </ScrollView>
             )}
           />
           {images.length > 1 ? (
             <View style={[s.count, { bottom: insets.bottom + 24 }]} pointerEvents="none">
-              <Typography variant="caption" weight="bold" style={s.countText}>Swipe for {images.length - 1} more</Typography>
+              <Typography variant="caption" weight="bold" style={s.countText}>{word("product.swipeFor")}{images.length - 1}{word("common.more")}</Typography>
             </View>
           ) : null}
-          <Pressable onPress={() => setZoom(null)} style={[s.zoomClose, { top: insets.top + 12 }]} accessibilityRole="button" accessibilityLabel="Close the photo">
+          <Pressable onPress={() => setZoom(null)} style={[s.zoomClose, { top: insets.top + 12 }]} accessibilityRole="button" accessibilityLabel={word("common.closeThePhoto")}>
             <Ionicons name="close" size={22} color={c.ink} />
           </Pressable>
         </View>

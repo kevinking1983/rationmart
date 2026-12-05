@@ -47,6 +47,20 @@ test("the coming days by date: what comes, what is skipped, the amount (an estim
   assert.deepEqual([g[2].coming, g[2].amount, g[2].estimate], [1, 251000, true]);
 });
 
+// rv-money2: a day whose order was cancelled, or that could not be made, brings nothing: it was counted in the
+// day's orders and amount, and so in the page's "Coming in 7 days" and "Next 7 days (estimate)".
+test("cancelled and not-made days are not counted as coming", () => {
+  const g = S.groupStandingDays([
+    day({ date: "2026-12-07", standing_order_id: "s1", state: "sent", amount: 251000, order_id: "o1", order_status: "cancelled" }),
+    day({ date: "2026-12-07", standing_order_id: "s2", state: "billed", amount: 262000, estimate: false, order_id: "o2", order_status: "refunded" }),
+    day({ date: "2026-12-07", standing_order_id: "s3", state: "problem", amount: 240000, problem: "OUT_OF_STOCK" }),
+    day({ date: "2026-12-07", standing_order_id: "s4", state: "sent", amount: 230000, order_id: "o4", order_status: "placed" }),
+  ]);
+  assert.deepEqual([g[0].coming, g[0].skipped, g[0].amount, g[0].estimate], [1, 3, 230000, true]);
+  assert.equal(S.standingDayCancelled({ order_status: "cancelled" }), true);
+  assert.equal(S.standingDayCancelled({ order_status: "delivered" }), false);
+});
+
 test("the words: estimates labelled, the bill as a bill, the pattern in short", () => {
   assert.equal(S.boardAmountWords(250000, true), "About ₹2,500 (estimate)");
   assert.equal(S.boardAmountWords(262000, false), "₹2,620 (bill)");

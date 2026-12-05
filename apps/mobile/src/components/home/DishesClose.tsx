@@ -8,6 +8,7 @@ import { Button, Rail } from "@/components/ui";
 import { makeStyles, useTheme } from "@/lib/theme";
 
 import { addLines, useAdder } from "./addToCart";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -31,7 +32,7 @@ function DishCard({ dish }: { dish: CloseDish }) {
   const adder = useAdder();
   return (
     <View style={s.card}>
-      <Pressable onPress={() => router.push({ pathname: "/cook", params: { dish: dish.dish_id } })} accessibilityRole="button" accessibilityLabel={`${dish.name}. ${dishCardLine(dish)}. Open in Cook tonight`}>
+      <Pressable onPress={() => router.push({ pathname: "/cook", params: { dish: dish.dish_id } })} accessibilityRole="button" accessibilityLabel={word("home.openInCookTonight", { name: dish.name, dish: dishCardLine(dish) })}>
         <View style={s.photo}>
           {dish.photo_url ? <Image source={{ uri: dish.photo_url }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <Ionicons name="restaurant-outline" size={30} color={c.goldInk} />}
         </View>
@@ -41,12 +42,12 @@ function DishCard({ dish }: { dish: CloseDish }) {
         <Text style={s.why} numberOfLines={2}>{dishCardLine(dish)}</Text>
         <View style={s.chips}>
           {dish.have.slice(0, 3).map((h) => (
-            <View key={`h-${h}`} style={s.have} accessible accessibilityLabel={`You have ${h}`}>
+            <View key={`h-${h}`} style={s.have} accessible accessibilityLabel={word("home.youHave", { h })}>
               <Text style={s.haveText}>✓ {h}</Text>
             </View>
           ))}
           {dish.need.map((n) => (
-            <View key={`n-${n.product_id}`} style={s.need} accessible accessibilityLabel={`Add ${n.label}`}>
+            <View key={`n-${n.product_id}`} style={s.need} accessible accessibilityLabel={word("home.add", { label: n.label })}>
               <Text style={s.needText}>+ {n.label}</Text>
             </View>
           ))}
@@ -57,7 +58,7 @@ function DishCard({ dish }: { dish: CloseDish }) {
           size="sm"
           loading={adder.busy}
           onPress={() => void adder.run(() => addLines(dish.need.map((n) => ({ product_id: n.product_id, quantity: n.quantity }))))}
-          accessibilityHint={`Adds ${dish.need.map((n) => n.label).join(" and ")} to your cart`}
+          accessibilityHint={word("home.addsToYourCart2", { value: dish.need.map((n) => n.label).join(" and ") })}
         />
         {adder.note ? <Text style={s.note} accessibilityLiveRegion="polite">{adder.note}</Text> : null}
       </View>
@@ -76,7 +77,7 @@ export function DishesClose({ dishes, head }: { dishes: CloseDish[]; head?: { ti
       items={dishes}
       min={1}
       // home build (0148): Home's "Cook tonight: sambar." passes its own words.
-      head={{ title: head?.title ?? "Dishes for this week", subtitle: head?.subtitle ?? "Simple dishes, with what they need in one tap", action: "More", onAction: () => router.push("/cook") }}
+      head={{ title: head?.title ?? word("home.dishesForThisWeek"), subtitle: head?.subtitle ?? word("home.simpleDishesWithWhat"), action: word("common.more2"), onAction: () => router.push("/cook") }}
       keyOf={(d) => d.dish_id}
       itemWidth={220}
       renderItem={(d) => <DishCard dish={d} />}

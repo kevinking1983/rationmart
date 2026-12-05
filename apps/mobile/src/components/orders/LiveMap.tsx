@@ -9,6 +9,7 @@ import { makeStyles, useTheme } from "@/lib/theme";
 import { env } from "@/lib/env";
 
 import { RiderCard, TrackingStatus, sharedWaitingText, useDeliveryEta, useGlide, useOrderTracking, useSharedTrack, waitingText, type TrackingProps } from "./tracking";
+import { word } from "@ration/shared/src/words";
 
 function Pin({ color, label }: { color: string; label: string }) {
   const styles = useStyles();
@@ -91,7 +92,7 @@ function TrackingMap({ interactive, style, destination, rider, store, pickedUp }
       >
         <Camera ref={camera} initialViewState={{ center: dest, zoom: 14 }} />
         <Marker id="destination" lngLat={dest} anchor="bottom">
-          <Pin color={c.primary} label="Delivery address" />
+          <Pin color={c.primary} label={word("orders.deliveryAddress")} />
         </Marker>
         {store ? (
           <Marker id="store" lngLat={[store.lng, store.lat]} anchor="bottom">
@@ -100,7 +101,7 @@ function TrackingMap({ interactive, style, destination, rider, store, pickedUp }
         ) : null}
         {rider ? (
           <Marker id="rider" lngLat={rider} anchor="center">
-            <View accessibilityLabel="Delivery partner" style={styles.rider}>
+            <View accessibilityLabel={word("orders.deliveryPartner")} style={styles.rider}>
               <Text style={styles.riderIcon}>🛵</Text>
             </View>
           </Marker>
@@ -115,9 +116,9 @@ function TrackingMap({ interactive, style, destination, rider, store, pickedUp }
           }}
           style={[styles.chip, styles.recentre]}
           accessibilityRole="button"
-          accessibilityLabel="Re-centre the map on the delivery"
+          accessibilityLabel={word("orders.reCentreTheMap")}
         >
-          <Typography variant="label" weight="semibold">◎ Re-centre</Typography>
+          <Typography variant="label" weight="semibold">{word("common.reCentre")}</Typography>
         </Pressable>
       ) : null}
     </View>
@@ -125,7 +126,7 @@ function TrackingMap({ interactive, style, destination, rider, store, pickedUp }
 }
 
 /** The preview in the page, the full-screen map on a tap, and what goes under both. */
-function MapCard({ common, below, title = "Live delivery map" }: { common: { destination: { lat: number; lng: number }; rider: Pt | null; store: { lat: number; lng: number; name: string } | null; pickedUp: boolean }; below: React.ReactNode; title?: string }) {
+function MapCard({ common, below, title = word("common.liveDeliveryMap") }: { common: { destination: { lat: number; lng: number }; rider: Pt | null; store: { lat: number; lng: number; name: string } | null; pickedUp: boolean }; below: React.ReactNode; title?: string }) {
   const styles = useStyles();
   const [open, setOpen] = useState(false);
   return (
@@ -133,9 +134,9 @@ function MapCard({ common, below, title = "Live delivery map" }: { common: { des
       <View>
         <TrackingMap interactive={false} style={styles.preview} {...common} />
         {/* A see-through layer over the preview: taps open the full map, drags scroll the page. */}
-        <Pressable onPress={() => setOpen(true)} style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel="Open the live map full screen" />
+        <Pressable onPress={() => setOpen(true)} style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel={word("orders.openTheLiveMap")} />
         <View style={[styles.chip, styles.expand]} pointerEvents="none">
-          <Typography variant="label" weight="semibold">⤢ Tap to open the map</Typography>
+          <Typography variant="label" weight="semibold">{word("orders.tapToOpenThe")}</Typography>
         </View>
       </View>
       {below}
@@ -144,8 +145,8 @@ function MapCard({ common, below, title = "Live delivery map" }: { common: { des
         <SafeAreaView style={styles.full} edges={["top", "bottom"]}>
           <View style={styles.fullHeader}>
             <Typography variant="heading">{title}</Typography>
-            <Pressable onPress={() => setOpen(false)} style={styles.close} accessibilityRole="button" accessibilityLabel="Close the map" hitSlop={8}>
-              <Typography variant="label" weight="semibold">✕ Close</Typography>
+            <Pressable onPress={() => setOpen(false)} style={styles.close} accessibilityRole="button" accessibilityLabel={word("orders.closeTheMap")} hitSlop={8}>
+              <Typography variant="label" weight="semibold">{word("common.close2")}</Typography>
             </Pressable>
           </View>
           <TrackingMap interactive style={{ flex: 1 }} {...common} />

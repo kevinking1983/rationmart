@@ -11,6 +11,7 @@ import { accountApi } from "@/lib/api/account";
 import { useWalletOn } from "@/lib/api/wallet";
 import { useAuth } from "@/stores/auth";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
@@ -34,65 +35,65 @@ export default function DeleteAccountScreen() {
     mutationFn: () => accountApi.request("app", reason),
     onSuccess: (r) => {
       Alert.alert(
-        "We have your request",
-        `${r.erase_after ? `Your account will be deleted on ${day(r.erase_after)}.` : "Your account will be deleted soon."} You are logged out now. Changed your mind? Log in before then and tap Keep my account.`,
-        [{ text: "OK", onPress: () => void signOut() }],
+        word("account.weHaveYourRequest"),
+        word("account.youAreLoggedOutNow", { value: r.erase_after ? word("account.yourAccountWillBeDeleted", { erase_after: day(r.erase_after) }) : word("account.yourAccountWillBeDeletedSoon") }),
+        [{ text: word("account.ok"), onPress: () => void signOut() }],
       );
     },
   });
   const keep = useMutation({ mutationFn: accountApi.cancel, onSuccess: () => void qc.invalidateQueries({ queryKey: ["account-deletion", userId] }) });
   const d = mine.data;
   const confirm = () =>
-    Alert.alert("Delete your account?", "After the date shown it cannot be brought back.", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Delete", style: "destructive", onPress: () => ask.mutate() },
+    Alert.alert(word("account.deleteYourAccount2"), word("account.afterTheDateShown"), [
+      { text: word("common.cancel"), style: "cancel" },
+      { text: word("common.delete"), style: "destructive", onPress: () => ask.mutate() },
     ]);
 
   return (
     <Screen padded={false} edges={["bottom"]}>
-      <Stack.Screen options={{ title: "Delete my account" }} />
+      <Stack.Screen options={{ title: word("account.deleteMyAccount") }} />
       <ScrollView contentContainerStyle={styles.scroll}>
         {mine.isLoading ? <ActivityIndicator color={c.primaryInk} /> : mine.error ? (
           <>
             <Typography tone="danger">{describeDeletionError(mine.error)}</Typography>
-            <Button title="Try again" variant="secondary" onPress={() => void mine.refetch()} />
+            <Button title={word("common.tryAgain")} variant="secondary" onPress={() => void mine.refetch()} />
           </>
         ) : !d?.can_delete ? (
-          <Typography>This account works in the RationMart Console or runs a shop, so it is closed by an admin. Ask the admin who added you.</Typography>
+          <Typography>{word("account.thisAccountWorksIn")}</Typography>
         ) : d.waiting ? (
           <View style={[styles.card, { borderColor: c.dangerInk }]}>
-            <Typography variant="heading">{d.erase_after ? `Your account will be deleted on ${day(d.erase_after)}.` : "You asked us to delete your account."}</Typography>
-            {d.waiting_for === "open_orders" ? <Typography variant="caption" tone="muted">An order is still on its way: it is delivered first, then the account is deleted.</Typography> : null}
-            {d.waiting_for === "refunds" ? <Typography variant="caption" tone="muted">A refund is still being paid: it finishes first, then the account is deleted.</Typography> : null}
-            {d.waiting_for === "dues" ? <Typography variant="caption" tone="muted">You owe {formatInr(d.dues)} from a failed delivery: the account is deleted once it is paid.</Typography> : null}
+            <Typography variant="heading">{d.erase_after ? word("account.yourAccountWillBeDeleted", { erase_after: day(d.erase_after) }) : word("account.youAskedUsTo")}</Typography>
+            {d.waiting_for === "open_orders" ? <Typography variant="caption" tone="muted">{word("account.anOrderIsStillOn")}</Typography> : null}
+            {d.waiting_for === "refunds" ? <Typography variant="caption" tone="muted">{word("account.aRefundIsStill")}</Typography> : null}
+            {d.waiting_for === "dues" ? <Typography variant="caption" tone="muted">{word("account.youOwe")}{formatInr(d.dues)}{word("account.fromAFailedDeliveryThe")}</Typography> : null}
             {keep.isError ? <Typography tone="danger">{describeDeletionError(keep.error)}</Typography> : null}
-            <Button title="Keep my account" loading={keep.isPending} onPress={() => keep.mutate()} />
+            <Button title={word("account.keepMyAccount")} loading={keep.isPending} onPress={() => keep.mutate()} />
           </View>
         ) : (
           <>
             <View style={styles.card}>
-              <Typography variant="heading">Deleted</Typography>
+              <Typography variant="heading">{word("account.deleted")}</Typography>
               {DELETION_ERASED.map((t) => <Typography key={t} variant="caption">• {t}</Typography>)}
-              <Typography variant="caption">• Your login: the phone number can start a new, empty account later</Typography>
+              <Typography variant="caption">{word("account.yourLoginThePhoneNumber")}</Typography>
             </View>
             <View style={styles.card}>
-              <Typography variant="heading">Kept, as the privacy policy says</Typography>
+              <Typography variant="heading">{word("account.keptAsThePrivacy")}</Typography>
               {deletionKept(walletOn).map((t) => <Typography key={t} variant="caption">• {t}</Typography>)}
             </View>
             <Typography variant="caption" tone="muted">
-              Your account is deleted {d.grace_days} days after you ask, once any order on its way is delivered. Until then you can log in and tap Keep my account.
+              {word("account.yourAccountIsDeleted")}{d.grace_days}{word("account.daysAfterYouAsk")}
             </Typography>
-            {walletOn && d.wallet_balance > 0 ? <Typography tone="danger" weight="semibold">Your wallet has {formatInr(d.wallet_balance)}. Use it before you delete: it cannot be used after.</Typography> : null}
-            {d.dues > 0 ? <Typography variant="caption">You owe {formatInr(d.dues)} from a failed delivery. The account is deleted once it is paid.</Typography> : null}
-            <TextField label="Why are you leaving? (optional)" value={reason} onChangeText={setReason} maxLength={500} multiline />
+            {walletOn && d.wallet_balance > 0 ? <Typography tone="danger" weight="semibold">{word("account.yourWalletHas")}{formatInr(d.wallet_balance)}{word("account.useItBeforeYou")}</Typography> : null}
+            {d.dues > 0 ? <Typography variant="caption">{word("account.youOwe")}{formatInr(d.dues)}{word("account.fromAFailedDelivery")}</Typography> : null}
+            <TextField label={word("account.whyAreYouLeaving")} value={reason} onChangeText={setReason} maxLength={500} multiline />
             <View style={styles.row}>
-              <Switch value={sure} onValueChange={setSure} accessibilityLabel="I understand my account cannot be brought back after the date" />
+              <Switch value={sure} onValueChange={setSure} accessibilityLabel={word("account.iUnderstandMyAccount")} />
               <Typography variant="caption" style={{ flex: 1 }}>
-                I understand my account is deleted{d.erase_if_asked_now ? ` on ${day(d.erase_if_asked_now)}` : ` after ${d.grace_days} days`} and cannot be brought back after that.
+                {word("account.iUnderstandMyAccountIs")}{d.erase_if_asked_now ? word("account.on", { erase_if_asked_now: day(d.erase_if_asked_now) }) : word("account.afterDays", { grace_days: d.grace_days })}{word("account.andCannotBeBrought")}
               </Typography>
             </View>
             {ask.isError ? <Typography tone="danger" accessibilityLiveRegion="polite">{describeDeletionError(ask.error)}</Typography> : null}
-            <Button title="Delete my account" variant="danger" disabled={!sure} loading={ask.isPending} onPress={confirm} fullWidth />
+            <Button title={word("account.deleteMyAccount")} variant="danger" disabled={!sure} loading={ask.isPending} onPress={confirm} fullWidth />
           </>
         )}
       </ScrollView>

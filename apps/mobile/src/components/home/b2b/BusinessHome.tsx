@@ -32,6 +32,7 @@ import { BrandsPlace } from "../next/Places";
 import { Chips, Hero, SideCard } from "../next/Top";
 
 import { BusinessKitchen, BusinessRow, FestivalBanner, InvoiceBanner, StandingCard } from "./Parts";
+import { word } from "@ration/shared/src/words";
 
 /** Fewer rows than this and the everyday shelves fill the end (a new shop, a quiet week). */
 const ENOUGH_ROWS = 3;
@@ -101,9 +102,9 @@ export function BusinessHome({
     if (failed)
       return (
         <View style={s.notice}>
-          <Typography variant="heading" center>Could not load the shelves</Typography>
-          <Typography tone="muted" center>Check your internet connection and try again.</Typography>
-          <Button title="Try again" onPress={onRetry} />
+          <Typography variant="heading" center>{word("home.couldNotLoadThe")}</Typography>
+          <Typography tone="muted" center>{word("common.checkYourInternetConnection")}</Typography>
+          <Button title={word("common.tryAgain")} onPress={onRetry} />
         </View>
       );
     return null;

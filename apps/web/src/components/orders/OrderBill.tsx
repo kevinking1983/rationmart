@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { Card, Spinner } from "@/components/ui";
 import { billApi, companyApi } from "@/lib/api";
+import { word } from "@ration/shared/src/words";
 
 const TONE: Record<NonNullable<BillRow["tone"]>, string> = { muted: "text-muted", success: "text-mint-ink", danger: "text-danger-ink", strong: "font-semibold" };
 
@@ -41,15 +42,15 @@ export function OrderBill({ orderId }: { orderId: string }) {
   return (
     <Card className="space-y-3">
       <div>
-        <h2 className="text-card-title font-extrabold">Bill</h2>
+        <h2 className="text-card-title font-extrabold">{word("common.bill")}</h2>
         {v.header.map((h) => <p key={h} className="text-caption text-muted">{h}</p>)}
       </div>
       <Section rows={v.items} />
       <Section rows={[...v.charges, v.total]} />
       {v.savings ? <p className="text-caption text-mint-ink">{v.savings}</p> : null}
-      <Section title="Payment" rows={v.payments} />
-      <Section title="Refunds and credits" rows={v.net ? [...v.after, v.net] : v.after} />
-      <Section title="Of which GST" rows={v.gst} />
+      <Section title={word("common.payment")} rows={v.payments} />
+      <Section title={word("orders.refundsAndCredits")} rows={v.net ? [...v.after, v.net] : v.after} />
+      <Section title={word("orders.ofWhichGst")} rows={v.gst} />
       <p className="text-caption text-muted">{v.gstNote}</p>
       {v.notes.map((n) => <p key={n} className="text-caption text-muted">{n}</p>)}
       <div className="border-t border-line-soft pt-2 text-caption text-muted">

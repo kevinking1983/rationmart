@@ -5,15 +5,16 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useCompany } from "@/lib/api/company";
 import { makeStyles } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 const COIN = require("../../../assets/images/logo.png");
 
 /** Terms, Privacy, Refunds and Contact: the same pages the Account tab opens (open to visitors). */
 const LINKS: { label: string; href: Href }[] = [
-  { label: "Terms", href: { pathname: "/account/legal", params: { page: "terms" } } },
-  { label: "Privacy", href: { pathname: "/account/legal", params: { page: "privacy" } } },
-  { label: "Refunds", href: { pathname: "/account/legal", params: { page: "refunds" } } },
-  { label: "Contact", href: "/account/support" },
+  { label: word("common.terms"), href: { pathname: "/account/legal", params: { page: "terms" } } },
+  { label: word("auth.privacy"), href: { pathname: "/account/legal", params: { page: "privacy" } } },
+  { label: word("common.refunds"), href: { pathname: "/account/legal", params: { page: "refunds" } } },
+  { label: word("auth.contact"), href: "/account/support" },
 ];
 
 /**
@@ -29,10 +30,10 @@ export function LoginFooter() {
   return (
     <View style={s.wrap}>
       <Text style={s.agree}>
-        By continuing you agree to the{" "}
-        <Text style={s.link} accessibilityRole="link" onPress={() => open(LINKS[0].href)}>Terms</Text>
-        {" "}and{" "}
-        <Text style={s.link} accessibilityRole="link" onPress={() => open(LINKS[1].href)}>Privacy Policy</Text>.
+        {word("auth.byContinuingYouAgree")}{" "}
+        <Text style={s.link} accessibilityRole="link" onPress={() => open(LINKS[0].href)}>{word("common.terms")}</Text>
+        {" "}{word("auth.and")}{" "}
+        <Text style={s.link} accessibilityRole="link" onPress={() => open(LINKS[1].href)}>{word("common.privacyPolicy")}</Text>.
       </Text>
       <View style={s.links}>
         {LINKS.map((l, i) => (
@@ -50,7 +51,7 @@ export function LoginFooter() {
           <Image source={COIN} style={s.coin} contentFit="contain" accessibilityLabel={company.brand} />
         </View>
         <Text style={s.brandLine}>
-          {brandMark(company)} · a brand of {company.legalName}
+          {brandMark(company)}{word("common.aBrandOf")}{company.legalName}
         </Text>
       </View>
     </View>

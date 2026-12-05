@@ -29,6 +29,7 @@ import { b2bOrdersApi, catalogApi, ordersApi } from "@/lib/api";
 import { useBusinessProfile } from "@/lib/b2b";
 import { useCart } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 /** A line on the setup form, with what the page shows (today's price at the shop). */
 interface Line {
@@ -41,9 +42,9 @@ interface Line {
 }
 
 const FREQUENCIES = [
-  { value: "weekly", label: "Every week" },
-  { value: "fortnightly", label: "Every 2 weeks" },
-  { value: "monthly", label: "Monthly on a date" },
+  { value: "weekly", label: word("account.everyWeek") },
+  { value: "fortnightly", label: word("account.every2Weeks") },
+  { value: "monthly", label: word("account.monthlyOnADate") },
 ] as const;
 
 const chip = (on: boolean) => `min-h-10 cursor-pointer rounded-xl border px-3 text-label ${on ? "border-primary-ink bg-mint font-extrabold text-primary-ink" : "border-line bg-card text-ink hover:bg-sunken"}`;
@@ -67,14 +68,14 @@ function StandingSetup() {
   const shop = useLocation((st) => st.stores.b2b ?? null);
   const mine = useQuery({ queryKey: ["standing", userId], queryFn: () => b2bOrdersApi.standingMine(), enabled: !!userId });
   const existing = id ? mine.data?.standing.find((x) => x.id === id) ?? null : null;
-  const head = <PageHead title={id ? "Change for good" : "Standing order"} back="/account/standing" backLabel="Standing orders" />;
+  const head = <PageHead title={id ? word("account.changeForGood") : word("common.standingOrder")} back="/account/standing" backLabel={word("account.standingOrders")} />;
   if (!userId || mine.isLoading || business.isLoading) return <div className="mx-auto max-w-2xl py-6">{head}<Skeleton className="h-64" /></div>;
   if (!(existing?.store_id ?? shop?.id)) {
     return (
       <div className="mx-auto max-w-2xl py-6">
         {head}
-        <p className="text-body text-muted">Choose a wholesale shop on Business first: the standing order comes from that shop.</p>
-        <Button className="mt-3" onClick={() => { useLocation.getState().setSection("b2b"); router.push("/"); }}>Choose a shop</Button>
+        <p className="text-body text-muted">{word("account.chooseAWholesaleShop")}</p>
+        <Button className="mt-3" onClick={() => { useLocation.getState().setSection("b2b"); router.push("/"); }}>{word("common.chooseAShop")}</Button>
       </div>
     );
   }
@@ -166,17 +167,17 @@ function Setup({ id, existing, userId }: { id: string | null; existing: Standing
   return (
     <div className="space-y-3">
       <Card>
-        <p className="text-micro font-extrabold uppercase tracking-wide text-muted">From</p>
+        <p className="text-micro font-extrabold uppercase tracking-wide text-muted">{word("common.from")}</p>
         <p className="text-section font-extrabold">{storeName}</p>
       </Card>
 
       <Card>
-        <h2 className="text-label font-extrabold">How often</h2>
-        <Segmented options={FREQUENCIES} value={frequency} onChange={setFrequency} label="How often" className="mt-2" />
+        <h2 className="text-label font-extrabold">{word("account.howOften")}</h2>
+        <Segmented options={FREQUENCIES} value={frequency} onChange={setFrequency} label={word("account.howOften")} className="mt-2" />
         {frequency === "monthly" ? (
           <>
-            <p className="mt-2 text-caption text-muted">Monthly: pick the date (1st to 28th) instead of the days.</p>
-            <div className="mt-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Date in the month">
+            <p className="mt-2 text-caption text-muted">{word("account.monthlyPickTheDate")}</p>
+            <div className="mt-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label={word("account.dateInTheMonth")}>
               {Array.from({ length: 28 }, (_, i) => i + 1).map((n) => (
                 <button key={n} type="button" role="radio" aria-checked={monthDay === n} onClick={() => setMonthDay(n)} className={`${chip(monthDay === n)} min-w-10 px-0`}>{n}</button>
               ))}
@@ -184,7 +185,7 @@ function Setup({ id, existing, userId }: { id: string | null; existing: Standing
           </>
         ) : (
           <>
-            <h3 className="mt-3 text-label font-extrabold">Which days</h3>
+            <h3 className="mt-3 text-label font-extrabold">{word("account.whichDays")}</h3>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {DAY_SHORT.map((label, i) => (
                 <button key={label} type="button" role="checkbox" aria-checked={days.includes(i + 1)} aria-label={DAY_LONG[i]} onClick={() => toggleDay(i + 1)} className={`${chip(days.includes(i + 1))} min-w-12`}>{label}</button>
@@ -195,15 +196,15 @@ function Setup({ id, existing, userId }: { id: string | null; existing: Standing
       </Card>
 
       <Card>
-        <h2 className="text-label font-extrabold">The list</h2>
+        <h2 className="text-label font-extrabold">{word("account.theList")}</h2>
         {frequency !== "monthly" && days.length > 1 ? (
-          <Segmented options={[{ value: "same", label: "Same list each day" }, { value: "per", label: "A list per day" }]} value={sameList ? "same" : "per"} onChange={(v) => setSameList(v === "same")} label="The list" className="mt-2" />
+          <Segmented options={[{ value: "same", label: word("account.sameListEachDay") }, { value: "per", label: word("account.aListPerDay") }]} value={sameList ? "same" : "per"} onChange={(v) => setSameList(v === "same")} label={word("account.theList")} className="mt-2" />
         ) : null}
         {listDays.length > 1 ? (
           <div className="mt-2 flex flex-wrap gap-1.5" role="tablist">
             {listDays.map((d) => (
               <button key={d} type="button" role="tab" aria-selected={String(d) === key} onClick={() => setTab(d)} className={`${chip(String(d) === key)} rounded-full`}>
-                {DAY_LONG[d - 1]} · {(lists[String(d)] ?? []).length} items
+                {DAY_LONG[d - 1]} · {(lists[String(d)] ?? []).length}{word("account.items")}
               </button>
             ))}
           </div>
@@ -214,75 +215,75 @@ function Setup({ id, existing, userId }: { id: string | null; existing: Standing
               <ProductImage uri={l.image} alt="" size={40} className="h-10 w-10 shrink-0" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-label">{l.name}</p>
-                <p className="text-caption text-muted">{l.unit_label} · {formatInr(l.price)} today</p>
+                <p className="text-caption text-muted">{l.unit_label} · {formatInr(l.price)}{word("account.today")}</p>
               </div>
-              <button type="button" aria-label={`One less ${l.name}`} className="h-9 w-9 cursor-pointer rounded-full border border-line text-primary-ink hover:bg-mint" onClick={() => step(l.product_id, -1)}>−</button>
+              <button type="button" aria-label={word("common.oneLess2", { name: l.name })} className="h-9 w-9 cursor-pointer rounded-full border border-line text-primary-ink hover:bg-mint" onClick={() => step(l.product_id, -1)}>−</button>
               <b className="w-8 text-center text-label">{l.quantity}</b>
-              <button type="button" aria-label={`One more ${l.name}`} className="h-9 w-9 cursor-pointer rounded-full border border-line text-primary-ink hover:bg-mint" onClick={() => step(l.product_id, 1)}>+</button>
-              <button type="button" aria-label={`Remove ${l.name}`} className="h-9 w-9 cursor-pointer rounded-full text-muted hover:bg-sunken" onClick={() => setCurrent(current.filter((x) => x.product_id !== l.product_id))}>✕</button>
+              <button type="button" aria-label={word("common.oneMore2", { name: l.name })} className="h-9 w-9 cursor-pointer rounded-full border border-line text-primary-ink hover:bg-mint" onClick={() => step(l.product_id, 1)}>+</button>
+              <button type="button" aria-label={word("common.remove2", { name: l.name })} className="h-9 w-9 cursor-pointer rounded-full text-muted hover:bg-sunken" onClick={() => setCurrent(current.filter((x) => x.product_id !== l.product_id))}>✕</button>
             </li>
           ))}
         </ul>
         {adding ? (
           <div className="mt-2 space-y-2">
-            <TextField label="Find an item at this shop" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" placeholder="For example: idli rava" />
+            <TextField label={word("account.findAnItemAt")} value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" placeholder={word("account.forExampleIdliRava")} />
             <ul>
               {(search.data ?? []).map((p) => (
                 <li key={p.id}>
-                  <button type="button" aria-label={`Add ${p.name}`} className="flex min-h-11 w-full cursor-pointer items-center gap-2 border-b border-line-soft text-left hover:bg-sunken"
+                  <button type="button" aria-label={word("common.add5", { name: p.name })} className="flex min-h-11 w-full cursor-pointer items-center gap-2 border-b border-line-soft text-left hover:bg-sunken"
                     onClick={() => addLine({ product_id: p.id, name: p.name, unit_label: p.unit_label, image: p.images[0] ?? null, price: p.price })}>
                     <span className="min-w-0 flex-1 truncate text-label">{p.name} · {p.unit_label}</span>
-                    <b className="text-label text-primary-ink">{formatInr(p.price)} ADD</b>
+                    <b className="text-label text-primary-ink">{formatInr(p.price)}{word("account.add")}</b>
                   </button>
                 </li>
               ))}
             </ul>
             {cartHere.length ? (
               <Button variant="secondary" size="sm" onClick={() => cartHere.forEach((l) => addLine({ product_id: l.productId, name: l.name, unit_label: l.unit_label, image: l.image, price: l.price }, l.quantity))}>
-                Copy my Business cart ({cartHere.length} items)
+                {word("account.copyMyBusinessCart")}{cartHere.length}{word("account.items2")}
               </Button>
             ) : null}
             {pastHere.map((o) => (
               <Button key={o.id} variant="ghost" size="sm"
                 onClick={() => o.order_items.filter((i) => i.quantity > 0 && i.change !== "removed" && i.product_id).forEach((i) => addLine({ product_id: i.product_id, name: i.name, unit_label: i.unit_label, image: i.image_url, price: i.unit_price }, i.quantity))}>
-                Copy order #{o.order_number} ({o.order_items.filter((i) => i.quantity > 0 && i.change !== "removed").length} items)
+                {word("account.copyOrder")}{o.order_number} ({o.order_items.filter((i) => i.quantity > 0 && i.change !== "removed").length}{word("account.items2")}
               </Button>
             ))}
           </div>
         ) : (
-          <Button className="mt-2" variant="ghost" size="sm" onClick={() => setAdding(true)}>+ Add items</Button>
+          <Button className="mt-2" variant="ghost" size="sm" onClick={() => setAdding(true)}>{word("account.addItems")}</Button>
         )}
         <div className="mt-2 flex justify-between border-t border-line-soft pt-2 text-label font-extrabold">
-          <span>{listDays.length > 1 ? `${DAY_LONG[Number(key) - 1]} at today's prices` : "At today's prices"}</span>
+          <span>{listDays.length > 1 ? word("account.atTodaySPrices2", { DAY_LONG: DAY_LONG[Number(key) - 1] }) : word("account.atTodaySPrices")}</span>
           <span>{formatInr(amount)}</span>
         </div>
         <p className="mt-1 text-caption text-muted">{STANDING_PRICES_NOTE}</p>
       </Card>
 
       <Card>
-        <h2 className="text-label font-extrabold">Delivery time</h2>
+        <h2 className="text-label font-extrabold">{word("common.deliveryTime")}</h2>
         {choices.length ? (
-          <div className="mt-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Delivery time">
+          <div className="mt-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label={word("common.deliveryTime")}>
             {choices.map((w) => {
               const on = chosenWindow?.from === w.from && chosenWindow?.to === w.to;
               return <button key={`${w.from}-${w.to}`} type="button" role="radio" aria-checked={on} onClick={() => setWindow(w)} className={`${chip(on)} rounded-full`}>{windowWords(w.from, w.to)}</button>;
             })}
           </div>
         ) : null}
-        <p className="mt-2 text-caption text-muted">{hours ? `Inside your receiving hours (${hours}).` : "Add your receiving hours first."}</p>
-        <Link href="/account/business" className="mt-1 inline-block text-label font-extrabold text-primary-ink hover:underline">Change hours</Link>
+        <p className="mt-2 text-caption text-muted">{hours ? word("account.insideYourReceivingHours", { hours }) : word("account.addYourReceivingHours")}</p>
+        <Link href="/account/business" className="mt-1 inline-block text-label font-extrabold text-primary-ink hover:underline">{word("common.changeHours")}</Link>
       </Card>
 
       <Card>
-        <h2 className="text-label font-extrabold">First order</h2>
-        <div className="mt-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label="First order">
+        <h2 className="text-label font-extrabold">{word("account.firstOrder")}</h2>
+        <div className="mt-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label={word("account.firstOrder")}>
           {dates.map((d) => <button key={d} type="button" role="radio" aria-checked={firstDate === d} onClick={() => setStartsOn(d)} className={`${chip(firstDate === d)} rounded-full`}>{dateWords(d)}</button>)}
         </div>
       </Card>
 
       <Card>
-        <h2 className="text-label font-extrabold">Payment</h2>
-        <div className="mt-2 space-y-2" role="radiogroup" aria-label="Payment">
+        <h2 className="text-label font-extrabold">{word("common.payment")}</h2>
+        <div className="mt-2 space-y-2" role="radiogroup" aria-label={word("common.payment")}>
           {([
             ["cod", "Pay at delivery", "Cash or UPI at the door"],
             ["prepaid", "Prepaid online", "UPI, card or netbanking when the bill is made as it leaves the shop, or pay at the door"],
@@ -293,12 +294,12 @@ function Setup({ id, existing, userId }: { id: string | null; existing: Standing
             </label>
           ))}
         </div>
-        <p className="mt-2 text-caption text-muted">Never on credit.</p>
+        <p className="mt-2 text-caption text-muted">{word("common.neverOnCredit")}</p>
       </Card>
 
       <p className="px-1 text-caption text-muted">{standingPromise(mine.data?.cutoff ?? "21:00")}</p>
-      {save.error ? <p className="text-body text-danger-ink" role="alert">{save.error instanceof Error ? save.error.message : "Could not save"}</p> : null}
-      <Button full loading={save.isPending} onClick={() => save.mutate()}>{id ? "Save for good" : "Start the standing order"}</Button>
+      {save.error ? <p className="text-body text-danger-ink" role="alert">{save.error instanceof Error ? save.error.message : word("common.couldNotSave")}</p> : null}
+      <Button full loading={save.isPending} onClick={() => save.mutate()}>{id ? word("account.saveForGood") : word("account.startTheStandingOrder")}</Button>
     </div>
   );
 }

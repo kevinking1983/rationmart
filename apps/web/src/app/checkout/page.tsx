@@ -37,6 +37,7 @@ import { computeB2bBill, computeBill, couponDiscount, formatInr, isVanSlot, lega
 // b2border build (0151): the B2B checkout (delivery time, coupons, wallet, pay online now, cancelling note, Buy again).
 import { B2B_CANCEL_NOTE, businessDetailsComplete, deliveryTimeWords, receivingWords } from "@ration/api";
 import { BuyAgainRow } from "@/components/home/rows";
+import { word } from "@ration/shared/src/words";
 
 /** UPI first; cards and netbanking under "More ways to pay". The RATION wallet is a switch on top (0089). */
 type PayChoice = "upi" | "card" | "netbanking" | "cod";
@@ -384,11 +385,11 @@ export default function CheckoutPage() {
     return (
       <div className="mx-auto flex max-w-md flex-col items-center gap-3 py-16 text-center">
         <span aria-hidden className="grid h-16 w-16 place-items-center rounded-full bg-mint text-primary-ink"><Icon name="bag" size={30} /></span>
-        <h1 className="text-title font-extrabold">Your cart is empty</h1>
-        <p className="text-body text-muted">{openingSoon ? `${openingSoonLine({ city: soonInfo?.city ?? "Hyderabad" })}. Look around and add a few things.` : "Daily needs in minutes, your monthly ration in two days. Add a few things and come back."}</p>
+        <h1 className="text-title font-extrabold">{word("common.yourCartIsEmpty")}</h1>
+        <p className="text-body text-muted">{openingSoon ? word("checkout.lookAroundAndAdd", { value: openingSoonLine({ city: soonInfo?.city ?? "Hyderabad" }) }) : word("checkout.dailyNeedsInMinutes")}</p>
         <div className="flex flex-wrap justify-center gap-2">
-          <Link href="/" className="rounded-xl bg-primary px-4 py-2.5 font-extrabold text-on-primary hover:bg-primary-dark">Start shopping</Link>
-          <Link href="/account/buy-again" className="rounded-xl border-[1.5px] border-primary-ink px-4 py-2.5 font-extrabold text-primary-ink hover:bg-mint">Order again</Link>
+          <Link href="/" className="rounded-xl bg-primary px-4 py-2.5 font-extrabold text-on-primary hover:bg-primary-dark">{word("common.startShopping")}</Link>
+          <Link href="/account/buy-again" className="rounded-xl border-[1.5px] border-primary-ink px-4 py-2.5 font-extrabold text-primary-ink hover:bg-mint">{word("common.orderAgain")}</Link>
         </div>
       </div>
     );
@@ -397,7 +398,7 @@ export default function CheckoutPage() {
   const promise = store ? honestPromise(soonInfo, deliveryPromise(section, store)) : null;
   const deliverable = !!addressId || pending;
   const placeDisabled = !deliverable || status !== "ready" || !!issues || (twoDay && !slot) || bill.short_of_minimum > 0 || b2bBlocked || !!closedNotice(store) || method === null || (!split.covers && pay === "cod" && codOff);
-  const placeLabel = b2b ? "Send order to the shop" : online ? "Pay and place order" : "Place order";
+  const placeLabel = b2b ? word("common.sendOrderToThe") : online ? word("checkout.payAndPlaceOrder") : word("common.placeOrder");
   const blocked = !!sectionStatus && !sectionStatus.has_access;
   const shareCart = async () => setShared(await shareMessage(`My RationMart cart:\n${lines.map((l) => `• ${l.name} ${l.unit_label} × ${l.quantity}`).join("\n")}`));
   // heavy build: the saved address's floor and lift ("3rd floor, no lift") after its line.
@@ -410,9 +411,9 @@ export default function CheckoutPage() {
     <div className="flex items-center gap-3">
       <span aria-hidden className="text-primary-ink"><Icon name="home" /></span>
       <p className="min-w-0 flex-1 truncate text-caption text-muted">
-        {deliveringTo ? <><b className="text-label font-extrabold text-ink">Delivering to {forWhom === "me" ? location?.label : who ?? "them"}</b><span className="block truncate">{deliveringTo.split(" · ").slice(1).join(" · ")}</span></> : "No delivery address yet"}
+        {deliveringTo ? <><b className="text-label font-extrabold text-ink">{word("common.deliveringTo2")}{forWhom === "me" ? location?.label : who ?? word("common.them")}</b><span className="block truncate">{deliveringTo.split(" · ").slice(1).join(" · ")}</span></> : word("checkout.noDeliveryAddressYet")}
       </p>
-      <button type="button" className="cursor-pointer text-label font-extrabold text-primary-ink hover:underline" onClick={() => (b2b ? openLocation() : (setChoice(forWhom), setSheet(true)))}>{deliveringTo ? "Change" : "Add"}</button>
+      <button type="button" className="cursor-pointer text-label font-extrabold text-primary-ink hover:underline" onClick={() => (b2b ? openLocation() : (setChoice(forWhom), setSheet(true)))}>{deliveringTo ? word("common.change") : word("common.add2")}</button>
     </div>
   );
   const placeBlock = (
@@ -422,16 +423,16 @@ export default function CheckoutPage() {
     {busyText ? <p className="pt-2 text-center text-caption font-semibold text-danger-ink" role="status">{busyText}</p> : null}
     <div className="mt-2 flex items-center gap-3">
       <a href="#pay" className="min-w-0 shrink-0">
-        <span className="block text-small font-extrabold uppercase tracking-wide text-muted">Pay using ▴</span>
-        <span className="block truncate text-label font-extrabold text-ink">{method ? (b2b && method !== "cod" && !acceptsAtOnce ? "Online, after it's confirmed" : split.wallet > 0 && (b2b || !split.covers) ? `Wallet + ${PAY_LABEL[method]}` : PAY_LABEL[method]) : "Choose"}</span>
+        <span className="block text-small font-extrabold uppercase tracking-wide text-muted">{word("checkout.payUsing")}</span>
+        <span className="block truncate text-label font-extrabold text-ink">{method ? (b2b && method !== "cod" && !acceptsAtOnce ? word("common.onlineAfterItS") : split.wallet > 0 && (b2b || !split.covers) ? word("checkout.wallet", { PAY_LABEL: PAY_LABEL[method] }) : PAY_LABEL[method]) : word("common.choose")}</span>
       </a>
-      {blocked ? <p className="flex-1 text-right text-caption text-muted">This section is invite-only for now.</p> : (
+      {blocked ? <p className="flex-1 text-right text-caption text-muted">{word("common.thisSectionIsInvite")}</p> : (
         <button type="button" aria-label={`${placeLabel} · ${formatInr(split.covers ? payable : split.rest)}`} disabled={placeDisabled || place.isPending}
           onClick={() => { setError(null); place.mutate(); }}
           className="flex h-13 min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-xl bg-primary px-4 text-on-primary hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50">
           <span className="text-left leading-tight">
             <span className="block text-card-title font-black">{formatInr(split.covers ? payable : split.rest)}</span>
-            <span className="block text-small font-bold text-on-primary-muted">TOTAL</span>
+            <span className="block text-small font-bold text-on-primary-muted">{word("common.total")}</span>
           </span>
           <span className="flex items-center gap-2 text-card-title font-extrabold">
             {place.isPending ? <span aria-hidden className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : null}
@@ -440,15 +441,15 @@ export default function CheckoutPage() {
         </button>
       )}
     </div>
-    {split.wallet > 0 && !blocked ? <p className="mt-1 text-right text-caption text-muted">{split.covers ? "Paid from your RationMart wallet" : `+ ${formatInr(split.wallet)} from your RationMart wallet`}</p> : null}
+    {split.wallet > 0 && !blocked ? <p className="mt-1 text-right text-caption text-muted">{split.covers ? word("checkout.paidFromYourRationmart") : word("checkout.fromYourRationmartWallet", { wallet: formatInr(split.wallet) })}</p> : null}
     </>
   );
 
   return (
     <div className="pb-44 pt-4 lg:pb-0">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h1 className="text-display font-black">Checkout</h1>
-        {easyMode ? null : <button type="button" onClick={() => void shareCart()} className="h-9 cursor-pointer rounded-full border border-line bg-card px-4 text-label font-extrabold text-ink hover:bg-sunken">Share cart</button>}
+        <h1 className="text-display font-black">{word("common.checkout")}</h1>
+        {easyMode ? null : <button type="button" onClick={() => void shareCart()} className="h-9 cursor-pointer rounded-full border border-line bg-card px-4 text-label font-extrabold text-ink hover:bg-sunken">{word("common.shareCart")}</button>}
       </div>
       {shareNote(shared) ? <p className="-mt-1 mb-3 text-caption text-muted" role="status">{shareNote(shared)}</p> : null}
       {/* firstlist build (0149): "14 items from your monthly list are in your 2-day cart." */}
@@ -471,8 +472,8 @@ export default function CheckoutPage() {
           {store && (bill.short_of_minimum > 0 || smallCartMore > 0) ? (
             <p className="rounded-box bg-cream px-3 py-2 text-caption text-gold-ink" role="status">
               {bill.short_of_minimum > 0
-                ? `${b2b ? `${store.name}'s minimum order` : "The minimum order"} is ${formatInr(bill.min_order)}. Add ${formatInr(bill.short_of_minimum)} more to order.`
-                : `Add ${formatInr(smallCartMore)} more to avoid the small cart fee.`}
+                ? word("checkout.isAddMoreTo", { value: b2b ? word("checkout.sMinimumOrder", { name: store.name }) : word("checkout.theMinimumOrder"), min_order: formatInr(bill.min_order), short_of_minimum: formatInr(bill.short_of_minimum) })
+                : word("common.addMoreToAvoid", { smallCartMore: formatInr(smallCartMore) })}
             </p>
           ) : null}
           <CartLines lines={lines} storeId={store?.id ?? null} atStore={atStore} />
@@ -481,12 +482,12 @@ export default function CheckoutPage() {
 
           {!deliverable || status !== "ready" ? (
             <Card>
-              <h2 className="text-card-title font-extrabold">Where should we deliver?</h2>
-              <p className="mt-1 text-body text-muted">{status === "unserviceable" && !openingSoon ? "We don't deliver to this location yet." : status === "unserviceable" ? "We don't deliver here yet." : !location && !b2b ? "Add your delivery address. Your cart then moves to your nearest store, at its prices." : "Save this address with your house or flat number to continue."}</p>
+              <h2 className="text-card-title font-extrabold">{word("common.whereShouldWeDeliver")}</h2>
+              <p className="mt-1 text-body text-muted">{status === "unserviceable" && !openingSoon ? word("checkout.weDonTDeliverTo") : status === "unserviceable" ? word("checkout.weDonTDeliver") : !location && !b2b ? word("checkout.addYourDeliveryAddress") : word("checkout.saveThisAddressWith")}</p>
               {openingSoon && !store && !b2b ? (
                 <OpeningSoonNotice className="mt-3 rounded-box bg-mint p-3 text-body" at={location ? { lat: location.lat, lng: location.lng, label: location.label, pincode: location.pincode } : null} />
               ) : null}
-              <Button variant="secondary" size="sm" className="mt-3" onClick={() => openLocation()}>{location ? "Save or change the address" : "Add address"}</Button>
+              <Button variant="secondary" size="sm" className="mt-3" onClick={() => openLocation()}>{location ? word("checkout.saveOrChangeThe") : word("common.addAddress")}</Button>
             </Card>
           ) : null}
 
@@ -496,13 +497,13 @@ export default function CheckoutPage() {
           {/* b2border (0151): the delivery time inside the business's receiving hours. */}
           {b2b && businessDetailsComplete(business.data) ? (
             <Card>
-              <h2 className="text-section font-extrabold">Delivery time</h2>
+              <h2 className="text-section font-extrabold">{word("common.deliveryTime")}</h2>
               <p className="mt-1 text-caption text-muted">
                 {b2bTimes.data && b2bTimes.data.length === 0
-                  ? "No time inside your receiving hours in the next days. Change your hours to choose one."
-                  : `Inside your receiving hours: ${receivingWords(business.data?.receiving_days, business.data?.receiving_times)}.`}
+                  ? word("common.noTimeInsideYour")
+                  : word("common.insideYourReceivingHours", { receiving_days: receivingWords(business.data?.receiving_days, business.data?.receiving_times) })}
               </p>
-              <div className="mt-2 grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Delivery time">
+              <div className="mt-2 grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={word("common.deliveryTime")}>
                 {b2bTimes.data?.slice(0, 8).map((t) => (
                   <button key={t.start} type="button" role="radio" aria-checked={timeChosen === t.start} onClick={() => setDeliverFrom(t.start)}
                     className={`cursor-pointer rounded-card border-[1.5px] p-3 text-left text-label font-extrabold ${timeChosen === t.start ? "border-primary-ink bg-mint" : "border-line bg-card hover:bg-sunken"}`}>
@@ -510,7 +511,7 @@ export default function CheckoutPage() {
                   </button>
                 ))}
               </div>
-              <Link href="/account/business" className="mt-2 inline-block text-label font-extrabold text-primary-ink hover:underline">Change hours</Link>
+              <Link href="/account/business" className="mt-2 inline-block text-label font-extrabold text-primary-ink hover:underline">{word("common.changeHours")}</Link>
             </Card>
           ) : null}
           {/* Coupons: B2B too since 0151 (the same coupons, B2B as an audience). */}
@@ -526,9 +527,9 @@ export default function CheckoutPage() {
 
           {twoDay ? (
             <Card>
-              <h2 className="text-section font-extrabold">Delivery slot</h2>
-              {slots.isLoading ? <p className="mt-2 text-body text-muted">Loading slots…</p> : null}
-              {slots.data && slots.data.length === 0 ? <p className="mt-2 text-body text-muted">No slots are open right now. Please check again later.</p> : null}
+              <h2 className="text-section font-extrabold">{word("common.deliverySlot")}</h2>
+              {slots.isLoading ? <p className="mt-2 text-body text-muted">{word("checkout.loadingSlots")}</p> : null}
+              {slots.data && slots.data.length === 0 ? <p className="mt-2 text-body text-muted">{word("common.noSlotsAreOpen")}</p> : null}
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
                 {slots.data?.map((s) => (
                   <button key={s.slot_start} type="button" disabled={s.remaining < 1} onClick={() => setSlot(s.slot_start)} aria-pressed={slot === s.slot_start}
@@ -536,7 +537,7 @@ export default function CheckoutPage() {
                     <span className="block font-extrabold">{formatSlot(s)}</span>
                     <span className="text-caption text-muted">{slotLabel(s)}</span>
                     {rules.van_min_order !== null && rules.van_min_order < rules.min_order && isVanSlot(rules, s.slot_start) ? (
-                      <span className="block text-caption text-mint-ink">Minimum {formatInr(rules.van_min_order)}: a van already passes nearby</span>
+                      <span className="block text-caption text-mint-ink">{word("checkout.minimum")}{formatInr(rules.van_min_order)}{word("checkout.aVanAlreadyPasses")}</span>
                     ) : null}
                   </button>
                 ))}
@@ -564,8 +565,8 @@ export default function CheckoutPage() {
                   <label className="flex cursor-pointer items-center gap-3">
                     <input type="checkbox" checked={carryBags} onChange={(e) => setCarryBags(e.target.checked)} className="h-5 w-5 accent-primary" />
                     <span>
-                      <span className="block text-label font-extrabold text-ink">Carry bags · {formatInr(rules.bag_fee)}</span>
-                      <span className="block text-caption text-muted">{carryBags ? "Your items come packed in bags." : "No bags: the rider hands your items over from the delivery box."}</span>
+                      <span className="block text-label font-extrabold text-ink">{word("common.carryBags")}{formatInr(rules.bag_fee)}</span>
+                      <span className="block text-caption text-muted">{carryBags ? word("common.yourItemsComePacked") : word("common.noBagsTheRider")}</span>
                     </span>
                   </label>
                 </Card>
@@ -574,7 +575,7 @@ export default function CheckoutPage() {
           )}
           {b2b ? (
             <Card>
-              <h2 className="text-card-title font-extrabold">Note for the shop</h2>
+              <h2 className="text-card-title font-extrabold">{word("checkout.noteForTheShop")}</h2>
               <DeliveryInstructionsNote value={typedNote} onChange={setTypedNote} />
             </Card>
           ) : null}
@@ -584,27 +585,27 @@ export default function CheckoutPage() {
           {/* A laptop: where it goes, at the top of the side panel (the phone's footer has it). */}
           <Card className="hidden lg:block">{deliveringToRow}</Card>
           <Card>
-            <h2 id="pay" className="scroll-mt-28 text-section font-extrabold">Pay using</h2>
+            <h2 id="pay" className="scroll-mt-28 text-section font-extrabold">{word("common.payUsing")}</h2>
             {codOff && dues.data ? (
-              <p className="mt-2 rounded-card bg-danger-tint p-2 text-body text-danger-ink">{codBlockedText(dues.data)} <Link href="/account/dues" className="font-extrabold underline">Pay dues</Link></p>
+              <p className="mt-2 rounded-card bg-danger-tint p-2 text-body text-danger-ink">{codBlockedText(dues.data)} <Link href="/account/dues" className="font-extrabold underline">{word("common.payDues")}</Link></p>
             ) : null}
             <div className="mt-2 space-y-2">
               {walletUsable ? (
                 <label className={`flex cursor-pointer items-center gap-3 rounded-card border-[1.5px] p-3 ${walletOff ? "border-line" : "border-primary-ink bg-mint"}`}>
                   <input type="checkbox" checked={!walletOff} onChange={(e) => setWalletOff(!e.target.checked)} className="h-4 w-4 accent-primary" />
                   <span>
-                    <span className="block text-label font-extrabold">Use RationMart wallet</span>
+                    <span className="block text-label font-extrabold">{word("common.useRationmartWallet")}</span>
                     <span className="block text-caption text-muted">
-                      {walletOff ? `Balance ${formatInr(wallet)}`
-                        : split.covers ? `${formatInr(split.wallet)} from your balance of ${formatInr(wallet)}: pays the whole order`
-                        : `${formatInr(split.wallet)} from your wallet · pay the other ${formatInr(split.rest)} below`}
+                      {walletOff ? word("checkout.balance", { wallet: formatInr(wallet) })
+                        : split.covers ? word("checkout.fromYourBalanceOf", { wallet: formatInr(split.wallet), wallet2: formatInr(wallet) })
+                        : word("common.fromYourWalletPay", { wallet: formatInr(split.wallet), rest: formatInr(split.rest) })}
                     </span>
                   </span>
                 </label>
               ) : null}
-              {split.covers && !b2b ? null : optionsLoading ? <p className="px-1 py-2 text-body text-muted" role="status">Checking ways to pay…</p> : <>
-                {split.wallet > 0 && !split.covers ? <p className="px-1 text-caption font-bold text-muted">Pay the other {formatInr(split.rest)} with</p> : null}
-                {b2b && acceptsAtOnce && onlineOk ? <p className="px-1 text-small font-extrabold uppercase tracking-wide text-muted">Pay online now</p> : null}
+              {split.covers && !b2b ? null : optionsLoading ? <p className="px-1 py-2 text-body text-muted" role="status">{word("common.checkingWaysToPay")}</p> : <>
+                {split.wallet > 0 && !split.covers ? <p className="px-1 text-caption font-bold text-muted">{word("common.payTheOther")}{formatInr(split.rest)}{word("common.with")}</p> : null}
+                {b2b && acceptsAtOnce && onlineOk ? <p className="px-1 text-small font-extrabold uppercase tracking-wide text-muted">{word("common.payOnlineNow")}</p> : null}
                 {((b2b ? [
                   // b2border (0151): pay online now where the shop accepts at once; else after it confirms. Never on credit.
                   ...(acceptsAtOnce && onlineOk ? [
@@ -622,24 +623,24 @@ export default function CheckoutPage() {
                 {!b2b && (methodOn("card") || methodOn("netbanking")) ? (
                   moreWays || pay === "card" || pay === "netbanking" ? (
                     <div className="space-y-2 rounded-card border border-dashed border-line p-2">
-                      <p className="px-1 text-caption font-bold text-muted">More ways to pay</p>
-                      {methodOn("card") ? <PayOption value="card" title="Debit or credit card" subtitle="Visa, Mastercard, RuPay" checked={pay === "card"} onChoose={setPay} /> : null}
-                      {methodOn("netbanking") ? <PayOption value="netbanking" title="Netbanking" subtitle="All major banks" checked={pay === "netbanking"} onChoose={setPay} /> : null}
+                      <p className="px-1 text-caption font-bold text-muted">{word("common.moreWaysToPay")}</p>
+                      {methodOn("card") ? <PayOption value="card" title={word("common.debitOrCreditCard")} subtitle={word("common.visaMastercardRupay")} checked={pay === "card"} onChoose={setPay} /> : null}
+                      {methodOn("netbanking") ? <PayOption value="netbanking" title={word("common.netbanking")} subtitle={word("common.allMajorBanks")} checked={pay === "netbanking"} onChoose={setPay} /> : null}
                     </div>
                   ) : (
-                    <button type="button" className="cursor-pointer text-label font-extrabold text-primary-ink hover:underline" onClick={() => setMoreWays(true)}>More ways to pay</button>
+                    <button type="button" className="cursor-pointer text-label font-extrabold text-primary-ink hover:underline" onClick={() => setMoreWays(true)}>{word("common.moreWaysToPay")}</button>
                   )
                 ) : null}
                 {b2b ? (
-                  <p className="px-1 text-caption text-muted">{acceptsAtOnce ? "" : "With a shop that confirms stock first, “Pay online” is asked once it confirms. "}Never on credit.</p>
+                  <p className="px-1 text-caption text-muted">{acceptsAtOnce ? "" : word("checkout.withAShopThat")}{word("common.neverOnCredit")}</p>
                 ) : null}
-                {!split.covers && pay === null ? <p className="text-body text-danger-ink">{split.wallet > 0 ? "Your wallet does not cover this order, and no other way to pay is on right now." : "No way to pay is on right now. Please try again later."}</p> : null}
+                {!split.covers && pay === null ? <p className="text-body text-danger-ink">{split.wallet > 0 ? word("common.yourWalletDoesNot") : word("common.noWayToPay")}</p> : null}
               </>}
             </div>
           </Card>
 
           <Card>
-            <h2 className="mb-3 text-section font-extrabold">Bill</h2>
+            <h2 className="mb-3 text-section font-extrabold">{word("common.bill")}</h2>
             <BillRows bill={bill} storeDeliveryFee={b2b ? 0 : rules.delivery_fee} freeDeliveryCoupon={coupon?.discount_type === "free_delivery"} />
             {error ? <p className="mt-3 text-body text-danger-ink" role="alert">{error}</p> : null}
             {/* While riders are busy the cart's own line (by Place order) says it, with "Your cart is saved." */}
@@ -651,7 +652,7 @@ export default function CheckoutPage() {
           {b2b ? (
             // b2border (0151): shown on Business too, in the shop's words.
             <Card>
-              <h2 className="text-label font-extrabold">Cancelling and refunds</h2>
+              <h2 className="text-label font-extrabold">{word("common.cancellingAndRefunds")}</h2>
               <p className="mt-1 text-caption text-muted">{B2B_CANCEL_NOTE}</p>
             </Card>
           ) : <RefundsNote />}
@@ -679,7 +680,7 @@ export default function CheckoutPage() {
 }
 
 function DeliveryInstructionsNote({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  return <input name="note" aria-label="Note for the shop" placeholder="e.g. Deliver to the back gate" value={value} onChange={(e) => onChange(e.target.value)} maxLength={200}
+  return <input name="note" aria-label={word("checkout.noteForTheShop")} placeholder={word("checkout.eGDeliverTo")} value={value} onChange={(e) => onChange(e.target.value)} maxLength={200}
     className="mt-2 h-11 w-full rounded-xl border border-line bg-card px-3 text-body text-ink outline-none placeholder:text-muted focus:border-primary-ink" />;
 }
 

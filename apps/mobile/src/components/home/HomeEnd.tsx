@@ -12,6 +12,7 @@ import { discoverApi } from "@/lib/api/discover";
 import { askLogin, isSignedIn } from "@/lib/login";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -56,9 +57,9 @@ export function BackToTop({ onPress }: { onPress: () => void }) {
   const { colors: c } = useTheme();
   return (
     <View style={s.topWrap}>
-      <Pressable onPress={onPress} style={({ pressed }) => [s.top, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel="Back to top">
+      <Pressable onPress={onPress} style={({ pressed }) => [s.top, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel={word("home.backToTop")}>
         <Ionicons name="chevron-up" size={14} color={c.ink} />
-        <Text style={s.topText}>Back to top</Text>
+        <Text style={s.topText}>{word("home.backToTop")}</Text>
       </Pressable>
     </View>
   );
@@ -76,7 +77,7 @@ export function RequestProduct() {
   const send = useMutation({ mutationFn: () => discoverApi.requestProduct(words.trim(), store) });
   const start = () => {
     if (!isSignedIn()) {
-      askLogin({ reason: "Log in so we can tell you when it's in." });
+      askLogin({ reason: word("home.logInSoWe") });
       return;
     }
     send.reset();
@@ -87,30 +88,30 @@ export function RequestProduct() {
     <>
       <View style={s.request}>
         <View style={{ flex: 1 }}>
-          <Text style={s.reqTitle}>Couldn&apos;t find something?</Text>
-          <Text style={s.reqBody}>Tell us. We tell you when it&apos;s in.</Text>
+          <Text style={s.reqTitle}>{word("common.couldnTFindSomething")}</Text>
+          <Text style={s.reqBody}>{word("home.tellUsWeTell")}</Text>
         </View>
-        <Button title="Request it" variant="accent" size="sm" onPress={start} />
+        <Button title={word("common.requestIt")} variant="accent" size="sm" onPress={start} />
       </View>
       <Sheet
         visible={open}
         onClose={() => setOpen(false)}
-        title="What were you looking for?"
-        subtitle="A product, a brand or a size. We tell you when it's in."
+        title={word("home.whatWereYouLooking")}
+        subtitle={word("home.aProductABrand")}
         footer={
           send.isSuccess ? (
-            <Button title="Done" onPress={() => setOpen(false)} fullWidth />
+            <Button title={word("common.done")} onPress={() => setOpen(false)} fullWidth />
           ) : (
-            <Button title="Send" loading={send.isPending} disabled={words.trim().length < 2} onPress={() => send.mutate()} fullWidth />
+            <Button title={word("common.send")} loading={send.isPending} disabled={words.trim().length < 2} onPress={() => send.mutate()} fullWidth />
           )
         }
       >
         {send.isSuccess ? (
-          <Text style={s.thanks} accessibilityLiveRegion="polite">Thank you! We&apos;ve noted “{words.trim()}”. You&apos;ll hear from us when it&apos;s in.</Text>
+          <Text style={s.thanks} accessibilityLiveRegion="polite">{word("home.thankYouWeVe")}{words.trim()}{word("home.youLlHearFromUs")}</Text>
         ) : (
           <View style={{ gap: 8 }}>
-            <TextField value={words} onChangeText={setWords} placeholder="For example: Aashirvaad multigrain atta 5 kg" maxLength={200} autoFocus returnKeyType="send" onSubmitEditing={() => words.trim().length >= 2 && send.mutate()} accessibilityLabel="What were you looking for?" />
-            {send.isError ? <Text style={s.error}>Couldn&apos;t send that just now. Please try again.</Text> : null}
+            <TextField value={words} onChangeText={setWords} placeholder={word("common.forExampleAashirvaadMultigrain")} maxLength={200} autoFocus returnKeyType="send" onSubmitEditing={() => words.trim().length >= 2 && send.mutate()} accessibilityLabel={word("home.whatWereYouLooking")} />
+            {send.isError ? <Text style={s.error}>{word("home.couldnTSendThat")}</Text> : null}
           </View>
         )}
       </Sheet>
@@ -127,14 +128,14 @@ export function Promises() {
   const soon = useLocation((st) => st.openingSoon);
   const first =
     soon?.on && section !== "b2b"
-      ? { h: "Opening soon", b: `In ${soon.city}` }
+      ? { h: word("common.openingSoon"), b: word("home.in", { city: soon.city }) }
       : section === "two_day"
-      ? { h: "In two days", b: "In the slot you choose" }
+      ? { h: word("home.inTwoDays"), b: word("home.inTheSlotYou") }
       : section === "b2b"
-        ? { h: "Business prices", b: "With a GST bill" }
-        : { h: store ? `In ${promiseLabel(store)}` : "In minutes", b: "From the store near you" };
+        ? { h: word("home.businessPrices"), b: word("home.withAGstBill") }
+        : { h: store ? word("home.in2", { store: promiseLabel(store) }) : word("home.inMinutes"), b: word("home.fromTheStoreNear") };
   // b2bhome build (0154): Business promises the GST tax invoice, its receiving hours and its ways to pay.
-  const list = section === "b2b" ? [...BUSINESS_PROMISES] : [first, { h: "Easy refunds", b: "Back to how you paid" }, { h: "Fresh promise", b: "Report within 24 hours" }];
+  const list = section === "b2b" ? [...BUSINESS_PROMISES] : [first, { h: word("home.easyRefunds"), b: word("home.backToHowYou") }, { h: word("home.freshPromise"), b: word("home.reportWithin24Hours") }];
   return (
     <View style={s.promises}>
       {list.map((p) => (
@@ -165,24 +166,24 @@ export function BrandSlip({ bottom }: { bottom: number }) {
         <Circle cx={110} cy={110} r={100} fill="none" stroke={c.gold} strokeWidth={2} />
         <Circle cx={110} cy={110} r={78} fill="none" stroke={c.gold} strokeWidth={1} />
       </Svg>
-      <View style={s.slip} accessible accessibilityLabel="RationMart. Daily needs in minutes. Monthly ration in two days.">
-        <Text style={s.slipEyebrow}>{soon?.on ? openingSoonLine(soon).toUpperCase() : "YOUR NEIGHBOURHOOD RATION, REIMAGINED"}</Text>
+      <View style={s.slip} accessible accessibilityLabel={word("common.rationmartDailyNeedsIn")}>
+        <Text style={s.slipEyebrow}>{soon?.on ? openingSoonLine(soon).toUpperCase() : word("home.yourNeighbourhoodRationReimagined")}</Text>
         <View style={{ marginTop: 10 }}>
-          <Text style={s.brandGreen}>Daily needs</Text>
-          <Text style={[s.brandGreen, s.brandSecond]}>in minutes.</Text>
+          <Text style={s.brandGreen}>{word("common.dailyNeeds")}</Text>
+          <Text style={[s.brandGreen, s.brandSecond]}>{word("common.inMinutes")}</Text>
           <Svg width={190} height={12} viewBox="0 0 190 12" style={{ marginTop: 2, marginBottom: 8, marginLeft: 4 }}>
             <Path d="M2 8 C40 2, 80 12, 120 5 S170 3, 188 7" fill="none" stroke={c.gold} strokeWidth={3.5} strokeLinecap="round" />
           </Svg>
-          <Text style={s.brandGold}>Monthly ration</Text>
-          <Text style={[s.brandGold, s.brandSecond]}>in two days.</Text>
+          <Text style={s.brandGold}>{word("common.monthlyRation")}</Text>
+          <Text style={[s.brandGold, s.brandSecond]}>{word("common.inTwoDays")}</Text>
         </View>
         <View style={s.slipFoot}>
           <Text style={s.legal}>
-            <Text style={s.legalName}>RationMart™</Text>
-            {"\n"}a brand of {company.legalName}
-            {"\n"}Made with care in Hyderabad
+            <Text style={s.legalName}>{word("home.rationmarttm")}</Text>
+            {"\n"}{word("home.aBrandOf")}{company.legalName}
+            {"\n"}{word("common.madeWithCareIn")}
           </Text>
-          <Image source={require("../../../assets/images/logo.png")} style={s.coin} contentFit="contain" accessibilityLabel="RationMart" />
+          <Image source={require("../../../assets/images/logo.png")} style={s.coin} contentFit="contain" accessibilityLabel={word("common.rationmart")} />
         </View>
       </View>
     </View>

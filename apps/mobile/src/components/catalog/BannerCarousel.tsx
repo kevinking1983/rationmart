@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, useWindowDimensions } from "react-na
 import { spacing } from "@/constants/theme";
 import { makeStyles } from "@/lib/theme";
 import type { Banner } from "@/lib/api/catalog";
+import { word } from "@ration/shared/src/words";
 
 export function BannerCarousel({ banners }: { banners: Banner[] }) {
   const styles = useStyles();
@@ -18,7 +19,7 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
   return (
     <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={styles.track} snapToInterval={w + spacing.sm} decelerationRate="fast">
       {banners.map((b) => (
-        <Pressable key={b.id} onPress={() => open(b)} style={[styles.card, { width: w }]} accessibilityLabel={b.title ?? "Offer banner"}>
+        <Pressable key={b.id} onPress={() => open(b)} style={[styles.card, { width: w }]} accessibilityLabel={b.title ?? word("catalog.offerBanner")}>
           <Image source={{ uri: b.image_url }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
         </Pressable>
       ))}

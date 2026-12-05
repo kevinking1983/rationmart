@@ -8,6 +8,7 @@ import { Button, Spinner } from "@/components/ui";
 import { b2bApi, queryKeys } from "@/lib/api";
 import { useLocation } from "@/stores/location";
 import { formatInr } from "@ration/shared";
+import { word } from "@ration/shared/src/words";
 
 const km = (m: number) => (m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`);
 
@@ -26,10 +27,10 @@ export function RetailerPicker() {
   if (retailers.isSuccess && list.length === 0) return <NotHereYet />;
   return (
     <div className="py-8">
-      <h1 className="text-2xl font-bold">Wholesale shops near you</h1>
-      <p className="mt-1 text-sm text-muted">Order in bulk for your shop, office or kitchen. A shop with its stock on RationMart accepts your order at once; others confirm stock first, and you pay after they confirm.</p>
+      <h1 className="text-2xl font-bold">{word("sections.wholesaleShopsNearYou")}</h1>
+      <p className="mt-1 text-sm text-muted">{word("sections.orderInBulkFor")}</p>
       {list.length === 0 ? (
-        <p className="mt-6 rounded-xl bg-sunken p-4 text-sm">No B2B shops deliver to this address yet.</p>
+        <p className="mt-6 rounded-xl bg-sunken p-4 text-sm">{word("sections.noB2bShopsDeliver")}</p>
       ) : (
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
           {list.map((r) => (
@@ -40,15 +41,15 @@ export function RetailerPicker() {
                   <p className="text-xs text-muted">{r.address} · {km(r.distance_m)}</p>
                 </div>
                 {/* Offline while ordering is closed (launch event): people still browse the shop. */}
-                {r.is_open ? null : <span className="rounded-full bg-danger-tint px-2 py-0.5 text-xs text-danger-ink">Offline</span>}
+                {r.is_open ? null : <span className="rounded-full bg-danger-tint px-2 py-0.5 text-xs text-danger-ink">{word("sections.offline")}</span>}
               </div>
               {/* The shop's own pause or holiday: when it takes orders again (0095). */}
               {r.open_state === "closed_now" && r.reopens_at ? <p className="mt-1 text-xs font-semibold text-danger-ink">{reopenLabel(r.reopens_at)}</p> : null}
               <p className="mt-2 text-xs text-muted">
-                Minimum order {formatInr(r.min_order_amount)} · delivery {r.delivery_fee ? formatInr(r.delivery_fee) : "free"}
-                {r.free_delivery_above && r.delivery_fee ? ` (free above ${formatInr(r.free_delivery_above)})` : ""} · {r.delivery_mode === "self" ? "delivered by the shop" : "delivered by RationMart"}
+                {word("sections.minimumOrder")}{formatInr(r.min_order_amount)}{word("sections.delivery")}{r.delivery_fee ? formatInr(r.delivery_fee) : word("sections.free")}
+                {r.free_delivery_above && r.delivery_fee ? word("sections.freeAbove", { free_delivery_above: formatInr(r.free_delivery_above) }) : ""} · {r.delivery_mode === "self" ? word("sections.deliveredByTheShop") : word("sections.deliveredByRationmart")}
               </p>
-              <Button className="mt-3" size="sm" onClick={() => choose(r)}>Shop here</Button>
+              <Button className="mt-3" size="sm" onClick={() => choose(r)}>{word("sections.shopHere")}</Button>
             </li>
           ))}
         </ul>

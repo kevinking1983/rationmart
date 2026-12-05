@@ -8,6 +8,7 @@ import { SectionHead } from "@/components/ui";
 import { makeStyles } from "@/lib/theme";
 
 import { LazyBlock } from "./lazy";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -31,7 +32,7 @@ export function CategoriesGrid({ tree, personal }: { tree: CategoryNode[]; perso
   if (!groups.length) return null;
   return (
     <View>
-      <SectionHead title="Shop by category" subtitle="Every category, as in the Categories tab" />
+      <SectionHead title={word("home.shopByCategory")} subtitle={word("home.everyCategoryAsIn")} />
       {groups.map((dept) =>
         dept.children.length ? (
           <LazyBlock key={dept.id} placeholder={(tileWidth + 40) * Math.ceil(dept.children.length / 4) + 30}>
@@ -44,8 +45,8 @@ export function CategoriesGrid({ tree, personal }: { tree: CategoryNode[]; perso
           </LazyBlock>
         ) : null,
       )}
-      <Pressable onPress={() => router.navigate("/(tabs)/categories")} hitSlop={10} style={s.all} accessibilityRole="button" accessibilityLabel="See all categories">
-        <Text style={s.allText}>See all categories ›</Text>
+      <Pressable onPress={() => router.navigate("/(tabs)/categories")} hitSlop={10} style={s.all} accessibilityRole="button" accessibilityLabel={word("home.seeAllCategories")}>
+        <Text style={s.allText}>{word("home.seeAllCategories2")}</Text>
       </Pressable>
     </View>
   );

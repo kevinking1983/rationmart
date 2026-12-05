@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { makeStyles } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -17,7 +18,7 @@ const useStyles = makeStyles((c, t) =>
  * A section's title, a short line under it, and "See all ›" on the right (the mockup's rows).
  * Say why the row is there ("Your regulars, one tap away"); keep it warm and never pushy.
  */
-export function SectionHead({ title, subtitle, action = "See all", onAction, first }: {
+export function SectionHead({ title, subtitle, action = word("ui.seeAll"), onAction, first }: {
   title: string;
   subtitle?: string;
   /** The link's words ("See all", "More", "Shop fresh"); " ›" is added. */

@@ -9,11 +9,12 @@ import { useRequireLogin } from "@/components/account/useRequireLogin";
 import { Button, Segmented } from "@/components/ui";
 import { discoverApi } from "@/lib/api";
 import { useBusinessProfile } from "@/lib/b2b";
+import { word } from "@ration/shared/src/words";
 
 const OFFERS: { value: OffersFrequency; label: string }[] = [
-  { value: "off", label: "Off" },
-  { value: "weekly", label: "Weekly" },
-  { value: "daily", label: "Daily" },
+  { value: "off", label: word("account.off2") },
+  { value: "weekly", label: word("account.weekly") },
+  { value: "daily", label: word("account.daily") },
 ];
 
 /**
@@ -38,23 +39,23 @@ export default function NotificationsPage() {
   const hasBusiness = !!useBusinessProfile(!!userId).data;
   return (
     <div className="mx-auto max-w-2xl space-y-4 py-6">
-      <PageHead title="Notifications" sub="What we may tell you, on your phone and here." back="/account" />
+      <PageHead title={word("account.notifications")} sub={word("account.whatWeMayTellYou")} back="/account" />
       {prefs.isError ? (
-        <p className="text-body text-danger-ink">Couldn&apos;t load your choices. <button type="button" className="cursor-pointer font-bold underline" onClick={() => void prefs.refetch()}>Try again</button></p>
+        <p className="text-body text-danger-ink">{word("account.couldnTLoadYour")}<button type="button" className="cursor-pointer font-bold underline" onClick={() => void prefs.refetch()}>{word("common.tryAgain")}</button></p>
       ) : !p ? <Skeleton className="h-48" /> : (
-        <Group label="Notifications">
+        <Group label={word("account.notifications")}>
           <li className="px-4 py-3">
             <Toggle checked={p.order_updates} disabled={save.isPending}
               onChange={(on) => (on ? save.mutate({ order_updates: true }) : setAsking(true))}
-              label={<span className="text-card-title font-extrabold">Order updates</span>}
-              sub="Packed, on the way, at your door, and anything that needs you" />
+              label={<span className="text-card-title font-extrabold">{word("account.orderUpdates")}</span>}
+              sub={word("account.packedOnTheWay")} />
             {asking ? (
-              <div className="mt-3 rounded-card bg-cream p-3" role="alertdialog" aria-label="Turn off order updates?">
-                <p className="text-label font-bold text-ink">Turn off order updates?</p>
-                <p className="mt-0.5 text-caption text-muted">You won&apos;t hear when your order is on the way or at your door. You can still follow it on the order page.</p>
+              <div className="mt-3 rounded-card bg-cream p-3" role="alertdialog" aria-label={word("account.turnOffOrderUpdates")}>
+                <p className="text-label font-bold text-ink">{word("account.turnOffOrderUpdates")}</p>
+                <p className="mt-0.5 text-caption text-muted">{word("account.youWonTHear")}</p>
                 <div className="mt-2 flex gap-2">
-                  <Button size="sm" variant="secondary" onClick={() => setAsking(false)}>Keep them on</Button>
-                  <Button size="sm" variant="ghost" loading={save.isPending} onClick={() => save.mutate({ order_updates: false })}>Turn off</Button>
+                  <Button size="sm" variant="secondary" onClick={() => setAsking(false)}>{word("account.keepThemOn")}</Button>
+                  <Button size="sm" variant="ghost" loading={save.isPending} onClick={() => save.mutate({ order_updates: false })}>{word("account.turnOff")}</Button>
                 </div>
               </div>
             ) : null}
@@ -63,23 +64,23 @@ export default function NotificationsPage() {
           {hasBusiness ? (
             <li className="flex flex-wrap items-center gap-3 px-4 py-3">
               <div className="min-w-0 flex-1 basis-40">
-                <p className="text-card-title font-extrabold leading-tight">Business messages</p>
+                <p className="text-card-title font-extrabold leading-tight">{word("account.businessMessages")}</p>
                 <p className="mt-0.5 text-caption text-muted">{BUSINESS_MESSAGES_LINE}</p>
               </div>
-              <span className="text-label font-extrabold text-muted">Always on</span>
+              <span className="text-label font-extrabold text-muted">{word("account.alwaysOn")}</span>
             </li>
           ) : null}
           <li className="flex flex-wrap items-center gap-3 px-4 py-3">
             <div className="min-w-0 flex-1 basis-40">
-              <p className="text-card-title font-extrabold leading-tight">Offers</p>
-              <p className="mt-0.5 text-caption text-muted">Deals and new arrivals, never more often than this</p>
+              <p className="text-card-title font-extrabold leading-tight">{word("account.offers")}</p>
+              <p className="mt-0.5 text-caption text-muted">{word("account.dealsAndNewArrivals")}</p>
             </div>
-            <Segmented options={OFFERS} value={p.offers} onChange={(offers) => save.mutate({ offers })} label="How often offers may come" className="w-52" />
+            <Segmented options={OFFERS} value={p.offers} onChange={(offers) => save.mutate({ offers })} label={word("account.howOftenOffersMay")} className="w-52" />
           </li>
         </Group>
       )}
-      {save.isError ? <p className="text-caption text-danger-ink" role="alert">Couldn&apos;t save that. Check your internet and try again.</p> : null}
-      <p className="px-1 text-caption text-muted">Your phone shows notifications from the RationMart app; on the website you see them on the order page.</p>
+      {save.isError ? <p className="text-caption text-danger-ink" role="alert">{word("account.couldnTSaveThat")}</p> : null}
+      <p className="px-1 text-caption text-muted">{word("account.yourPhoneShowsNotifications")}</p>
     </div>
   );
 }

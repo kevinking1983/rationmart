@@ -15,6 +15,7 @@ import { useCloseLocation } from "@/lib/nav";
 import { queryKeys } from "@/lib/query";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 const labelIcon: Record<Address["label"], keyof typeof Ionicons.glyphMap> = {
   home: "home-outline",
@@ -100,7 +101,7 @@ export default function LocationScreen() {
       await setLocation(await maps.placeDetails(s.id));
       router.push({ pathname: "/location/confirm", params: kindParam });
     } catch {
-      setPickError("Could not open that place. Try another result or search again.");
+      setPickError(word("location.couldNotOpenThat"));
     } finally {
       setBusy(null);
     }
@@ -113,7 +114,7 @@ export default function LocationScreen() {
       await selectSavedAddress(a);
       close();
     } catch {
-      setPickError("Could not switch to that address. Try again.");
+      setPickError(word("location.couldNotSwitchTo"));
     } finally {
       setBusy(null);
     }
@@ -124,17 +125,17 @@ export default function LocationScreen() {
   return (
     <Screen edges={["top", "bottom"]} padded={false} keyboard>
       <View style={styles.header}>
-        <Pressable onPress={close} hitSlop={14} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Close">
+        <Pressable onPress={close} hitSlop={14} style={styles.iconButton} accessibilityRole="button" accessibilityLabel={word("common.close")}>
           <Ionicons name="close" size={26} color={c.ink} />
         </Pressable>
-        <Typography variant="heading" accessibilityRole="header">{forFamily ? "Where does your family live?" : "Set delivery location"}</Typography>
+        <Typography variant="heading" accessibilityRole="header">{forFamily ? word("location.whereDoesYourFamily") : word("common.setDeliveryLocation")}</Typography>
         <View style={styles.iconButton} />
       </View>
 
       <View style={styles.search}>
         <TextField
-          accessibilityLabel="Search for your area or street"
-          placeholder="Search for area, street name..."
+          accessibilityLabel={word("location.searchForYourArea")}
+          placeholder={word("location.searchForAreaStreet")}
           value={query}
           onChangeText={setQuery}
           prefix={<Ionicons name="search" size={18} color={c.muted} />}
@@ -142,7 +143,7 @@ export default function LocationScreen() {
             searching ? (
               <ActivityIndicator size="small" color={c.primaryInk} />
             ) : query ? (
-              <Pressable onPress={() => setQuery("")} hitSlop={12} accessibilityRole="button" accessibilityLabel="Clear search">
+              <Pressable onPress={() => setQuery("")} hitSlop={12} accessibilityRole="button" accessibilityLabel={word("common.clearSearch")}>
                 <Ionicons name="close-circle" size={20} color={c.muted} />
               </Pressable>
             ) : undefined
@@ -151,7 +152,7 @@ export default function LocationScreen() {
           returnKeyType="search"
         />
         {query.trim().length > 0 && query.trim().length < 3 ? (
-          <Typography variant="caption" tone="muted" style={styles.hint}>Type at least 3 letters to search.</Typography>
+          <Typography variant="caption" tone="muted" style={styles.hint}>{word("location.typeAtLeast3")}</Typography>
         ) : null}
       </View>
 
@@ -184,7 +185,7 @@ export default function LocationScreen() {
           ListEmptyComponent={
             searching ? undefined : (
               <Typography tone={searchError ? "danger" : "muted"} center style={styles.empty}>
-                {searchError ?? "No places found. Try a nearby landmark, area or street name."}
+                {searchError ?? word("location.noPlacesFoundTry")}
               </Typography>
             )
           }
@@ -202,15 +203,15 @@ export default function LocationScreen() {
                 style={({ pressed }) => [styles.current, pressed && styles.pressed]}
                 disabled={busy !== null}
                 accessibilityRole="button"
-                accessibilityLabel="Use my current location"
+                accessibilityLabel={word("common.useMyCurrentLocation")}
                 accessibilityState={{ busy: locating, disabled: busy !== null }}
               >
                 <View style={styles.currentIcon}>
                   {locating ? <ActivityIndicator color={c.primaryInk} /> : <Ionicons name="navigate" size={20} color={c.primaryInk} />}
                 </View>
                 <View style={styles.rowBody}>
-                  <Typography weight="semibold" style={{ color: c.primaryInk }}>Use my current location</Typography>
-                  <Typography variant="caption" tone="muted">{locating ? "Finding you… this can take a few seconds" : "Using your phone's GPS"}</Typography>
+                  <Typography weight="semibold" style={{ color: c.primaryInk }}>{word("common.useMyCurrentLocation")}</Typography>
+                  <Typography variant="caption" tone="muted">{locating ? word("location.findingYouThisCan") : word("location.usingYourPhoneS")}</Typography>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={c.muted} />
               </Pressable>
@@ -220,15 +221,15 @@ export default function LocationScreen() {
                   style={({ pressed }) => [styles.current, pressed && styles.pressed]}
                   disabled={busy !== null}
                   accessibilityRole="button"
-                  accessibilityLabel="Pick your location on the map"
+                  accessibilityLabel={word("location.pickYourLocationOn")}
                   accessibilityState={{ busy: busy === "map", disabled: busy !== null }}
                 >
                   <View style={styles.currentIcon}>
                     {busy === "map" ? <ActivityIndicator color={c.primaryInk} /> : <Ionicons name="map-outline" size={20} color={c.primaryInk} />}
                   </View>
                   <View style={styles.rowBody}>
-                    <Typography weight="semibold" style={{ color: c.primaryInk }}>Pick on the map</Typography>
-                    <Typography variant="caption" tone="muted">Drag the pin to your door</Typography>
+                    <Typography weight="semibold" style={{ color: c.primaryInk }}>{word("location.pickOnTheMap")}</Typography>
+                    <Typography variant="caption" tone="muted">{word("location.dragThePinToYour")}</Typography>
                   </View>
                   <Ionicons name="chevron-forward" size={18} color={c.muted} />
                 </Pressable>
@@ -237,13 +238,13 @@ export default function LocationScreen() {
                 <View style={styles.errorBox} accessibilityLiveRegion="polite">
                   <Typography variant="caption" tone="danger" center>{error}</Typography>
                   {errorCode === "blocked" ? (
-                    <Button title="Open Settings" size="sm" variant="secondary" onPress={() => void Linking.openSettings()} />
+                    <Button title={word("location.openSettings")} size="sm" variant="secondary" onPress={() => void Linking.openSettings()} />
                   ) : errorCode === "denied" || errorCode === "off" || errorCode === "timeout" ? (
-                    <Button title="Try again" size="sm" variant="secondary" onPress={onDevice} />
+                    <Button title={word("common.tryAgain")} size="sm" variant="secondary" onPress={onDevice} />
                   ) : null}
                 </View>
               ) : null}
-              {addresses.data?.length ? <Typography variant="label" tone="muted" style={styles.section}>SAVED ADDRESSES</Typography> : null}
+              {addresses.data?.length ? <Typography variant="label" tone="muted" style={styles.section}>{word("location.savedAddresses")}</Typography> : null}
             </View>
           }
           renderItem={({ item }) => (
@@ -254,7 +255,7 @@ export default function LocationScreen() {
                 style={({ pressed }) => [styles.row, styles.savedMain, pressed && styles.pressed]}
                 android_ripple={{ color: c.mint }}
                 accessibilityRole="button"
-                accessibilityLabel={`Deliver to ${addressTitle(item)}, ${addressText(item)}`}
+                accessibilityLabel={word("location.deliverTo", { item: addressTitle(item), item2: addressText(item) })}
               >
                 <Ionicons name={item.kind === "family" ? "heart-outline" : item.kind === "someone_else" ? "person-outline" : labelIcon[item.label]} size={20} color={c.muted} />
                 <View style={styles.rowBody}>
@@ -269,7 +270,7 @@ export default function LocationScreen() {
                 hitSlop={8}
                 style={styles.edit}
                 accessibilityRole="button"
-                accessibilityLabel={`Edit ${addressTitle(item)} address`}
+                accessibilityLabel={word("location.editAddress4", { item: addressTitle(item) })}
               >
                 <Ionicons name="create-outline" size={20} color={c.primaryInk} />
               </Pressable>
@@ -281,14 +282,14 @@ export default function LocationScreen() {
               <ActivityIndicator color={c.primaryInk} style={styles.empty} />
             ) : addresses.isError ? (
               <View style={styles.emptyBox}>
-                <Typography tone="danger" center>Could not load your saved addresses.</Typography>
-                <Button title="Try again" size="sm" variant="secondary" onPress={() => void addresses.refetch()} />
+                <Typography tone="danger" center>{word("location.couldNotLoadYour")}</Typography>
+                <Button title={word("common.tryAgain")} size="sm" variant="secondary" onPress={() => void addresses.refetch()} />
               </View>
             ) : (
               <Typography tone="muted" center style={styles.empty}>
                 {userId
-                  ? "No saved addresses yet. Use your current location or search above."
-                  : "Use your current location, pick on the map or search above. Nothing is saved until you log in; your saved addresses show here after."}
+                  ? word("location.noSavedAddressesYet")
+                  : word("location.useYourCurrentLocation")}
               </Typography>
             )
           }

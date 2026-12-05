@@ -23,6 +23,7 @@ import { webTimer } from "@/lib/speed";
 import { useLocation } from "@/stores/location";
 import { useAssistantLang, useMicBusy, useVoice } from "@/stores/voice";
 import { useRecentSearches } from "@/stores/recentSearches";
+import { word } from "@ration/shared/src/words";
 
 /** An AI search or product-photo answer, shown above the normal results. */
 type AiAnswer = { id: string | null; note: string; ids: string[]; searches?: string[]; used: boolean; query: string; feature: AiReportFeature };
@@ -59,7 +60,7 @@ function AiTools({ storeId, q, lens }: { storeId: string; q: string; lens: boole
     try {
       setAi(await work());
     } catch (e) {
-      setError(`${describeAiError(e)} Showing the normal search.`);
+      setError(word("search.showingTheNormalSearch", { e: describeAiError(e) }));
     } finally {
       setBusy(false);
     }
@@ -78,7 +79,7 @@ function AiTools({ storeId, q, lens }: { storeId: string; q: string; lens: boole
           try {
             const r = await aiApi.lensSearch(storeId, image);
             const read = r.output.read_text.length ? ` Read on the pack: ${r.output.read_text.join(" ")}.` : "";
-            const note = r.output.not_indexed ? "Lens is still learning the catalogue's photos. Try again later, or type a search." : `The closest-looking products here, the best match first.${read}`;
+            const note = r.output.not_indexed ? word("search.lensIsStillLearning") : word("search.theClosestLookingProducts", { read });
             return { id: r.recommendation_id, note, ids: r.output.product_ids, used: false, query: q, feature: "lens_search" };
           } catch (e) {
             if (!(photoOn && isVisionUnavailable(e))) throw e;
@@ -136,32 +137,32 @@ function AiTools({ storeId, q, lens }: { storeId: string; q: string; lens: boole
       {/* Find by photo (the home's Lens tile opens search?lens=1): the camera first, big. */}
       {lens && (photoOn || lensOn) && !shown ? (
         <section className="rounded-tile border border-line bg-card p-3.5">
-          <p className="flex items-center gap-2"><span className="text-small font-extrabold tracking-[0.06em] text-mint-ink">FIND BY PHOTO</span><AiBadge /></p>
+          <p className="flex items-center gap-2"><span className="text-small font-extrabold tracking-[0.06em] text-mint-ink">{word("common.findByPhoto")}</span><AiBadge /></p>
           <label className="mt-2.5 grid h-44 cursor-pointer place-items-center rounded-box border-2 border-dashed border-gold bg-primary-dark text-center text-label font-bold text-on-primary">
-            {busy ? <span className="inline-flex items-center gap-2"><Spinner className="!border-on-primary !border-t-transparent" /> Looking…</span> : <span>Point the camera at a pack<span className="block text-caption font-normal text-on-primary-muted">or choose a photo</span></span>}
+            {busy ? <span className="inline-flex items-center gap-2"><Spinner className="!border-on-primary !border-t-transparent" />{word("search.looking")}</span> : <span>{word("common.pointTheCameraAt")}<span className="block text-caption font-normal text-on-primary-muted">{word("search.orChooseAPhoto")}</span></span>}
             {photoInput}
           </label>
-          <p className="mt-2 text-small text-muted">The photo is read by AI to find the closest products here, and not kept.</p>
+          <p className="mt-2 text-small text-muted">{word("search.thePhotoIsRead")}</p>
         </section>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
         {smartOn && q.length >= 2 && !shown ? (
           <button type="button" onClick={() => void ask()} disabled={busy}
             className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 text-label font-semibold ${looksLikeRequest(q) ? "border-gold bg-cream text-ink" : "border-line bg-card text-ink hover:bg-sunken"}`}
-            aria-label={`Ask RationMart AI: ${q}`}>
+            aria-label={word("search.askRationmartAi2", { q })}>
             <AiBadge />
-            Ask: “{q}”
+            {word("search.ask")}{q}”
             {busy ? <Spinner className="h-4 w-4" /> : null}
           </button>
         ) : null}
         {voiceOn && mic ? (
           <button type="button" onClick={dictate} className="min-h-11 cursor-pointer rounded-xl border-[1.5px] border-primary-ink px-3 text-label font-bold text-primary-ink hover:bg-mint" aria-pressed={listening}>
-            {listening ? "Listening… tap to stop" : "Search by voice"}
+            {listening ? word("common.listeningTapToStop2") : word("search.searchByVoice")}
           </button>
         ) : null}
         {(photoOn || lensOn) && !lens ? (
           <label className="flex min-h-11 cursor-pointer items-center rounded-xl border-[1.5px] border-primary-ink px-3 text-label font-bold text-primary-ink hover:bg-mint">
-            {lensOn ? "Lens: search with a photo" : "Find a product from a photo"}
+            {lensOn ? word("search.lensSearchWithA") : word("search.findAProductFrom")}
             {photoInput}
           </label>
         ) : null}
@@ -172,7 +173,7 @@ function AiTools({ storeId, q, lens }: { storeId: string; q: string; lens: boole
         <AiResults storeId={storeId} note={shown.note} ids={shown.ids} searches={shown.searches}
           onSearch={(t) => { drop(null); router.push(`/search?q=${encodeURIComponent(t)}`); }}
           onAdded={used} onReject={() => drop("rejected")}
-          report={{ feature: shown.feature, asked: shown.feature === "smart_search" ? shown.query : "(a photo, not kept)", recommendationId: shown.id }} />
+          report={{ feature: shown.feature, asked: shown.feature === "smart_search" ? shown.query : word("common.aPhotoNotKept"), recommendationId: shown.id }} />
       ) : null}
     </div>
   );
@@ -186,7 +187,7 @@ function Suggested() {
   if (words.length < 3) return null;
   return (
     <section aria-labelledby="suggested-searches" className="mt-5">
-      <h2 id="suggested-searches" className="text-label font-bold text-muted">Popular in the shop</h2>
+      <h2 id="suggested-searches" className="text-label font-bold text-muted">{word("search.popularInTheShop")}</h2>
       <ul className="mt-2 flex flex-wrap gap-2">
         {words.map((t) => <li key={t}><Pill href={`/search?q=${encodeURIComponent(t)}`}>{t}</Pill></li>)}
       </ul>
@@ -202,8 +203,8 @@ function ReadyForYou({ storeId, ready }: { storeId: string; ready: string[] }) {
   const store = storeIdOf(storeId);
   const items = useQuery({ queryKey: ["ready-for-you", store, ready.join(",")], queryFn: () => catalogApi.byIds(store!, ready), enabled: !!store && ready.length > 0, staleTime: 60_000 });
   return (
-    <Rail items={items.data} min={1} head={{ title: "Ready for you", subtitle: "Your regular items, first" }} keyOf={(p) => p.id}
-      render={(p) => <ProductCard product={p} tag={{ label: "Your regular", tone: "mint" }} />} />
+    <Rail items={items.data} min={1} head={{ title: word("search.readyForYou"), subtitle: word("search.yourRegularItemsFirst") }} keyOf={(p) => p.id}
+      render={(p) => <ProductCard product={p} tag={{ label: word("common.yourRegular"), tone: "mint" }} />} />
   );
 }
 
@@ -242,7 +243,7 @@ function Results({ storeId }: { storeId: string }) {
     <div className="space-y-4 py-5">
       {/* The AI tools search a store: not before a location is set (the default list, 0098). */}
       {storeIdOf(storeId) ? <AiTools storeId={storeId} q={q} lens={lens} /> : lens ? (
-        <p className="rounded-tile bg-mint p-3.5 text-body">Find by photo looks through your nearest store&apos;s shelves. Set your delivery location first, then point the camera at a pack.</p>
+        <p className="rounded-tile bg-mint p-3.5 text-body">{word("search.findByPhotoLooks")}</p>
       ) : null}
       {ready.length > 0 && q.length >= 2 ? <ReadyForYou storeId={storeId} ready={ready} /> : null}
       {q.length < 2 ? (
@@ -250,8 +251,8 @@ function Results({ storeId }: { storeId: string }) {
           {recent.list.length ? (
             <section aria-labelledby="recent-searches">
               <div className="flex items-center gap-3">
-                <h2 id="recent-searches" className="text-label font-bold text-muted">Recent searches</h2>
-                <button type="button" className="cursor-pointer text-label font-bold text-primary-ink" onClick={recent.clear}>Clear</button>
+                <h2 id="recent-searches" className="text-label font-bold text-muted">{word("search.recentSearches2")}</h2>
+                <button type="button" className="cursor-pointer text-label font-bold text-primary-ink" onClick={recent.clear}>{word("common.clear")}</button>
               </div>
               <ul className="mt-2 flex flex-wrap gap-2">
                 {recent.list.map((t) => <li key={t}><Pill href={`/search?q=${encodeURIComponent(t)}`}>{t}</Pill></li>)}
@@ -259,13 +260,13 @@ function Results({ storeId }: { storeId: string }) {
             </section>
           ) : null}
           <Suggested />
-          {lens ? null : <p className="pt-4 text-center text-body text-muted">Search for milk, atta, chips or your favourite brand, or ask in a sentence.</p>}
+          {lens ? null : <p className="pt-4 text-center text-body text-muted">{word("search.searchForMilkAtta")}</p>}
         </>
       ) : results.isLoading ? (
         <div className="py-20 text-center"><Spinner /></div>
       ) : list.length ? (
         <div>
-          <h1 className="mb-3 text-section font-extrabold sm:text-title lg:text-[1.5rem]">Showing results for “{q}”<span className="ml-2 text-caption font-normal text-muted lg:text-body">{shown.length} {shown.length === 1 ? "item" : "items"}</span></h1>
+          <h1 className="mb-3 text-section font-extrabold sm:text-title lg:text-[1.5rem]">{word("search.showingResultsFor2")}{q}”<span className="ml-2 text-caption font-normal text-muted lg:text-body">{shown.length} {shown.length === 1 ? word("common.item3") : word("common.items2")}</span></h1>
           {/* A laptop: the filters as a panel on the left of the results (the mockup); a phone and a tablet: the Filters sheet. */}
           <div className="lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start lg:gap-6">
           <FilterPanel groups={groups} value={value} onChange={(v) => setFilters({ q, v })} className="hidden lg:sticky lg:top-56 lg:block xl:top-40" />
@@ -277,8 +278,8 @@ function Results({ storeId }: { storeId: string }) {
             </div>
           ) : (
             <div className="py-10 text-center">
-              <p className="text-section font-extrabold">Nothing matches these filters</p>
-              <button type="button" className="mt-2 cursor-pointer text-label font-bold text-primary-ink underline" onClick={() => setFilters({ q, v: {} })}>Clear all filters</button>
+              <p className="text-section font-extrabold">{word("common.nothingMatchesTheseFilters")}</p>
+              <button type="button" className="mt-2 cursor-pointer text-label font-bold text-primary-ink underline" onClick={() => setFilters({ q, v: {} })}>{word("search.clearAllFilters")}</button>
             </div>
           )}
           <RequestIt initial={q} className="mt-5 sm:mt-[var(--section-gap)]" />
@@ -287,11 +288,11 @@ function Results({ storeId }: { storeId: string }) {
         </div>
       ) : (
         <div className="py-8 text-center">
-          <h1 className="text-section font-extrabold">No results for “{q}”</h1>
-          <p className="mx-auto mt-1 max-w-sm text-body text-muted">Try a different spelling, or tell us what you were looking for and we&apos;ll let you know when it&apos;s in.</p>
+          <h1 className="text-section font-extrabold">{word("search.noResultsFor")}{q}”</h1>
+          <p className="mx-auto mt-1 max-w-sm text-body text-muted">{word("search.tryADifferentSpelling")}</p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <RequestButton q={q} open={asking} setOpen={setAsking} />
-            <Link href="/categories" className="inline-flex h-11 items-center rounded-xl border-[1.5px] border-primary-ink px-4 text-label font-extrabold text-primary-ink hover:bg-mint">Browse categories</Link>
+            <Link href="/categories" className="inline-flex h-11 items-center rounded-xl border-[1.5px] border-primary-ink px-4 text-label font-extrabold text-primary-ink hover:bg-mint">{word("search.browseCategories")}</Link>
           </div>
           <Suggested />
         </div>
@@ -303,10 +304,10 @@ function Results({ storeId }: { storeId: string }) {
 /** "Request it" on no results (visitors log in first). */
 function RequestButton({ q, open, setOpen }: { q: string; open: boolean; setOpen: (v: boolean) => void }) {
   const userId = useUserId();
-  if (!userId) return <Link href={`/login?next=${encodeURIComponent(`/search?q=${q}`)}`} className="inline-flex h-11 items-center rounded-xl bg-gold px-4 text-label font-extrabold text-on-gold">Request it</Link>;
+  if (!userId) return <Link href={`/login?next=${encodeURIComponent(`/search?q=${q}`)}`} className="inline-flex h-11 items-center rounded-xl bg-gold px-4 text-label font-extrabold text-on-gold">{word("common.requestIt")}</Link>;
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-gold px-4 text-label font-extrabold text-on-gold hover:brightness-95">Request it</button>
+      <button type="button" onClick={() => setOpen(true)} className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-gold px-4 text-label font-extrabold text-on-gold hover:brightness-95">{word("common.requestIt")}</button>
       <RequestSheet key={q} open={open} onClose={() => setOpen(false)} initial={q} />
     </>
   );

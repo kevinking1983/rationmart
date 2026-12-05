@@ -13,6 +13,7 @@ import { Button, Chip, Screen } from "@/components/ui";
 import { dishesApi } from "@/lib/api/dishes";
 import { useTheme } from "@/lib/theme";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 /** "Veg · about 40 minutes". */
 const dishLine = (d: Pick<DishCard, "is_veg" | "minutes" | "short_line">) =>
@@ -67,32 +68,32 @@ export default function CookScreen() {
   return (
     <Screen padded={false}>
       <ScrollView contentContainerStyle={{ paddingBottom: bottomSpace + 24 }} showsVerticalScrollIndicator={false}>
-        <ScreenTitle title="Cook tonight" sub="Pick a dish. We list what you need, minus what you already have." />
+        <ScreenTitle title={word("common.cookTonight")} sub={word("cook.pickADishWe")} />
         {closeNames.length ? (
           <View style={[s.hint, { marginHorizontal: 16 }]}>
             <Text style={s.hintText}>
-              <Text style={s.bold}>Ideas for tonight: </Text>{joinNames(closeNames)} {closeNames.length === 1 ? "needs" : "need"} only a couple of items.
+              <Text style={s.bold}>{word("cook.ideasForTonight2")}</Text>{joinNames(closeNames)} {closeNames.length === 1 ? word("cook.needs") : word("cook.need")}{word("cook.onlyACoupleOf")}
             </Text>
           </View>
         ) : null}
 
-        {all.isLoading ? <ActivityIndicator color={c.primaryInk} style={{ marginTop: 32 }} accessibilityLabel="Loading" /> : null}
+        {all.isLoading ? <ActivityIndicator color={c.primaryInk} style={{ marginTop: 32 }} accessibilityLabel={word("common.loading")} /> : null}
         {all.isError ? (
           <View style={s.box}>
-            <Text style={s.hintText}>Couldn&apos;t load the dishes just now.</Text>
-            <Button title="Try again" size="sm" variant="secondary" style={{ marginTop: 10, alignSelf: "flex-start" }} onPress={() => void all.refetch()} />
+            <Text style={s.hintText}>{word("cook.couldnTLoadThe")}</Text>
+            <Button title={word("common.tryAgain")} size="sm" variant="secondary" style={{ marginTop: 10, alignSelf: "flex-start" }} onPress={() => void all.refetch()} />
           </View>
         ) : null}
 
         {meals.length > 1 ? (
-          <View style={s.chips} accessibilityRole="radiogroup" accessibilityLabel="Meal">
+          <View style={s.chips} accessibilityRole="radiogroup" accessibilityLabel={word("common.meal")}>
             {meals.map((m) => (
               <Chip key={m} label={MEAL_LABEL[m]} selected={m === meal} onPress={() => { setMeal(m); setDishId(null); setPeople(null); }} />
             ))}
           </View>
         ) : null}
         {forMeal.length ? (
-          <View style={s.chips} accessibilityRole="radiogroup" accessibilityLabel="Dish">
+          <View style={s.chips} accessibilityRole="radiogroup" accessibilityLabel={word("common.dish")}>
             {forMeal.map((d) => (
               <Chip key={d.dish_id} label={d.name} selected={d.dish_id === dish?.dish_id} onPress={() => pick(d)} />
             ))}
@@ -103,31 +104,31 @@ export default function CookScreen() {
           <View style={s.box}>
             <View style={s.boxHead}>
               <View style={{ flex: 1 }}>
-                <Text style={s.dishName}>{dish.name} for {count}</Text>
+                <Text style={s.dishName}>{dish.name}{word("common.for")}{count}</Text>
                 <Text style={s.sub}>{dishLine(dish)}</Text>
               </View>
               <PeopleStepper value={count} onChange={setPeople} />
             </View>
-            {plan.isLoading ? <ActivityIndicator color={c.primaryInk} style={{ marginVertical: 24 }} accessibilityLabel="Loading the list" /> : null}
-            {plan.isError ? <Text style={s.muted}>Couldn&apos;t make the list just now. Pull down or pick the dish again.</Text> : null}
+            {plan.isLoading ? <ActivityIndicator color={c.primaryInk} style={{ marginVertical: 24 }} accessibilityLabel={word("common.loadingTheList")} /> : null}
+            {plan.isError ? <Text style={s.muted}>{word("cook.couldnTMakeThe")}</Text> : null}
             <PlanList lines={lines} ticked={ticked} onToggle={toggle} />
-            {plan.data && !store ? <Text style={s.muted}>Set your delivery location to see what&apos;s in stock near you and add it to your cart.</Text> : null}
-            {plan.data?.unavailable.length ? <Text style={s.muted}>Not in stock here right now: {joinNames(plan.data.unavailable, 4)}.</Text> : null}
+            {plan.data && !store ? <Text style={s.muted}>{word("common.setYourDeliveryLocationToSee")}</Text> : null}
+            {plan.data?.unavailable.length ? <Text style={s.muted}>{word("common.notInStockHere")}{joinNames(plan.data.unavailable, 4)}.</Text> : null}
             {store ? (
               <Button
-                title={chosen ? `Add ${chosen} ${chosen === 1 ? "item" : "items"} · ${rupees(total)}` : "Tick what you need"}
+                title={chosen ? word("cook.add", { chosen, value: chosen === 1 ? word("common.item3") : word("common.items2"), total: rupees(total) }) : word("common.tickWhatYouNeed")}
                 disabled={!chosen}
                 loading={adder.busy}
                 style={{ marginTop: 12 }}
                 onPress={() => void adder.run(() => addLines(planCartLines(lines, ticked)))}
               />
             ) : (
-              <Button title="Set delivery location" style={{ marginTop: 12 }} onPress={() => router.push("/location")} />
+              <Button title={word("common.setDeliveryLocation")} style={{ marginTop: 12 }} onPress={() => router.push("/location")} />
             )}
             {adder.note ? <Text style={s.note} accessibilityLiveRegion="polite">{adder.note}</Text> : null}
             {easyMode ? null : (
               <Pressable onPress={() => router.push({ pathname: "/meal-plan", params: { people: String(count) } })} accessibilityRole="button">
-                <Text style={s.link}>Plan the whole week instead ›</Text>
+                <Text style={s.link}>{word("cook.planTheWholeWeek")}</Text>
               </Pressable>
             )}
           </View>

@@ -8,6 +8,7 @@ import { useAiFeature } from "@/lib/api/ai";
 import { canListen, listen, microphoneAllowed } from "@/lib/speech";
 import { makeStyles } from "@/lib/theme";
 import { useAssistantLang, useMicBusy, useVoice } from "@/stores/voice";
+import { word } from "@ration/shared/src/words";
 
 /**
  * "Mira" (the wake phrase, decided 28 Nov 2026): listens for it only while the app is open on screen, only after the
@@ -103,9 +104,9 @@ export function WakeListener() {
   // The clear "Listening" sign while it waits for its name (decided 28 Nov 2026); taps go through it.
   if (!enabled || !listening) return null;
   return (
-    <View style={[s.sign, { bottom: insets.bottom + 68 }]} pointerEvents="none" accessible accessibilityLabel="Listening for Mira" accessibilityLiveRegion="polite">
+    <View style={[s.sign, { bottom: insets.bottom + 68 }]} pointerEvents="none" accessible accessibilityLabel={word("assistant.listeningForMira")} accessibilityLiveRegion="polite">
       <View style={s.dot} />
-      <Text style={s.text}>Listening for “Mira”</Text>
+      <Text style={s.text}>{word("assistant.listeningForMira2")}</Text>
     </View>
   );
 }

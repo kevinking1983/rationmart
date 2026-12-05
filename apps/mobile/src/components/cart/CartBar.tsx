@@ -11,6 +11,7 @@ import { formatInr } from "@ration/shared";
 import { freeDeliveryLeft, type HomeStorePackage } from "@ration/api";
 // checkout build (point 26 C): the ways to pay fetched while the cart has items, so Checkout opens ready.
 import { usePrefetchPayments } from "@/lib/checkoutReady";
+import { word } from "@ration/shared/src/words";
 
 /**
  * Space to leave under scrolling content so its last row is not hidden behind the CartBar (and,
@@ -51,15 +52,15 @@ export function CartBar({ bottom = 0, inTabs = false, fees, minimum = null }: {
         onPress={() => router.push("/cart")}
         style={({ pressed }) => [s.pill, pressed && { opacity: 0.9 }]}
         accessibilityRole="button"
-        accessibilityLabel={`View cart, ${items}, ${formatInr(subtotal)}${left ? `. ${formatInr(left)} more for free delivery` : ""}${minimum ? `. ${minimum}` : ""}`}
+        accessibilityLabel={word("cart.viewCart", { items, subtotal: formatInr(subtotal), value: left ? word("common.moreForFreeDelivery2", { left: formatInr(left) }) : "", value2: minimum ? `. ${minimum}` : "" })}
       >
         <View style={s.photo}>{last ? <ProductImage uri={last.image} size={38} style={{ borderRadius: 19 }} /> : null}</View>
         <View>
-          <Text style={s.title}>View cart</Text>
+          <Text style={s.title}>{word("common.viewCart")}</Text>
           <Text style={s.sub}>{items} · {formatInr(subtotal)}</Text>
           {left && fees ? (
             <>
-              <Text style={s.free}>{formatInr(left)} more for free delivery</Text>
+              <Text style={s.free}>{formatInr(left)}{word("common.moreForFreeDelivery")}</Text>
               <View style={s.track}><View style={[s.fill, { width: `${Math.min(100, Math.round((subtotal / fees.free_delivery_from) * 100))}%` }]} /></View>
             </>
           ) : null}

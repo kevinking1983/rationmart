@@ -14,6 +14,7 @@ import { dishesApi } from "@/lib/api/dishes";
 import { useSections } from "@/lib/api/sections";
 import { useTheme } from "@/lib/theme";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 /**
  * The festival planner (festival_plan, 0119): the coming festivals, the list for one of them for
@@ -60,14 +61,14 @@ export default function FestivalScreen() {
   return (
     <Screen padded={false}>
       <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: bottomSpace + 24 }} showsVerticalScrollIndicator={false}>
-        <ScreenTitle title="Festival planner" sub="The festivals coming up, and a list for each, ready when you are." />
+        <ScreenTitle title={word("common.festivalPlanner")} sub={word("festival.theFestivalsComingUp")} />
 
-        {coming.isLoading ? <ActivityIndicator color={c.primaryInk} style={{ marginTop: 32 }} accessibilityLabel="Loading" /> : null}
+        {coming.isLoading ? <ActivityIndicator color={c.primaryInk} style={{ marginTop: 32 }} accessibilityLabel={word("common.loading")} /> : null}
         {coming.data && !coming.data.length ? (
-          <View style={s.box}><Text style={s.hintText}>No festivals are planned just now. We&apos;ll have lists ready before the next one.</Text></View>
+          <View style={s.box}><Text style={s.hintText}>{word("festival.noFestivalsArePlanned")}</Text></View>
         ) : null}
         {(coming.data?.length ?? 0) > 1 ? (
-          <View style={s.chips} accessibilityRole="radiogroup" accessibilityLabel="Festival">
+          <View style={s.chips} accessibilityRole="radiogroup" accessibilityLabel={word("festival.festival")}>
             {coming.data!.map((x) => (
               <Chip key={x.festival_id} label={`${x.name} · ${shortDate(x.day)}`} selected={x.festival_id === chosen} onPress={() => setId(x.festival_id)} />
             ))}
@@ -84,10 +85,10 @@ export default function FestivalScreen() {
               <PeopleStepper value={people} onChange={setPeople} />
             </View>
             <PlanList lines={lines} ticked={ticked} onToggle={toggle} />
-            {f.unavailable.length ? <Text style={s.muted}>Not in stock here right now: {joinNames(f.unavailable, 4)}.</Text> : null}
+            {f.unavailable.length ? <Text style={s.muted}>{word("common.notInStockHere")}{joinNames(f.unavailable, 4)}.</Text> : null}
             {store ? (
               <Button
-                title={count ? `Add ${count} ${count === 1 ? "item" : "items"} · ${rupees(total)}` : "Tick what you need"}
+                title={count ? word("festival.add", { count, value: count === 1 ? word("common.item3") : word("common.items2"), total: rupees(total) }) : word("common.tickWhatYouNeed")}
                 disabled={!count}
                 loading={adder.busy}
                 style={{ marginTop: 12 }}
@@ -95,39 +96,39 @@ export default function FestivalScreen() {
               />
             ) : (
               <>
-                <Text style={s.muted}>Set your delivery location to see what&apos;s in stock near you and add it to your cart.</Text>
-                <Button title="Set delivery location" style={{ marginTop: 12 }} onPress={() => router.push("/location")} />
+                <Text style={s.muted}>{word("common.setYourDeliveryLocationToSee")}</Text>
+                <Button title={word("common.setDeliveryLocation")} style={{ marginTop: 12 }} onPress={() => router.push("/location")} />
               </>
             )}
             {adder.note ? <Text style={s.note} accessibilityLiveRegion="polite">{adder.note}</Text> : null}
           </View>
         ) : chosen && plan.isLoading ? (
-          <ActivityIndicator color={c.primaryInk} style={{ marginTop: 32 }} accessibilityLabel="Loading the list" />
+          <ActivityIndicator color={c.primaryInk} style={{ marginTop: 32 }} accessibilityLabel={word("common.loadingTheList")} />
         ) : null}
 
         {f && section === "ten_min" && twoDayOpen ? (
           <View style={[s.box, { backgroundColor: c.cream, borderColor: c.cream }]}>
-            <Text style={[s.hintText, s.bold]}>Buying in bulk for the festival?</Text>
-            <Text style={s.sub}>Bulk items come easy with 2-day delivery, in the slot you choose.</Text>
-            <Button title="Shop 2-day" size="sm" variant="secondary" style={{ marginTop: 10, alignSelf: "flex-start" }} onPress={() => setSection("two_day")} />
+            <Text style={[s.hintText, s.bold]}>{word("festival.buyingInBulkFor")}</Text>
+            <Text style={s.sub}>{word("festival.bulkItemsComeEasy")}</Text>
+            <Button title={word("common.shop2Day")} size="sm" variant="secondary" style={{ marginTop: 10, alignSelf: "flex-start" }} onPress={() => setSection("two_day")} />
           </View>
         ) : null}
 
         {f?.last_time && f.last_time.items.length ? (
           <View style={s.box}>
-            <Text style={s.section}>What you bought last time</Text>
-            <Text style={s.sub}>Your own order around {shortDate(f.last_time.day)}.</Text>
+            <Text style={s.section}>{word("festival.whatYouBoughtLast")}</Text>
+            <Text style={s.sub}>{word("festival.yourOwnOrderAround")}{shortDate(f.last_time.day)}.</Text>
             {f.last_time.items.map((i) => (
               <View key={i.product_id} style={s.line}>
                 <View style={{ flex: 1 }}>
                   <Text style={s.lineText}><Text style={s.bold}>{i.quantity} × </Text>{i.name}</Text>
-                  <Text style={s.lineSub}>{i.unit_label}{i.available ? (i.price != null ? ` · ${rupees(i.price)} today` : "") : " · not in stock here right now"}</Text>
+                  <Text style={s.lineSub}>{i.unit_label}{i.available ? (i.price != null ? word("festival.today", { price: rupees(i.price) }) : "") : word("festival.notInStockHere")}</Text>
                 </View>
               </View>
             ))}
             {store && lastAvailable.length ? (
               <Button
-                title="Add these again"
+                title={word("festival.addTheseAgain")}
                 variant="secondary"
                 size="sm"
                 loading={again.busy}
@@ -141,8 +142,8 @@ export default function FestivalScreen() {
 
         {f?.dishes.length ? (
           <View style={s.box} onLayout={(e) => setRecipesY(e.nativeEvent.layout.y)}>
-            <Text style={s.section}>Festival recipes</Text>
-            <Text style={s.sub}>Open one for its list, sized for your family.</Text>
+            <Text style={s.section}>{word("common.festivalRecipes")}</Text>
+            <Text style={s.sub}>{word("festival.openOneForIts")}</Text>
             <View style={[s.chips, { paddingHorizontal: 0 }]}>
               {f.dishes.map((d) => (
                 <Chip key={d.dish_id} label={d.name} onPress={() => router.push({ pathname: "/cook", params: { dish: d.dish_id } })} />

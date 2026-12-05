@@ -11,6 +11,7 @@ import { RetailerPicker } from "@/components/sections/RetailerPicker";
 import { InviteOnlyNotice, SectionClosed, useSectionStatus } from "@/components/sections/sections";
 import { useB2bAccess } from "@/lib/b2b";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 /**
  * Wraps catalog pages: shows "coming soon" for a switched-off section, asks for login and a GSTIN
@@ -45,9 +46,9 @@ export function StoreGate({ children, explore = false, loading }: {
   if (status === "unserviceable" && !(soon && explore)) {
     return (
       <div className="py-16 text-center">
-        <h2 className="text-xl font-bold">We are not here yet</h2>
-        <p className="mx-auto mt-2 max-w-md text-muted">{section === "two_day" ? "RationMart 2-day delivery does not reach this location yet." : "RationMart 10-minute delivery does not reach this location yet."} Pick another address, or try the other section.</p>
-        <Button className="mt-4" onClick={open}>Change location</Button>
+        <h2 className="text-xl font-bold">{word("common.weAreNotHere")}</h2>
+        <p className="mx-auto mt-2 max-w-md text-muted">{section === "two_day" ? word("common.rationmart2DayDelivery") : word("common.rationmart10MinuteDelivery")}{word("common.pickAnotherAddressOr")}</p>
+        <Button className="mt-4" onClick={open}>{word("common.changeLocation")}</Button>
       </div>
     );
   }
@@ -65,16 +66,16 @@ export function StoreGate({ children, explore = false, loading }: {
   if (!store) {
     return (
       <div className="py-16 text-center">
-        <h2 className="text-xl font-bold">Where should we deliver?</h2>
-        <p className="mx-auto mt-2 max-w-md text-muted">Set your location to see what is in stock at your nearest RationMart store.</p>
-        <Button className="mt-4" variant="accent" onClick={open}>Set delivery location</Button>
+        <h2 className="text-xl font-bold">{word("common.whereShouldWeDeliver")}</h2>
+        <p className="mx-auto mt-2 max-w-md text-muted">{word("catalog.setYourLocationTo")}</p>
+        <Button className="mt-4" variant="accent" onClick={open}>{word("common.setDeliveryLocation")}</Button>
       </div>
     );
   }
   return (
     <>
       {section === "b2b" ? (
-        <p className="mt-4 text-sm text-muted">Shopping at <b className="text-ink">{store.name}</b> · <button type="button" className="text-primary-ink underline" onClick={() => chooseRetailer(null)}>Change shop</button></p>
+        <p className="mt-4 text-sm text-muted">{word("common.shoppingAt")}<b className="text-ink">{store.name}</b> · <button type="button" className="text-primary-ink underline" onClick={() => chooseRetailer(null)}>{word("common.changeShop")}</button></p>
       ) : null}
       {sectionStatus.has_access ? null : <div className="mt-4"><InviteOnlyNotice status={sectionStatus} compact /></div>}
       <StoreClosedNotice />

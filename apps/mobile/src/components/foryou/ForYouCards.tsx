@@ -13,6 +13,7 @@ import { catalogApi } from "@/lib/api/catalog";
 import { makeStyles, useTheme } from "@/lib/theme";
 
 import { budgetWords } from "./budget";
+import { word } from "@ration/shared/src/words";
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -64,9 +65,9 @@ export function PantryCard({ items, onLater }: { items: TopUpItem[]; onLater: ()
   if (!items.length) return null;
   return (
     <View style={s.box}>
-      <Text style={s.k}>YOUR KITCHEN</Text>
-      <Text style={s.h}>Kitchen basics, ready when you are</Text>
-      <Text style={s.sub}>A few kitchen basics, a tap away.</Text>
+      <Text style={s.k}>{word("foryou.yourKitchen")}</Text>
+      <Text style={s.h}>{word("common.kitchenBasicsReadyWhen")}</Text>
+      <Text style={s.sub}>{word("common.aFewKitchenBasics")}</Text>
       {items.map((p) => (
         <Pressable key={p.id} style={s.row} onPress={() => router.push({ pathname: "/product/[slug]", params: { slug: p.slug } })} accessibilityRole="button" accessibilityLabel={`${p.name}, ${p.unit_label}, ${rupees(p.price * p.quantity)}`}>
           <View style={s.thumb}><ProductImage uri={p.images[0]} size={40} /></View>
@@ -76,8 +77,8 @@ export function PantryCard({ items, onLater }: { items: TopUpItem[]; onLater: ()
       ))}
       {adder.note ? <Text style={s.note} accessibilityLiveRegion="polite">{adder.note}</Text> : null}
       <View style={s.actions}>
-        <Button title="Add these to cart" size="sm" loading={adder.busy} onPress={() => void adder.run(() => addProducts(items))} />
-        <Button title="Not now" size="sm" variant="secondary" onPress={onLater} />
+        <Button title={word("common.addTheseToCart")} size="sm" loading={adder.busy} onPress={() => void adder.run(() => addProducts(items))} />
+        <Button title={word("common.notNow")} size="sm" variant="secondary" onPress={onLater} />
       </View>
     </View>
   );
@@ -97,11 +98,11 @@ export function MonthlyListCard({ plan, storeId }: { plan: SavedPlan | null; sto
   if (!plan || !plan.items.length) {
     return (
       <View style={[s.box, s.mint]}>
-        <Text style={[s.k, s.kMint]}>YOUR MONTHLY LIST</Text>
-        <Text style={s.h}>A month of staples, in one list</Text>
-        <Text style={s.sub}>Tell us your budget and how many eat at home. We suggest the staples; you choose what stays.</Text>
+        <Text style={[s.k, s.kMint]}>{word("foryou.yourMonthlyList")}</Text>
+        <Text style={s.h}>{word("common.aMonthOfStaples")}</Text>
+        <Text style={s.sub}>{word("common.tellUsYourBudget")}</Text>
         <View style={s.actions}>
-          <Button title="Make my list" size="sm" onPress={open} />
+          <Button title={word("common.makeMyList")} size="sm" onPress={open} />
         </View>
       </View>
     );
@@ -110,9 +111,9 @@ export function MonthlyListCard({ plan, storeId }: { plan: SavedPlan | null; sto
   const more = plan.items.length - shown.length;
   return (
     <View style={[s.box, s.mint]}>
-      <Text style={[s.k, s.kMint]}>YOUR MONTHLY LIST</Text>
-      <Text style={s.h}>Your month&apos;s essentials, ready when you are</Text>
-      <Text style={s.sub}>Your usual items for the month, ready to check. Change anything you like.</Text>
+      <Text style={[s.k, s.kMint]}>{word("foryou.yourMonthlyList")}</Text>
+      <Text style={s.h}>{word("common.yourMonthSEssentials")}</Text>
+      <Text style={s.sub}>{word("common.yourUsualItemsFor")}</Text>
       {shown.length ? (
         <View style={s.photos}>
           {shown.map((p) => (
@@ -123,8 +124,8 @@ export function MonthlyListCard({ plan, storeId }: { plan: SavedPlan | null; sto
       ) : null}
       {adder.note ? <Text style={s.note} accessibilityLiveRegion="polite">{adder.note}</Text> : null}
       <View style={s.actions}>
-        <Button title="Take a look" size="sm" onPress={() => router.push("/monthly")} />
-        <Button title="Add all to cart" size="sm" variant="secondary" loading={adder.busy} onPress={() => void adder.run(() => addLines(plan.items))} />
+        <Button title={word("common.takeALook")} size="sm" onPress={() => router.push("/monthly")} />
+        <Button title={word("foryou.addAllToCart")} size="sm" variant="secondary" loading={adder.busy} onPress={() => void adder.run(() => addLines(plan.items))} />
       </View>
     </View>
   );
@@ -136,18 +137,18 @@ export function BudgetCard({ budget, spent }: { budget: number; spent: number })
   if (budget <= 0) return null;
   const share = Math.min(1, spent / budget);
   return (
-    <View style={s.box} accessible accessibilityLabel={`Your monthly budget. ${budgetWords(spent, budget)}. ${rupees(spent)} of ${rupees(budget)} this month.`}>
+    <View style={s.box} accessible accessibilityLabel={word("foryou.yourMonthlyBudgetOf", { spent: budgetWords(spent, budget), spent2: rupees(spent), budget: rupees(budget) })}>
       <View style={s.split}>
         <View style={{ flex: 1 }}>
-          <Text style={s.k}>YOUR MONTHLY BUDGET</Text>
+          <Text style={s.k}>{word("foryou.yourMonthlyBudget")}</Text>
           <Text style={s.h}>{budgetWords(spent, budget)}</Text>
         </View>
-        <Pressable onPress={() => router.push("/account/plan")} hitSlop={10} accessibilityRole="button" accessibilityLabel="Change budget">
-          <Text style={s.link}>Change budget</Text>
+        <Pressable onPress={() => router.push("/account/plan")} hitSlop={10} accessibilityRole="button" accessibilityLabel={word("common.changeBudget")}>
+          <Text style={s.link}>{word("common.changeBudget")}</Text>
         </Pressable>
       </View>
       <View style={s.track}><View style={[s.fill, { width: `${Math.max(share * 100, spent > 0 ? 3 : 0)}%` }]} /></View>
-      <Text style={[s.sub, { marginTop: 6 }]}>{rupees(spent)} of {rupees(budget)} this month</Text>
+      <Text style={[s.sub, { marginTop: 6 }]}>{rupees(spent)}{word("common.of")}{rupees(budget)}{word("foryou.thisMonth")}</Text>
     </View>
   );
 }
@@ -160,15 +161,15 @@ export function SavingsBox({ month, year }: { month: CustomerSavings | null; yea
   if (total <= 0 && yearTotal <= 0) return null;
   const cells = month
     ? [
-        { a: month.on_mrp, l: "against MRP" },
-        { a: month.coupons, l: "coupons and offers" },
-        { a: month.combos, l: "combos" },
+        { a: month.on_mrp, l: word("common.againstMrp") },
+        { a: month.coupons, l: word("foryou.couponsAndOffers") },
+        { a: month.combos, l: word("foryou.combos") },
       ].filter((x) => x.a > 0)
     : [];
   return (
     <View style={s.box}>
-      <Text style={s.k}>YOUR SAVINGS</Text>
-      <Text style={s.h}>{total > 0 ? `Nice! You saved ${rupees(total)} this month` : `You saved ${rupees(yearTotal)} this year`}</Text>
+      <Text style={s.k}>{word("foryou.yourSavings")}</Text>
+      <Text style={s.h}>{total > 0 ? word("common.niceYouSavedThis", { total: rupees(total) }) : word("foryou.youSavedThisYear", { yearTotal: rupees(yearTotal) })}</Text>
       {cells.length > 1 ? (
         <View style={s.grid}>
           {cells.map((x) => (
@@ -180,7 +181,7 @@ export function SavingsBox({ month, year }: { month: CustomerSavings | null; yea
         </View>
       ) : null}
       <Text style={[s.sub, { marginTop: 8 }]}>
-        {total > 0 && yearTotal > total ? `${rupees(yearTotal)} so far this year. ` : ""}From your own bills, compared with MRP.
+        {total > 0 && yearTotal > total ? word("foryou.soFarThisYear", { yearTotal: rupees(yearTotal) }) : ""}{word("common.fromYourOwnBills")}
       </Text>
     </View>
   );
@@ -194,9 +195,9 @@ export function FestivalCard({ upcoming, next }: { upcoming: UpcomingFestival | 
   const open = (recipes?: boolean) => router.push({ pathname: "/festival", params: recipes ? { id: f.festival_id, show: "recipes" } : { id: f.festival_id } });
   return (
     <View style={[s.box, s.deep]}>
-      <Text style={[s.k, s.kDeep]}>FESTIVAL PLANNER</Text>
-      <Text style={[s.h, s.hDeep]}>{upcoming ? upcoming.title : `Plan ahead for ${f.name}`}</Text>
-      <Text style={[s.sub, s.subDeep]}>{upcoming ? `${upcoming.line} ` : ""}Bulk items come easy with 2-day delivery.</Text>
+      <Text style={[s.k, s.kDeep]}>{word("foryou.festivalPlanner")}</Text>
+      <Text style={[s.h, s.hDeep]}>{upcoming ? upcoming.title : word("foryou.planAheadFor", { name: f.name })}</Text>
+      <Text style={[s.sub, s.subDeep]}>{upcoming ? `${upcoming.line} ` : ""}{word("foryou.bulkItemsComeEasy")}</Text>
       {upcoming?.preview.length ? (
         <View style={s.chips}>
           {upcoming.preview.slice(0, 4).map((p) => (
@@ -205,9 +206,9 @@ export function FestivalCard({ upcoming, next }: { upcoming: UpcomingFestival | 
         </View>
       ) : null}
       <View style={s.actions}>
-        <Button title="Plan my festive list" size="sm" variant="accent" onPress={() => open()} />
+        <Button title={word("common.planMyFestiveList")} size="sm" variant="accent" onPress={() => open()} />
         <Pressable onPress={() => open(true)} hitSlop={8} accessibilityRole="button" style={{ paddingHorizontal: 8, paddingVertical: 8 }}>
-          <Text style={[s.link, s.linkDeep]}>Festival recipes ›</Text>
+          <Text style={[s.link, s.linkDeep]}>{word("foryou.festivalRecipes")}</Text>
         </Pressable>
       </View>
     </View>

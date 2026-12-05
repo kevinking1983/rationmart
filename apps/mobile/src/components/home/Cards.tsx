@@ -9,6 +9,7 @@ import { askLogin, openWithLogin } from "@/lib/login";
 import { makeStyles, useTheme } from "@/lib/theme";
 
 import { rupees } from "./words";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -62,7 +63,7 @@ export function SeasonCard({ festival }: { festival: UpcomingFestival }) {
         </View>
       ) : null}
       <View style={s.seasonFoot}>
-        <Button title="Plan my festive list" variant="accent" size="sm" onPress={open} />
+        <Button title={word("common.planMyFestiveList")} variant="accent" size="sm" onPress={open} />
       </View>
     </View>
   );
@@ -74,11 +75,11 @@ export function BusinessCard({ onSwitch }: { onSwitch: () => void }) {
   return (
     <View style={s.business}>
       <View style={{ flex: 1 }}>
-        <Text style={s.bizEyebrow}>RATIONMART BUSINESS</Text>
-        <Text style={s.bizTitle}>Run a shop, hotel or office?</Text>
-        <Text style={s.sub}>Business prices in bulk, with a GST bill.</Text>
+        <Text style={s.bizEyebrow}>{word("home.rationmartBusiness")}</Text>
+        <Text style={s.bizTitle}>{word("home.runAShopHotel")}</Text>
+        <Text style={s.sub}>{word("home.businessPricesInBulk")}</Text>
       </View>
-      <Button title="Switch" size="sm" onPress={onSwitch} accessibilityHint="Shows RationMart Business" />
+      <Button title={word("home.switch")} size="sm" onPress={onSwitch} accessibilityHint={word("home.showsRationmartBusiness")} />
     </View>
   );
 }
@@ -87,8 +88,8 @@ export function BusinessCard({ onSwitch }: { onSwitch: () => void }) {
 export function CookFamilyTiles() {
   const s = useStyles();
   const tiles: { title: string; body: string; href: Href; login?: string }[] = [
-    { title: "Cook tonight", body: "Pick a dish, get the list", href: "/cook" },
-    { title: "Family cart", body: "Everyone adds, you pay", href: "/family" as Href, login: "Log in to share a cart with your family." },
+    { title: word("common.cookTonight"), body: word("home.pickADishGet"), href: "/cook" },
+    { title: word("common.familyCart"), body: word("home.everyoneAddsYouPay"), href: "/family" as Href, login: "Log in to share a cart with your family." },
   ];
   return (
     <View style={s.tiles}>
@@ -113,9 +114,9 @@ export function SavingsCard({ paise }: { paise: number }) {
   const s = useStyles();
   if (paise <= 0) return null;
   return (
-    <Pressable onPress={() => router.navigate("/(tabs)/for-you")} style={s.savings} accessibilityRole="button" accessibilityLabel={`You saved ${rupees(paise)} this month. See how`}>
+    <Pressable onPress={() => router.navigate("/(tabs)/for-you")} style={s.savings} accessibilityRole="button" accessibilityLabel={word("home.youSavedThisMonth", { paise: rupees(paise) })}>
       <Text style={s.big}>{rupees(paise)}</Text>
-      <Text style={[s.sub, { flex: 1 }]}>That&apos;s what you saved this month. <Text style={s.link}>See how ›</Text></Text>
+      <Text style={[s.sub, { flex: 1 }]}>{word("home.thatSWhatYou")}<Text style={s.link}>{word("home.seeHow")}</Text></Text>
     </Pressable>
   );
 }
@@ -127,10 +128,10 @@ export function SignInCard() {
   return (
     <View style={s.signIn}>
       <Ionicons name="sparkles-outline" size={20} color={c.primaryInk} />
-      <Text style={s.signInTitle}>Deals and savings, all in one place</Text>
-      <Text style={s.sub}>Log in to see deals near you and what you saved. You can keep looking around without it.</Text>
+      <Text style={s.signInTitle}>{word("home.dealsAndSavingsAll")}</Text>
+      <Text style={s.sub}>{word("home.logInToSee")}</Text>
       <View style={{ flexDirection: "row", marginTop: 8 }}>
-        <Button title="Log in" size="sm" onPress={() => askLogin({ reason: "Log in to see your regulars and savings." })} />
+        <Button title={word("common.logIn")} size="sm" onPress={() => askLogin({ reason: word("home.logInToSeeYour") })} />
       </View>
     </View>
   );

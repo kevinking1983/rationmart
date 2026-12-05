@@ -10,6 +10,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui";
 import { privacyNoticeApi } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
+import { word } from "@ration/shared/src/words";
 
 const ICON: Record<ReturnType<typeof privacyNotice>["points"][number]["icon"], string> = {
   phone: "📱", location: "📍", orders: "🧾", usage: "🔍", ai: "🤖", share: "🤝", rights: "✅",
@@ -38,7 +39,7 @@ export function PrivacyNoticeGate({ company }: { company: Company }) {
       qc.setQueryData(key, ack);
       setError(null);
     },
-    onError: () => setError("Could not save. Check your internet and try again."),
+    onError: () => setError(word("common.couldNotSaveCheck")),
   });
 
   // Not logged in, still loading, or the check failed (never block the shop on a failed read).
@@ -60,13 +61,13 @@ export function PrivacyNoticeGate({ company }: { company: Company }) {
           ))}
         </ul>
         <p className="mt-4 text-body">
-          The full <Link href="/privacy" className="text-primary-ink underline">Privacy policy</Link> and <Link href="/terms" className="text-primary-ink underline">Terms of service</Link> explain the details.
+          {word("legal.theFull")}<Link href="/privacy" className="text-primary-ink underline">{word("common.privacyPolicy2")}</Link>{word("common.and")}<Link href="/terms" className="text-primary-ink underline">{word("common.termsOfService")}</Link>{word("legal.explainTheDetails")}
         </p>
         <p className="mt-1 text-caption text-muted">{n.footer}</p>
         {error ? <p className="mt-2 text-body text-danger-ink" role="alert">{error}</p> : null}
         <div className="mt-5 flex flex-col gap-2 sm:flex-row-reverse">
           <Button full loading={agree.isPending} onClick={() => agree.mutate()}>{n.agree}</Button>
-          <Button full variant="ghost" onClick={() => void signOut()}>Not now, log out</Button>
+          <Button full variant="ghost" onClick={() => void signOut()}>{word("common.notNowLogOut")}</Button>
         </div>
       </div>
     </div>

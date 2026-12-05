@@ -27,6 +27,7 @@ import { BrandsRow } from "../ShopRows";
 import { items as itemsWord, joinNames, rupees } from "../words";
 
 import { openHomeLink } from "./links";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -75,7 +76,7 @@ export function KitchenBasics({ place, topUp, categories }: { place: HomePlace<H
   const names = topUp.map((p) => p.name);
   return (
     <View>
-      <SectionHead title={place.title ?? "Kitchen basics, a tap away."} onAction={() => openHomeLink(place.link ?? "/row/kitchen")} />
+      <SectionHead title={place.title ?? word("home.kitchenBasicsATap")} onAction={() => openHomeLink(place.link ?? "/row/kitchen")} />
       {groups.length ? (
         <View style={s.groups}>
           {groups.map((g) => (
@@ -95,10 +96,10 @@ export function KitchenBasics({ place, topUp, categories }: { place: HomePlace<H
         <View style={s.topUp}>
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={s.topUpTitle} numberOfLines={2}>{joinNames(names)}</Text>
-            <Text style={s.sub}>In one tap · {rupees(topUpTotal(topUp))}</Text>
+            <Text style={s.sub}>{word("home.inOneTap2")}{rupees(topUpTotal(topUp))}</Text>
             {adder.note ? <Text style={s.note} accessibilityLiveRegion="polite">{adder.note}</Text> : null}
           </View>
-          <Button title="Add to cart" size="sm" loading={adder.busy} onPress={() => void adder.run(() => addProducts(topUp))} accessibilityHint={`Adds ${joinNames(names, 6)} to your cart`} />
+          <Button title={word("common.addToCart")} size="sm" loading={adder.busy} onPress={() => void adder.run(() => addProducts(topUp))} accessibilityHint={word("home.addsToYourCart", { names: joinNames(names, 6) })} />
         </View>
       ) : null}
       <Rail items={place.items.slice(0, 12)} min={1} keyOf={(p) => p.id} itemWidth={132} renderItem={(p) => <ProductCard product={p} fill />} />
@@ -120,18 +121,18 @@ export function ProductPlace({ place, area, section }: { place: HomePlace<HomePr
       renderItem={(p) => {
         if (kind === "popular") return <CardWithLine product={p} line={p.reason} />;
         if (kind === "big_packs")
-          return <CardWithLine product={p} line={perUnitPrice(p.price, p.unit_label, p.pack_g)} tag={section === "two_day" ? { label: "2-day", tone: "mint" } : null} />;
-        if (kind === "new") return <CardWithLine product={p} line="New this week" tag={{ label: "New", tone: "gold" }} />;
+          return <CardWithLine product={p} line={perUnitPrice(p.price, p.unit_label, p.pack_g)} tag={section === "two_day" ? { label: word("common.n2Day"), tone: "mint" } : null} />;
+        if (kind === "new") return <CardWithLine product={p} line={word("home.newThisWeek")} tag={{ label: word("home.new"), tone: "gold" }} />;
         if (kind === "deals")
           return (
             <CardWithLine
               product={p}
               // "Lowest in 30 days" only when the price history proves it (0118's flag).
-              line={p.lowest_in_30_days ? "Lowest in 30 days" : null}
-              tag={p.off_pct && p.off_pct > 0 ? { label: `${p.off_pct}% OFF`, tone: "primary" } : null}
+              line={p.lowest_in_30_days ? word("home.lowestIn30Days") : null}
+              tag={p.off_pct && p.off_pct > 0 ? { label: word("home.off", { off_pct: p.off_pct }), tone: "primary" } : null}
             />
           );
-        if (kind === "still") return <CardWithLine product={p} line="In stock" />;
+        if (kind === "still") return <CardWithLine product={p} line={word("home.inStock")} />;
         return <ProductCard product={p} fill />;
       }}
     />
@@ -150,7 +151,7 @@ export function PairsPlace({ place }: { place: HomePlace<HomeProduct> }) {
       items={place.items}
       max={6}
       min={1}
-      head={{ title: place.title ?? "", action: "More like this", onAction: seeAll(place) }}
+      head={{ title: place.title ?? "", action: word("home.moreLikeThis"), onAction: seeAll(place) }}
       keyOf={(p) => p.id}
       renderItem={(p) => <ProductCard product={p} fill />}
     />
@@ -169,14 +170,14 @@ export function StillPlace({ place, onClear }: { place: HomePlace<HomeProduct>; 
         keyOf={(p) => p.id}
         itemWidth={76}
         renderItem={(p) => (
-          <Pressable onPress={() => router.push({ pathname: "/product/[slug]", params: { slug: p.slug } })} style={s.still} accessibilityRole="link" accessibilityLabel={`${p.name}, open`}>
+          <Pressable onPress={() => router.push({ pathname: "/product/[slug]", params: { slug: p.slug } })} style={s.still} accessibilityRole="link" accessibilityLabel={word("home.open", { name: p.name })}>
             <View style={s.stillPhoto}><ProductImage uri={p.images[0]} fill /></View>
             <Text style={s.stillName} numberOfLines={2}>{p.name}</Text>
           </Pressable>
         )}
       />
-      <Pressable onPress={onClear} hitSlop={10} style={s.clear} accessibilityRole="button" accessibilityLabel="Clear the things you looked at">
-        <Text style={s.clearText}>Clear</Text>
+      <Pressable onPress={onClear} hitSlop={10} style={s.clear} accessibilityRole="button" accessibilityLabel={word("home.clearTheThingsYou")}>
+        <Text style={s.clearText}>{word("common.clear")}</Text>
       </Pressable>
     </View>
   );
@@ -188,9 +189,9 @@ export function CookPlace({ place }: { place: HomePlace<CloseDish> }) {
   return (
     <View>
       <DishesClose dishes={place.items} head={{ title: place.title ?? "", subtitle: place.subtitle ?? undefined }} />
-      <Pressable onPress={() => router.push("/cook")} style={({ pressed }) => [s.cookTile, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel="Cook tonight. Pick a dish, get the list">
-        <Text style={s.cookTitle}>Cook tonight</Text>
-        <Text style={s.sub}>Pick a dish, get the list</Text>
+      <Pressable onPress={() => router.push("/cook")} style={({ pressed }) => [s.cookTile, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={word("home.cookTonightPickA")}>
+        <Text style={s.cookTitle}>{word("common.cookTonight")}</Text>
+        <Text style={s.sub}>{word("home.pickADishGet")}</Text>
       </Pressable>
     </View>
   );

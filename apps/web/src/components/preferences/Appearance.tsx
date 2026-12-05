@@ -5,11 +5,12 @@ import type { AppearanceMode } from "@ration/shared";
 import { Group, Toggle } from "@/components/account/parts";
 import { Segmented } from "@/components/ui";
 import { useAppearance } from "@/stores/appearance";
+import { word } from "@ration/shared/src/words";
 
 const MODES: { value: AppearanceMode; label: string }[] = [
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
-  { value: "auto", label: "Auto" },
+  { value: "light", label: word("common.light") },
+  { value: "dark", label: word("common.dark") },
+  { value: "auto", label: word("common.auto") },
 ];
 
 /** Easy mode: bigger text, fewer buttons (kept in this browser). A row of Account > Settings. */
@@ -17,7 +18,7 @@ export function EasyModeRow() {
   const { easyMode, setEasyMode } = useAppearance();
   return (
     <li className="px-4 py-3">
-      <Toggle checked={easyMode} onChange={setEasyMode} label={<span className="text-card-title font-extrabold">Easy mode</span>} sub="Bigger text, fewer buttons" />
+      <Toggle checked={easyMode} onChange={setEasyMode} label={<span className="text-card-title font-extrabold">{word("common.easyMode")}</span>} sub={word("common.biggerTextFewerButtons")} />
     </li>
   );
 }
@@ -28,10 +29,10 @@ export function AppearanceRow() {
   return (
     <li className="flex flex-wrap items-center gap-3 px-4 py-3">
       <div className="min-w-0 flex-1">
-        <p className="text-card-title font-extrabold leading-tight">Appearance</p>
-        <p className="mt-0.5 text-caption text-muted">Auto follows your device</p>
+        <p className="text-card-title font-extrabold leading-tight">{word("common.appearance")}</p>
+        <p className="mt-0.5 text-caption text-muted">{word("preferences.autoFollowsYourDevice")}</p>
       </div>
-      <Segmented options={MODES} value={mode} onChange={setMode} label="Appearance" className="w-48" />
+      <Segmented options={MODES} value={mode} onChange={setMode} label={word("common.appearance")} className="w-48" />
     </li>
   );
 }
@@ -42,7 +43,7 @@ export function AppearanceRow() {
  */
 export function AppearanceSettings() {
   return (
-    <Group label="Appearance">
+    <Group label={word("common.appearance")}>
       <EasyModeRow />
       <AppearanceRow />
     </Group>

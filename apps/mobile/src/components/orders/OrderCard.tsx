@@ -10,6 +10,7 @@ import { formatInr } from "@ration/shared";
 
 import { reorder } from "./reorder";
 import { isActive, STATUS_LABEL } from "./status";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -42,11 +43,11 @@ export function OrderCard({ order }: { order: Order }) {
       onPress={() => router.push({ pathname: "/order/[id]", params: { id: order.id } })}
       style={({ pressed }) => [s.card, pressed && { opacity: 0.85 }]}
       accessibilityRole="button"
-      accessibilityLabel={`Order ${order.order_number}, ${STATUS_LABEL[order.status]}, ${formatInr(order.total)}. ${summary}`}
+      accessibilityLabel={word("orders.order", { order_number: order.order_number, STATUS_LABEL: STATUS_LABEL[order.status], total: formatInr(order.total), summary })}
     >
       <View style={s.top}>
         <Tag label={STATUS_LABEL[order.status]} tone={tone} />
-        {forWho ? <Tag label={`For ${forWho}`} tone="cream" /> : null}
+        {forWho ? <Tag label={word("common.for3", { forWho })} tone="cream" /> : null}
         <View style={{ flex: 1 }} />
         <Typography variant="caption" tone="muted">{new Date(order.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}</Typography>
       </View>
@@ -60,8 +61,8 @@ export function OrderCard({ order }: { order: Order }) {
       <View style={s.bottom}>
         <Typography variant="label" weight="heavy">{formatInr(order.total)} <Typography variant="caption" tone="muted">· #{order.order_number}</Typography></Typography>
         {!active && items.length ? (
-          <Pressable onPress={() => void reorder(order)} hitSlop={6} style={s.again} accessibilityRole="button" accessibilityLabel={`Order the items of order ${order.order_number} again`}>
-            <Typography variant="caption" weight="heavy" tone="primary">Order again</Typography>
+          <Pressable onPress={() => void reorder(order)} hitSlop={6} style={s.again} accessibilityRole="button" accessibilityLabel={word("orders.orderTheItemsOf", { order_number: order.order_number })}>
+            <Typography variant="caption" weight="heavy" tone="primary">{word("common.orderAgain")}</Typography>
           </Pressable>
         ) : (
           <Ionicons name="chevron-forward" size={18} color={c.muted} />

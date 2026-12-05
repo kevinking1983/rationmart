@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { Button, Card } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
+import { word } from "@ration/shared/src/words";
 
 const riderApp = createRiderAppApi(supabase);
 
@@ -25,17 +26,17 @@ export function RateDelivery({ orderId }: { orderId: string }) {
   const save = useMutation({
     mutationFn: () => riderApp.customer.rate(orderId, shownStars, shownTags),
     onSuccess: (r) => { qc.setQueryData(["delivery-rating", orderId], r); setStars(null); setTags(null); setError(null); },
-    onError: (e) => setError(describeRiderAppError(e) ?? "Could not save the rating. Check your internet and try again."),
+    onError: (e) => setError(describeRiderAppError(e) ?? word("orders.couldNotSaveThe")),
   });
   if (!current.data || (!current.data.can_rate && !saved)) return null;
   const canRate = current.data.can_rate;
   const changed = stars !== null || tags !== null;
   return (
     <Card>
-      <h2 className="text-card-title font-extrabold">{saved && !changed ? "Your rating of the delivery" : "How was the delivery?"}</h2>
-      <div className="mt-2 flex items-center gap-1" role="radiogroup" aria-label="Rate the delivery partner">
+      <h2 className="text-card-title font-extrabold">{saved && !changed ? word("orders.yourRatingOfThe") : word("orders.howWasTheDelivery")}</h2>
+      <div className="mt-2 flex items-center gap-1" role="radiogroup" aria-label={word("orders.rateTheDeliveryPartner")}>
         {[1, 2, 3, 4, 5].map((n) => (
-          <button key={n} type="button" role="radio" aria-checked={n === shownStars} aria-label={`${n} of 5`} disabled={!canRate}
+          <button key={n} type="button" role="radio" aria-checked={n === shownStars} aria-label={word("orders.of5", { n })} disabled={!canRate}
                   className={`text-display leading-none ${shownStars >= n ? "text-gold-ink" : "text-line"}`} onClick={() => setStars(n)}>★</button>
         ))}
       </div>
@@ -50,9 +51,9 @@ export function RateDelivery({ orderId }: { orderId: string }) {
         })}
       </div>
       {canRate && changed ? (
-        <div className="mt-3"><Button size="sm" loading={save.isPending} disabled={shownStars < 1} onClick={() => save.mutate()}>{saved ? "Update rating" : "Send rating"}</Button></div>
+        <div className="mt-3"><Button size="sm" loading={save.isPending} disabled={shownStars < 1} onClick={() => save.mutate()}>{saved ? word("orders.updateRating") : word("common.sendRating")}</Button></div>
       ) : null}
-      {saved && !changed ? <p className="mt-2 text-caption text-muted">Thank you.{canRate ? " You can change it for a few days." : ""}</p> : null}
+      {saved && !changed ? <p className="mt-2 text-caption text-muted">{word("orders.thankYou")}{canRate ? word("orders.youCanChangeIt") : ""}</p> : null}
       {error ? <p className="mt-2 text-body text-danger-ink">{error}</p> : null}
     </Card>
   );

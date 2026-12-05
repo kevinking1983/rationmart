@@ -15,6 +15,7 @@ import { DEFAULT_MAP_START, LocationError, getDevicePosition, getRoughPosition, 
 import { goBack } from "@/lib/nav";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
+import { word } from "@ration/shared/src/words";
 
 /**
  * "<first name> wants to send you something. Where should it go?" (https://rationmart.in/where/<token>,
@@ -37,10 +38,10 @@ export default function WhereScreen() {
 
   const header = (
     <View style={s.header}>
-      <Pressable onPress={() => goBack()} hitSlop={8} style={s.round} accessibilityRole="button" accessibilityLabel="Back">
+      <Pressable onPress={() => goBack()} hitSlop={8} style={s.round} accessibilityRole="button" accessibilityLabel={word("common.back")}>
         <Ionicons name="chevron-back" size={20} color={c.ink} />
       </Pressable>
-      <Typography variant="heading" weight="heavy" accessibilityRole="header" style={{ flex: 1 }}>Share where it should go</Typography>
+      <Typography variant="heading" weight="heavy" accessibilityRole="header" style={{ flex: 1 }}>{word("where.shareWhereItShould")}</Typography>
     </View>
   );
 
@@ -48,7 +49,7 @@ export default function WhereScreen() {
     return (
       <Screen padded={false}>
         {header}
-        <LoginPrompt icon="location-outline" title="Someone wants to send you something" body="Log in to show them where it should go. Only they see it, for this delivery." next={`/where/${token}`} reason="Log in to share where it should go." />
+        <LoginPrompt icon="location-outline" title={word("where.someoneWantsToSend")} body={word("where.logInToShow")} next={`/where/${token}`} reason={word("where.logInToShare")} />
       </Screen>
     );
   }
@@ -69,10 +70,10 @@ export default function WhereScreen() {
         <View style={s.notice}>
           <Ionicons name="link-outline" size={44} color={c.mintInk} />
           <Typography tone="muted" center>{stop}</Typography>
-          <Button title="Shop on RationMart" onPress={() => router.replace("/(tabs)")} />
+          <Button title={word("common.shopOnRationmart")} onPress={() => router.replace("/(tabs)")} />
         </View>
       ) : !r ? (
-        <ActivityIndicator color={c.primaryInk} style={{ marginTop: 40 }} accessibilityLabel="Loading" />
+        <ActivityIndicator color={c.primaryInk} style={{ marginTop: 40 }} accessibilityLabel={word("common.loading")} />
       ) : (
         <AnswerForm token={token} request={r} bottom={insets.bottom} onSent={(next) => qc.setQueryData(key, next)} />
       )}
@@ -114,8 +115,8 @@ function AnswerForm({ token, request: r, bottom, onSent }: { token: string; requ
       lookUp(p);
     } catch (e) {
       setProblem(e instanceof LocationError && e.code === "blocked"
-        ? "Location access is off for RationMart. Allow it in Settings, or drag the map so the pin sits on your door."
-        : "We couldn't read your location. Drag the map so the pin sits on your door.");
+        ? word("where.locationAccessIsOff")
+        : word("where.weCouldnTRead"));
     } finally {
       setLocating(false);
     }
@@ -159,11 +160,11 @@ function AnswerForm({ token, request: r, bottom, onSent }: { token: string; requ
       <ScrollView contentContainerStyle={[s.scroll, { paddingBottom: 24 + bottom }]}>
         <View style={s.done}>
           <View style={s.tick}><Ionicons name="checkmark" size={22} color={c.onPrimary} /></View>
-          <Typography variant="heading" weight="heavy">Sent to {from}</Typography>
-          <Typography tone="muted">{from} can now send it to {[r.line1, r.landmark ? `near ${r.landmark}` : null].filter(Boolean).join(", ") || "your place"}. You can change it while the link works.</Typography>
-          <Button title="Change the place" variant="secondary" onPress={() => setEditing(true)} style={{ alignSelf: "flex-start" }} />
+          <Typography variant="heading" weight="heavy">{word("common.sentTo")}{from}</Typography>
+          <Typography tone="muted">{from}{word("common.canNowSendIt")}{[r.line1, r.landmark ? `near ${r.landmark}` : null].filter(Boolean).join(", ") || word("common.yourPlace")}{word("common.youCanChangeIt")}</Typography>
+          <Button title={word("common.changeThePlace")} variant="secondary" onPress={() => setEditing(true)} style={{ alignSelf: "flex-start" }} />
         </View>
-        <Button title="Shop on RationMart" variant="ghost" onPress={() => router.replace("/(tabs)")} />
+        <Button title={word("common.shopOnRationmart")} variant="ghost" onPress={() => router.replace("/(tabs)")} />
       </ScrollView>
     );
   }
@@ -171,9 +172,9 @@ function AnswerForm({ token, request: r, bottom, onSent }: { token: string; requ
   return (
     <ScrollView contentContainerStyle={[s.scroll, { paddingBottom: 24 + bottom }]} keyboardShouldPersistTaps="handled">
       <View style={s.hero}>
-        <Typography variant="small" weight="heavy" tone="goldOnGreen" style={{ letterSpacing: 0.6 }}>A DELIVERY FOR YOU</Typography>
-        <Typography variant="title" tone="onPrimary">{from} wants to send you something. Where should it go?</Typography>
-        <Typography variant="caption" tone="onPrimaryMuted">Only {from} sees it, for this delivery.</Typography>
+        <Typography variant="small" weight="heavy" tone="goldOnGreen" style={{ letterSpacing: 0.6 }}>{word("common.aDeliveryForYou")}</Typography>
+        <Typography variant="title" tone="onPrimary">{from}{word("common.wantsToSendYou")}</Typography>
+        <Typography variant="caption" tone="onPrimaryMuted">{word("common.only")}{from}{word("common.seesItForThis")}</Typography>
       </View>
 
       {pinMapAvailable && start ? (
@@ -182,7 +183,7 @@ function AnswerForm({ token, request: r, bottom, onSent }: { token: string; requ
         </View>
       ) : null}
       <Button
-        title={locating ? "Finding you…" : "Use my current location"}
+        title={locating ? word("where.findingYou") : word("common.useMyCurrentLocation")}
         variant="secondary"
         loading={locating}
         left={<Ionicons name="locate-outline" size={18} color={c.primaryInk} />}
@@ -191,13 +192,13 @@ function AnswerForm({ token, request: r, bottom, onSent }: { token: string; requ
       {point ? (
         <View style={s.place} accessibilityLiveRegion="polite">
           <Ionicons name="location" size={18} color={c.primaryInk} />
-          <Typography variant="label" weight="semibold" style={{ flex: 1 }}>{place?.line1 || place?.label || "The pin on the map"}</Typography>
+          <Typography variant="label" weight="semibold" style={{ flex: 1 }}>{place?.line1 || place?.label || word("where.thePinOnThe")}</Typography>
         </View>
       ) : null}
-      {pinMapAvailable ? <Typography variant="caption" tone="muted">Drag the map or tap a spot to put the pin on your door.</Typography> : null}
+      {pinMapAvailable ? <Typography variant="caption" tone="muted">{word("where.dragTheMapOr")}</Typography> : null}
 
-      <TextField label="House, flat or building" placeholder="For example, Plot 14, 2nd floor" value={house} onChangeText={setHouse} maxLength={120} />
-      <TextField label="Landmark (optional)" placeholder="For example, near the Botanical Garden" value={landmark} onChangeText={setLandmark} maxLength={120} />
+      <TextField label={word("common.houseFlatOrBuilding")} placeholder={word("common.forExamplePlot14")} value={house} onChangeText={setHouse} maxLength={120} />
+      <TextField label={word("common.landmarkOptional")} placeholder={word("common.forExampleNearThe")} value={landmark} onChangeText={setLandmark} maxLength={120} />
 
       <Pressable
         onPress={() => {
@@ -209,11 +210,11 @@ function AnswerForm({ token, request: r, bottom, onSent }: { token: string; requ
         accessibilityState={{ checked: sharePhone }}
       >
         <View style={[s.box, sharePhone && s.boxOn]}>{sharePhone ? <Ionicons name="checkmark" size={14} color={c.onPrimary} /> : null}</View>
-        <Typography variant="label" style={{ flex: 1 }}>Share my phone number with {from} for this delivery</Typography>
+        <Typography variant="label" style={{ flex: 1 }}>{word("common.shareMyPhoneNumber")}{from}{word("common.forThisDelivery")}</Typography>
       </Pressable>
 
       {problem ? <Typography variant="caption" tone="danger" accessibilityLiveRegion="polite">{problem}</Typography> : null}
-      <Button title={`Send to ${from}`} size="lg" fullWidth loading={send.isPending} onPress={() => send.mutate()} />
+      <Button title={word("where.sendTo", { from })} size="lg" fullWidth loading={send.isPending} onPress={() => send.mutate()} />
     </ScrollView>
   );
 }

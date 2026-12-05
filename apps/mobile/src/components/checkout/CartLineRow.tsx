@@ -9,6 +9,7 @@ import { makeStyles, useTheme } from "@/lib/theme";
 import { useCart, type CartLine } from "@/stores/cart";
 import { cartLineCutText, cartLineIssueText, storeIdOf } from "@ration/api";
 import { formatInr } from "@ration/shared";
+import { word } from "@ration/shared/src/words";
 
 /**
  * A line of the cart (the Cart mockup): photo, name, size; on the right the green stepper with the
@@ -38,8 +39,8 @@ export function CartLineRow({ line }: { line: CartLine }) {
             <Typography variant="label" weight="semibold" tone="muted" numberOfLines={2}>{line.name} {line.unit_label}</Typography>
             <Typography variant="small" tone="danger" weight="heavy">{cartLineIssueText(line, atStore)}</Typography>
           </View>
-          <Pressable onPress={() => remove(line.productId)} hitSlop={10} style={s.remove} accessibilityRole="button" accessibilityLabel={`Remove ${line.name} from cart`}>
-            <Typography variant="caption" weight="bold" tone="muted">Remove</Typography>
+          <Pressable onPress={() => remove(line.productId)} hitSlop={10} style={s.remove} accessibilityRole="button" accessibilityLabel={word("checkout.removeFromCart", { name: line.name })}>
+            <Typography variant="caption" weight="bold" tone="muted">{word("common.remove")}</Typography>
           </Pressable>
         </View>
         {atStore ? <Replacements line={line} /> : null}
@@ -62,18 +63,18 @@ export function CartLineRow({ line }: { line: CartLine }) {
             hitSlop={8}
             style={s.step}
             accessibilityRole="button"
-            accessibilityLabel={line.quantity === 1 ? `Remove ${line.name} from cart` : `Remove one ${line.name}`}
+            accessibilityLabel={line.quantity === 1 ? word("checkout.removeFromCart", { name: line.name }) : word("common.removeOne", { name: line.name })}
           >
             <Ionicons name={line.quantity === 1 ? "trash-outline" : "remove"} size={16} color={c.onPrimary} />
           </Pressable>
-          <Typography variant="label" weight="heavy" tone="onPrimary" accessibilityLabel={`${line.quantity} in cart`} accessibilityLiveRegion="polite">{line.quantity}</Typography>
+          <Typography variant="label" weight="heavy" tone="onPrimary" accessibilityLabel={word("common.inCart", { quantity: line.quantity })} accessibilityLiveRegion="polite">{line.quantity}</Typography>
           <Pressable
             onPress={tap(() => increment(line.productId))}
             hitSlop={8}
             style={s.step}
             disabled={atMax}
             accessibilityRole="button"
-            accessibilityLabel={`Add one more ${line.name}`}
+            accessibilityLabel={word("common.addOneMore", { name: line.name })}
             accessibilityState={{ disabled: atMax }}
           >
             <Ionicons name="add" size={16} color={atMax ? c.onPrimaryMuted : c.onPrimary} />

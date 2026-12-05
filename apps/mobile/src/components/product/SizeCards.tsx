@@ -7,6 +7,7 @@ import { Tag, Typography } from "@/components/ui";
 import type { Product } from "@/lib/api/catalog";
 import { selectionFeedback } from "@/lib/haptics";
 import { makeStyles } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -34,8 +35,8 @@ export function SizeCards({ product, selected, onSelect }: { product: Product; s
   const loose = product.group?.kind === "loose";
   const sizes = product.sizes ?? [product];
   return (
-    <View style={{ gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel="Choose a size">
-      <Typography variant="cardTitle" weight="heavy" style={{ paddingHorizontal: 16 }} accessibilityRole="header">Choose a size</Typography>
+    <View style={{ gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel={word("product.chooseASize")}>
+      <Typography variant="cardTitle" weight="heavy" style={{ paddingHorizontal: 16 }} accessibilityRole="header">{word("product.chooseASize")}</Typography>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.track}>
         {sizes.map((z) => {
           const on = z.id === selected;
@@ -46,15 +47,15 @@ export function SizeCards({ product, selected, onSelect }: { product: Product; s
             <Pressable key={z.id} onPress={() => { selectionFeedback(); onSelect(z); }} disabled={out}
               style={({ pressed }) => [s.card, on && s.on, out && s.out, pressed && { opacity: 0.85 }]}
               accessibilityRole="radio" accessibilityState={{ checked: on, disabled: out }}
-              accessibilityLabel={`${z.unit_label}, ${formatInr(z.price)}${off ? `, ${off}% off MRP ${formatInr(z.mrp)}` : ""}${per ? `, ${per}` : ""}${out ? ", sold out" : ""}`}>
+              accessibilityLabel={`${z.unit_label}, ${formatInr(z.price)}${off ? word("product.offMrp", { off, mrp: formatInr(z.mrp) }) : ""}${per ? `, ${per}` : ""}${out ? word("product.soldOut") : ""}`}>
               <Text style={[s.size, out && s.muted]}>{z.unit_label}</Text>
               <View style={s.priceRow}>
                 <Text style={[s.price, out && s.muted]}>{formatInr(z.price)}</Text>
                 {off ? <Text style={s.mrp}>{formatInr(z.mrp)}</Text> : null}
               </View>
-              {out ? <Text style={s.per}>Sold out here</Text> : off ? <Text style={s.off}>{off}% OFF</Text> : null}
+              {out ? <Text style={s.per}>{word("product.soldOutHere")}</Text> : off ? <Text style={s.off}>{off}{word("product.off")}</Text> : null}
               {per ? <Text style={s.per}>{per.replace(" per ", "/")}</Text> : null}
-              {z.few_left && !out ? <Tag label="Few left" tone="cream" style={{ marginTop: 4 }} /> : null}
+              {z.few_left && !out ? <Tag label={word("common.fewLeft")} tone="cream" style={{ marginTop: 4 }} /> : null}
             </Pressable>
           );
         })}

@@ -25,6 +25,7 @@ import { addLines, useCompany, useUserId } from "@/lib/discover";
 import { env } from "@/lib/env";
 import { selectQuantity, useCart } from "@/stores/cart";
 import { useCatalogSource, useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 /** Share: the phone's share sheet where there is one, else the link is copied. */
 function ShareButton({ name, unit, price, slug }: { name: string; unit: string; price: number; slug: string }) {
@@ -42,7 +43,7 @@ function ShareButton({ name, unit, price, slug }: { name: string; unit: string; 
     }
   };
   return (
-    <button type="button" onClick={() => void share()} aria-label={copied ? "Link copied" : `Share ${name}`} title={copied ? "Link copied" : "Share"}
+    <button type="button" onClick={() => void share()} aria-label={copied ? word("product.linkCopied") : word("product.share", { name })} title={copied ? word("product.linkCopied") : word("common.share")}
       className="grid h-10 w-10 cursor-pointer place-items-center rounded-full bg-card/95 text-ink shadow-sm hover:bg-card">
       {copied ? <span className="text-small font-bold" aria-live="polite">✓</span> : (
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M12 3v13M7 8l5-5 5 5M5 14v6h14v-6" /></svg>
@@ -67,16 +68,16 @@ function BigAdd({ product }: { product: Product }) {
   const { add, increment, decrement } = useCart();
   const source = useCatalogSource();
   const cls = "inline-flex h-12 min-w-40 items-center justify-center rounded-box px-5 text-card-title font-extrabold";
-  if (product.orderable === false) return <span className={`${cls} border border-gold bg-cream text-gold-ink`}>Coming soon</span>;
-  if (product.available <= 0) return <span className={`${cls} bg-sunken text-muted`}>Out of stock</span>;
+  if (product.orderable === false) return <span className={`${cls} border border-gold bg-cream text-gold-ink`}>{word("common.comingSoon")}</span>;
+  if (product.available <= 0) return <span className={`${cls} bg-sunken text-muted`}>{word("common.outOfStock2")}</span>;
   if (!quantity) {
-    return <button type="button" disabled={!source} onClick={() => source && add(product, source)} className={`${cls} cursor-pointer bg-primary text-on-primary hover:bg-primary-dark disabled:opacity-50`} aria-label={`Add ${product.name} to cart`}>Add to cart</button>;
+    return <button type="button" disabled={!source} onClick={() => source && add(product, source)} className={`${cls} cursor-pointer bg-primary text-on-primary hover:bg-primary-dark disabled:opacity-50`} aria-label={word("common.addToCart2", { name: product.name })}>{word("common.addToCart")}</button>;
   }
   return (
     <span className={`${cls} justify-between gap-3 bg-primary !px-1 text-on-primary`}>
-      <button type="button" onClick={() => decrement(product.id)} className="h-10 w-10 cursor-pointer text-section" aria-label={`Remove one ${product.name}`}>−</button>
-      <span aria-live="polite">{quantity} in cart</span>
-      <button type="button" onClick={() => increment(product.id)} disabled={quantity >= product.available} className="h-10 w-10 cursor-pointer text-section disabled:opacity-40" aria-label={`Add one more ${product.name}`}>+</button>
+      <button type="button" onClick={() => decrement(product.id)} className="h-10 w-10 cursor-pointer text-section" aria-label={word("common.removeOne", { name: product.name })}>−</button>
+      <span aria-live="polite">{quantity}{word("product.inCart")}</span>
+      <button type="button" onClick={() => increment(product.id)} disabled={quantity >= product.available} className="h-10 w-10 cursor-pointer text-section disabled:opacity-40" aria-label={word("common.addOneMore", { name: product.name })}>+</button>
     </span>
   );
 }
@@ -91,8 +92,8 @@ function StickyBar({ product }: { product: Product }) {
       <div className="flex items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
         <div className="min-w-0 leading-tight">
           <p className="text-caption text-muted">{product.unit_label}</p>
-          <p><b className="text-title font-black">{formatInr(product.price)}</b>{off > 0 ? <span className="ml-1.5 text-caption text-muted">MRP <s>{formatInr(product.mrp)}</s></span> : null}</p>
-          <p className="text-small text-muted">Inclusive of all taxes</p>
+          <p><b className="text-title font-black">{formatInr(product.price)}</b>{off > 0 ? <span className="ml-1.5 text-caption text-muted">{word("common.mrp")}<s>{formatInr(product.mrp)}</s></span> : null}</p>
+          <p className="text-small text-muted">{word("product.inclusiveOfAllTaxes2")}</p>
         </div>
         <BigAdd product={product} />
       </div>
@@ -106,8 +107,8 @@ function BuyBox({ product }: { product: Product }) {
   return (
     <div className="mt-3.5 hidden items-center justify-between gap-3 rounded-tile border border-line bg-card px-[18px] py-3.5 lg:flex">
       <div className="min-w-0 leading-tight">
-        <p><b className="text-[1.5rem] font-black">{formatInr(product.price)}</b>{off > 0 ? <span className="ml-2 text-card-title text-muted">MRP <s>{formatInr(product.mrp)}</s></span> : null}</p>
-        <p className="mt-0.5 text-caption text-muted">Inclusive of all taxes{off > 0 ? ` · you save ${formatInr(product.mrp - product.price)}` : ""}</p>
+        <p><b className="text-[1.5rem] font-black">{formatInr(product.price)}</b>{off > 0 ? <span className="ml-2 text-card-title text-muted">{word("common.mrp")}<s>{formatInr(product.mrp)}</s></span> : null}</p>
+        <p className="mt-0.5 text-caption text-muted">{word("product.inclusiveOfAllTaxes2")}{off > 0 ? word("product.youSave", { value: formatInr(product.mrp - product.price) }) : ""}</p>
       </div>
       <BigAdd product={product} />
     </div>
@@ -118,9 +119,9 @@ function BuyBox({ product }: { product: Product }) {
 function SizeCards({ sizes, selected, onSelect, loose }: { sizes: Product[]; selected: string; onSelect: (id: string) => void; loose: boolean }) {
   return (
     <section aria-labelledby="sizes" className="mt-4">
-      <h2 id="sizes" className="text-card-title font-extrabold">{sizes.length > 1 ? "Choose a size" : "Size"}</h2>
-      {loose ? <p className="text-caption text-muted">Packed fresh for your order from our loose stock.</p> : null}
-      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:gap-2.5" role="radiogroup" aria-label="Sizes">
+      <h2 id="sizes" className="text-card-title font-extrabold">{sizes.length > 1 ? word("product.chooseASize") : word("product.size")}</h2>
+      {loose ? <p className="text-caption text-muted">{word("product.packedFreshForYour")}</p> : null}
+      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:gap-2.5" role="radiogroup" aria-label={word("product.sizes")}>
         {sizes.map((s) => {
           const on = s.id === selected;
           const off = discountPercent(s);
@@ -130,9 +131,9 @@ function SizeCards({ sizes, selected, onSelect, loose }: { sizes: Product[]; sel
               className={`cursor-pointer rounded-card border-[1.5px] px-3 py-2.5 text-left ${on ? "border-primary-ink bg-mint" : "border-line bg-card hover:bg-sunken"} ${isOutOfStock(s) ? "opacity-60" : ""}`}>
               <span className="block text-body font-extrabold">{s.unit_label}</span>
               <span className="block"><b className="text-section font-black">{formatInr(s.price)}</b>{off > 0 && !loose ? <s className="ml-1 text-small text-muted">{formatInr(s.mrp)}</s> : null}</span>
-              {off > 0 && !loose ? <span className="block text-small font-extrabold text-mint-ink">{off}% OFF</span> : null}
+              {off > 0 && !loose ? <span className="block text-small font-extrabold text-mint-ink">{off}{word("product.off")}</span> : null}
               {per ? <span className="block text-small text-muted">{per}</span> : null}
-              {isOutOfStock(s) ? <span className="block text-small font-bold text-danger-ink">Out of stock</span> : s.few_left ? <span className="block text-small font-bold text-gold-ink">Few left</span> : null}
+              {isOutOfStock(s) ? <span className="block text-small font-bold text-danger-ink">{word("common.outOfStock2")}</span> : s.few_left ? <span className="block text-small font-bold text-gold-ink">{word("common.fewLeft")}</span> : null}
             </button>
           );
         })}
@@ -157,10 +158,10 @@ function DescribedFirstPaint({ d }: { d: DescribedProduct }) {
         <div className="min-w-0">
           {d.brand_name ? <p className="mt-1 text-caption font-semibold text-muted">{d.brand_name}</p> : null}
           <h1 className="text-display font-black leading-tight lg:text-[2rem]">{d.name}</h1>
-          <p className="mt-4 flex items-center gap-2 text-caption text-muted"><Spinner /> Getting the price and stock at your store</p>
+          <p className="mt-4 flex items-center gap-2 text-caption text-muted"><Spinner />{word("product.gettingThePriceAnd")}</p>
           {d.description ? (
             <section className="mt-4">
-              <h2 className="text-card-title font-extrabold">About this product</h2>
+              <h2 className="text-card-title font-extrabold">{word("product.aboutThisProduct")}</h2>
               <p className="mt-1 text-body leading-relaxed text-muted">{d.description}</p>
             </section>
           ) : null}
@@ -232,8 +233,8 @@ function ProductDetail({ storeId, slug, described }: { storeId: string; slug: st
   if (product.isLoading) return described ? <DescribedFirstPaint d={described} /> : <div className="py-20 text-center"><Spinner /></div>;
   if (!p) {
     return store
-      ? <Empty title="Not available at your store" body="This product is not stocked at the store serving your location." action="Back to home" href="/" />
-      : <Empty title="Not available right now" body="This product is not in our shop at the moment." action="Back to home" href="/" />;
+      ? <Empty title={word("product.notAvailableAtYour")} body={word("product.thisProductIsNotStocked")} action={word("common.backToHome")} href="/" />
+      : <Empty title={word("product.notAvailableRightNow")} body={word("product.thisProductIsNotIn")} action={word("common.backToHome")} href="/" />;
   }
   const sizes = p.sizes?.length ? p.sizes : [p];
   const sel = sizes.find((s) => s.id === sizeId) ?? sizes.find((s) => s.id === p.id) ?? p;
@@ -248,26 +249,26 @@ function ProductDetail({ storeId, slug, described }: { storeId: string; slug: st
   // "Goes well with": in the buy panel on a phone and a tablet; beside "Make it into" under the
   // product on a laptop (the mockup). One section either way (the other is hidden).
   const goesWellWith = (className: string) => (
-            <section className={`rounded-tile bg-cream p-3.5 lg:p-5 ${className}`} aria-label="Goes well with">
-              <Eyebrow tone="gold">Goes well with</Eyebrow>
+            <section className={`rounded-tile bg-cream p-3.5 lg:p-5 ${className}`} aria-label={word("product.goesWellWith2")}>
+              <Eyebrow tone="gold">{word("product.goesWellWith2")}</Eyebrow>
               <div className="mt-2.5 flex items-center gap-2">
                 {[sel, ...pair].map((x, i) => (
                   <span key={x.id} className="flex min-w-0 flex-1 items-center gap-2 lg:max-w-[180px]">
                     {i ? <span className="font-extrabold text-gold-ink" aria-hidden>+</span> : null}
                     <Link href={`/product/${x.slug}`} className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-card bg-card p-1.5 text-center">
                       <Thumb src={x.images[0]} alt="" tone="card" className="h-14 w-14 rounded-btn lg:h-20 lg:w-20" />
-                      <span className="line-clamp-2 text-micro font-bold leading-tight">{i ? x.name : "This one"}</span>
+                      <span className="line-clamp-2 text-micro font-bold leading-tight">{i ? x.name : word("product.thisOne")}</span>
                     </Link>
                   </span>
                 ))}
               </div>
               <div className="mt-3 flex items-center justify-between gap-2">
-                <span className="text-caption text-muted">Often bought together here</span>
+                <span className="text-caption text-muted">{word("product.oftenBoughtTogetherHere")}</span>
                 <TileButton busy={goesWell === "busy"} onClick={() => void (async () => {
                   setGoesWell("busy");
                   await addLines(storeId, [sel, ...pair].map((x) => ({ product_id: x.id, quantity: 1 })), [sel, ...pair]).catch(() => 0);
                   setGoesWell("done");
-                })()}>{goesWell === "done" ? "Added ✓" : `Add all ${pair.length + 1} · ${formatInr(pairTotal)}`}</TileButton>
+                })()}>{goesWell === "done" ? word("common.added") : word("product.addAll", { value: pair.length + 1, pairTotal: formatInr(pairTotal) })}</TileButton>
               </div>
             </section>
   );
@@ -276,8 +277,8 @@ function ProductDetail({ storeId, slug, described }: { storeId: string; slug: st
     <article className="pt-4">
       <LiveStructuredData product={p} size={sel} />
       {path.length ? (
-        <nav aria-label="Breadcrumb" className="mb-3 text-caption text-muted">
-          <Link href="/" className="hover:text-primary-ink">Home</Link>
+        <nav aria-label={word("common.breadcrumb")} className="mb-3 text-caption text-muted">
+          <Link href="/" className="hover:text-primary-ink">{word("common.home")}</Link>
           {path.map((n) => (
             <span key={n.id}>{" / "}<Link href={n.depth >= 2 ? `/category/${path[1].slug}?sub=${n.slug}` : `/category/${n.slug}`} className="hover:text-primary-ink">{n.name}</Link></span>
           ))}
@@ -286,10 +287,10 @@ function ProductDetail({ storeId, slug, described }: { storeId: string; slug: st
       <div className="grid gap-6 md:grid-cols-2 md:gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-8">
         <figure className="md:sticky md:top-56 md:self-start xl:top-40">
           <Gallery images={sel.images.length ? sel.images : p.images} name={p.name} isVeg={p.is_veg} outOfStock={isOutOfStock(sel)}
-            tag={off > 0 && !loose ? { label: `${off}% OFF`, tone: "primary" } : null}
+            tag={off > 0 && !loose ? { label: word("product.off3", { off }), tone: "primary" } : null}
             actions={<ShareButton name={p.name} unit={sel.unit_label} price={sel.price} slug={p.slug} />} />
           {p.images[0] && p.image_credit ? <figcaption className="text-center text-micro text-muted">{p.image_credit}</figcaption> : null}
-          {!p.images[0] ? <figcaption className="text-center text-caption text-muted">Product photo coming soon</figcaption> : null}
+          {!p.images[0] ? <figcaption className="text-center text-caption text-muted">{word("product.productPhotoComingSoon")}</figcaption> : null}
         </figure>
 
         <div className="min-w-0">
@@ -303,7 +304,7 @@ function ProductDetail({ storeId, slug, described }: { storeId: string; slug: st
               </div>
             ))}
             <button type="button" onClick={() => setDetailsOpen(true)} style={{ gridColumn: `span ${4 - glance.length} / span ${4 - glance.length}` }}
-              className="min-h-14 cursor-pointer rounded-card bg-primary px-2 text-label font-extrabold text-on-primary hover:bg-primary-dark">All details ›</button>
+              className="min-h-14 cursor-pointer rounded-card bg-primary px-2 text-label font-extrabold text-on-primary hover:bg-primary-dark">{word("product.allDetails2")}</button>
           </div>
 
           <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted">
@@ -314,32 +315,32 @@ function ProductDetail({ storeId, slug, described }: { storeId: string; slug: st
           <h1 className="text-display font-black leading-tight lg:text-[2rem]">{p.name}</h1>
           {localName ? <p className="text-heading font-semibold text-primary-ink">{localName}</p> : null}
           <ul className="mt-1.5 flex flex-wrap gap-1.5">
-            {p.is_veg != null ? <li className="rounded-tag bg-sunken px-1.5 py-0.5 text-small font-bold">{p.is_veg ? "Veg" : "Non-veg"}</li> : null}
-            {loose ? <li className="rounded-tag bg-sunken px-1.5 py-0.5 text-small font-bold">Packed for your order</li> : null}
-            {details.data?.country_of_origin ? <li className="rounded-tag bg-sunken px-1.5 py-0.5 text-small font-bold">Made in {details.data.country_of_origin}</li> : null}
+            {p.is_veg != null ? <li className="rounded-tag bg-sunken px-1.5 py-0.5 text-small font-bold">{p.is_veg ? word("common.veg2") : word("common.nonVeg2")}</li> : null}
+            {loose ? <li className="rounded-tag bg-sunken px-1.5 py-0.5 text-small font-bold">{word("common.packedForYourOrder")}</li> : null}
+            {details.data?.country_of_origin ? <li className="rounded-tag bg-sunken px-1.5 py-0.5 text-small font-bold">{word("product.madeIn2")}{details.data.country_of_origin}</li> : null}
           </ul>
 
           <SizeCards sizes={sizes} selected={sel.id} onSelect={setSizeId} loose={loose} />
           {/* What the law asks for on the page (0109): MRP inclusive of all taxes, and the unit sale price. */}
-          <p className="mt-2 text-caption text-muted">MRP <span className={off > 0 ? "line-through" : undefined}>{formatInr(sel.mrp)}</span> (inclusive of all taxes){unitPriceText(sel.price, sel.unit_label) ? ` · ${unitPriceText(sel.price, sel.unit_label)}` : ""}</p>
+          <p className="mt-2 text-caption text-muted">{word("common.mrp")}<span className={off > 0 ? "line-through" : undefined}>{formatInr(sel.mrp)}</span>{word("product.inclusiveOfAllTaxes")}{unitPriceText(sel.price, sel.unit_label) ? ` · ${unitPriceText(sel.price, sel.unit_label)}` : ""}</p>
           <BuyBox product={sel} />
           {isOutOfStock(sel) ? <NotifyMe storeId={storeId} productId={sel.id} /> : null}
-          {p.orderable === false ? <p className="mt-3 text-caption text-muted">We are getting this ready for delivery. It will be available to order soon.</p> : null}
+          {p.orderable === false ? <p className="mt-3 text-caption text-muted">{word("product.weAreGettingThis")}</p> : null}
 
           <div className="mt-3.5 divide-y divide-line-soft rounded-tile border border-line bg-card">
             {p.brand_name ? (
               <Link href={`/search?q=${encodeURIComponent(p.brand_name)}`} className="flex items-center gap-3 px-3.5 py-3 hover:bg-sunken">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-card bg-mint text-label font-extrabold text-primary-ink" aria-hidden>{p.brand_name.slice(0, 2).toUpperCase()}</span>
-                <span className="min-w-0 flex-1"><b className="block text-body">{p.brand_name}</b><span className="text-caption text-muted">See everything from this brand</span></span>
+                <span className="min-w-0 flex-1"><b className="block text-body">{p.brand_name}</b><span className="text-caption text-muted">{word("product.seeEverythingFromThis")}</span></span>
                 <span aria-hidden className="text-muted">›</span>
               </Link>
             ) : null}
             <Link href="/account/orders" className="flex items-center gap-3 px-3.5 py-3 hover:bg-sunken">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-primary-ink" aria-hidden><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z" /><path d="m9 12 2 2 4-4" /></svg>
               <span className="min-w-0 flex-1 text-caption leading-relaxed">
-                <b className="text-body">Fresh promise.</b>{" "}
-                {fresh.data ? `At least ${fresh.data.days} day${fresh.data.days === 1 ? "" : "s"} before its expiry date when it reaches you. ` : ""}
-                Not right? Report within 24 hours; the refund goes back to how you paid.
+                <b className="text-body">{word("product.freshPromise")}</b>{" "}
+                {fresh.data ? word("product.atLeastDayBefore", { days: fresh.data.days, value: fresh.data.days === 1 ? "" : word("common.s") }) : ""}
+                {word("product.notRightReportWithin")}
               </span>
               <span aria-hidden className="text-muted">›</span>
             </Link>
@@ -349,9 +350,9 @@ function ProductDetail({ storeId, slug, described }: { storeId: string; slug: st
 
           {p.description ? (
             <section className="mt-4">
-              <h2 className="text-card-title font-extrabold">About this product</h2>
+              <h2 className="text-card-title font-extrabold">{word("product.aboutThisProduct")}</h2>
               <p className="mt-1 text-body leading-relaxed text-muted">{p.description}</p>
-              <button type="button" onClick={() => setDetailsOpen(true)} className="mt-1 cursor-pointer text-label font-bold text-primary-ink underline">All details ›</button>
+              <button type="button" onClick={() => setDetailsOpen(true)} className="mt-1 cursor-pointer text-label font-bold text-primary-ink underline">{word("product.allDetails2")}</button>
             </section>
           ) : null}
         </div>
@@ -363,14 +364,14 @@ function ProductDetail({ storeId, slug, described }: { storeId: string; slug: st
         <div className={`mt-[var(--section-gap)] hidden gap-4 lg:grid ${pair.length && makeInto.length ? "lg:grid-cols-2" : ""}`}>
           {pair.length ? goesWellWith("") : null}
           {makeInto.length ? (
-            <section aria-label="Make it into" className={`rounded-tile border border-line bg-card p-5 ${NOT_EASY}`}>
-              <Eyebrow tone="primary">Make it into</Eyebrow>
+            <section aria-label={word("product.makeItInto")} className={`rounded-tile border border-line bg-card p-5 ${NOT_EASY}`}>
+              <Eyebrow tone="primary">{word("product.makeItInto")}</Eyebrow>
               <div className={`mt-2.5 grid gap-3 ${["", "grid-cols-1", "grid-cols-2", "grid-cols-3"][Math.min(makeInto.length, 3)]}`}>
                 {makeInto.slice(0, 3).map((d) => (
                   <Link key={d.dish_id} href={`/cook?dish=${d.dish_id}`} className="flex flex-col gap-1.5 hover:opacity-90">
                     <Thumb src={d.photo_url} alt="" tone="cream" className="h-28 w-full rounded-card" />
                     <b className="text-body">{d.name}</b>
-                    <span className="text-caption text-muted">{d.items_to_add ? `Add ${d.items_to_add} ${d.items_to_add === 1 ? "item" : "items"}` : d.why}</span>
+                    <span className="text-caption text-muted">{d.items_to_add ? word("product.add", { items_to_add: d.items_to_add, value: d.items_to_add === 1 ? word("common.item3") : word("common.items2") }) : d.why}</span>
                   </Link>
                 ))}
               </div>
@@ -382,23 +383,23 @@ function ProductDetail({ storeId, slug, described }: { storeId: string; slug: st
       {/* Easy mode keeps what goes with it and People also bought; the discovery rows go. */}
       <div className={NOT_EASY}>
       <div className="lg:hidden">
-      <Rail items={makeInto} min={1} itemClass="w-48" wide="tiles" head={{ title: "Make it into" }} keyOf={(d) => d.dish_id} render={(d) => (
+      <Rail items={makeInto} min={1} itemClass="w-48" wide="tiles" head={{ title: word("product.makeItInto") }} keyOf={(d) => d.dish_id} render={(d) => (
         <Link href={`/cook?dish=${d.dish_id}`} className="flex h-full flex-col overflow-hidden rounded-card border border-line bg-card hover:bg-sunken">
           <Thumb src={d.photo_url} alt="" tone="cream" className="h-24 w-full sm:h-32" />
-          <span className="px-2.5 pb-2.5 pt-2"><b className="block text-body">{d.name}</b><span className="text-small text-muted">{d.items_to_add ? `Add ${d.items_to_add} ${d.items_to_add === 1 ? "item" : "items"}` : d.why}</span></span>
+          <span className="px-2.5 pb-2.5 pt-2"><b className="block text-body">{d.name}</b><span className="text-small text-muted">{d.items_to_add ? word("product.add", { items_to_add: d.items_to_add, value: d.items_to_add === 1 ? word("common.item3") : word("common.items2") }) : d.why}</span></span>
         </Link>
       )} />
       </div>
-      <Rail items={similarItems} min={2} itemClass="w-36 sm:w-40" head={{ title: "Similar products" }} keyOf={(x) => x.id}
+      <Rail items={similarItems} min={2} itemClass="w-36 sm:w-40" head={{ title: word("product.similarProducts") }} keyOf={(x) => x.id}
         render={(x) => <ProductCard product={x} localName={names[x.id]} />} />
       </div>
-      <Grid items={alsoItems} max={6} head={{ title: "People also bought" }} keyOf={(x) => x.id} render={(x) => <ProductCard product={x} localName={names[x.id]} />} />
+      <Grid items={alsoItems} max={6} head={{ title: word("product.peopleAlsoBought") }} keyOf={(x) => x.id} render={(x) => <ProductCard product={x} localName={names[x.id]} />} />
       {shelf && shelfHref ? (
-        <Link href={shelfHref} className="mt-2.5 flex h-11 items-center justify-center rounded-card border border-line bg-card text-label font-bold hover:bg-sunken sm:mt-4">See all {shelf.name.toLowerCase()} ›</Link>
+        <Link href={shelfHref} className="mt-2.5 flex h-11 items-center justify-center rounded-card border border-line bg-card text-label font-bold hover:bg-sunken sm:mt-4">{word("product.seeAll")}{shelf.name.toLowerCase()} ›</Link>
       ) : null}
       {brandsHere.length >= 2 && shelf ? (
         <section className={NOT_EASY}>
-          <SectionHead title={`Brands in ${shelf.name}`} />
+          <SectionHead title={word("product.brandsIn2", { name: shelf.name })} />
           {/* A phone scrolls them; a wider screen lets them wrap like chips. */}
           <div className="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:gap-4 sm:overflow-visible sm:px-0">
             {brandsHere.map((b) => (
@@ -413,8 +414,8 @@ function ProductDetail({ storeId, slug, described }: { storeId: string; slug: st
       <BackToTop />
       <RequestIt />
       <section className="-mx-4 mt-7 bg-primary-dark px-4 py-6 text-on-primary sm:mx-0 sm:mt-[var(--section-gap)] sm:rounded-tile sm:px-6">
-        <p className="text-title font-black leading-tight">Good things, fresh from the store near you.</p>
-        <p className="mt-1 text-caption text-on-primary-muted">{brandMark(company)} · a brand of {company.legalName}</p>
+        <p className="text-title font-black leading-tight">{word("product.goodThingsFreshFrom")}</p>
+        <p className="mt-1 text-caption text-on-primary-muted">{brandMark(company)}{word("common.aBrandOf")}{company.legalName}</p>
       </section>
       <AllDetails open={detailsOpen} onClose={() => setDetailsOpen(false)} product={sel} details={details.data} fresh={fresh.data} />
       <StickyBar product={sel} />

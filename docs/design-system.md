@@ -389,3 +389,9 @@ direct; say exactly what happened. Example: "Your order is on the way. Ravi is b
 - [ ] None of the forbidden words above.
 - [ ] One short, warm sentence; no exclamation marks; no capitals for emphasis.
 - [ ] A message the customer waits for says exactly what happened.
+
+**Where the words live (point 141, 5 Dec 2026):** every word the customer app and the website show is in one list,
+`packages/shared/src/words/en.ts` (English only today; Telugu and Hindi later are the same list translated). A screen
+shows a line with `word("area.key")`, and a line with a value inside with `word("cart.items", { count })`. A new screen
+word goes in the list (`node scripts/words/move.mjs <file>` moves a screen's written words there);
+`scripts/words.test.mjs` fails when a screen writes a word itself. The rule above applies to the list's lines.

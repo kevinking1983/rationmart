@@ -31,6 +31,7 @@ import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
 import { useCart } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 /** A line on the setup form, with what the page shows (today's price at the shop). */
 interface Line {
@@ -43,9 +44,9 @@ interface Line {
 }
 
 const FREQUENCIES = [
-  { value: "weekly", label: "Every week" },
-  { value: "fortnightly", label: "Every 2 weeks" },
-  { value: "monthly", label: "Monthly on a date" },
+  { value: "weekly", label: word("account.everyWeek") },
+  { value: "fortnightly", label: word("account.every2Weeks") },
+  { value: "monthly", label: word("account.monthlyOnADate") },
 ] as const;
 
 /**
@@ -63,13 +64,13 @@ export default function StandingSetupScreen() {
   const shop = useLocation((st) => st.stores.b2b ?? null);
   const mine = useQuery({ queryKey: ["standing", userId], queryFn: () => b2bOrdersApi.standingMine(), enabled: !!userId });
   const existing = id ? mine.data?.standing.find((x) => x.id === id) ?? null : null;
-  if (mine.isLoading || business.isLoading) return <ActivityIndicator color={c.primaryInk} style={{ marginTop: 48 }} accessibilityLabel="Loading" />;
+  if (mine.isLoading || business.isLoading) return <ActivityIndicator color={c.primaryInk} style={{ marginTop: 48 }} accessibilityLabel={word("common.loading")} />;
   if (!(existing?.store_id ?? shop?.id)) {
     return (
       <Screen padded edges={["bottom"]}>
-        <Stack.Screen options={{ title: "Standing order" }} />
-        <Typography tone="muted">Choose a wholesale shop on Business first: the standing order comes from that shop.</Typography>
-        <Button title="Choose a shop" style={{ marginTop: 12 }} onPress={() => { useLocation.getState().setSection("b2b"); router.navigate("/(tabs)"); }} />
+        <Stack.Screen options={{ title: word("common.standingOrder") }} />
+        <Typography tone="muted">{word("account.chooseAWholesaleShop")}</Typography>
+        <Button title={word("common.chooseAShop")} style={{ marginTop: 12 }} onPress={() => { useLocation.getState().setSection("b2b"); router.navigate("/(tabs)"); }} />
       </Screen>
     );
   }
@@ -161,19 +162,19 @@ function Setup({ id, existing }: { id: string | null; existing: StandingOrder | 
 
   return (
     <Screen padded={false} edges={["bottom"]} keyboard>
-      <Stack.Screen options={{ title: id ? "Change for good" : "Standing order" }} />
+      <Stack.Screen options={{ title: id ? word("account.changeForGood") : word("common.standingOrder") }} />
       <ScrollView contentContainerStyle={s.list} keyboardShouldPersistTaps="handled">
         <View style={s.card}>
-          <Typography variant="micro" tone="muted">FROM</Typography>
+          <Typography variant="micro" tone="muted">{word("account.from")}</Typography>
           <Typography variant="heading">{storeName}</Typography>
         </View>
 
         <View style={s.card}>
-          <Typography variant="label" weight="heavy">How often</Typography>
-          <Segmented options={FREQUENCIES} value={frequency} onChange={setFrequency} accessibilityLabel="How often" />
+          <Typography variant="label" weight="heavy">{word("account.howOften")}</Typography>
+          <Segmented options={FREQUENCIES} value={frequency} onChange={setFrequency} accessibilityLabel={word("account.howOften")} />
           {frequency === "monthly" ? (
             <>
-              <Typography variant="caption" tone="muted">Monthly: pick the date (1st to 28th) instead of the days.</Typography>
+              <Typography variant="caption" tone="muted">{word("account.monthlyPickTheDate")}</Typography>
               <View style={s.wrap}>
                 {Array.from({ length: 28 }, (_, i) => i + 1).map((n) => (
                   <Pressable key={n} onPress={() => setMonthDay(n)} style={[s.dateChip, monthDay === n && s.on]} accessibilityRole="radio" accessibilityState={{ checked: monthDay === n }}>
@@ -184,7 +185,7 @@ function Setup({ id, existing }: { id: string | null; existing: StandingOrder | 
             </>
           ) : (
             <>
-              <Typography variant="label" weight="heavy">Which days</Typography>
+              <Typography variant="label" weight="heavy">{word("account.whichDays")}</Typography>
               <View style={s.wrap}>
                 {DAY_SHORT.map((label, i) => (
                   <Pressable key={label} onPress={() => toggleDay(i + 1)} style={[s.dayChip, days.includes(i + 1) && s.on]} accessibilityRole="checkbox" accessibilityState={{ checked: days.includes(i + 1) }} accessibilityLabel={DAY_LONG[i]}>
@@ -197,15 +198,15 @@ function Setup({ id, existing }: { id: string | null; existing: StandingOrder | 
         </View>
 
         <View style={s.card}>
-          <Typography variant="label" weight="heavy">The list</Typography>
+          <Typography variant="label" weight="heavy">{word("account.theList")}</Typography>
           {frequency !== "monthly" && days.length > 1 ? (
-            <Segmented options={[{ value: "same", label: "Same list each day" }, { value: "per", label: "A list per day" }]} value={sameList ? "same" : "per"} onChange={(v) => setSameList(v === "same")} accessibilityLabel="The list" />
+            <Segmented options={[{ value: "same", label: word("account.sameListEachDay") }, { value: "per", label: word("account.aListPerDay") }]} value={sameList ? "same" : "per"} onChange={(v) => setSameList(v === "same")} accessibilityLabel={word("account.theList")} />
           ) : null}
           {listDays.length > 1 ? (
             <View style={s.wrap}>
               {listDays.map((d) => (
                 <Pressable key={d} onPress={() => setTab(d)} style={[s.tab, String(d) === key && s.on]} accessibilityRole="tab" accessibilityState={{ selected: String(d) === key }}>
-                  <Typography variant="label" weight={String(d) === key ? "heavy" : "medium"}>{DAY_LONG[d - 1]} · {(lists[String(d)] ?? []).length} items</Typography>
+                  <Typography variant="label" weight={String(d) === key ? "heavy" : "medium"}>{DAY_LONG[d - 1]} · {(lists[String(d)] ?? []).length}{word("account.items")}</Typography>
                 </Pressable>
               ))}
             </View>
@@ -215,51 +216,51 @@ function Setup({ id, existing }: { id: string | null; existing: StandingOrder | 
               <ProductImage uri={l.image} size={40} />
               <View style={{ flex: 1 }}>
                 <Typography variant="label" numberOfLines={2}>{l.name}</Typography>
-                <Typography variant="caption" tone="muted">{l.unit_label} · {formatInr(l.price)} today</Typography>
+                <Typography variant="caption" tone="muted">{l.unit_label} · {formatInr(l.price)}{word("account.today")}</Typography>
               </View>
               <View style={s.stepper}>
-                <Pressable onPress={() => setCurrent(current.map((x) => (x.product_id === l.product_id ? { ...x, quantity: Math.max(1, x.quantity - 1) } : x)))} hitSlop={6} accessibilityRole="button" accessibilityLabel={`One less ${l.name}`}>
+                <Pressable onPress={() => setCurrent(current.map((x) => (x.product_id === l.product_id ? { ...x, quantity: Math.max(1, x.quantity - 1) } : x)))} hitSlop={6} accessibilityRole="button" accessibilityLabel={word("common.oneLess2", { name: l.name })}>
                   <Ionicons name="remove-circle-outline" size={24} color={c.primaryInk} />
                 </Pressable>
                 <Typography variant="label" weight="heavy">{l.quantity}</Typography>
-                <Pressable onPress={() => setCurrent(current.map((x) => (x.product_id === l.product_id ? { ...x, quantity: Math.min(500, x.quantity + 1) } : x)))} hitSlop={6} accessibilityRole="button" accessibilityLabel={`One more ${l.name}`}>
+                <Pressable onPress={() => setCurrent(current.map((x) => (x.product_id === l.product_id ? { ...x, quantity: Math.min(500, x.quantity + 1) } : x)))} hitSlop={6} accessibilityRole="button" accessibilityLabel={word("common.oneMore2", { name: l.name })}>
                   <Ionicons name="add-circle-outline" size={24} color={c.primaryInk} />
                 </Pressable>
               </View>
-              <Pressable onPress={() => setCurrent(current.filter((x) => x.product_id !== l.product_id))} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Remove ${l.name}`}>
+              <Pressable onPress={() => setCurrent(current.filter((x) => x.product_id !== l.product_id))} hitSlop={6} accessibilityRole="button" accessibilityLabel={word("common.remove2", { name: l.name })}>
                 <Ionicons name="close" size={20} color={c.muted} />
               </Pressable>
             </View>
           ))}
           {adding ? (
             <View style={{ gap: 8 }}>
-              <TextField label="Find an item at this shop" value={query} onChangeText={setQuery} autoCorrect={false} placeholder="For example: idli rava" />
+              <TextField label={word("account.findAnItemAt")} value={query} onChangeText={setQuery} autoCorrect={false} placeholder={word("account.forExampleIdliRava")} />
               {(search.data ?? []).map((p) => (
-                <Pressable key={p.id} onPress={() => addLine({ product_id: p.id, name: p.name, unit_label: p.unit_label, image: p.images[0] ?? null, price: p.price })} style={s.found} accessibilityRole="button" accessibilityLabel={`Add ${p.name}`}>
+                <Pressable key={p.id} onPress={() => addLine({ product_id: p.id, name: p.name, unit_label: p.unit_label, image: p.images[0] ?? null, price: p.price })} style={s.found} accessibilityRole="button" accessibilityLabel={word("common.add5", { name: p.name })}>
                   <Typography variant="label" style={{ flex: 1 }} numberOfLines={1}>{p.name} · {p.unit_label}</Typography>
-                  <Typography variant="label" weight="heavy" tone="primary">{formatInr(p.price)} ADD</Typography>
+                  <Typography variant="label" weight="heavy" tone="primary">{formatInr(p.price)}{word("account.add")}</Typography>
                 </Pressable>
               ))}
               {cartHere.length ? (
-                <Button title={`Copy my Business cart (${cartHere.length} items)`} variant="secondary" size="sm" onPress={() => cartHere.forEach((l) => addLine({ product_id: l.productId, name: l.name, unit_label: l.unit_label, image: l.image, price: l.price }, l.quantity))} />
+                <Button title={word("account.copyMyBusinessCartItems", { cartHere: cartHere.length })} variant="secondary" size="sm" onPress={() => cartHere.forEach((l) => addLine({ product_id: l.productId, name: l.name, unit_label: l.unit_label, image: l.image, price: l.price }, l.quantity))} />
               ) : null}
               {pastHere.map((o) => (
-                <Button key={o.id} title={`Copy order #${o.order_number} (${o.order_items.filter((i) => i.quantity > 0 && i.change !== "removed").length} items)`} variant="ghost" size="sm"
+                <Button key={o.id} title={word("account.copyOrderItems", { order_number: o.order_number, value: o.order_items.filter((i) => i.quantity > 0 && i.change !== "removed").length })} variant="ghost" size="sm"
                   onPress={() => o.order_items.filter((i) => i.quantity > 0 && i.change !== "removed" && i.product_id).forEach((i) => addLine({ product_id: i.product_id, name: i.name, unit_label: i.unit_label, image: i.image_url, price: i.unit_price }, i.quantity))} />
               ))}
             </View>
           ) : (
-            <Button title="+ Add items" variant="ghost" size="sm" onPress={() => setAdding(true)} />
+            <Button title={word("account.addItems")} variant="ghost" size="sm" onPress={() => setAdding(true)} />
           )}
           <View style={s.total}>
-            <Typography variant="label" weight="heavy">{listDays.length > 1 ? `${DAY_LONG[Number(key) - 1]} at today's prices` : "At today's prices"}</Typography>
+            <Typography variant="label" weight="heavy">{listDays.length > 1 ? word("account.atTodaySPrices2", { DAY_LONG: DAY_LONG[Number(key) - 1] }) : word("account.atTodaySPrices")}</Typography>
             <Typography variant="label" weight="heavy">{formatInr(amount)}</Typography>
           </View>
           <Typography variant="caption" tone="muted">{STANDING_PRICES_NOTE}</Typography>
         </View>
 
         <View style={s.card}>
-          <Typography variant="label" weight="heavy">Delivery time</Typography>
+          <Typography variant="label" weight="heavy">{word("common.deliveryTime")}</Typography>
           {choices.length ? (
             <View style={s.wrap}>
               {choices.map((w) => {
@@ -272,12 +273,12 @@ function Setup({ id, existing }: { id: string | null; existing: StandingOrder | 
               })}
             </View>
           ) : null}
-          <Typography variant="caption" tone="muted">{hours ? `Inside your receiving hours (${hours}).` : "Add your receiving hours first."}</Typography>
-          <Button title="Change hours" variant="ghost" size="sm" onPress={() => router.push("/account/business")} />
+          <Typography variant="caption" tone="muted">{hours ? word("account.insideYourReceivingHours", { hours }) : word("account.addYourReceivingHours")}</Typography>
+          <Button title={word("common.changeHours")} variant="ghost" size="sm" onPress={() => router.push("/account/business")} />
         </View>
 
         <View style={s.card}>
-          <Typography variant="label" weight="heavy">First order</Typography>
+          <Typography variant="label" weight="heavy">{word("account.firstOrder")}</Typography>
           <View style={s.wrap}>
             {dates.map((d) => (
               <Pressable key={d} onPress={() => setStartsOn(d)} style={[s.tab, firstDate === d && s.on]} accessibilityRole="radio" accessibilityState={{ checked: firstDate === d }}>
@@ -288,15 +289,15 @@ function Setup({ id, existing }: { id: string | null; existing: StandingOrder | 
         </View>
 
         <View style={s.card}>
-          <Typography variant="label" weight="heavy">Payment</Typography>
-          <OptionCard icon="cash-outline" title="Pay at delivery" subtitle="Cash or UPI at the door" selected={payment === "cod"} onPress={() => setPayment("cod")} />
-          <OptionCard icon="phone-portrait-outline" title="Prepaid online" subtitle="UPI, card or netbanking when the bill is made as it leaves the shop, or pay at the door" selected={payment === "prepaid"} onPress={() => setPayment("prepaid")} />
-          <Typography variant="caption" tone="muted">Never on credit.</Typography>
+          <Typography variant="label" weight="heavy">{word("common.payment")}</Typography>
+          <OptionCard icon="cash-outline" title={word("account.payAtDelivery")} subtitle={word("account.cashOrUpiAt")} selected={payment === "cod"} onPress={() => setPayment("cod")} />
+          <OptionCard icon="phone-portrait-outline" title={word("account.prepaidOnline")} subtitle={word("account.upiCardOrNetbanking")} selected={payment === "prepaid"} onPress={() => setPayment("prepaid")} />
+          <Typography variant="caption" tone="muted">{word("common.neverOnCredit")}</Typography>
         </View>
 
         <Typography variant="caption" tone="muted" style={{ marginHorizontal: 4 }}>{standingPromise(mine.data?.cutoff ?? "21:00")}</Typography>
-        {save.error ? <Typography variant="caption" tone="danger" accessibilityLiveRegion="polite">{save.error instanceof Error ? save.error.message : "Could not save"}</Typography> : null}
-        <Button title={id ? "Save for good" : "Start the standing order"} fullWidth loading={save.isPending} onPress={() => save.mutate()} />
+        {save.error ? <Typography variant="caption" tone="danger" accessibilityLiveRegion="polite">{save.error instanceof Error ? save.error.message : word("common.couldNotSave")}</Typography> : null}
+        <Button title={id ? word("account.saveForGood") : word("account.startTheStandingOrder")} fullWidth loading={save.isPending} onPress={() => save.mutate()} />
       </ScrollView>
     </Screen>
   );

@@ -13,6 +13,7 @@ import { addLines, buyAgainApi, rupees, useUserId } from "@/lib/discover";
 import { useLocation } from "@/stores/location";
 
 import { RowSkeleton, Thumb, TileButton } from "./parts";
+import { word } from "@ration/shared/src/words";
 
 /**
  * The home's rows (0118 discover, 0119 dishes): each reads one prepared answer, fixed rules over real
@@ -39,7 +40,7 @@ function useAddOnce() {
   };
   return { state, run };
 }
-const addedLabel = (s: "busy" | "done" | "none" | undefined, label: string) => (s === "done" ? "Added ✓" : s === "none" ? "Not in stock now" : label);
+const addedLabel = (s: "busy" | "done" | "none" | undefined, label: string) => (s === "done" ? word("common.added") : s === "none" ? word("common.notInStockNow") : label);
 
 // ---------------------------------------------------------------------------------------------
 
@@ -52,8 +53,8 @@ export function BuyAgainRow({ storeId }: { storeId: string }) {
   const names = useLocalNames(items.map((p) => p.id));
   if (row.loading) return <RowSkeleton tall />;
   return (
-    <Grid items={items} max={6} head={{ title: "Buy again", subtitle: business ? B2B_BUY_AGAIN_TITLE : "Your regulars, one tap away", href: "/account/buy-again" }}
-      keyOf={(p) => p.id} render={(p) => <ProductCard product={p} localName={names[p.id]} tag={{ label: "Your regular", tone: "mint" }} />} />
+    <Grid items={items} max={6} head={{ title: word("common.buyAgain"), subtitle: business ? B2B_BUY_AGAIN_TITLE : word("common.yourRegularsOneTap"), href: "/account/buy-again" }}
+      keyOf={(p) => p.id} render={(p) => <ProductCard product={p} localName={names[p.id]} tag={{ label: word("common.yourRegular"), tone: "mint" }} />} />
   );
 }
 
@@ -63,7 +64,7 @@ export function DishesCloseRow({ storeId }: { storeId: string }) {
   const row = useRow("dishes-close", storeId, () => dishesApi.closeTo(storeId, 6), !!storeIdOf(storeId));
   if (row.loading) return <RowSkeleton tall />;
   return (
-    <Rail items={row.data} min={1} itemClass="w-56" wide="tiles" head={{ title: "Dishes for this week", subtitle: "Simple dishes, with what they need in one tap", action: "More", href: "/cook" }}
+    <Rail items={row.data} min={1} itemClass="w-56" wide="tiles" head={{ title: word("home.dishesForThisWeek"), subtitle: word("home.simpleDishesWithWhat"), action: word("common.more2"), href: "/cook" }}
       keyOf={(d) => d.dish_id} render={(d: CloseDish) => <DishCard d={d} storeId={storeId} />} />
   );
 }
@@ -77,7 +78,7 @@ export function DishCard({ d, storeId }: { d: CloseDish; storeId: string }) {
           <div className="flex flex-1 flex-col px-3 pb-3 pt-2.5 sm:px-4 sm:pb-4 sm:pt-3.5">
             <Link href={`/cook?dish=${d.dish_id}`} className="text-card-title font-extrabold hover:underline lg:text-[1.125rem]">{d.name}</Link>
             <p className="mt-0.5 text-small text-muted lg:text-label">{dishCardLine(d)}</p>
-            <ul className="mt-2 flex flex-wrap gap-1" aria-label="What you have and what to add">
+            <ul className="mt-2 flex flex-wrap gap-1" aria-label={word("home.whatYouHaveAnd")}>
               {d.have.map((h) => <li key={h} className="rounded-tag bg-mint px-1.5 py-0.5 text-micro font-bold text-primary-ink lg:text-caption">✓ {h}</li>)}
               {d.need.map((n) => <li key={n.product_id} className="rounded-tag bg-cream px-1.5 py-0.5 text-micro font-bold text-gold-ink lg:text-caption">+ {n.label}</li>)}
             </ul>
@@ -96,7 +97,7 @@ export function CombosRow({ storeId }: { storeId: string }) {
   const row = useRow("combos", storeId, () => discoverApi.combos(storeId));
   if (row.loading) return <RowSkeleton />;
   return (
-    <Rail items={row.data} min={1} itemClass="w-64" wide="tiles" head={{ title: "Combos people here buy together", subtitle: "Each item at its usual quantity" }}
+    <Rail items={row.data} min={1} itemClass="w-64" wide="tiles" head={{ title: word("home.combosPeopleHereBuy"), subtitle: word("home.eachItemAtIts") }}
       keyOf={(c) => String(c.id)} render={(c: Combo) => <ComboCard c={c} storeId={storeId} />} />
   );
 }
@@ -130,7 +131,7 @@ export function BecauseRow({ storeId }: { storeId: string }) {
   if (row.loading) return <RowSkeleton tall />;
   if (!row.data) return null;
   return (
-    <Grid items={items} max={6} head={{ title: `Goes well with ${row.data.product.name}`, subtitle: "Often picked together here" }}
+    <Grid items={items} max={6} head={{ title: word("home.goesWellWith", { name: row.data.product.name }), subtitle: word("common.oftenPickedTogetherHere") }}
       keyOf={(p) => p.id} render={(p) => <ProductCard product={p} localName={names[p.id]} />} />
   );
 }
@@ -142,20 +143,20 @@ export function DealsRow({ storeId }: { storeId: string }) {
   const names = useLocalNames(items.map((p) => p.id));
   if (row.loading) return <RowSkeleton tall />;
   return (
-    <Grid items={items} max={6} head={{ title: "Deals today", subtitle: "Real MRP discounts, today only where marked" }}
+    <Grid items={items} max={6} head={{ title: word("home.dealsToday"), subtitle: word("home.realMrpDiscountsToday") }}
       keyOf={(p) => p.id} render={(p: DealItem) => (
         <ProductCard product={p} localName={names[p.id]}
-          tag={p.lowest_in_30_days ? { label: "Lowest in 30 days", tone: "gold" } : { label: `${p.off_pct}% OFF`, tone: "primary" }} />
+          tag={p.lowest_in_30_days ? { label: word("home.lowestIn30Days"), tone: "gold" } : { label: word("home.off", { off_pct: p.off_pct }), tone: "primary" }} />
       )} />
   );
 }
 
 /** What a fresh item may truthfully say: loose ones are packed for the order; packed goods carry no packing date. */
 export const freshLine = (f: FreshItem): string | null => {
-  if (f.packed_for_order) return "Packed for your order";
-  if (f.arrived_today) return "Came in today";
-  if (f.arrived_on) return `Came in ${new Date(f.arrived_on).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}`;
-  if (f.best_before) return `Best before ${new Date(f.best_before).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}`;
+  if (f.packed_for_order) return word("common.packedForYourOrder");
+  if (f.arrived_today) return word("home.cameInToday");
+  if (f.arrived_on) return word("home.cameIn", { value: new Date(f.arrived_on).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }) });
+  if (f.best_before) return word("home.bestBefore", { value: new Date(f.best_before).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }) });
   return f.shelf_life;
 };
 
@@ -169,7 +170,7 @@ export function FreshRow({ storeId }: { storeId: string }) {
   return (
     <EmptyHidden items={row.data} min={3}>
       <section className={`-mx-4 mt-[var(--section-gap)] bg-mint px-4 py-4 sm:mx-0 sm:rounded-tile sm:px-6 sm:py-5 ${vis.row}`}>
-        <SectionHead className="!mt-0" title="Fresh today" subtitle="Fresh stock, with what we know about it" />
+        <SectionHead className="!mt-0" title={word("home.freshToday")} subtitle={word("home.freshStockWithWhat")} />
         <ul className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-6 sm:gap-3 sm:overflow-visible sm:px-0 lg:grid-cols-8">
           {list.map((f, i) => (
             <li key={f.id} className={`w-[84px] shrink-0 sm:w-auto sm:min-w-0 ${vis.item(i)}`}>
@@ -194,7 +195,7 @@ export function TrendingRow({ storeId }: { storeId: string }) {
   const names = useLocalNames(items.map((p) => p.id));
   if (row.loading) return <RowSkeleton tall />;
   return (
-    <Rail items={items} itemClass="w-36 sm:w-40" head={{ title: trendingTitle(area), subtitle: "Ordered more this week than usual" }}
+    <Rail items={items} itemClass="w-36 sm:w-40" head={{ title: trendingTitle(area), subtitle: word("home.orderedMoreThisWeek") }}
       keyOf={(p) => p.id} render={(p) => (
         <div className="flex h-full flex-col gap-1">
           <ProductCard product={p} localName={names[p.id]} />
@@ -209,7 +210,7 @@ export function BrandsRow({ storeId }: { storeId: string }) {
   const row = useRow("brands", storeId, () => discoverApi.brands(storeId));
   if (row.loading) return <RowSkeleton />;
   return (
-    <Grid items={row.data} max={6} head={{ title: "Your brands" }} keyOf={(b) => b.id} render={(b) => <BrandTile b={b} />} />
+    <Grid items={row.data} max={6} head={{ title: word("home.yourBrands") }} keyOf={(b) => b.id} render={(b) => <BrandTile b={b} />} />
   );
 }
 
@@ -231,7 +232,7 @@ export function RecentRow({ storeId }: { storeId: string }) {
   const row = useRow("recent", storeId, () => discoverApi.recentlyViewed(storeId));
   if (row.loading) return <RowSkeleton />;
   return (
-    <Rail items={row.data} itemClass="w-[76px]" wide="small" head={{ title: "Recently viewed" }} keyOf={(p) => p.id} render={(p) => (
+    <Rail items={row.data} itemClass="w-[76px]" wide="small" head={{ title: word("common.recentlyViewed") }} keyOf={(p) => p.id} render={(p) => (
       <Link href={`/product/${p.slug}`} className="flex flex-col items-center gap-1 text-center">
         <Thumb src={p.images[0]} alt={p.name} className="h-[72px] w-[72px] rounded-card sm:h-auto sm:w-full sm:aspect-square" />
         <span className="line-clamp-2 text-micro leading-tight sm:text-caption">{p.name}</span>
@@ -253,7 +254,7 @@ export function SavingsLine({ paise }: { paise: number }) {
   return (
     <div className="flex h-full items-center gap-3 rounded-tile border border-line bg-card p-3.5 sm:gap-4 sm:p-[18px]">
       <p className="text-display font-black text-primary-ink lg:text-[2.125rem]">{rupees(paise)}</p>
-      <p className="text-caption leading-snug text-muted lg:text-card-title">That&apos;s what you saved this month. <Link href="/for-you#savings" className="font-bold text-primary-ink hover:underline">See how ›</Link></p>
+      <p className="text-caption leading-snug text-muted lg:text-card-title">{word("home.thatSWhatYou")}<Link href="/for-you#savings" className="font-bold text-primary-ink hover:underline">{word("home.seeHow")}</Link></p>
     </div>
   );
 }

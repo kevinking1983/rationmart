@@ -8,6 +8,7 @@ import { Spinner } from "@/components/ui";
 import { ordersApi } from "@/lib/api";
 import { APP_RETURN_KEY, PENDING_ORDER_KEY, PENDING_PAY_KEY } from "@/lib/payments";
 import { useCart } from "@/stores/cart";
+import { word } from "@ration/shared/src/words";
 
 /**
  * Where a payment that left the page comes back: Cashfree (?cf_order=..., when a bank or card took
@@ -28,7 +29,7 @@ function PaymentReturn() {
         return;
       }
       const orderId = sessionStorage.getItem(PENDING_ORDER_KEY);
-      if (!orderId) return setMessage("No payment is waiting here. Your orders show what was paid.");
+      if (!orderId) return setMessage(word("payment.noPaymentIsWaiting"));
       const error = params.get("error");
       const sheet: SheetResult = params.get("cf_order")
         ? { kind: "cashfree_done" }
@@ -47,12 +48,12 @@ function PaymentReturn() {
       sessionStorage.removeItem(PENDING_ORDER_KEY);
       sessionStorage.removeItem(PENDING_PAY_KEY);
       if (existing) {
-        if (outcome === "failed") setMessage(`${PAYMENT_FAILED_MESSAGE} Your order is still waiting: you can pay again from it.`);
+        if (outcome === "failed") setMessage(word("payment.yourOrderIsStill", { PAYMENT_FAILED_MESSAGE }));
         setTimeout(() => router.replace(`/account/orders/${orderId}${outcome === "checking" ? "?checking=1" : ""}`), outcome === "failed" ? 2000 : 0);
         return;
       }
       if (outcome === "failed") {
-        setMessage(`${PAYMENT_FAILED_MESSAGE} Your cart is still here.`);
+        setMessage(word("payment.yourCartIsStill", { PAYMENT_FAILED_MESSAGE }));
         setTimeout(() => router.replace("/checkout"), 2000);
         return;
       }

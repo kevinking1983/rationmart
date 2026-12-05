@@ -16,6 +16,7 @@ import { formatIndianMobile, normaliseIndianMobile } from "@/lib/phone";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 const RESEND_SECONDS = 30;
 
@@ -84,8 +85,8 @@ function LoginForm() {
 
   const sendOtp = async () => {
     const e164 = normaliseIndianMobile(phone);
-    if (!e164) return setError("Enter a valid 10-digit Indian mobile number");
-    if (needCheck) return setError("Please finish the check that you are human first.");
+    if (!e164) return setError(word("common.enterAValid10"));
+    if (needCheck) return setError(word("login.pleaseFinishTheCheck"));
     setError(null);
     setLoading(true);
     const ok = await ask(e164);
@@ -99,7 +100,7 @@ function LoginForm() {
   // The website's resend notice (login build): a new code is asked for in place, and the page says so.
   const resend = async () => {
     if (!sent || seconds > 0 || sending) return;
-    if (needCheck) return setError("Please finish the check that you are human first.");
+    if (needCheck) return setError(word("login.pleaseFinishTheCheck"));
     setError(null);
     setNotice(null);
     setSending(true);
@@ -108,13 +109,13 @@ function LoginForm() {
     if (!ok) return;
     setGiven(false);
     setSeconds(RESEND_SECONDS);
-    setNotice("A new code is on its way.");
+    setNotice(word("common.aNewCodeIs"));
   };
 
   // For a code the person was given (for example by RATION): asking for a new one would replace it.
   const haveCode = () => {
     const e164 = normaliseIndianMobile(phone);
-    if (!e164) return setError("Enter a valid 10-digit Indian mobile number");
+    if (!e164) return setError(word("common.enterAValid10"));
     setError(null);
     setSent(e164);
     setGiven(true);
@@ -130,12 +131,12 @@ function LoginForm() {
       // A reviewer login (Console > Settings, production only) is tried when the code is not an SMS code.
       const { error: e } = await verifyLoginCode(supabase, sent, code, "customer");
       if (e) {
-        setError("That code did not match. Try again.");
+        setError(word("login.thatCodeDidNot"));
         setCode("");
       }
     } catch {
       // Not a wrong code: the login service could not be reached (verifyLoginCode throws it).
-      setError("Could not check the code. Check your internet connection and try again.");
+      setError(word("common.couldNotCheckThe"));
     } finally {
       setLoading(false);
     }
@@ -154,13 +155,13 @@ function LoginForm() {
         {!sent ? (
           <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void sendOtp(); }}>
             <div>
-              <h1 className="text-display font-black leading-tight">Log in or sign up</h1>
-              <p className="mt-1 text-body text-muted">We&rsquo;ll send a 6-digit code by SMS.</p>
+              <h1 className="text-display font-black leading-tight">{word("common.logInOrSign")}</h1>
+              <p className="mt-1 text-body text-muted">{word("login.weLlSendA6")}</p>
             </div>
-            <TextField label="Mobile number" name="phone" prefix="+91" inputMode="numeric" autoComplete="tel" maxLength={10} placeholder="98765 43210" value={phone} onChange={(e) => { setPhone(e.target.value.replace(/\D/g, "")); if (error) setError(null); }} error={error} autoFocus />
+            <TextField label={word("common.mobileNumber")} name="phone" prefix="+91" inputMode="numeric" autoComplete="tel" maxLength={10} placeholder="98765 43210" value={phone} onChange={(e) => { setPhone(e.target.value.replace(/\D/g, "")); if (error) setError(null); }} error={error} autoFocus />
             {checkOn ? <HumanCheck siteKey={env.turnstileSiteKey} onToken={setCaptchaToken} resetKey={checkRun} className="min-h-[65px]" /> : null}
-            <Button type="submit" variant="accent" size="lg" full loading={loading} disabled={needCheck}>Continue</Button>
-            <button type="button" className="w-full cursor-pointer py-2 text-center text-body font-extrabold text-primary-ink hover:underline" onClick={haveCode}>I already have a code</button>
+            <Button type="submit" variant="accent" size="lg" full loading={loading} disabled={needCheck}>{word("common.continue")}</Button>
+            <button type="button" className="w-full cursor-pointer py-2 text-center text-body font-extrabold text-primary-ink hover:underline" onClick={haveCode}>{word("login.iAlreadyHaveA")}</button>
             <LoginFine />
           </form>
         ) : (
@@ -168,16 +169,16 @@ function LoginForm() {
             <div className="flex items-center gap-3">
               <span className="grid h-12 w-12 shrink-0 place-items-center rounded-card bg-mint text-mint-ink" aria-hidden><LineIcon name="sms" className="h-6 w-6" /></span>
               <div>
-                <h1 className="text-display font-black leading-tight">Enter the code</h1>
-                <p className="text-body text-muted">For <b className="font-extrabold text-ink">{formatIndianMobile(sent)}</b>{given ? null : " · sent by SMS"}</p>
+                <h1 className="text-display font-black leading-tight">{word("common.enterTheCode")}</h1>
+                <p className="text-body text-muted">{word("common.for2")}<b className="font-extrabold text-ink">{formatIndianMobile(sent)}</b>{given ? null : word("login.sentBySms")}</p>
               </div>
             </div>
-            <TextField label="6-digit code" name="otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => { setCode(e.target.value.replace(/\D/g, "").slice(0, 6)); if (error) setError(null); }} error={error} autoFocus className="tracking-[0.5em] text-title" />
-            <Button type="submit" variant="accent" size="lg" full loading={loading} disabled={code.length !== 6}>Verify</Button>
+            <TextField label={word("common.n6DigitCode")} name="otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => { setCode(e.target.value.replace(/\D/g, "").slice(0, 6)); if (error) setError(null); }} error={error} autoFocus className="tracking-[0.5em] text-title" />
+            <Button type="submit" variant="accent" size="lg" full loading={loading} disabled={code.length !== 6}>{word("common.verify")}</Button>
             <div className="flex items-center justify-between text-body">
-              <button type="button" className="cursor-pointer py-2 font-semibold text-muted hover:text-primary-ink" onClick={changeNumber}>Change number</button>
+              <button type="button" className="cursor-pointer py-2 font-semibold text-muted hover:text-primary-ink" onClick={changeNumber}>{word("common.changeNumber")}</button>
               <button type="button" className="cursor-pointer py-2 font-extrabold text-primary-ink disabled:cursor-not-allowed disabled:text-muted" disabled={seconds > 0 || needCheck || sending} onClick={() => void resend()}>
-                {sending ? "Sending…" : seconds > 0 ? `Resend in ${seconds}s` : given ? "Send me a code" : "Resend code"}
+                {sending ? word("common.sending") : seconds > 0 ? word("login.resendInS", { seconds }) : given ? word("common.sendMeACode") : word("common.resendCode")}
               </button>
             </div>
             {notice ? <p className="text-center text-label font-extrabold text-mint-ink" role="status">{notice}</p> : null}
@@ -197,9 +198,9 @@ function LoginFine() {
   return (
     <div className="space-y-2 pt-1 text-center text-caption text-muted">
       <p>
-        By continuing you agree to the <Link href="/terms" className={link}>Terms</Link> and <Link href="/privacy" className={link}>Privacy Policy</Link>.
+        {word("login.byContinuingYouAgree")}<Link href="/terms" className={link}>{word("common.terms")}</Link>{word("common.and")}<Link href="/privacy" className={link}>{word("common.privacyPolicy")}</Link>.
       </p>
-      <nav aria-label="Policies" className="flex flex-wrap items-center justify-center gap-x-1">
+      <nav aria-label={word("common.policies")} className="flex flex-wrap items-center justify-center gap-x-1">
         {[["Terms", "/terms"], ["Privacy", "/privacy"], ["Refunds", "/refunds"], ["Contact", "/contact"]].map(([label, href], i) => (
           <span key={href} className="flex items-center gap-x-1">
             {i > 0 ? <span aria-hidden>·</span> : null}
@@ -210,7 +211,7 @@ function LoginFine() {
       <p className="flex items-center justify-center gap-0 text-small">
         {/* The coin as it is, 32 px, with a quarter of its width clear around it. */}
         <span className="p-2"><Image src="/logo.png" alt="" width={32} height={32} className="h-8 w-8" /></span>
-        <span>{brandMark(company)} · a brand of {company.legalName}</span>
+        <span>{brandMark(company)}{word("common.aBrandOf")}{company.legalName}</span>
       </p>
     </div>
   );
@@ -221,19 +222,19 @@ function WhyPanel() {
   // While Opening soon (waitlist build) the eyebrow says so, so the two lines read as the promise to come.
   const soon = useLocation((s) => s.openingSoon);
   const points: { icon: keyof typeof ICONS; text: string }[] = [
-    { icon: "sms", text: "Your number is your login. We send a 6-digit code by SMS: no password to remember." },
-    { icon: "cart", text: "Your cart, lists and orders come with you, here and in the app." },
-    { icon: "shield", text: "We use it to log you in and for your deliveries. How we keep it safe: the Privacy Policy, linked under the form." },
+    { icon: "sms", text: word("login.yourNumberIsYour") },
+    { icon: "cart", text: word("login.yourCartListsAnd") },
+    { icon: "shield", text: word("login.weUseItTo") },
   ];
   return (
     <aside className="rounded-sheet bg-primary-dark p-5 text-on-primary md:p-7">
       <div className="relative -rotate-1 rounded-card border-t-[3px] border-dashed border-gold bg-page p-5 pr-24 text-ink">
-        <p className="text-small font-extrabold tracking-[0.2em] text-gold-ink">{soon?.on ? `OPENING SOON IN ${soon.city.toUpperCase()}` : "YOUR NEIGHBOURHOOD RATION"}</p>
-        <p className="mt-2 text-title font-black leading-tight text-primary-ink md:text-display">Daily needs in minutes.</p>
-        <p className="text-title font-black leading-tight text-gold-ink md:text-display">Monthly ration in two days.</p>
-        <span className="absolute bottom-2 right-2 p-4"><Image src="/logo.png" alt="RationMart" width={56} height={56} className="h-14 w-14" /></span>
+        <p className="text-small font-extrabold tracking-[0.2em] text-gold-ink">{soon?.on ? word("common.openingSoonIn", { city: soon.city.toUpperCase() }) : word("common.yourNeighbourhoodRation")}</p>
+        <p className="mt-2 text-title font-black leading-tight text-primary-ink md:text-display">{word("login.dailyNeedsInMinutes")}</p>
+        <p className="text-title font-black leading-tight text-gold-ink md:text-display">{word("login.monthlyRationInTwo")}</p>
+        <span className="absolute bottom-2 right-2 p-4"><Image src="/logo.png" alt={word("common.rationmart")} width={56} height={56} className="h-14 w-14" /></span>
       </div>
-      <p className="mt-6 text-small font-extrabold tracking-[0.12em] text-gold-on-green">WHY WE ASK FOR YOUR NUMBER</p>
+      <p className="mt-6 text-small font-extrabold tracking-[0.12em] text-gold-on-green">{word("login.whyWeAskFor")}</p>
       <ul className="mt-3 space-y-3">
         {points.map(({ icon, text }) => (
           <li key={text} className="flex gap-3 text-body text-on-primary-muted">
