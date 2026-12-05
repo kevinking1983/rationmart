@@ -16,6 +16,8 @@ import type { ControlRoom, CustomerRow, DashboardStats, FailedDeliveriesReport, 
 import type { ForecastReport, PaymentFigures, UsageArgs, UsageReport } from "@ration/api";
 // reports build (0142).
 import type { MorningReport, ScorecardReport } from "@ration/api";
+// opsreports build (0179).
+import type { OnlineLog, RiderScorecard } from "@ration/api";
 import type { Tables } from "@ration/shared";
 import type { ComponentType } from "react";
 
@@ -90,6 +92,11 @@ export interface StatsReports {
   morning: { args: { storeId: string | null }; result: MorningReport };
   /** Reports > Store scorecard (admin_store_scorecard; core report_store_scorecard_core with p_exclude / p_only). */
   scorecard: { args: { weeks: number; storeId: string | null }; result: ScorecardReport };
+  // opsreports build (0179):
+  /** Reports > Rider scorecard (admin_rider_scorecard; core report_rider_scorecard_core with p_exclude / p_only); week: any day of the India week. */
+  riderScorecard: { args: { week: string | null }; result: RiderScorecard };
+  /** Reports > Rider scorecard, the online log (admin_online_log; core report_online_log_core with p_exclude / p_only): orders follow the lists, riders online do not. */
+  onlineLog: { args: { day: string | null; storeId: string | null }; result: OnlineLog };
 }
 
 export type StatsReport = keyof StatsReports;

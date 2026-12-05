@@ -538,6 +538,7 @@ New (cash build, 0171, review point 128; not in the mockup):
 2. “2-day slots”: → /ops/two-day/calendar
 3. “#RT2611290012”: route stop → order page
 4. “#RT2611290021”: no route → order page
+5. “Pick list”, “Bag labels”, “Load sheets” (opsreports build, 0179): plan card → /ops/two-day/print *(shown when: the plan is made and has routes; details `opsreports-5dec.md`)*
 
 **Inputs (fields, selects, checkboxes, radios, text areas, files) (4):**
 

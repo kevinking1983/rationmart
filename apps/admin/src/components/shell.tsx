@@ -144,6 +144,8 @@ const ADMIN_NAV: NavGroup[] = [
       ["/reports/margin", "Profit by location"],
       // reports build (0142): the store scorecard and the What-if page (review points 8 and 9).
       ["/reports/scorecard", "Store scorecard"],
+      // opsreports build (0179): the rider scorecard and the online log (review point 143).
+      ["/reports/riders", "Rider scorecard"],
       ["/reports/what-if", "What-if"],
       ["/reports/stock-health", "Stock health"],
       // freshness build (0130).

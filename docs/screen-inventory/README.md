@@ -50,3 +50,6 @@ The new Inventory › B2B prices page and the Settings card Automatic B2B prices
 ## 5 Dec 2026, standing orders seen ahead (as built, standing build)
 Ops › Standing orders, the partner's Standing orders, Settings › Standing orders (on or off), the estimate words on
 the business's standing order screens and Pay now for a billed prepaid standing order: `standing-5dec.md`.
+## 5 Dec 2026, 2-day sheets and the rider scorecard (as built, opsreports build, 0179)
+Ops › 2-day plan's three print buttons and the new print page (pick list, bag labels, load sheets), Reports › Rider
+scorecard (per rider and the online log) and the Settings card "2-day bags and the rider report": `opsreports-5dec.md`.

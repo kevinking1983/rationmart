@@ -124,6 +124,8 @@ export const SETTING_LABEL: Record<string, string> = {
   what_if_assumptions: "What-if assumptions",
   // cash build (0171).
   cash_rules: "Cash (rider cash limit, store alert amount, handover times)",
+  // opsreports build (0179).
+  ops_report_rules: "2-day bags and the rider report (bag size, reached the store)",
 };
 
 export const settingLabel = (key: string) => SETTING_LABEL[key] ?? key.replace(/_/g, " ");
@@ -191,6 +193,9 @@ const FIELD_LABEL: Record<string, string> = {
   store_alert_amount: "Alert when a store's uncollected cash passes",
   rider_handover_hours: "Rider hands cash to a store within (hours)",
   store_handover_hours: "Store hands rider cash to the admin within (hours)",
+  // opsreports build (0179).
+  bag_kg: "A 2-day bag holds (kg)",
+  store_reach_m: "Reached the store within (m)",
 };
 
 /** Columns kept in paise: shown in rupees. */
