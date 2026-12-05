@@ -512,6 +512,9 @@ jobs:
       # transfer build (0172): transfer sheets on the way, at neither place for ordering, confirmed line by line; gaps for an admin.
       - name: Stock transfers on the way (0172, transfer)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/transfer.sql
+      # checkout build (0176): delivery notes kept with the address; out of stock while packing: flagged, called, replaced or refunded, no swap without a call.
+      - name: Delivery notes with the address and out of stock while packing (0176, build checkout)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/checkout-notes-calls.sql
 
   e2e:
     name: End-to-end on the open-source stack

@@ -16,6 +16,8 @@ export * from "./prices";
 export * from "./stores";
 export * from "./storeControl";
 export * from "./addresses";
+// checkout build (0176, point 127): the delivery note and tiles kept with the address.
+export * from "./deliveryNotes";
 export * from "./coupons";
 export * from "./orders";
 /** "Buy again": what the customer ordered before, at today's price and stock (0083). */

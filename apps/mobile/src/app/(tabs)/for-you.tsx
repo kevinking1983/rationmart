@@ -101,7 +101,7 @@ export default function ForYouScreen() {
         {signedIn ? (
           <>
             <EntryCard icon="repeat-outline" title="Buy again" body="Everything you ordered before, at today's prices." action="Open" onPress={() => router.push("/buy-again")} />
-            <EntryCard icon="bookmark-outline" title="What RationMart remembers" body="Your choices for out-of-stock items, and your history." action="Open" onPress={() => router.push("/account/memory")} />
+            <EntryCard icon="bookmark-outline" title="What RationMart remembers" body="Your choices, and your history." action="Open" onPress={() => router.push("/account/memory")} />
           </>
         ) : null}
       </ScrollView>

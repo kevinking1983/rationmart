@@ -153,6 +153,8 @@ export interface CashfreeCheckout {
   hosted_url: string | null;
   amount: number;
   order_number: string;
+  /** checkout build (point 133): Cashfree's UPI intent link, when asked for with upiLink (null: none given). */
+  upi_link?: string | null;
 }
 
 export type PaymentCheckout = RazorpayCheckout | CashfreeCheckout;
@@ -290,6 +292,20 @@ export const createOrdersApi = (client: Client) => ({
 
   /** Online payment for an order waiting for it (B2B after confirmation, an accepted photo bill). */
   pay: (order_id: string) => invoke<PlaceOrderResult>(client, "pay-order", { order_id }),
+
+  /**
+   * checkout build (point 133): the UPI intent link for an order waiting for payment through Cashfree
+   * (the same Cashfree order and session as its checkout), or null when Cashfree gives none.
+   */
+  upiLink: async (order_id: string): Promise<string | null> => {
+    try {
+      const r = await invoke<PlaceOrderResult>(client, "pay-order", { order_id, upi_intent: true });
+      const c = r.checkout;
+      return c && isCashfree(c) && typeof c.upi_link === "string" ? c.upi_link : null;
+    } catch {
+      return null;
+    }
+  },
 
   /** Accept or decline a retailer's changes or a bill built from a photo. */
   respond: async (orderId: string, accept: boolean, paymentMethod?: PaymentMethod): Promise<OrderStatus> => {

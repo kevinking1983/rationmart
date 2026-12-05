@@ -2,11 +2,11 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Pressable, ScrollView, Share, StyleSheet, Switch, View } from "react-native";
+import { Alert, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BasketSuggestions } from "@/components/cart/BasketSuggestions";
-import { composeNote, payLabel, sameSpot } from "@/components/cart/checkoutRules";
+import { composeNote, payLabel, sameSpot, upiAppPay, type Instruction } from "@/components/cart/checkoutRules";
 import { DishNudge } from "@/components/cart/DishNudge";
 import { FreeDelivery } from "@/components/cart/FreeDelivery";
 import { Instructions } from "@/components/cart/Instructions";
@@ -23,7 +23,6 @@ import { WhoSheet, useOneTimeActive } from "@/components/forOthers/WhoSheet";
 import { OpeningSoonNotice, useOpeningSoonOn } from "@/components/location/OpeningSoon";
 import { ListAddedNote } from "@/components/cart/ListAddedNote";
 import { BuyAgainRail } from "@/components/orders/BuyAgainRail";
-import { SubstitutionChoice } from "@/components/preferences/SubstitutionChoice";
 import { InviteOnlyNotice } from "@/components/sections/Sections";
 import { Button, Screen, Sheet, Typography } from "@/components/ui";
 import { analytics } from "@/lib/analytics";
@@ -37,7 +36,7 @@ import { sectionsApi, useSectionStatus } from "@/lib/api/sections";
 import { useWalletOn } from "@/lib/api/wallet";
 import { askLogin } from "@/lib/login";
 import { goBack } from "@/lib/nav";
-import { openCheckout, usePaymentOptions } from "@/lib/payments";
+import { openCheckout, openUpiApp, usePaymentOptions } from "@/lib/payments";
 // checkout build (point 26): the busy rule re-checked every minute; the payment page made ready early.
 import { useCartBusy, useWarmPaymentPage } from "@/lib/checkoutReady";
 import { appTimer } from "@/lib/speed";
@@ -47,7 +46,7 @@ import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
 import { useCart, useCartLines } from "@/stores/cart";
 import { useCatalogSource, useLocation } from "@/stores/location";
-import { OrderError, cartIssuesBlock, newOrderTry, openingSoonTitle, PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, floorLiftLine, formatSlot, honestPromise, openingSoonLine, priceChangedTotal, promiseLabel, ridersPaused, settlePayment, shopOrderPromise, slotLabel, walletSplit } from "@ration/api";
+import { OrderError, cartIssuesBlock, fillNote, isCashfree, noteToSave, saveNoteDefault, savedNoteOf, newOrderTry, openingSoonTitle, PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, floorLiftLine, formatSlot, honestPromise, openingSoonLine, priceChangedTotal, promiseLabel, ridersPaused, settlePayment, shopOrderPromise, slotLabel, walletSplit } from "@ration/api";
 import { computeB2bBill, computeBill, couponDiscount, formatInr, isVanSlot, legacyFeeRules, smallCartFeeFor, type Bill, type CouponRule, type PaymentMethod } from "@ration/shared";
 
 /** UPI first; cards and netbanking under "More ways to pay". The RationMart wallet is a switch on top (0089). */
@@ -59,7 +58,7 @@ const newIdempotencyKey = () => `${Date.now().toString(36)}-${Math.random().toSt
 /**
  * Cart and checkout (the Cart mockup, top to bottom): who it is for, free delivery, the lines with
  * replacement choices for sold-out ones, a dish one or two items away, "Don't forget", offers and
- * coupons, delivery instructions, what to do if something runs out, the tip, the bill, cancelling
+ * coupons, delivery instructions (kept with the address, 0176), the tip, the bill, cancelling
  * in plain words; the sticky footer with where it goes, how to pay, the total and Place order.
  * B2B carts keep their rules: no tip or RationMart fees, and the business profile. b2border build (0151):
  * B2B also has coupons (B2B as an audience), the wallet, a delivery time inside the receiving hours,
@@ -240,6 +239,26 @@ export default function CartScreen() {
     enabled: !!userId && !!addressId,
     select: (rows) => floorLiftLine(rows.find((a) => a.id === addressId)),
   }).data ?? null;
+  // checkout build (0176, point 127): the saved address's delivery note and tiles, read fresh from the
+  // account (never kept on the phone), fill in the delivery instructions when the address is chosen.
+  const savedNote = useQuery({
+    queryKey: queryKeys.addresses(userId),
+    queryFn: addressesApi.list,
+    enabled: !!userId && !!addressId,
+    select: (rows) => {
+      const a = rows.find((x) => x.id === addressId);
+      return a ? savedNoteOf(a) : null;
+    },
+  }).data ?? null;
+  useEffect(() => {
+    if (!addressId || !savedNote) return;
+    const w = useWho.getState();
+    if (w.notesFor === addressId) return;
+    const next = fillNote(w.saved, { note: w.note, tiles: w.tiles }, savedNote);
+    w.set({ notesFor: addressId, saved: savedNote, note: next.note, tiles: next.tiles as Instruction[], saveNote: null });
+  }, [addressId, savedNote]);
+  // checkout build (point 133): "Pay with any UPI app" (Cashfree's UPI intent with the phone's own chooser).
+  const upiApp = upiAppPay({ os: Platform.OS, provider: paymentOptions.provider, upiOn: methodOn("upi") });
   const serviceable = status === "ready" && !!store;
   // The minimum order (every section, 0141), and the small cart fee still to avoid.
   const belowMinimum = !!store && bill.short_of_minimum > 0;
@@ -293,12 +312,22 @@ export default function CartScreen() {
         // address), so this try's one-time address was never used: remove it. When it was used, the
         // order already removed it and this does nothing.
         if (made) void addressesApi.remove(made).catch(() => undefined);
+        // checkout build (0176, point 127): the note kept with the saved address when asked (or saved
+        // once, the first time); a change for this order only leaves the address as it was.
+        const current = { note: w.note, tiles: w.tiles };
+        const keep = address && !made && w.notesFor === address ? noteToSave(w.saved, current, w.saveNote ?? saveNoteDefault(w.saved, current)) : null;
+        if (keep && address) {
+          void addressesApi.saveDeliveryNote(address, keep).then(() => qc.invalidateQueries({ queryKey: queryKeys.addresses(userId) })).catch(() => undefined);
+        }
         if (result.checkout) {
           // Paid: done. Failed or cancelled: the server closed the order (nothing was taken) and the
           // cart stays for another try. Not sure yet: never place it again from here; the order page
           // shows its payment state (and "Pay now" if it really is unpaid).
           appTimer.done("checkout_to_payment"); // speed build (0152): the gateway's page opens now.
-          const outcome = await settlePayment(ordersApi, result.order_id, await openCheckout(result.checkout));
+          // checkout build (point 133): UPI on Android opens the phone's UPI apps straight away
+          // (Cashfree's UPI intent); cards, netbanking and the iPhone keep Cashfree's page.
+          const sheet = upiApp && method === "upi" && isCashfree(result.checkout) ? await openUpiApp(result.order_id, result.checkout) : await openCheckout(result.checkout);
+          const outcome = await settlePayment(ordersApi, result.order_id, sheet);
           // The order closed: a wallet part went back to the wallet with it.
           if (outcome === "failed") throw new PaymentFailedError(result.wallet_paid ?? 0);
           return { orderId: result.order_id, paid: outcome === "paid", oneTime: !!made };
@@ -527,8 +556,7 @@ export default function CartScreen() {
           </View>
         ) : null}
 
-        <Instructions />
-        {b2b || guest ? null : <View style={{ marginTop: 12 }}><SubstitutionChoice compact title="If something runs out while packing" /></View>}
+        <Instructions canSave={!!addressId && !oneTime && !guest} />
         {b2b ? null : <Tip tip={tip} onChange={setTip} />}
         {b2b || rules.bag_fee <= 0 ? null : <CarryBags fee={rules.bag_fee} on={carryBags} onChange={setCarryBags} />}
 
@@ -546,7 +574,7 @@ export default function CartScreen() {
           <View style={s.panel}>
             <Typography variant="label" weight="heavy">Cancelling and refunds</Typography>
             <Typography variant="caption" tone="muted">
-              Your order goes to the store to be packed as soon as you place it, so it can&apos;t be cancelled. If the store doesn&apos;t accept it in time, you can cancel it on the order page for a full refund. Something missing or not fresh? Use Get help on the order. Money back goes to how you paid{walletOn ? ", or to your wallet if you chose that" : ""}.
+              Your order goes to the store to be packed as soon as you place it, so it can&apos;t be cancelled. If the store doesn&apos;t accept it in time, you can cancel it on the order page for a full refund. If something runs out while packing, the store calls you first. Something missing or not fresh? Use Get help on the order. Money back goes to how you paid{walletOn ? ", or to your wallet if you chose that" : ""}.
             </Typography>
           </View>
         )}
@@ -648,7 +676,11 @@ export default function CartScreen() {
               ) : (
                 <>
                   {split.wallet > 0 ? <Typography variant="caption" tone="muted">Pay the other {formatInr(split.rest)} with</Typography> : null}
-                  {methodOn("upi") ? <OptionCard icon="phone-portrait-outline" title="UPI" subtitle="Google Pay, PhonePe, Paytm, BHIM or any UPI app" selected={pay === "upi"} onPress={() => setPay("upi")} /> : null}
+                  {methodOn("upi") ? (
+                    upiApp
+                      ? <OptionCard icon="phone-portrait-outline" title="Pay with any UPI app" subtitle="Your phone asks which: Google Pay, PhonePe, Paytm, BHIM or another" selected={pay === "upi"} onPress={() => setPay("upi")} />
+                      : <OptionCard icon="phone-portrait-outline" title="UPI" subtitle="Google Pay, PhonePe, Paytm, BHIM or any UPI app" selected={pay === "upi"} onPress={() => setPay("upi")} />
+                  ) : null}
                   {codOff || !methodOn("cod") ? null : <OptionCard icon="cash-outline" title="Cash on delivery" subtitle={split.wallet > 0 ? `Pay the delivery partner ${formatInr(split.rest)} when your order arrives` : "Pay the delivery partner when your order arrives"} selected={pay === "cod"} onPress={() => setPay("cod")} />}
                   {methodOn("card") || methodOn("netbanking") ? (
                     moreWays || pay === "card" || pay === "netbanking" ? (

@@ -50,7 +50,7 @@ export default function YourDataScreen() {
             onPress={() => router.push("/account/profile")}
           />
           <SettingRow title="Your addresses" subtitle={n ? `${n} saved` : "None saved"} onPress={() => router.push("/account/addresses")} />
-          <SettingRow title="What RationMart remembers" subtitle="Choices for out-of-stock items, searches and views" onPress={() => router.push("/account/memory")} />
+          <SettingRow title="What RationMart remembers" subtitle="Your choices, searches and views" onPress={() => router.push("/account/memory")} />
           {fam?.household || fam?.lines_added.length ? (
             <SettingRow
               title="Family cart"

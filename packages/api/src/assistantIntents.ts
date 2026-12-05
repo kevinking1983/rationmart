@@ -589,13 +589,9 @@ export const resolve = async (lang: AssistantLang, read: VoiceOrder, recommendat
     }
 
     // ---------------------------------------------------------------- preferences
-    case "substitution_preference": {
-      const prefs = await data.preferences();
-      const mode = (s?.substitution ?? prefs.substitution_mode) as SubstitutionMode;
-      const change = (m: SubstitutionMode): AssistChange => ({ type: "substitution", mode: m, prefs: { ...prefs, substitution_mode: m } });
-      const modes: SubstitutionMode[] = ["call_me", "replace_similar", "remove"];
-      return card({ kind: "confirm", intent, recommendationId: rec, rows: [a.subAsk(a.substitution[mode])], links: [{ label: "What RationMart remembers", to: { page: "memory" } }], change: change(mode), choices: modes.map((m) => ({ label: a.substitution[m], change: change(m) })), edited: false });
-    }
+    case "substitution_preference":
+      // checkout build (0176, point 135): the choice is gone; the store always calls first. Nothing to save.
+      return card(info(intent, [a.subCall], [{ label: "What RationMart remembers", to: { page: "memory" } }], rec));
 
     // ---------------------------------------------------------------- help, language
     case "help": {

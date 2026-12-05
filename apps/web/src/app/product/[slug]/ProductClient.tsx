@@ -15,7 +15,6 @@ import { BackToTop, RequestIt } from "@/components/home/ending";
 import { Eyebrow, NOT_EASY, Thumb, TileButton } from "@/components/home/parts";
 import { AllDetails, glanceOf } from "@/components/product/AllDetails";
 import { Gallery } from "@/components/product/Gallery";
-import { NeverReplace } from "@/components/preferences/SubstitutionChoice";
 import { Empty, Grid, Rail, SectionHead, Spinner } from "@/components/ui";
 import { analytics } from "@/lib/analytics";
 import { useCatalogSettings } from "@/lib/browse";
@@ -345,7 +344,6 @@ function ProductDetail({ storeId, slug, described }: { storeId: string; slug: st
               <span aria-hidden className="text-muted">›</span>
             </Link>
           </div>
-          {section !== "b2b" ? <NeverReplace productId={sel.id} /> : null}
 
           {pair.length ? goesWellWith("mt-3.5 lg:hidden") : null}
 

@@ -104,6 +104,8 @@ export interface Answers {
   // preferences
   substitution: Record<"call_me" | "replace_similar" | "remove", string>;
   subAsk: (choice: string) => string;
+  /** checkout build (0176, point 135): no choice any more; the store calls first. */
+  subCall: string;
   saved: string;
   notifyAsk: (name: string, store: string) => string;
   notifySaved: (name: string) => string;
@@ -221,6 +223,7 @@ const EN: Answers = {
   noLocation: "Choose your delivery location first.",
   substitution: { call_me: "call me first", replace_similar: "replace it with a similar item", remove: "remove it from my order" },
   subAsk: (choice) => `When an item is out of stock at packing: ${choice}. Save this?`,
+  subCall: "If an item runs out while packing, the store calls you first: a replacement or your money back, as you choose on the call. If you don't answer, the item is left out and you don't pay for it.",
   saved: "Saved.",
   notifyAsk: (name, store) => `Tell you when ${name} is back at ${store}? You get one notification, and you can remove it in What RationMart remembers.`,
   notifySaved: (name) => `OK. I will tell you when ${name} is back.`,

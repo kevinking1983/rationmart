@@ -223,7 +223,7 @@ export const describeError = (e: unknown): string => {
     CANNOT_REMOVE_SELF: "You cannot remove yourself.",
     GSTIN_REQUIRED: "A B2B shop needs its GSTIN; it cannot be removed.",
     REASON_REQUIRED: "Enter the reason.",
-    NOT_AN_OPTION: "That item is not a linked option in stock here.",
+    NOT_AN_OPTION: "That item is not a replacement in stock here.",
     SHOP_ITEM: "That item belongs to another shop.",
     INVALID_SETTING: "That setting is not allowed.",
     CLOSED_BY_RATION: "Closed by RATION. Contact RATION to reopen.",
@@ -245,7 +245,8 @@ export const describeError = (e: unknown): string => {
   const hasRole = /^ALREADY_HAS_ROLE:(\w+)$/.exec(m);
   if (hasRole) return `That number already has the ${ROLE_LABEL[hasRole[1]] ?? hasRole[1]} role.`;
   const choice = /^CUSTOMER_CHOICE:(.+)$/.exec(m);
-  if (choice) return `${choice[1]}. Call the customer, and tick "the customer agreed on the phone" if they say yes.`;
+  // checkout build (0176): no swap without a call; the call is recorded under "The customer said".
+  if (choice) return `${choice[1]}, then record what they said.`;
   // riders build (0163, R12): a handover never more than the cash the rider holds.
   const held = /^MORE_THAN_HELD:(\d+)$/.exec(m);
   if (held) return `That is more than the cash this rider holds (${formatInr(Number(held[1]))}). Check the amount.`;
