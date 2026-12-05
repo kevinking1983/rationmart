@@ -1,4 +1,4 @@
-import { createAccountApi, createAiApi, createAiReportsApi, createDoorApi, createForOthersApi, createLaunchApi, createMorningApi, createOpsApi, createRiderApi, createRiderAppApi, createRiderTabsApi, createTrackingApi, createTwoDayApi } from "@ration/api";
+import { createAccountApi, createAiApi, createCashApi, createAiReportsApi, createDoorApi, createForOthersApi, createLaunchApi, createMorningApi, createOpsApi, createRiderApi, createRiderAppApi, createRiderTabsApi, createTrackingApi, createTwoDayApi } from "@ration/api";
 
 import { supabase } from "@/lib/supabase";
 
@@ -29,3 +29,5 @@ export const aiReportsApi = createAiReportsApi(supabase);
 export const forOthersApi = createForOthersApi(supabase);
 /** Morning deliveries (0144, morning build): the rounds, taking and starting one, the photo at each door. */
 export const morningApi = createMorningApi(supabase);
+/** Rider cash (0171, cash build): confirming each handover the store recorded; being paused above the cash limit. */
+export const cashApi = createCashApi(supabase);

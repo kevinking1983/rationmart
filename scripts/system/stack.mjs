@@ -500,7 +500,8 @@ export const startStack = async (sys, { beforeMigrations = null } = {}) => {
  * scheduled only by their migrations) and, nightly, the timed jobs' own run history older than 14 days
  * cleared (runner build, 0164: P4). Every minute, "We're now open" by SMS to the waitlist once its text is
  * ready (customer build, 0166: R36). Hourly, the automatic B2B prices while the owner's switch is On
- * (b2bprice build, 0174).
+ * (b2bprice build, 0174). Every 10 minutes, the cash alerts (cash build, 0171: handovers not done or
+ * confirmed in time, riders above the cash limit, stores above their alert amount).
  * Scheduling again replaces the jobs of the same
  * name, so a start never doubles them.
  */
@@ -521,6 +522,7 @@ select public.schedule_delivery_jobs();
 select public.schedule_cron_history_job();
 select public.schedule_waitlist_sms_job();
 select public.schedule_b2b_prices_job();
+select public.schedule_cash_checks_job();
 `;
 export const scheduleJobs = (profile) => {
   try {

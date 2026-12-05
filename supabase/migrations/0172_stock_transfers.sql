@@ -139,13 +139,14 @@ comment on column public.stock_transfer_lines.gap is 'Sent minus received once c
 -- 2. The gap alert (admins)
 -- ---------------------------------------------------------------------------------------------
 -- transfer build (0172): + transfer_gap. Other builds of the same pause may add kinds too (reconciled at merge).
+-- Merge note: keeps 'cash' and 'cash_settled' from 0171 (cash build), which runs first.
 alter table public.console_alerts drop constraint console_alerts_kind_check;
 alter table public.console_alerts add constraint console_alerts_kind_check
-  check (kind in ('low_stock', 'login_codes', 'cold_wait', 'road_map', 'no_rider', 'extra_payment', 'refund_failed', 'b2b_dues', 'transfer_gap'));
+  check (kind in ('low_stock', 'login_codes', 'cold_wait', 'road_map', 'no_rider', 'extra_payment', 'refund_failed', 'b2b_dues', 'cash', 'transfer_gap'));
 alter table public.console_alerts drop constraint console_alerts_close_reason_check;
 alter table public.console_alerts add constraint console_alerts_close_reason_check
   check (close_reason in ('back_in_stock', 'level_changed', 'seen', 'not_listed', 'order_moved', 'road_map_back', 'rider_assigned',
-                          'refund_retried', 'refund_paid', 'refund_done', 'gap_settled'));
+                          'refund_retried', 'refund_paid', 'refund_done', 'cash_settled', 'gap_settled'));
 -- One open gap alert per sheet line.
 create unique index console_alerts_open_transfer_gap on public.console_alerts ((details->>'line_id')) where kind = 'transfer_gap' and closed_at is null;
 

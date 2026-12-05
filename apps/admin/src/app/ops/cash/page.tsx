@@ -4,6 +4,7 @@ import type { CashHandover, CashRow } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, useState } from "react";
 
+import { CASH_KEY, CashNeedsLook, RiderAnswer, RiderCashCard, StoreCashCard } from "@/components/cash";
 import { EmptyState, PageHead } from "@/components/page-head";
 import { Button, Card, Field, Select, Spinner, Stat, Table, fmtTime, rupees, toPaise } from "@/components/ui";
 import { KIND_LABEL, admin, describeError, qk } from "@/lib/api";
@@ -78,13 +79,15 @@ function HandoverList({ day, storeId, riderId, canCorrect }: { day: string; stor
           <div className="flex flex-wrap items-center gap-3">
             <span className="font-semibold">{formatInr(h.amount)}</span>
             <span className="text-muted">{fmtTime(h.created_at)} · received by {h.received_by}{h.note ? ` · ${h.note}` : ""}</span>
+            {/* cash build (0171): the rider's confirmation in the delivery app. */}
+            <RiderAnswer h={h} />
             {canCorrect ? <Button size="sm" variant="ghost" onClick={() => setFixing(fixing === h.id ? null : h.id)}>{fixing === h.id ? "Close" : "Correct"}</Button> : null}
           </div>
           {h.corrections.map((c, i) => (
             <p key={i} className="text-xs text-muted">Corrected from {formatInr(c.old_amount)} to {formatInr(c.new_amount)} by {c.by} at {fmtTime(c.at)}: {c.reason}</p>
           ))}
           {fixing === h.id ? (
-            <CorrectForm h={h} onDone={() => { setFixing(null); void qc.invalidateQueries({ queryKey: ["admin-cash"] }); }} />
+            <CorrectForm h={h} onDone={() => { setFixing(null); void qc.invalidateQueries({ queryKey: ["admin-cash"] }); void qc.invalidateQueries({ queryKey: [CASH_KEY] }); }} />
           ) : null}
         </li>
       ))}
@@ -114,7 +117,7 @@ export default function CashPage() {
   if (isLoading) return <Spinner />;
   return (
     <div className="space-y-4">
-      <PageHead crumbs={["Ops"]} title="Cash and UPI" sub="Pay-on-delivery collections per rider for one day (India time): cash and UPI collected, cash handed over at the location, and cash still with the rider. Cash not handed over by the end of a day shows on the next day's sheet as From yesterday." />
+      <PageHead crumbs={["Ops"]} title="Cash and UPI" sub="Pay-on-delivery collections per rider for one day (India time): cash and UPI collected, cash handed over at the location, and cash still with the rider. Cash not handed over by the end of a day shows on the next day's sheet as From yesterday. Riders confirm each handover in the delivery app; the store records cash handed to the admin, and an admin confirms it." />
       {/* Mockup: the filters, then the day's three totals beside them (from the table's total row). */}
       <div className="grid items-stretch gap-3 lg:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))]">
       <Card>
@@ -132,6 +135,8 @@ export default function CashPage() {
         <Stat label="Cash still due" value={cash.data ? formatInr(sum("cash_due")) : "—"} sub={cash.data ? `with ${rows.filter((r) => r.cash_due > 0).length} rider${rows.filter((r) => r.cash_due > 0).length === 1 ? "" : "s"}` : undefined} tone={sum("cash_due") > 0 ? "danger" : "card"} />
       </div>
       {done ? <p className="rounded-btn bg-mint px-3 py-2 text-sm text-mint-ink">{done}</p> : null}
+      {/* cash build (0171): what needs a look and the riders' cash (admins), the cash at the stores (staff and admins). */}
+      {adminUser ? <CashNeedsLook storeId={storeId || null} /> : null}
       {cash.isLoading ? <Spinner /> : cash.error ? <p className="text-sm text-danger-ink">{describeError(cash.error)}</p> : !rows.length ? (
         <EmptyState title="No cash or UPI on this day" hint="Pay-on-delivery collections and handovers show here per rider. Pick another day or location." />
       ) : (
@@ -187,6 +192,8 @@ export default function CashPage() {
           ) : null}
         </Table></Card>
       )}
+      <StoreCashCard storeId={storeId || null} admin={adminUser} />
+      {adminUser ? <RiderCashCard /> : null}
     </div>
   );
 }

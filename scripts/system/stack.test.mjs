@@ -306,6 +306,8 @@ test("every start switches on the database's timetable: refunds, unpaid-order sw
   assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_rider_assign_job\(\);/);
   // b2bprice build (0174): the automatic B2B prices, hourly (it does nothing while the owner's switch is Off).
   assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_b2b_prices_job\(\);/);
+  // cash build (0171): the cash alerts, every 10 minutes.
+  assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_cash_checks_job\(\);/);
 });
 
 // runner build (0164): the two-day plan, the morning jobs and the B2B jobs were scheduled only by their

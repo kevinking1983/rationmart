@@ -7,6 +7,7 @@ import { useState } from "react";
 import { BusyRulesCard } from "@/components/busy";
 import { DoorRulesCard } from "@/components/door";
 import { RiderRulesCard } from "@/components/riders-app";
+import { CashRulesCard } from "@/components/cash";
 import { SettingChanges } from "@/components/setting-changes";
 import { PageHead } from "@/components/page-head";
 import { Button, Card, Checkbox, Field, Spinner, fmtDate } from "@/components/ui";
@@ -172,6 +173,8 @@ export default function DeliveryRulesPage() {
       <BusyRulesCard admin={admin} />
       <DoorRulesCard admin={admin} />
       <RiderRulesCard admin={admin} />
+      {/* cash build (0171): the rider cash limit, the store alert amount and the two handover times. */}
+      <CashRulesCard admin={admin} />
       </div>
       </div>
     </div>

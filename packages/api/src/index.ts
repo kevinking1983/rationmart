@@ -123,3 +123,6 @@ export * from "./b2bHome";
 export * from "./checkoutReady";
 // b2bbill build (0155): the GST tax invoice of a B2B order (download, the shop's invoice details).
 export * from "./taxInvoice";
+// cash build (0171): rider cash confirmed at every hand (the rider's confirmation, the store's handing to the admin,
+// the cash alerts' words, pausing a rider above the limit, Settings > Cash).
+export * from "./cash";

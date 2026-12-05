@@ -287,6 +287,10 @@ sixth section, Console 2 (its own cards). Counts below are per board; the head a
 - Wallet: state line, **Switch On / Switch Off** (asks first), Last changes.
 - Wallet credit by admins: link **Wallet credit**; At most in one credit (₹), Ask to confirm above (₹), **Save**, Last
   changes.
+- Rider cash (cash build, 0171; not in the mockup and not in the board totals above: +4 buttons, +4 inputs, +1 contents
+  link): the four values with hints (Rider cash limit, Rider hands cash to a store within (hours), Store hands rider
+  cash to the admin within (hours), Alert when a store's uncollected cash passes); **Change**, then the four fields,
+  **Save**, **Cancel**; Last changes ("Cash rules"). The same card is on Riders › Delivery rules.
 
 **Board 5a · 5. Customers, the apps and the website (1 of 2)** — 11 buttons · 3 links · 28 inputs
 - Home rows: 8 Yes ticks (Today for you, Combos, Because you bought, Deals today, Packed today, Trending near you,
