@@ -494,6 +494,9 @@ jobs:
       # customer build (0166): "We're now open" by SMS, a waitlist push that reached nobody waits again, one list per area however typed, veg replacements.
       - name: Customer fixes (0166; waitlist messages, area spellings, veg replacements)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/fix-customer.sql
+      # fixer rvops (0168): the cash a rider carries into the day is a running balance; a shop's automatic riders saved through the Console's upsert.
+      - name: Review fixes for riders' cash and shops' automatic riders (0168, rvops)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/fix-review-ops.sql
 
   e2e:
     name: End-to-end on the open-source stack
