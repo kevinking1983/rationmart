@@ -126,3 +126,5 @@ export * from "./taxInvoice";
 // cash build (0171): rider cash confirmed at every hand (the rider's confirmation, the store's handing to the admin,
 // the cash alerts' words, pausing a rider above the limit, Settings > Cash).
 export * from "./cash";
+// standing build (0173): standing orders seen ahead (the Console's and the partner's board) and the on/off switch.
+export * from "./standingBoard";

@@ -1,6 +1,6 @@
 "use client";
 
-import { PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, STATUS_LABEL, STATUS_STEPS, TICKET_STATUS_CUSTOMER, adjustmentWhere, amountDue, describeOrderError, floorLiftLine, formatSlot, isActiveStatus, orderWindowWords, settlePayment, stepIndex } from "@ration/api";
+import { PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, STANDING_BILL_PAY_TEXT, STATUS_LABEL, STATUS_STEPS, TICKET_STATUS_CUSTOMER, adjustmentWhere, amountDue, describeOrderError, floorLiftLine, formatSlot, isActiveStatus, orderWindowWords, settlePayment, standingBillPayable, stepIndex } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
@@ -184,6 +184,15 @@ function OrderDetail() {
           <Card tone="cream">
             <h2 className="text-card-title font-extrabold">Payment due</h2>
             <p className="mt-1 text-body text-muted">Your order is confirmed. Pay {formatInr(amountDue(o))}{o.wallet_paid ? ` (${formatInr(o.wallet_paid)} is paid from your RationMart wallet)` : ""}{o.respond_by ? ` by ${formatTime(o.respond_by)}` : ""} to keep it.</p>
+            {payNote ? <p className="mt-2 text-body text-danger-ink">{payNote}</p> : null}
+            <Button className="mt-3" variant="accent" loading={pay.isPending} onClick={() => pay.mutate()}>{payNote ? "Try again" : "Pay now"} · {formatInr(amountDue(o))}</Button>
+          </Card>
+        ) : null}
+        {/* standing build (0173): a prepaid standing order's bill, made as it left the shop. */}
+        {standingBillPayable(o) ? (
+          <Card tone="cream">
+            <h2 className="text-card-title font-extrabold">Your bill: {formatInr(amountDue(o))}</h2>
+            <p className="mt-1 text-body text-muted">{STANDING_BILL_PAY_TEXT}</p>
             {payNote ? <p className="mt-2 text-body text-danger-ink">{payNote}</p> : null}
             <Button className="mt-3" variant="accent" loading={pay.isPending} onClick={() => pay.mutate()}>{payNote ? "Try again" : "Pay now"} · {formatInr(amountDue(o))}</Button>
           </Card>

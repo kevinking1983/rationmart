@@ -8,7 +8,9 @@ import {
   describeStandingError,
   isoDow,
   istDate,
+  STANDING_OFF_NOTE,
   STANDING_PRICES_NOTE,
+  standingAmountWords,
   standingDateNote,
   standingDateOpen,
   standingPatternWords,
@@ -37,7 +39,8 @@ const STATE_TAG: Record<StandingDate["state"], { label: string; tone: TagTone }>
 
 /**
  * Account › Standing orders (b2border build, 0151; the B2B-StandingWeek mockup): each standing order
- * with the weeks ahead. Each coming day: its amount at today's prices, Change (this day only, or every
+ * with the weeks ahead. Each coming day: its estimate at today's prices (the bill once made, as it leaves the shop:
+ * standing build, 0173), Change (this day only, or every
  * such day) and Skip until the cut-off the evening before; after it, the day is with the shop. Pause
  * until a date (it starts again by itself), Stop, Change for good, and the delivered orders.
  */
@@ -53,19 +56,25 @@ export default function StandingOrdersPage() {
       ) : null}
       {mine.data ? (
         <>
+          {/* standing build (0173): RationMart turned standing orders off for now. */}
+          {mine.data.standing_on === false ? (
+            <Card tone="cream"><p className="text-label font-extrabold" role="status">{STANDING_OFF_NOTE}</p></Card>
+          ) : null}
           {mine.data.standing.length === 0 ? (
             <Card tone="cream">
               <h2 className="text-section font-extrabold">The week&apos;s stock, on the same days every week.</h2>
               <p className="mt-1 text-caption text-muted">
-                A standing order comes on the days you pick unless you skip it. The evening before, at {clockWords(mine.data.message_at)}, we send the day&apos;s amount; change or skip it by {clockWords(mine.data.cutoff)}.
+                A standing order comes on the days you pick unless you skip it. The evening before, at {clockWords(mine.data.message_at)}, we send the day&apos;s estimate; change or skip it by {clockWords(mine.data.cutoff)}.
               </p>
             </Card>
           ) : null}
           {mine.data.standing.map((so) => <StandingCard key={so.id} so={so} cutoff={mine.data.cutoff} userId={userId} />)}
-          <Link href="/account/standing/setup"
-            className={`block rounded-xl px-4 py-3 text-center font-extrabold ${mine.data.standing.length ? "border-[1.5px] border-primary-ink bg-card text-primary-ink hover:bg-mint" : "bg-gold text-on-gold hover:brightness-95"}`}>
-            Set up a standing order
-          </Link>
+          {mine.data.standing_on === false ? null : (
+            <Link href="/account/standing/setup"
+              className={`block rounded-xl px-4 py-3 text-center font-extrabold ${mine.data.standing.length ? "border-[1.5px] border-primary-ink bg-card text-primary-ink hover:bg-mint" : "bg-gold text-on-gold hover:brightness-95"}`}>
+              Set up a standing order
+            </Link>
+          )}
         </>
       ) : null}
     </div>
@@ -119,7 +128,7 @@ function StandingCard({ so, cutoff, userId }: { so: StandingOrder; cutoff: strin
                 <span className="flex-1 text-label font-extrabold">{dateWords(d.date)}</span>
                 <Tag label={tag.label} tone={tag.tone} />
               </div>
-              {d.state !== "skipped" ? <p className="text-caption">{d.items} {d.items === 1 ? "item" : "items"} · {formatInr(d.amount)}{d.state === "sent" ? "" : " at today's prices"}</p> : null}
+              {d.state !== "skipped" ? <p className="text-caption">{d.items} {d.items === 1 ? "item" : "items"} · {standingAmountWords(d.amount, d.billed)}</p> : null}
               <p className={`text-caption ${d.state === "problem" ? "text-danger-ink" : "text-muted"}`}>{standingDateNote(d, cutoff)}</p>
               {open ? (
                 <div className="flex flex-wrap gap-2">
@@ -139,7 +148,7 @@ function StandingCard({ so, cutoff, userId }: { so: StandingOrder; cutoff: strin
           );
         })}
       </ul>
-      <p className="mt-2 text-caption text-muted">{STANDING_PRICES_NOTE} The evening message has the day&apos;s amount; the bill can differ if prices change.</p>
+      <p className="mt-2 text-caption text-muted">{STANDING_PRICES_NOTE} The evening message has the day&apos;s estimate.</p>
       {error ? <p className="mt-1 text-caption text-danger-ink" role="alert">{error}</p> : null}
       <div className="mt-2 flex flex-wrap gap-2">
         <Link href={`/account/standing/setup?id=${so.id}`} className="inline-flex h-9 items-center rounded-xl border-[1.5px] border-primary-ink bg-card px-3 text-label font-bold text-primary-ink hover:bg-mint">Change for good</Link>
@@ -221,7 +230,7 @@ function ChangeDaySheet({ so, date, onClose, onSaved }: { so: StandingOrder; dat
   const amount = current.reduce((n, l) => n + (info.get(l.product_id)?.price ?? 0) * l.quantity, 0);
   const step = (id: string, by: number) => setLines(current.map((x) => (x.product_id === id ? { ...x, quantity: Math.min(500, Math.max(1, x.quantity + by)) } : x)));
   return (
-    <Sheet open={!!date} onClose={close} title={date ? `Change ${dateWords(date.date)}` : ""} subtitle={`At today's prices ${formatInr(amount)}`}
+    <Sheet open={!!date} onClose={close} title={date ? `Change ${dateWords(date.date)}` : ""} subtitle={`Estimate at today's prices: ${formatInr(amount)}`}
       footer={
         <div className="space-y-2">
           {error ? <p className="text-caption text-danger-ink" role="alert">{error}</p> : null}

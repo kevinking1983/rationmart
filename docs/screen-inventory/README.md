@@ -47,3 +47,6 @@ are marked "4 Dec 2026 build" in `console-operations.md` (menu) and `console-rep
 sure" beside each assumption; "What moves this answer most"): `built-5dec-whatif.md`.
 ## 5 Dec 2026, automatic B2B prices (build b2bprice, 0174)
 The new Inventory › B2B prices page and the Settings card Automatic B2B prices: `b2bprice-5dec.md`.
+## 5 Dec 2026, standing orders seen ahead (as built, standing build)
+Ops › Standing orders, the partner's Standing orders, Settings › Standing orders (on or off), the estimate words on
+the business's standing order screens and Pay now for a billed prepaid standing order: `standing-5dec.md`.

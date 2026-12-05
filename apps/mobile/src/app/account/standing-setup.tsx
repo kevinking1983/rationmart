@@ -290,7 +290,7 @@ function Setup({ id, existing }: { id: string | null; existing: StandingOrder | 
         <View style={s.card}>
           <Typography variant="label" weight="heavy">Payment</Typography>
           <OptionCard icon="cash-outline" title="Pay at delivery" subtitle="Cash or UPI at the door" selected={payment === "cod"} onPress={() => setPayment("cod")} />
-          <OptionCard icon="phone-portrait-outline" title="Prepaid online" subtitle="UPI, card or netbanking, from the evening message; if unpaid by delivery, pay at the door" selected={payment === "prepaid"} onPress={() => setPayment("prepaid")} />
+          <OptionCard icon="phone-portrait-outline" title="Prepaid online" subtitle="UPI, card or netbanking when the bill is made as it leaves the shop, or pay at the door" selected={payment === "prepaid"} onPress={() => setPayment("prepaid")} />
           <Typography variant="caption" tone="muted">Never on credit.</Typography>
         </View>
 

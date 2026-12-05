@@ -8,7 +8,7 @@ Read from the code on 28 Nov 2026 (sunproj main and ration-owner). Each screen l
 - Files: `apps/admin/src/components/shell.tsx (Gate, PARTNER_NAV, ShopPicker, SoundsButton)`
 - Who: shop owner and staff (role partner); admins with "View as: B2B shop (owner)"
 - Parts:
-  - Left menu "RationMart Partner": (no title) Dashboard, Orders, Photo orders; PRODUCTS Listing and prices, Categories, Stock register; SHOP Team, Delivery partners, Hours and pauses, Alert check, Complaints charged, Shop settings
+  - Left menu "RationMart Partner": (no title) Dashboard, Orders, Photo orders, Standing orders (5 Dec 2026, standing build: `standing-5dec.md`); PRODUCTS Listing and prices, Categories, Stock register; SHOP Team, Delivery partners, Hours and pauses, Alert check, Complaints charged, Shop settings
   - Menu footer: name, role, Log out
   - Top bar: Shop picker (more than one shop; admins always, highlighted), Turn on sounds / Sounds on
   - Phones: the menu becomes a row of pill links in the top bar (same 12 links)

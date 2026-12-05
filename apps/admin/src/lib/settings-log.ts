@@ -85,6 +85,8 @@ export const SETTING_LABEL: Record<string, string> = {
   morning_items: "Items on the morning list",
   // b2border build (0151).
   b2b_orders: "Business orders (standing orders' times)",
+  // standing build (0173): standing orders on or off.
+  standing_orders: "Standing orders (on or off)",
   // b2bhome build (0154).
   b2b_home: "Business Home (bulk packs, popular, festival words)",
   b2b_profiles: "Business Home: starting profiles per type of business",

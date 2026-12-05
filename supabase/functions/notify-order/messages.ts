@@ -135,18 +135,55 @@ export interface StandingEvening {
 
 /**
  * The evening before a standing order's day (run_b2b_jobs, 0151): the business's own order, in its
- * words. The day's amount at this evening's prices; what comes, from whom and when; until when it can
- * be changed or skipped. A message the business waits for, so it is always sent.
+ * words. The day's amount at this evening's prices, as an estimate (standing build, 0173: the bill is
+ * made at the prices when it leaves the shop); what comes, from whom and when; until when it can be
+ * changed or skipped. A message the business waits for, so it is always sent.
  */
 export const standingEveningMessage = (r: StandingEvening): OrderMessage => {
   const day = r.day_name.trim() || "Tomorrow";
   const items = `${r.items} ${r.items === 1 ? "item" : "items"}`;
-  const pay = r.payment === "prepaid" ? " Pay online in the app before it comes, or at the door." : "";
+  const pay = r.payment === "prepaid" ? " Pay online when the bill is made, or at the door." : "";
   return {
-    title: `${day}'s order: ${rupees(r.amount)}`,
-    body: `${r.store_name} · ${items} · ${windowWords(r.window_from, r.window_to)}. Change or skip by ${clockWords(r.cutoff)}.${pay}`,
+    title: `${day}'s order: about ${rupees(r.amount)}`,
+    body: `${r.store_name} · ${items} · ${windowWords(r.window_from, r.window_to)}. Estimate at today's prices; the bill uses the prices when it leaves the shop. Change or skip by ${clockWords(r.cutoff)}.${pay}`,
   };
 };
+
+// standing build (0173) -----------------------------------------------------------------------------
+
+/** A prepaid standing order's bill, made as it leaves the shop (core.standing_bill). */
+export interface StandingBill {
+  order_number: string;
+  /** What is left to pay (paise). */
+  amount: number;
+  /** An online payment is open for the bill (else: at the door only). */
+  pay_online: boolean;
+}
+
+/**
+ * The bill of a prepaid standing order, made just before it leaves the shop at the prices then: pay it
+ * online in the app now, or at the door. No word about the estimate (owner: no warning when it is above).
+ */
+export const standingBillMessage = (r: StandingBill): OrderMessage => ({
+  title: `Your bill: ${rupees(r.amount)}`,
+  body: r.pay_online
+    ? `Order #${r.order_number} is on its way. Pay online in the app now, or at the door (cash or UPI).`
+    : `Order #${r.order_number} is on its way. Pay at the door (cash or UPI).`,
+});
+
+/** Standing orders turned off or on again in the Console's Settings (admin_set_standing_on). */
+export const standingSwitchMessage = (on: boolean, dayName?: string | null): OrderMessage =>
+  on
+    ? {
+      title: "Standing orders are back",
+      body: dayName?.trim()
+        ? `Your standing orders run again. The next one comes on ${dayName.trim()}; the evening before, we send its amount.`
+        : "Your standing orders run again. The evening before each one, we send its amount.",
+    }
+    : {
+      title: "Standing orders are paused",
+      body: "RationMart has paused standing orders for now. Nothing new goes to the shop; an order already sent still comes. We'll message you when they restart.",
+    };
 
 /**
  * The shop's message when an order it accepted from stock moves on from waiting for payment: paid

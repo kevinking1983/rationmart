@@ -90,8 +90,9 @@ export function B2bOrdersSettingsCard() {
   return (
     <Card title="Business orders">
       <p className="mb-4 text-xs text-muted">
-        Standing orders (B2B): the evening before each delivery day the business gets the day&rsquo;s amount at that evening&rsquo;s prices;
-        changes and skips close at the cut-off, and the order is made then and sent to the shop. The bill uses the delivery day&rsquo;s prices.
+        Standing orders (B2B): the evening before each delivery day the business gets the day&rsquo;s estimate at that evening&rsquo;s prices;
+        changes and skips close at the cut-off, and the order is made then and sent to the shop. The bill is made just before the order
+        leaves the shop, at the prices then (standing build, 0173); other business orders are billed when ordered.
         The evening message is always sent (it is the business&rsquo;s own order). Times are India time.
       </p>
       {q.data ? <Form key={q.data.updated_at ?? "new"} s={q.data} /> : q.error ? <p className="text-sm text-danger-ink">{err(q.error)}</p> : <Spinner />}
