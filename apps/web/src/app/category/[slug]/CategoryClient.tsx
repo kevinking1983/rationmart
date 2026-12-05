@@ -1,6 +1,6 @@
 "use client";
 
-import { buildCategoryTree, categoryIcon, categoryPath, descendantIds, type CategoryNode } from "@ration/api";
+import { buildCategoryTree, categoryIcon, categoryPath, descendantIds, vegHiddenLine, type CategoryNode } from "@ration/api";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
@@ -100,6 +100,8 @@ function ShelfBrowser({ storeId, tree, category, selected }: { storeId: string; 
       <div className="min-w-0 flex-1">
         <h2 className="mb-2 text-section font-extrabold">{selected ? selected.name : `All ${category.name}`}{first ? <span className="ml-2 text-caption font-normal text-muted">{first.total} item{first.total === 1 ? "" : "s"}</span> : null}</h2>
         <FilterBar groups={groups} value={filters} onChange={setFilters} sortLabel={sortLabel(groups, filters)} />
+        {/* veg build (0180): say so when the customer's vegetarian home hid items here. */}
+        {first?.vegHidden ? <p className="mb-2 text-caption text-muted">{vegHiddenLine(first.vegHidden)}</p> : null}
         {products.isLoading ? <div className="py-20 text-center"><Spinner /></div> : list.length ? <ProductGrid products={list} side /> : options.veg != null || options.brand ? <Empty title="Nothing matches these filters" body="Remove a filter above to see more." /> : <Empty title="Nothing stocked here yet" body="Try another section, or check back soon." />}
         <div ref={end} aria-hidden />
         {isFetchingNextPage ? <div className="py-6 text-center"><Spinner /></div> : hasNextPage ? <div className="py-4 text-center"><button type="button" className="cursor-pointer rounded-xl border-[1.5px] border-primary-ink px-4 py-2 text-label font-bold text-primary-ink hover:bg-mint" onClick={() => void fetchNextPage()}>Show more</button></div> : null}

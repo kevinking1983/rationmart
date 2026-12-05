@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { buildCategoryTree, categoryIcon, categoryPath, descendantIds, SORT_LABEL, type BrowseOptions, type BrowseSort } from "@ration/api";
+import { buildCategoryTree, categoryIcon, categoryPath, descendantIds, SORT_LABEL, vegHiddenLine, type BrowseOptions, type BrowseSort } from "@ration/api";
 import { FlashList } from "@shopify/flash-list";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
@@ -202,6 +202,8 @@ export default function CategoryScreen() {
                     {selected ? selected.name : `All ${category.name}`}{first ? ` · ${first.total} item${first.total === 1 ? "" : "s"}` : ""}
                   </Typography>
                   <FilterBar on={chips.length} sortLabel={sort === "shelf" ? null : SORT_LABEL[sort]} chips={chips} onOpen={(start) => setSheet({ start })} onRemove={toggle} />
+                  {/* veg build (0180): say so when the customer's vegetarian home hid items here. */}
+                  {first?.vegHidden ? <Typography variant="caption" tone="muted" style={{ paddingHorizontal: 16, paddingBottom: 6 }}>{vegHiddenLine(first.vegHidden)}</Typography> : null}
                 </View>
               }
               ListFooterComponent={products.isFetchingNextPage ? <ActivityIndicator color={c.primaryInk} style={{ margin: 16 }} accessibilityLabel="Loading more" /> : null}

@@ -1,6 +1,6 @@
 "use client";
 
-import { DEFAULT_PREFERENCES } from "@ration/api";
+import { DEFAULT_PREFERENCES, VEG_HOME_CHOICE, VEG_HOME_LABEL, VEG_HOME_NOTE, VEG_HOME_TEXT, VEG_HOME_TITLE, type VegHome } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 
@@ -26,6 +26,10 @@ export default function MemoryPage() {
     void qc.invalidateQueries({ queryKey: ["home"] });
   };
   const save = useMutation({ mutationFn: preferencesApi.save, onSuccess: refresh });
+  // veg build (0180): a new Vegetarian home choice refreshes every list already loaded (categories, search,
+  // suggestions, the monthly list); the choice shows at once while it saves.
+  const saveVeg = useMutation({ mutationFn: preferencesApi.save, onSuccess: () => void qc.invalidateQueries() });
+  const vegHome: VegHome = (saveVeg.isPending ? saveVeg.variables?.veg_home : current.veg_home) ?? "off";
   const unpin = useMutation({ mutationFn: (productId: string) => preferencesApi.setNeverSubstitute(productId, false), onSuccess: refresh });
   const unpair = useMutation({ mutationFn: (p: { product_id: string; suggest_id: string }) => preferencesApi.setPairing(p.product_id, p.suggest_id, false), onSuccess: refresh });
   const unalert = useMutation({ mutationFn: (a: { store_id: string; product_id: string }) => preferencesApi.stockAlert(a.store_id, a.product_id, false), onSuccess: refresh });
@@ -81,6 +85,27 @@ export default function MemoryPage() {
           <input type="checkbox" className="mt-0.5 h-4 w-4 accent-primary" checked={current.personal_suggestions !== false} onChange={(e) => save.mutate({ ...current, personal_suggestions: e.target.checked })} />
           <span>Suggest my usual items in the cart and in my monthly plan, from what I ordered before. Off: only general suggestions (items often bought together).</span>
         </label>
+      </Card>
+      {/* veg build (0180, point 136): saved on the server with the other choices; Home, categories, search,
+          suggestions, reminders and the smart monthly list follow it. */}
+      <Card>
+        <h2 className="text-card-title font-extrabold">Vegetarian home</h2>
+        <label className="mt-2 flex items-start gap-2 text-body">
+          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-primary" checked={vegHome !== "off"} onChange={(e) => saveVeg.mutate({ ...current, veg_home: e.target.checked ? "bottom" : "off" })} />
+          <span>{VEG_HOME_TITLE}. <span className="text-muted">{VEG_HOME_TEXT}</span></span>
+        </label>
+        {vegHome !== "off" ? (
+          <fieldset className="mt-3 space-y-2 pl-6 text-body">
+            <legend className="text-caption font-bold">{VEG_HOME_CHOICE}</legend>
+            {(["bottom", "hide"] as const).map((v) => (
+              <label key={v} className="flex items-center gap-2">
+                <input type="radio" name="veg-home" className="h-4 w-4 accent-primary" checked={vegHome === v} onChange={() => saveVeg.mutate({ ...current, veg_home: v })} />
+                <span>{VEG_HOME_LABEL[v]}</span>
+              </label>
+            ))}
+            <p className="text-caption text-muted">{VEG_HOME_NOTE}</p>
+          </fieldset>
+        ) : null}
       </Card>
       <Card>
         <h2 className="text-card-title font-extrabold">Your shopping history</h2>

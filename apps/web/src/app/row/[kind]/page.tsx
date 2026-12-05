@@ -7,6 +7,8 @@ import {
   businessPopularLine,
   businessPopularTitle,
   findPlace,
+  homeVeg,
+  vegPlace,
   kitchenGroups,
   orderItems,
   perUnitPrice,
@@ -45,7 +47,8 @@ function RowPage({ storeId }: { storeId: string }) {
   const area = useLocation((s) => s.location?.label?.split(",")[0] ?? null);
   const mine = findPlace(kind, personal.data);
   const theirs: HomePlace | null = business && kind === "popular" ? businessPopular(b2b.store.data, profile?.type) : findPlace(kind, store.data);
-  const place = mine ?? (theirs ? { ...theirs, items: orderItems(theirs.items, personal.data?.order?.[kind]) } : null);
+  // veg build (0180): a store row follows the Vegetarian home choice (as on Home).
+  const place = mine ?? (theirs ? vegPlace({ ...theirs, items: orderItems(theirs.items, personal.data?.order?.[kind]) }, store.data?.categories ?? [], homeVeg(personal.data)) : null);
   const cats = store.data?.categories ?? [];
   const groups = kind === "kitchen" && place && store.data ? (business ? businessKitchenGroups(place.items as HomeProduct[], cats) : kitchenGroups(place.items as HomeProduct[], cats)) : [];
   const items = group ? (groups.find((g) => g.label === group)?.items ?? []) : (place?.items ?? []);

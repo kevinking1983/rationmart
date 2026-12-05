@@ -313,10 +313,10 @@ export const createCatalogApi = (client: Client) => {
       p_limit: pageSize,
     });
     if (error) throw error;
-    const r = data as { ids: string[]; total: number; brands: { name: string; count: number }[]; has_veg: boolean };
+    const r = data as { ids: string[]; total: number; brands: { name: string; count: number }[]; has_veg: boolean; veg_hidden?: number };
     const products = r.ids.length ? await listWithSizes(section, await listInOrder(section, r.ids)) : [];
     const next = offset + r.ids.length;
-    return { products, total: r.total, brands: r.brands, hasVeg: r.has_veg, nextOffset: next < r.total && r.ids.length ? next : null };
+    return { products, total: r.total, brands: r.brands, hasVeg: r.has_veg, vegHidden: r.veg_hidden ?? 0, nextOffset: next < r.total && r.ids.length ? next : null };
   };
 
   /** Every offered size of the live groups among `list`, and the few-left setting. */
@@ -398,25 +398,25 @@ export const createCatalogApi = (client: Client) => {
         if (error) throw error;
         return inStockFirst(await withSizes(storeId, (data as unknown as ProductRow[]).map(toProduct)));
       }
-      const { data, error } = await client
-        .from("product_categories")
-        .select(`sort_order, products!inner(${PRODUCT_COLUMNS})`)
-        .in("category_id", categoryIds)
-        .eq("products.is_active", true)
-        .eq("products.store_stock.store_id", storeId)
-        .eq("products.store_stock.listed", true)
-        .order("sort_order")
-        .limit(limit * 2);
+      // veg build (0180): a shelf's rail comes from browse_products, the category page's own function, so the
+      // customer's Vegetarian home choice (non-veg at the bottom or hidden) holds on Home's rails too.
+      // Its first page is the shelf's order, in stock first, one card per product with sizes, as before.
+      const { data, error } = await raw(client).rpc("browse_products", {
+        p_store_id: storeId,
+        p_category_ids: categoryIds,
+        p_sort: "shelf",
+        p_veg: null,
+        p_brand: null,
+        p_offset: 0,
+        p_limit: Math.min(limit, 100),
+      });
       if (error) throw error;
-      const seen = new Set<string>();
-      const out: Product[] = [];
-      for (const row of (data ?? []) as unknown as { products: ProductRow }[]) {
-        if (!row.products || seen.has(row.products.id)) continue;
-        seen.add(row.products.id);
-        out.push(toProduct(row.products));
-        if (out.length >= limit) break;
-      }
-      return inStockFirst(await withSizes(storeId, out));
+      const ids = (data as { ids: string[] }).ids;
+      if (!ids.length) return [];
+      const rows = await raw(client).from("products").select(PRODUCT_COLUMNS).in("id", ids).eq("store_stock.store_id", storeId).eq("store_stock.listed", true);
+      if (rows.error) throw rows.error;
+      const byId = new Map(((rows.data ?? []) as unknown as ProductRow[]).map((x) => [x.id, toProduct(x)]));
+      return withSizes(storeId, ids.map((id) => byId.get(id)).filter((x): x is Product => !!x));
     },
 
     /** Current price and stock of specific products at a store (refreshes a saved cart). Unstocked products are left out. */
@@ -477,7 +477,7 @@ export const createCatalogApi = (client: Client) => {
         p_limit: pageSize,
       });
       if (error) throw error;
-      const r = data as { ids: string[]; total: number; brands: { name: string; count: number }[]; has_veg: boolean };
+      const r = data as { ids: string[]; total: number; brands: { name: string; count: number }[]; has_veg: boolean; veg_hidden?: number };
       let products: Product[] = [];
       if (r.ids.length) {
         const rows = await raw(client).from("products").select(PRODUCT_COLUMNS).in("id", r.ids).eq("store_stock.store_id", storeId).eq("store_stock.listed", true);
@@ -486,7 +486,7 @@ export const createCatalogApi = (client: Client) => {
         products = await withSizes(storeId, r.ids.map((id) => byId.get(id)).filter((p): p is Product => !!p));
       }
       const next = offset + r.ids.length;
-      return { products, total: r.total, brands: r.brands, hasVeg: r.has_veg, nextOffset: next < r.total && r.ids.length ? next : null };
+      return { products, total: r.total, brands: r.brands, hasVeg: r.has_veg, vegHidden: r.veg_hidden ?? 0, nextOffset: next < r.total && r.ids.length ? next : null };
     },
 
     /** "Similar items": offered here, the same shelf and size (similar_products), in stock first. */

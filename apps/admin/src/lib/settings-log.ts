@@ -124,6 +124,8 @@ export const SETTING_LABEL: Record<string, string> = {
   what_if_assumptions: "What-if assumptions",
   // cash build (0171).
   cash_rules: "Cash (rider cash limit, store alert amount, handover times)",
+  // veg build (0180).
+  veg_home: "Vegetarian home (shelves without food)",
 };
 
 export const settingLabel = (key: string) => SETTING_LABEL[key] ?? key.replace(/_/g, " ");
@@ -191,6 +193,8 @@ const FIELD_LABEL: Record<string, string> = {
   store_alert_amount: "Alert when a store's uncollected cash passes",
   rider_handover_hours: "Rider hands cash to a store within (hours)",
   store_handover_hours: "Store hands rider cash to the admin within (hours)",
+  // veg build (0180).
+  no_food_slugs: "Shelves without food",
 };
 
 /** Columns kept in paise: shown in rupees. */
