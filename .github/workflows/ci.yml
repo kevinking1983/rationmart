@@ -561,6 +561,9 @@ jobs:
       # opsreports build (0179, points 142 and 143): the 2-day plan's pick list, bag labels and load sheets with their checks; the online log, "reached the store" (never a pickup) and the rider scorecard.
       - name: 2-day sheets, rider scorecard and online log (0179, opsreports)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/opsreports.sql
+      # rv-ops review (0183): stock arriving on a transfer sheet is never refused for what orders hold; the online log counts a rider online only while the app is heard from.
+      - name: Review fixes, stock and operations (0183, rv-ops)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-ops.sql
 
   e2e:
     name: End-to-end on the open-source stack

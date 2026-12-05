@@ -12,7 +12,7 @@ import { EmptyState, LinkButton, PageHead, Tabs } from "@/components/page-head";
 import { Badge, Card, Checkbox, Spinner, Table } from "@/components/ui";
 import { admin, describeDeskError, desk, qk, supportApi } from "@/lib/api";
 import { countdown, useNow } from "@/lib/live";
-import { openTooLong } from "@/lib/support-times";
+import { OVERDUE_STATUSES, openTooLong, pastFirstReply } from "@/lib/support-times";
 import { supabase } from "@/lib/supabase";
 import { useUrlFilters } from "@/lib/url-filters";
 import { useAuth } from "@/stores/auth";
@@ -65,20 +65,21 @@ export default function SupportInboxPage() {
   const rules = useQuery({ queryKey: qk.supportSettings, queryFn: supportApi.settings, staleTime: 5 * 60_000 });
   const now = useNow();
   const { playbookTitle, agentName } = useDeskRefs();
-  const statuses = TABS.find((t) => t.key === tab)!.statuses;
+  // rv-ops review: the overdue view looks in every status not resolved, as its count on "Needs you today".
+  const statuses: TicketStatus[] = overdue ? [...OVERDUE_STATUSES] : TABS.find((t) => t.key === tab)!.statuses;
   const assignee = mine ? userId : null;
   const tickets = useQuery({
     queryKey: qk.supportInbox(statuses, assignee, kind),
-    queryFn: () => (tab === "resolved" ? recentlyResolved(assignee, kind) : desk.inbox(statuses, { assignee, kind })),
+    queryFn: () => (tab === "resolved" && !overdue ? recentlyResolved(assignee, kind) : desk.inbox(statuses, { assignee, kind })),
     refetchInterval: 15_000,
   });
-  const rows = (tickets.data ?? []).filter((t) => !overdue || (!t.first_response_at && t.status !== "resolved" && t.status !== "closed" && new Date(t.first_response_due).getTime() <= now));
+  const rows = (tickets.data ?? []).filter((t) => !overdue || pastFirstReply(t, now));
 
   return (
     <div className="space-y-4">
       <PageHead crumbs={["Support"]} title="Support inbox" actions={<LinkButton href="/support/new" variant="secondary">Log a call or message</LinkButton>} />
       <div className="flex flex-wrap items-center gap-2">
-        <Tabs label="Tickets" value={tab} onChange={setTab} tabs={TABS.map((t) => ({ value: t.key, label: t.label }))} />
+        <Tabs label="Tickets" value={tab} onChange={(v) => { setTab(v); setOverdue(false); }} tabs={TABS.map((t) => ({ value: t.key, label: t.label }))} />
         <div className="ml-auto flex items-center gap-3">
           <select value={kind ?? ""} onChange={(e) => setKind((e.target.value || null) as TicketKind | null)} className="h-10 rounded-lg border border-line bg-card px-2 text-sm" aria-label="Ticket kind">
             <option value="">Customer and store</option>
@@ -88,7 +89,7 @@ export default function SupportInboxPage() {
           <Checkbox label="Mine only" checked={mine} onChange={(e) => setMine(e.target.checked)} />
         </div>
       </div>
-      {overdue ? <FilterNote onClear={() => setOverdue(false)}>tickets past their first-reply time, with no reply yet.</FilterNote> : null}
+      {overdue ? <FilterNote onClear={() => setOverdue(false)}>tickets past their first-reply time, with no reply yet, whatever their status.</FilterNote> : null}
       {tickets.isLoading ? <Spinner /> : tickets.error ? <p className="text-sm text-danger-ink">{describeDeskError(tickets.error)}</p> : !rows.length ? (
         <EmptyState title={tab === "open" ? "No new or open tickets" : "No tickets here"} hint={tab === "open" ? "New ones appear here automatically." : "Tickets move here as their status changes."} />
       ) : (
