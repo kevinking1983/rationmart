@@ -197,6 +197,7 @@ The owner's decision (step 2) is the gate: builders and reviewers never decide f
 | Builds follow only the owner's decisions; anything undecided keeps today's behaviour and goes to To-discuss | 29 Nov | build briefs (COMMON.md, REVIEW.md) |
 | Mockups and builds in the same pause; the owner reviews mockups after (changed 3 Dec from mockups first) | 27 Nov, 3 Dec | docs/TODO.md |
 | Order at a pause: build, then a full bug hunt (every flow, every role), then the documents | 28 Nov | docs/TODO.md |
+| Golden rule for test sets: the test sets (Test Set 1 and the others in the test system) are kept up to the current state. Every build that changes what the code does (fees, orders, prices, reports, settings, a new feature) updates the test sets in the same pause, with planted problems for each new report; a pause is not done until the test sets match the code | 5 Dec | docs/TODO.md, build briefs |
 | Golden rule for long builds: pause at the usage limit and resume after the reset; commit in small steps | 28 Nov | docs/TODO.md, build briefs |
 | Releases: production runs only the production branch, moved forward only after the change was tried on the test system and the owner says it is good | 30 Oct, 11 Nov | docs/TODO.md |
 | Commits are made as "Claude" with the Co-Authored-By and Claude-Session lines; no pull requests unless asked; never push from build worktrees | Nov | build briefs |
