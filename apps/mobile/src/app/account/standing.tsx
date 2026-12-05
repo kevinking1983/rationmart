@@ -15,7 +15,9 @@ import {
   describeStandingError,
   isoDow,
   istDate,
+  STANDING_OFF_NOTE,
   STANDING_PRICES_NOTE,
+  standingAmountWords,
   standingDateNote,
   standingDateOpen,
   standingPatternWords,
@@ -37,7 +39,8 @@ const STATE_TAG: Record<StandingDate["state"], { label: string; tone: "mint" | "
 
 /**
  * Account › Standing orders (b2border build, 0151; the B2B-StandingWeek mockup): each standing order
- * with the weeks ahead. Each coming day: its amount at today's prices, Change (this day only, or every
+ * with the weeks ahead. Each coming day: its estimate at today's prices (the bill once made, as it leaves the shop:
+ * standing build, 0173), Change (this day only, or every
  * such day) and Skip until the cut-off the evening before; after it, the day is with the shop. Pause
  * until a date (it starts again by itself), Stop, Change for good, and the delivered orders.
  */
@@ -58,16 +61,24 @@ export default function StandingOrdersScreen() {
       ) : null}
       {mine.data ? (
         <ScrollView contentContainerStyle={s.list}>
+          {/* standing build (0173): RationMart turned standing orders off for now. */}
+          {mine.data.standing_on === false ? (
+            <Card tone="cream">
+              <Typography variant="label" weight="heavy">{STANDING_OFF_NOTE}</Typography>
+            </Card>
+          ) : null}
           {mine.data.standing.length === 0 ? (
             <Card tone="cream">
               <Typography variant="heading" accessibilityRole="header">The week&apos;s stock, on the same days every week.</Typography>
               <Typography variant="caption" tone="muted">
-                A standing order comes on the days you pick unless you skip it. The evening before, at {clockWords(mine.data.message_at)}, we send the day&apos;s amount; change or skip it by {clockWords(mine.data.cutoff)}.
+                A standing order comes on the days you pick unless you skip it. The evening before, at {clockWords(mine.data.message_at)}, we send the day&apos;s estimate; change or skip it by {clockWords(mine.data.cutoff)}.
               </Typography>
             </Card>
           ) : null}
           {mine.data.standing.map((so) => <StandingCard key={so.id} so={so} cutoff={mine.data.cutoff} />)}
-          <Button title="Set up a standing order" variant={mine.data.standing.length ? "secondary" : "accent"} fullWidth onPress={() => router.push("/account/standing-setup")} />
+          {mine.data.standing_on === false ? null : (
+            <Button title="Set up a standing order" variant={mine.data.standing.length ? "secondary" : "accent"} fullWidth onPress={() => router.push("/account/standing-setup")} />
+          )}
         </ScrollView>
       ) : null}
     </View>
@@ -127,7 +138,7 @@ function StandingCard({ so, cutoff }: { so: StandingOrder; cutoff: string }) {
               <Typography variant="label" weight="heavy" style={{ flex: 1 }}>{dateWords(d.date)}</Typography>
               <Tag label={tag.label} tone={tag.tone} />
             </View>
-            {d.state !== "skipped" ? <Typography variant="caption">{d.items} {d.items === 1 ? "item" : "items"} · {formatInr(d.amount)}{d.state === "sent" ? "" : " at today's prices"}</Typography> : null}
+            {d.state !== "skipped" ? <Typography variant="caption">{d.items} {d.items === 1 ? "item" : "items"} · {standingAmountWords(d.amount, d.billed)}</Typography> : null}
             <Typography variant="caption" tone={d.state === "problem" ? "danger" : "muted"}>{standingDateNote(d, cutoff)}</Typography>
             {open ? (
               <View style={s.actions}>
@@ -148,7 +159,7 @@ function StandingCard({ so, cutoff }: { so: StandingOrder; cutoff: string }) {
           </View>
         );
       })}
-      <Typography variant="caption" tone="muted">{STANDING_PRICES_NOTE} The evening message has the day&apos;s amount; the bill can differ if prices change.</Typography>
+      <Typography variant="caption" tone="muted">{STANDING_PRICES_NOTE} The evening message has the day&apos;s estimate.</Typography>
       {error ? <Typography variant="caption" tone="danger" accessibilityLiveRegion="polite">{error}</Typography> : null}
       <View style={s.actions}>
         <Button title="Change for good" variant="secondary" size="sm" onPress={() => router.push({ pathname: "/account/standing-setup", params: { id: so.id } })} />
@@ -216,7 +227,7 @@ function ChangeDaySheet({ so, date, onClose, onSaved }: { so: StandingOrder; dat
   const dayName = DAY_LONG[dow - 1] ?? "";
   const amount = current.reduce((n, l) => n + (info.get(l.product_id)?.price ?? 0) * l.quantity, 0);
   return (
-    <Sheet visible={!!date} onClose={close} title={date ? `Change ${dateWords(date.date)}` : ""} subtitle={`At today's prices ${formatInr(amount)}`}
+    <Sheet visible={!!date} onClose={close} title={date ? `Change ${dateWords(date.date)}` : ""} subtitle={`Estimate at today's prices: ${formatInr(amount)}`}
       footer={
         <View style={{ gap: 8 }}>
           {error ? <Typography variant="caption" tone="danger">{error}</Typography> : null}

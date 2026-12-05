@@ -542,6 +542,16 @@ export const standingPromise = (cutoff: string): string =>
 // standing build (0173): billed just before dispatch, at the prices then; amounts before that are estimates.
 export const STANDING_PRICES_NOTE = "Amounts are estimates at today's prices. The bill is made just before the order leaves the shop, at the prices then.";
 
+/**
+ * standing build (0173): a prepaid standing order's bill, made as it left the shop, can be paid online while the
+ * order is on its way (or at the door). Paid online, the order's payment turns to the online one.
+ */
+export const standingBillPayable = (o: { standing_prepaid?: boolean | null; standing_billed_at?: string | null; payment_method: string; status: string }): boolean =>
+  !!o.standing_prepaid && !!o.standing_billed_at && o.payment_method === "cod" && (o.status === "picked_up" || o.status === "out_for_delivery");
+
+/** standing build (0173): the order page's line over Pay now. */
+export const STANDING_BILL_PAY_TEXT = "The bill was made as your standing order left the shop. Pay online now, or at the door (cash or UPI).";
+
 /** standing build (0173): shown while standing orders are turned off (Settings > Standing orders). */
 export const STANDING_OFF_NOTE = "Standing orders are paused for now. Nothing new goes to the shop; an order already sent still comes. We'll message you when they restart.";
 

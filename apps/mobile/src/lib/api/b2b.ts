@@ -11,10 +11,10 @@ export const b2bApi = createB2bApi(supabase);
 // b2border build (0151): business details, delivery times, standing orders, order again.
 export const b2bOrdersApi = createB2bOrdersApi(supabase);
 export {
-  B2B_BUY_AGAIN_TITLE, B2B_CANCEL_NOTE, BUSINESS_MESSAGES_LINE, BUSINESS_TYPES, BUSINESS_WAITLIST_CONSENT, DAY_LONG, DAY_SHORT, GST_STATES, HALF_HOURS, OPEN_WAITLIST_PRIVACY, STANDING_PRICES_NOTE,
+  B2B_BUY_AGAIN_TITLE, B2B_CANCEL_NOTE, BUSINESS_MESSAGES_LINE, BUSINESS_TYPES, BUSINESS_WAITLIST_CONSENT, DAY_LONG, DAY_SHORT, GST_STATES, HALF_HOURS, OPEN_WAITLIST_PRIVACY, STANDING_BILL_PAY_TEXT, STANDING_OFF_NOTE, STANDING_PRICES_NOTE,
   addDays, businessDetailsComplete, businessDetailsProblem, businessJoinedText, businessTypeLabel, clockWords, dateWords, daysWords, deliveryTimeWords,
   describeBusinessDetailsError, describeBusinessWaitlistError, describeStandingError, emptyBusinessDetails, isoDow, istDate, joinOpenWaitlist, listAmount,
-  notHereYetText, orderWindowWords, receivingWords, standingDateNote, standingDateOpen, standingListDays, standingNextDates, standingPatternWords, standingPromise,
+  notHereYetText, orderWindowWords, receivingWords, standingDateNote, standingDateOpen, standingListDays, standingNextDates, standingAmountWords, standingBillPayable, standingPatternWords, standingPromise,
   stateName, waitlistPhone, windowChoices, windowWords,
 } from "@ration/api";
 export type {

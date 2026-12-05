@@ -92,10 +92,17 @@ test("standing order words and dates", () => {
   assert.equal(B.standingAmountWords(1860000, true), "₹18,600 (bill)");
   assert.equal(B.describeStandingError(new Error("STANDING_OFF")), "Standing orders are paused for now. You can set one up when they restart.");
   assert.match(B.STANDING_PRICES_NOTE, /estimates at today's prices/);
+  const billed = { standing_prepaid: true, standing_billed_at: "2026-12-07T01:30:00Z", payment_method: "cod", status: "picked_up" };
+  assert.equal(B.standingBillPayable(billed), true);
+  assert.equal(B.standingBillPayable({ ...billed, status: "out_for_delivery" }), true);
+  assert.equal(B.standingBillPayable({ ...billed, status: "delivered" }), false);
+  assert.equal(B.standingBillPayable({ ...billed, payment_method: "upi" }), false);
+  assert.equal(B.standingBillPayable({ ...billed, standing_billed_at: null }), false);
+  assert.equal(B.standingBillPayable({ ...billed, standing_prepaid: false }), false);
 });
 
 test("the words keep the golden rule: no pressure, no exclamation marks", () => {
-  for (const t of [B.B2B_CANCEL_NOTE, B.B2B_BUY_AGAIN_TITLE, B.standingPromise("21:00"), B.STANDING_PRICES_NOTE, B.STANDING_OFF_NOTE, B.notHereYetText("Kondapur"), B.businessJoinedText("Kondapur"), W.BUSINESS_OPEN_MESSAGE("Kondapur")]) {
+  for (const t of [B.B2B_CANCEL_NOTE, B.B2B_BUY_AGAIN_TITLE, B.standingPromise("21:00"), B.STANDING_PRICES_NOTE, B.STANDING_OFF_NOTE, B.STANDING_BILL_PAY_TEXT, B.notHereYetText("Kondapur"), B.businessJoinedText("Kondapur"), W.BUSINESS_OPEN_MESSAGE("Kondapur")]) {
     assert.equal(/!|running low|you usually|we noticed|hurry|last chance/i.test(t), false, t);
   }
 });

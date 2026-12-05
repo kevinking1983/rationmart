@@ -285,7 +285,7 @@ function Setup({ id, existing, userId }: { id: string | null; existing: Standing
         <div className="mt-2 space-y-2" role="radiogroup" aria-label="Payment">
           {([
             ["cod", "Pay at delivery", "Cash or UPI at the door"],
-            ["prepaid", "Prepaid online", "UPI, card or netbanking, from the evening message; if unpaid by delivery, pay at the door"],
+            ["prepaid", "Prepaid online", "UPI, card or netbanking when the bill is made as it leaves the shop, or pay at the door"],
           ] as const).map(([v, t, sub]) => (
             <label key={v} className={`flex cursor-pointer items-center gap-3 rounded-card border-[1.5px] p-3 ${payment === v ? "border-primary-ink bg-mint" : "border-line"}`}>
               <input type="radio" name="standing-pay" checked={payment === v} onChange={() => setPayment(v)} className="h-4 w-4 accent-primary" />
