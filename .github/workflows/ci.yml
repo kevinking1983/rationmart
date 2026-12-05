@@ -522,6 +522,9 @@ jobs:
       # b2bprice build (0174): automatic B2B prices from practice source prices: Off frozen, the formula, MRP capped, cost raised, a >30% jump held (accept, reject, typed), a stale source keeps the last price, every change logged.
       - name: Automatic B2B prices (b2bprice)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/b2bprice.sql
+      # waitlist build (0175, point 132): "We're now open" by location when a store opens: a spot for every app sign-up; only the household app sign-ups inside are told, once; SMS skipped and logged without its DLT template ID; every send logged.
+      - name: Waitlist told by location (0175, waitlist build)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/waitlist-location.sql
 
   e2e:
     name: End-to-end on the open-source stack

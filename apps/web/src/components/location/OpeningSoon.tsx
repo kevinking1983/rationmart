@@ -1,6 +1,6 @@
 "use client";
 
-import { OPENING_SOON_JOIN, openingSoonTitle } from "@ration/api";
+import { OPEN_WAITLIST_WEB_NOTE, openingSoonTitle } from "@ration/api";
 
 import { AreaWaitlist } from "@/components/location/AreaWaitlist";
 import { OpenWaitlistForm } from "@/components/location/OpenWaitlist";
@@ -18,7 +18,8 @@ export function OpeningSoonNotice({ at, className = "" }: { at?: { lat: number; 
   const city = useLocation((s) => s.openingSoon?.city ?? "Hyderabad");
   return (
     <div className={className} aria-live="polite">
-      <p><b className="text-primary-ink">{openingSoonTitle({ city })}</b> {OPENING_SOON_JOIN}</p>
+      {/* waitlist build (0175): the website's list sends nothing; the app's list is the one that tells. */}
+      <p><b className="text-primary-ink">{openingSoonTitle({ city })}</b> {OPEN_WAITLIST_WEB_NOTE}</p>
       {/* waitlist build: with no place chosen yet, the waitlist without a login (name, phone and area). */}
       {at ? <AreaWaitlist at={at} /> : <OpenWaitlistForm />}
     </div>

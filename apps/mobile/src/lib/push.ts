@@ -20,6 +20,43 @@ Notifications.setNotificationHandler({
   }),
 });
 
+/** Android shows its notifications popup only once the app has a channel: made before asking. */
+const makeChannels = async (): Promise<void> => {
+  if (Platform.OS !== "android") return;
+  await Notifications.setNotificationChannelAsync("orders", {
+    name: "Order updates",
+    importance: AndroidImportance.HIGH,
+    // No `sound`: the channel then uses the phone's default notification sound.
+    lightColor: "#D9A441",
+  });
+  // notify build (0143): reminders we start (store news, the morning, the month...) on their own
+  // channel at normal importance, so the phone's settings can switch them off apart from order
+  // updates. Made in JavaScript, so it reaches phones over the air.
+  await Notifications.setNotificationChannelAsync("news", {
+    name: "Store news and ideas",
+    importance: AndroidImportance.DEFAULT,
+  });
+};
+
+/**
+ * waitlist build (0175, review point 132): the token for the one "We're now open" when a store opens near
+ * the spot a visitor joined the list for (no login). Asked kindly when they press Join (the why screen, then
+ * Android's popup); "Not now" or a blocked permission never stops the join: the SMS still comes. Nothing is
+ * kept on the phone; the token goes with the sign-up and is deleted with it. Null when not allowed.
+ */
+export const waitlistPushToken = async (): Promise<string | null> => {
+  if (!Device.isDevice) return null;
+  try {
+    await makeChannels();
+    const answer = await askPermission("notifications", { auto: true, why: "We tell you once when RationMart opens near the spot you chose." });
+    if (answer !== "granted") return null;
+    const { data } = await Notifications.getExpoPushTokenAsync();
+    return data || null;
+  } catch {
+    return null;
+  }
+};
+
 /**
  * Stores the Expo push token for the signed-in user when notifications are allowed. Safe to call on
  * every app start: it asks nothing then (never all permissions at once on first open). With `ask`,
@@ -30,22 +67,7 @@ Notifications.setNotificationHandler({
 export const registerForPush = async (userId: string, opts: { ask?: "auto" | "tap" } = {}): Promise<void> => {
   if (!Device.isDevice) return;
   try {
-    // Android shows its notifications popup only once the app has a channel: made before asking.
-    if (Platform.OS === "android") {
-      await Notifications.setNotificationChannelAsync("orders", {
-        name: "Order updates",
-        importance: AndroidImportance.HIGH,
-        // No `sound`: the channel then uses the phone's default notification sound.
-        lightColor: "#D9A441",
-      });
-      // notify build (0143): reminders we start (store news, the morning, the month...) on their own
-      // channel at normal importance, so the phone's settings can switch them off apart from order
-      // updates. Made in JavaScript, so it reaches phones over the air.
-      await Notifications.setNotificationChannelAsync("news", {
-        name: "Store news and ideas",
-        importance: AndroidImportance.DEFAULT,
-      });
-    }
+    await makeChannels();
     const allowed = opts.ask
       ? (await askPermission("notifications", { auto: opts.ask === "auto" })) === "granted"
       : (await Notifications.getPermissionsAsync()).granted;

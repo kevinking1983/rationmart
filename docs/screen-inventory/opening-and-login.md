@@ -104,6 +104,10 @@ Sections: deep green hero (logo image, tagline "Groceries and daily essentials, 
   tick, the privacy line with **Privacy notice**, the human check on the website, **Join the list**; then "You're on the
   list for <area>..." or "You're already on the list for <area>." with **Add another number**. It is also in the Opening
   soon notice before a place is set: home, explore pages and checkout.)
+  (waitlist build, 0175: in the app the list needs a spot on the map: before a place is set it says so with **Choose
+  your spot** (the app's location picker); the join sends the spot and, if allowed, the notification token. The
+  website's form is unchanged in its fields (the spot optional) and says it sends nothing: "We're now open" goes to app
+  sign-ups only.)
 - Counts on the board: **4 buttons** (LoginPrompt's button in its 3 places + the Account card) · 0 · 0 · 0.
 
 ### Human check in the app · `src/lib/humanCheck.ts` (stub) · board `Login-Customer-HumanCheck`

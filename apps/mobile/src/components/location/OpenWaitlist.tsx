@@ -2,6 +2,7 @@ import {
   OPEN_WAITLIST_CONSENT,
   OPEN_WAITLIST_OTHER_AREA,
   OPEN_WAITLIST_PRIVACY,
+  OPEN_WAITLIST_SPOT_FIRST,
   describeOpenWaitlistError,
   joinOpenWaitlist,
   matchPlannedArea,
@@ -17,6 +18,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Button, Chip, TextField, Typography } from "@/components/ui";
 import { installId } from "@/lib/installId";
+import { waitlistPushToken } from "@/lib/push";
 import { supabase } from "@/lib/supabase";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useLocation } from "@/stores/location";
@@ -36,14 +38,26 @@ const useStyles = makeStyles((c, t) =>
  * area; no login and no SMS. The app is not asked the "are you human?" check (it cannot show it yet);
  * this phone's install id and its internet address carry the daily limits. Each number once per area.
  * at: the place the customer chose, when they did. Starts as one "Join the list" button.
+ * waitlist build (0175, point 132): the spot decides who is told when a store opens, so without one the
+ * button opens the place picker (as for an address); the form then shows with the spot.
  */
 export function OpenWaitlistForm({ at }: { at?: { lat: number; lng: number; label?: string; pincode?: string } | null }) {
   const [open, setOpen] = useState(false);
+  if (!at) {
+    return (
+      <View style={{ marginTop: 8, gap: 6 }}>
+        <Typography variant="caption" tone="muted">{OPEN_WAITLIST_SPOT_FIRST}</Typography>
+        <View style={{ alignSelf: "flex-start" }}>
+          <Button title="Choose your spot" size="sm" variant="secondary" onPress={() => router.push("/location")} accessibilityHint="Opens the map to choose where you live" />
+        </View>
+      </View>
+    );
+  }
   if (!open) return <View style={{ marginTop: 8, alignSelf: "flex-start" }}><Button title="Join the list" size="sm" variant="secondary" onPress={() => setOpen(true)} /></View>;
   return <JoinForm at={at} />;
 }
 
-function JoinForm({ at }: { at?: { lat: number; lng: number; label?: string; pincode?: string } | null }) {
+function JoinForm({ at }: { at: { lat: number; lng: number; label?: string; pincode?: string } }) {
   const s = useStyles();
   const { colors: c } = useTheme();
   const planned = useLocation((st) => st.openingSoon?.areas ?? []);
@@ -59,8 +73,11 @@ function JoinForm({ at }: { at?: { lat: number; lng: number; label?: string; pin
   const ten = waitlistPhone(phone);
   const errors = { name: name.trim() ? null : "Enter your name.", phone: ten ? null : "Enter a 10-digit Indian mobile number.", area: area ? null : "Choose or type your area." };
   const join = useMutation({
-    mutationFn: async () =>
-      joinOpenWaitlist(supabase, { name, phone: ten ?? phone, area, lat: at?.lat ?? null, lng: at?.lng ?? null, pincode: at?.pincode ?? null, consent }, { from: "app", device: await installId() }),
+    // waitlist build (0175): with the spot, and the notification token when the person allows notifications.
+    mutationFn: async () => {
+      const pushToken = await waitlistPushToken();
+      return joinOpenWaitlist(supabase, { name, phone: ten ?? phone, area, lat: at.lat, lng: at.lng, pincode: at.pincode ?? null, consent, push_token: pushToken }, { from: "app", device: await installId() });
+    },
     onSuccess: (result) => setDone({ result, area }),
   });
 

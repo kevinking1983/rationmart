@@ -16,7 +16,7 @@ declare
   v_admin uuid := (select id from public.profiles where phone = '919999900099');
   v_customer uuid := (select id from public.profiles where phone = '919999900001');
   v_central public.stores%rowtype := (select s from public.stores s where s.code = 'RC01');
-  v_sig text := 'public.waitlist_join_open(text, text, text, double precision, double precision, text, text, text, text, boolean, boolean, text, text)';  -- b2border (0151): with the Business tag
+  v_sig text := 'public.waitlist_join_open(text, text, text, double precision, double precision, text, text, text, text, boolean, boolean, text, text, text)';  -- b2border (0151): with the Business tag; waitlist (0175): the app's notification token
   v_r jsonb;
   v_n integer;
   v_msg text;
@@ -83,7 +83,7 @@ begin
   if (select name || '|' || phone || '|' || area || '|' || source from public.open_waitlist) <> 'Ravi Kumar|919876543210|Kondapur|web' then
     raise exception 'stored as %', (select to_jsonb(w) from public.open_waitlist w);
   end if;
-  v_r := public.waitlist_join_open('Ravi', '09876543210', 'KONDAPUR  ', null, null, null, 'app', 'device-bbbb', 'net-2222', true);
+  v_r := public.waitlist_join_open('Ravi', '09876543210', 'KONDAPUR  ', 48.0, 11.0, null, 'app', 'device-bbbb', 'net-2222', true);
   if v_r->>'status' <> 'already' then raise exception 'the same number and area again: %', v_r; end if;
   v_r := public.waitlist_join_open('Ravi', '9876543210', 'Gachibowli', null, null, '500032', 'web', 'device-aaaa', 'net-1111', true);
   if v_r->>'status' <> 'joined' then raise exception 'the same number in another area: %', v_r; end if;
@@ -119,16 +119,16 @@ begin
   -- The limit per internet address: other phones, one address.
   delete from public.open_waitlist_tries;
   update public.waitlist_settings set per_network_day = 3;
-  perform public.waitlist_join_open('F1', '9100000001', 'Kondapur', null, null, null, 'app', 'install-0001', 'net-3333', true);
-  perform public.waitlist_join_open('F2', '9100000002', 'Kondapur', null, null, null, 'app', 'install-0002', 'net-3333', true);
-  v_r := public.waitlist_join_open('F3', '9100000003', 'Kondapur', null, null, null, 'app', 'install-0003', 'net-3333', true);
+  perform public.waitlist_join_open('F1', '9100000001', 'Kondapur', 48.0, 11.0, null, 'app', 'install-0001', 'net-3333', true);
+  perform public.waitlist_join_open('F2', '9100000002', 'Kondapur', 48.0, 11.0, null, 'app', 'install-0002', 'net-3333', true);
+  v_r := public.waitlist_join_open('F3', '9100000003', 'Kondapur', 48.0, 11.0, null, 'app', 'install-0003', 'net-3333', true);
   if v_r->>'status' <> 'joined' then raise exception 'the 3rd number from one address: %', v_r; end if;
-  v_r := public.waitlist_join_open('F4', '9100000004', 'Kondapur', null, null, null, 'app', 'install-0004', 'net-3333', true);
+  v_r := public.waitlist_join_open('F4', '9100000004', 'Kondapur', 48.0, 11.0, null, 'app', 'install-0004', 'net-3333', true);
   if v_r->>'status' <> 'limited' then raise exception 'the 4th number from one address should be turned away: %', v_r; end if;
   -- Another address is not affected; no address (unknown) is limited by the phone alone.
-  v_r := public.waitlist_join_open('F4', '9100000004', 'Kondapur', null, null, null, 'app', 'install-0004', 'net-4444', true);
+  v_r := public.waitlist_join_open('F4', '9100000004', 'Kondapur', 48.0, 11.0, null, 'app', 'install-0004', 'net-4444', true);
   if v_r->>'status' <> 'joined' then raise exception 'another address: %', v_r; end if;
-  v_r := public.waitlist_join_open('F5', '9100000005', 'Kondapur', null, null, null, 'app', 'install-0005', null, true);
+  v_r := public.waitlist_join_open('F5', '9100000005', 'Kondapur', 48.0, 11.0, null, 'app', 'install-0005', null, true);
   if v_r->>'status' <> 'joined' then raise exception 'no address: %', v_r; end if;
   -- The tries hold no phone number and no address, only hashes.
   if exists (select 1 from public.open_waitlist_tries where phone_hash like '%9100000001%' or phone_hash !~ '^[0-9a-f]{64}$') then
@@ -213,17 +213,17 @@ begin
   end if;
   if (v_r->'today'->>'limited')::int < 1 then raise exception 'turned away today: %', v_r->'today'; end if;
 
-  -- "We're now open" for Kondapur: queued once per waiting number, logged under the admin.
+  -- "We're now open" for Kondapur. waitlist build (0175, point 132): the household list is no longer
+  -- queued by area name (it is told by location when a store opens; supabase/tests/waitlist-location.sql);
+  -- queued here as the rule would, for the Console's counts.
   select count(*) into v_n from public.open_waitlist where area_key = 'kondapur';
-  if public.admin_open_waitlist_queue('  kondapur ') <> v_n then raise exception 'not every Kondapur number was queued'; end if;
-  if public.admin_open_waitlist_queue('Kondapur') <> 0 then raise exception 'a number was queued twice'; end if;
-  if exists (select 1 from public.open_waitlist where area_key <> 'kondapur' and open_message is not null)
-     or exists (select 1 from public.open_waitlist where area_key = 'kondapur' and (open_message <> 'queued' or open_queued_by <> v_admin)) then
-    raise exception 'queued the wrong numbers';
-  end if;
-  if (select count(*) from public.open_waitlist_log where action = 'queued' and admin_id = v_admin and count = v_n) <> 1 then
-    raise exception 'the queueing is not logged under the admin';
-  end if;
+  begin
+    perform public.admin_open_waitlist_queue('  kondapur ');
+    raise exception 'the household list was queued by its area name';
+  exception when others then
+    if sqlerrm <> 'BY_LOCATION' then raise; end if;
+  end;
+  update public.open_waitlist set open_message = 'queued', open_queued_at = now() where area_key = 'kondapur' and open_message is null;
   v_r := public.admin_open_waitlist();
   if (select (a->>'queued')::int from jsonb_array_elements(v_r->'areas') a where a->>'area' = 'Kondapur') <> v_n
      or (select (a->>'waiting')::int from jsonb_array_elements(v_r->'areas') a where a->>'area' = 'Kondapur') <> 0 then

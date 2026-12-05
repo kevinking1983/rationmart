@@ -21,7 +21,7 @@
 | `remove-person` | user JWT (the owner) | Removes a person's role, shop links and invite, then their login, unless records refer to them (then they stay an ordinary account without access) |
 | `login-code` | app key (before login) | The website's and the Console's login-code request with the human check token: Cloudflare confirms the token (10 s time limit), then the SMS code is asked for |
 | `reviewer-login` | app key (before login); an admin's login for `prepare` | A reviewer login's fixed code (Console > Settings > Reviewer logins): answers a session, or WRONG_CODE; 5 wrong codes lock it for 15 minutes |
-| `waitlist-join` | app key (before login) | The waitlist without a login: name, phone, area, consent; daily limits per phone or computer and per internet address |
+| `waitlist-join` | app key (before login) | The waitlist without a login: name, phone, area, consent (the app: its spot on the map, required, and its notification token when allowed; 0175); daily limits per phone or computer and per internet address |
 | `morning-pay` | user JWT | Pays a morning-deliveries booking (or a paid change) with the Cashfree checkout (`start`, `check`); if stopping the old checkout fails it looks again and answers PAYMENT_IN_PROGRESS while a payment is still going through |
 | `morning-route` | service role key | The nightly morning job: puts each store's doors in driving order by the road map (OSRM); with the road map down nothing is saved |
 | `plan-two-day` | service role key (the database's job); staff or an admin for one slot | The 2-day plan by fixed rules (no AI); never saves a straight-line plan |

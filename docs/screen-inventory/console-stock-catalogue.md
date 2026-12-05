@@ -327,7 +327,11 @@ tag), On the list, Waiting, Queued, Sent, Last joined, per area **Download** and
 may add a day**, **Numbers one internet address may add a day**, **Save**, **Last changes ▾** (with **All changes to this
 setting ›**). **Remove a number (the person asked)**: **Mobile number**, **Remove** (confirm); disclosure **What admins
 did (n)**.
-Counts: **7 buttons · 2 links · 4 inputs · 0 tabs** (per-row buttons counted once).
+(waitlist build, 0175: household areas no longer have **Queue "We're now open"**: the line "Told when a store opens near
+each spot" instead, and the counts of website and no-spot sign-ups; business lists keep their button. **Joined today**
+gains a Spot column. A note "SMS not ready" with link **Settings > SMS messages** while the DLT template ID or sender ID is
+missing. New card **We're now open: sends** (the last 100: when, store, list, app or SMS, result, the number's last 4).)
+Counts: **7 buttons · 3 links · 4 inputs · 0 tabs** (per-row buttons counted once; the business queue button stays).
 
 ### 20. Words, plan and freshness: `/rules` · `app/rules/page.tsx` (menu group Admin)
 Who: admin. Fixed rules, not AI. 1. **Customer words**: **Customer's word**, **Language**, **Means**, **Show as name**,
