@@ -143,7 +143,10 @@ begin
   perform set_config('ration.batch_code', '', true);
   perform set_config('ration.batch_expiry', '', true);
   perform set_config('request.jwt.claim.sub', v_admin::text, true);
-  perform public.staff_transfer_stock(v_a, v_b, p, 8, 'to B');
+  -- transfer build (0172): a one-line sheet, received when B confirms it.
+  perform set_config('test.sheet', public.staff_transfer_stock(v_a, v_b, p, 8, 'to B')::text, true);
+  perform public.staff_confirm_transfer(current_setting('test.sheet')::uuid, (select jsonb_agg(jsonb_build_object('line_id', l.id, 'received', l.quantity_sent))
+                                          from public.stock_transfer_lines l where l.transfer_id = current_setting('test.sheet')::uuid), null);
   perform set_config('request.jwt.claim.sub', '', true);
   -- B has the same units: 5 of C1 (first to expire left first) and 3 of C2, with their expiry and cost.
   if (select array_agg(format('%s:%s:%s:%s', batch_code, expiry_date - current_date, quantity_left, unit_cost) order by batch_code)

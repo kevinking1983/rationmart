@@ -45,6 +45,8 @@ const CONSOLE_NAV: NavGroup[] = [
       ["/inventory/levels", "Low-stock levels"],
       ["/inventory/default-lists", "Default lists"],
       ["/stock", "Stock register"],
+      // transfer build (0172): transfer sheets on the way, confirmed by the receiving store.
+      ["/stock/transfers", "Transfers"],
       ["/stock/batches", "Batches and expiry"],
       ["/stock/checks", "Stock checks"],
       ["/products", "Products"],
@@ -111,10 +113,12 @@ const STAFF_NAV: NavGroup[] = [
       ["/ops/morning/pick-list", "Morning pick list"],
       // freshness build (0130): store staff throw out spoiled or expired stock at their locations.
       ["/inventory/throw-out", "Throw out"],
+      // transfer build (0172): store staff confirm what arrived on a transfer sheet, line by line.
+      ["/stock/transfers", "Transfers"],
     ],
   },
 ];
-const STAFF_PATHS = /^\/($|orders(\/|$)|ops\/|store-support(\/|$)|assistant$|inventory\/throw-out$)/;
+const STAFF_PATHS = /^\/($|orders(\/|$)|ops\/|store-support(\/|$)|assistant$|inventory\/throw-out$|stock\/transfers$)/;
 
 /** Admins also work the Support desk and decide the refunds that need a second person. */
 const ADMIN_NAV: NavGroup[] = [

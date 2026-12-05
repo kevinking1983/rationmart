@@ -419,7 +419,10 @@ begin
     perform set_config('request.jwt.claim.sub', (select id from public.profiles where phone = '919999900099')::text, true);
     perform public.staff_record_stock(v_godown, v_milk, 'intake', 100, 'Supplier delivery', 'BILL-77', 2100);
     perform public.staff_record_stock(v_godown, v_milk, 'damage', 4, 'Burst pouches');
-    perform public.staff_transfer_stock(v_godown, v_store, v_milk, 20, 'Morning top-up');
+    -- transfer build (0172): the transfer is a one-line sheet, on the way until the store confirms it.
+    perform set_config('test.sheet', public.staff_transfer_stock(v_godown, v_store, v_milk, 20, 'Morning top-up')::text, true);
+    perform public.staff_confirm_transfer(current_setting('test.sheet')::uuid, (select jsonb_agg(jsonb_build_object('line_id', l.id, 'received', l.quantity_sent))
+                                            from public.stock_transfer_lines l where l.transfer_id = current_setting('test.sheet')::uuid), null);
     perform public.staff_count_stock(v_godown, v_milk, 120, null);
     begin
       perform public.staff_record_stock(v_godown, v_dal, 'outtake', 1000, null);
@@ -971,6 +974,11 @@ begin
     if public.support_stock_change(v_t, v_bread, 'damage', v_before - 2, 'Torn packets', null, null, null, true) <> 2 then raise exception 'damage not applied'; end if;
     v_before := (select quantity from public.inventory where store_id = v_godown and product_id = v_bread);
     perform public.support_stock_change(v_t, v_bread, 'transfer', 1, 'Top-up to the godown', null, null, v_godown, true);
+    -- transfer build (0172): on the way until the godown confirms it (an admin here).
+    perform set_config('request.jwt.claim.sub', v_admin::text, true);
+    perform public.staff_confirm_transfer(t.id, (select jsonb_agg(jsonb_build_object('line_id', l.id, 'received', l.quantity_sent)) from public.stock_transfer_lines l where l.transfer_id = t.id), null)
+       from public.stock_transfers t where t.ticket_id = v_t;
+    perform set_config('request.jwt.claim.sub', v_agent::text, true);
     if (select quantity from public.inventory where store_id = v_godown and product_id = v_bread) <> coalesce(v_before, 0) + 1 then raise exception 'transfer not applied'; end if;
     update public.inventory set reserved = greatest(0, reserved - 3) where store_id = v_store and product_id = v_bread;
     if (select reference from public.stock_movements where store_id = v_store and product_id = v_bread and kind = 'damage' order by created_at desc limit 1)

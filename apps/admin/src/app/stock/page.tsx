@@ -2,14 +2,18 @@
 
 import type { ProductRow, StoreRow } from "@ration/api";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { CountForm, RecordForm, StockHistory, useRefreshStock, wholeNumber } from "@/components/stock";
-import { EmptyState, PageHead } from "@/components/page-head";
+import { EmptyState, LinkButton, PageHead } from "@/components/page-head";
 import { Button, Card, Field, Select, Spinner, Table } from "@/components/ui";
 import { KIND_LABEL, admin, describeError, qk } from "@/lib/api";
+import { describeTransferError } from "@/lib/transfers";
 import { useAuth } from "@/stores/auth";
 
+// transfer build (0172): a one-line transfer sheet. The units leave here now and are on the way (in no
+// store's stock) until the receiving store's staff confirm them on Stock > Transfers.
 function TransferForm({ storeId, product, locations }: { storeId: string; product: ProductRow; locations: StoreRow[] }) {
   const refresh = useRefreshStock();
   const targets = locations.filter((l) => l.id !== storeId);
@@ -26,20 +30,21 @@ function TransferForm({ storeId, product, locations }: { storeId: string; produc
       if (!toStore) throw new Error("Choose where the stock goes");
       return admin.stock.transfer(storeId, toStore, product.id, qty, note.trim());
     },
-    onSuccess: () => { setError(null); setDone(`Moved ${quantity} to ${targets.find((t) => t.id === toStore)?.name}.`); setQuantity(""); setNote(""); refresh(storeId, toStore); },
-    onError: (e) => { setDone(null); setError(describeError(e)); },
+    onSuccess: () => { setError(null); setDone(`Sent ${quantity} to ${targets.find((t) => t.id === toStore)?.name}. It is on the way until their staff confirm it.`); setQuantity(""); setNote(""); refresh(storeId, toStore); },
+    onError: (e) => { setDone(null); setError(describeTransferError(e)); },
   });
   return (
-    <Card title="Transfer to another location">
-      {!targets.length ? <p className="text-sm text-muted">There is no other dark store or godown to transfer to.</p> : (
+    <Card title="Send to another location">
+      {!targets.length ? <p className="text-sm text-muted">There is no other dark store or godown to send to.</p> : (
         <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+          <p className="text-xs text-muted">Goes on a transfer sheet: it leaves here now and nobody can order it until the receiving store confirms it. For many products on one trip, use <Link href="/stock/transfers" className="font-semibold text-primary-ink">Transfers</Link>.</p>
           <Select label="To" value={toStore} onChange={(e) => setTo(e.target.value)}>
             {targets.map((t) => <option key={t.id} value={t.id}>{t.name} ({KIND_LABEL[t.kind]})</option>)}
           </Select>
           <Field label={`Quantity (${product.unit_label})`} value={quantity} onChange={(e) => setQuantity(e.target.value.replace(/\D/g, ""))} inputMode="numeric" required />
           <Field label="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
-          {error ? <p className="text-sm text-danger-ink">{error}</p> : done ? <p className="text-sm text-mint-ink">{done}</p> : null}
-          <div><Button type="submit" loading={save.isPending}>Transfer</Button></div>
+          {error ? <p className="text-sm text-danger-ink">{error}</p> : done ? <p className="text-sm text-mint-ink">{done} <Link href="/stock/transfers" className="font-semibold text-primary-ink">Transfers</Link></p> : null}
+          <div><Button type="submit" loading={save.isPending}>Send</Button></div>
         </form>
       )}
     </Card>
@@ -95,7 +100,8 @@ export default function StockRegisterPage() {
 
   return (
     <div className="space-y-4">
-      <PageHead crumbs={["Main"]} title="Stock register" sub="Every change to stock at a dark store or godown is recorded here: goods received, sent out, transferred, sold and counted." />
+      <PageHead crumbs={["Main"]} title="Stock register" sub="Every change to stock at a dark store or godown is recorded here: goods received, sent out, transferred, sold and counted."
+        actions={<LinkButton href="/stock/transfers" variant="secondary">Transfers</LinkButton>} />
 
       <Card>
         <div className="grid gap-3 md:grid-cols-2">
@@ -137,7 +143,7 @@ export default function StockRegisterPage() {
         </div>
       ) : (
         <Card title={`In stock here (${stocked.length})`}>
-          <p className="mb-3 text-sm text-muted">Click <b>Change stock</b> on a product to record goods in or out, a transfer or a physical count. For a product not stocked here yet, search for it above.</p>
+          <p className="mb-3 text-sm text-muted">Click <b>Change stock</b> on a product to record goods in or out, send it to another location or a physical count. For a product not stocked here yet, search for it above.</p>
           {inventory.isLoading ? <Spinner /> : !stocked.length ? (search.trim() ? <EmptyState compact title="Nothing stocked here matches" hint="Pick it from the list under Product to record its first goods." /> : <EmptyState title="Nothing is stocked at this location yet" hint="Search for a product above to record goods received." />) : (
             <Table head={["Product", "Rack", "Stock", "Held for orders", "Available", ""]}>
               {stocked.slice(0, 200).map((r) => (

@@ -509,6 +509,9 @@ jobs:
       # whatif build (0177, review points 131 and 212): What-if's "how sure" per assumption, the van minimum, carry bags and morning prices it reads.
       - name: What-if ranges and every Pricing value (0177, build whatif)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/whatif.sql
+      # transfer build (0172): transfer sheets on the way, at neither place for ordering, confirmed line by line; gaps for an admin.
+      - name: Stock transfers on the way (0172, transfer)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/transfer.sql
 
   e2e:
     name: End-to-end on the open-source stack
