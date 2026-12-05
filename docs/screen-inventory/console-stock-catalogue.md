@@ -183,7 +183,8 @@ Left (held), Status, Received, **Trace / act**. Empty texts per view.
 Counts: **6 buttons · 1 link · 5 inputs · 0 tabs.**
 
 ### 8. Stock checks: `/stock/checks` · `app/stock/checks/page.tsx`
-Who: admin (Shell). 1. Page head with **Location** select. 2. **"Can't find" reports (N)**: item code, name, note, link
+Who: admin (Shell). 1. Page head with **Location** select. 2. **To recount from packing (N)** (checkout build, 0176): item code, name,
+a tag **Out of stock while packing** (recorded with the call to the customer) or **Can't find**, note, link
 **order** → `/orders/[id]`, when, **Checked**; empty text; help. 3. **Count these first** table: Item, Rack, Stock, Can't
 find, Corrections (30 d), Moves (7 d), Last counted, Expiring (7 d) (fixed score, not AI).
 Counts: **1 button · 1 link · 1 input · 0 tabs.**

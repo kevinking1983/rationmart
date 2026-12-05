@@ -146,20 +146,20 @@ Drawn on every mockup (menu and header) and, for the banners, once on the Dashbo
 - **Files:** app/orders/[id]/page.tsx; components/packer-assistant.tsx, check-items.tsx, substitute.tsx, order-bill.tsx, order-notes.tsx, door.tsx (OrderDoorCard), riders-app.tsx (OrderRetripCard), home-rows.tsx (OrderFeedbackCard), order-receiver.tsx; Console 2: ExtensionOrderPanel
 - **Who opens it:** Store staff and admins act; support agents read (Notes and rating for them too). Partners: no.
 - **Mockup drawn for:** store staff (the staff menu)
-- **Counts:** 30 buttons · 5 links · 16 inputs · 2 tabs
+- **Counts:** 35 buttons · 5 links · 14 inputs · 2 tabs
 
 **Sections, in order (as drawn):**
 
 1. Page head: crumb link Orders, title “Order #…”, tags: status, Failed delivery (when), For someone else / For their family (when), Placed date.
 2. Failed-delivery banner (when): reason, goods, approved time, value, money given back, ticket link, note.
 3. Packer assistant (AI, while packing, staff, feature on): progress line, pick list (rack, name, size × qty, weigh tag, batch to take first, near expiry), command box, heard line (AI badge when the AI read it), message, confirm card, Substitutes (AI) and Stock check (AI) suggestions.
-4. Items: each line with rack (packing), cold tag (“pick last”), weigh tag (loose), Can’t find / Out of stock?, ticket-change pill, line total; substitute panel under a line; “changed through a ticket” box with Original order; customer’s substitution choice.
+4. Items: each line with rack (packing), cold tag (“pick last”), weigh tag (loose), Can’t find / Out of stock?, ticket-change pill, line total; call panel under a line (out of stock while packing: call the customer, record what they said; checkout build, 0176); “changed through a ticket” box with Original order; the packing hint (the store calls the customer first, no swap without a call).
 5. Check items (staff, when required or B2B): mode, camera, scan box, items without barcode, answer line, each line with checked/qty, cold bag tick, short pick, recount.
 6. Bill (as the customer sees it): header, items, charges, total, savings, payment, refunds and credits, GST by rate, notes, seller.
 7. Timeline: each status with time and note.
 8. Right column: Who receives it / Customer (receiver block, customer page link for admins, phones, address, note) · Notes (private) · Customer’s rating (delivered) · Actions (staff) · At the door · Re-trip for a heavy load · Console 2 Owner card.
 
-**Buttons (30):**
+**Buttons (35):**
 
 1. “Undo”: pick list: Picked / Undo ticks the line on this device *(shown when: packer)*
 2. “Toor Dal”: pick list line: reads that item aloud (goTo) *(shown when: packer)*
@@ -168,16 +168,21 @@ Drawn on every mockup (menu and header) and, for the banners, once on the Dashbo
 5. “Read item”: reads the current item aloud *(shown when: packer)*
 6. “Yes”: confirm card: runs the normal action as the packer and records the decision *(shown when: after a command that changes something)*
 7. “No”: confirm card: cancels (recorded as rejected) *(shown when: confirm card)*
-8. “Reject all”: Substitutes (AI): none taken *(shown when: after out of stock)*
-9. “Accept”: Substitutes (AI): replaces with the first suggestion through the normal substitution *(shown when: Substitutes)*
-10. “Use this instead”: Substitutes (AI): replaces with another suggestion (recorded as edited) *(shown when: Substitutes, 2nd+ option)*
+8. “Close”: Substitutes (AI): closes them, nothing recorded (the suggestion recorded as rejected) *(shown when: after out of stock)*
+9. “Accept: they chose this”: Substitutes (AI): the customer chose the first suggestion on the call; asks “Record it” / “Back”, then records the call (staff_packing_out_of_stock) as the packer *(shown when: Substitutes)*
+10. “They chose this instead”: Substitutes (AI): another suggestion chosen on the call (recorded as edited) *(shown when: Substitutes, 2nd+ option)*
+10a. “Refunded” / “No answer”: Substitutes (AI): the customer wants their money back / did not answer: the item is left out and refunded (suggestion rejected) *(shown when: Substitutes)*
 11. “Accept: send to store support”: Stock check (AI): opens the store ticket “Stock shown is wrong” as the packer (“Send edited” when changed) *(shown when: a count that differs)*
 12. “Reject”: Stock check (AI): no ticket *(shown when: Stock check)*
 13. “Can't find”: asks to confirm, reports the item to Stock checks (stock unchanged); then “Reported” *(shown when: packing, staff)*
-14. “Out of stock?”: opens the substitute panel under the line *(shown when: packing, staff, line not already substituted)*
-15. “Replace”: substitute panel: replaces with a linked item in stock (disabled outside the customer’s choice unless agreed) *(shown when: substitute panel)*
-16. “Record short pick”: substitute panel: records how many were found; prepaid difference refunded *(shown when: substitute panel)*
-17. “Close”: closes the substitute panel *(shown when: substitute panel)*
+14. “Out of stock?”: opens the call panel under the line (step 1: call the customer, the phone is a tel: link; step 2: record what they said) *(shown when: packing, staff, line not already substituted)*
+15. “Replace with this”: call panel: the customer chose this item in stock on the call *(shown when: call panel, an item to offer)*
+15a. “Refunded”: call panel: the customer wants their money back *(shown when: call panel)*
+15b. “No answer”: call panel: left out and refunded *(shown when: call panel)*
+15c. “Record it”: call panel: records the answer picked, logged under the executive: flags the item for a recount (Stock checks), replaces it (staff_substitute_item) or leaves it out (staff_short_pick, a prepaid order’s money back at once) *(shown when: an answer picked)*
+15d. “Back”: call panel: picks another answer *(shown when: an answer picked)*
+16. “Record short pick”: call panel: only some on the shelf: records how many were found (1 to one less than ordered); prepaid difference refunded *(shown when: call panel, more than one ordered)*
+17. “Close”: closes the call panel *(shown when: call panel)*
 18. “Original order”: shows/hides the order as placed (“Hide”) *(shown when: a ticket changed the order)*
 19. “Use the camera”: opens the camera scanner (“Hide camera”) *(shown when: check items, browser reads barcodes)*
 20. “Check”: checks the scanned/typed code *(shown when: check items)*
@@ -200,15 +205,13 @@ Drawn on every mockup (menu and header) and, for the banners, once on the Dashbo
 4. “map”: door event → map at that point *(shown when: event has a location)*
 5. “Dues”: penalty line → /orders/door *(shown when: a penalty exists)*
 
-**Inputs (fields, selects, checkboxes, radios, text areas, files) (16):**
+**Inputs (fields, selects, checkboxes, radios, text areas, files) (14):**
 
 1. “English”: packer language select *(shown when: more than one language offered (hidden today: English only))*
 2. “Speak”: packer: read aloud on/off (checkbox) *(shown when: packer)*
 3. “only 2 here”: packer command box (placeholder “Type or say a command”) *(shown when: packer)*
-4. “The customer agreed on the phone”: Substitutes (AI): allows a choice outside the customer’s rule *(shown when: Substitutes)*
 5. “Packer counted 2”: Stock check (AI): the ticket text, editable *(shown when: Stock check)*
-6. “The customer agreed on the phone”: substitute panel: allows Replace outside the choice *(shown when: substitute panel)*
-7. “No replacement: found”: substitute panel: how many were found *(shown when: substitute panel)*
+7. “How many … were found”: call panel: only some on the shelf: how many were found *(shown when: call panel, more than one ordered)*
 8. “Barcode or item code”: scan box (scanner types + Enter) *(shown when: check items)*
 9. “Count”: units counted *(shown when: count mode)*
 10. “Items without a barcode”: select of lines without barcode *(shown when: lines without barcode)*
