@@ -58,7 +58,7 @@ test("rider cash: the admin records a handover at Ops > Cash and the rider confi
   // Ops > Cash, the store's sheet for today: the rider still holds the ₹240.
   await page.goto(`${CONSOLE_URL}/ops/cash`);
   await expect(page.getByRole("heading", { name: "Cash and UPI" })).toBeVisible();
-  await page.getByLabel("Location").selectOption({ label: locationLabel(cash.store_name, "dark_store") });
+  await page.getByLabel(/^Location/).selectOption({ label: locationLabel(cash.store_name, "dark_store") });
   const riderRow = page.getByRole("row").filter({ hasText: rider.name });
   await expect(riderRow).toBeVisible();
   await expect(riderRow.getByRole("cell", { name: "₹240" }).first()).toBeVisible();
@@ -66,7 +66,7 @@ test("rider cash: the admin records a handover at Ops > Cash and the rider confi
   // The rider hands it over: the form starts at what is still due.
   await riderRow.getByRole("button", { name: "Record handover" }).click();
   await expect(page.getByLabel("Amount (₹)")).toHaveValue("240.00");
-  await page.getByLabel("Note").fill("Evening handover");
+  await page.getByLabel("Note", { exact: true }).fill("Evening handover");
   await page.getByRole("button", { name: "Record handover" }).last().click();
   await expect(page.getByText(`Handover from ${rider.name} recorded.`)).toBeVisible();
 
@@ -89,7 +89,7 @@ test("rider cash: the admin records a handover at Ops > Cash and the rider confi
 
   // Back on the Console: confirmed by the rider, and nothing still due.
   await page.reload();
-  await page.getByLabel("Location").selectOption({ label: locationLabel(cash.store_name, "dark_store") });
+  await page.getByLabel(/^Location/).selectOption({ label: locationLabel(cash.store_name, "dark_store") });
   await page.getByRole("row").filter({ hasText: rider.name }).getByRole("button", { name: "Handovers" }).click();
   await expect(recorded.getByText("Confirmed", { exact: true })).toBeVisible();
   await expect(recorded.getByText("by the rider")).toBeVisible();

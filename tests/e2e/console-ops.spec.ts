@@ -17,8 +17,8 @@ test("stock transfer: the admin sends a sheet, the store confirms one line short
   await expect(page.getByRole("heading", { name: "Transfers", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Send a sheet" }).click();
   const sheet = consoleCard(page, "Send a transfer sheet");
-  await sheet.getByLabel("From").selectOption({ label: locationLabel(at.godown, "godown") });
-  await sheet.getByLabel("To").selectOption({ label: locationLabel(at.store, "dark_store") });
+  await sheet.getByLabel(/^From/).selectOption({ label: locationLabel(at.godown, "godown") });
+  await sheet.getByLabel(/^To/).selectOption({ label: locationLabel(at.store, "dark_store") });
   // The product from the godown's stock: 20 there, 10 go on the trip.
   await sheet.getByLabel("Add a product").fill(at.product);
   await sheet.getByRole("button", { name: new RegExp(`${at.product} · 5 kg · 20 here`) }).click();
@@ -27,7 +27,7 @@ test("stock transfer: the admin sends a sheet, the store confirms one line short
   await expect(page.getByText(`Sent. The stock is on the way to ${at.store}`)).toBeVisible();
 
   // The receiving store's count (an admin may confirm too): 8 of the 10 arrived.
-  await page.getByLabel("Place").selectOption({ label: at.store });
+  await page.getByLabel(/^Place/).selectOption({ label: at.store });
   const card = cardTitled(page, new RegExp(`${at.godown} → ${at.store}`));
   await expect(card.getByText(/On the way/)).toBeVisible();
   await card.getByLabel(`Received of ${at.product}`).fill("8");
@@ -40,7 +40,7 @@ test("stock transfer: the admin sends a sheet, the store confirms one line short
   const gap = cardTitled(page, new RegExp(`${at.godown} → ${at.store}`));
   await expect(gap.getByText("2 short")).toBeVisible();
   await gap.getByLabel("Settle the gap of 2").selectOption({ index: 0 });
-  await gap.getByLabel("Reason").fill("Two bags torn on the way");
+  await gap.getByLabel("Reason", { exact: true }).fill("Two bags torn on the way");
   await gap.getByRole("button", { name: "Settle" }).click();
   await expect(page.getByText(`Gap on ${at.product} settled.`)).toBeVisible();
   await page.getByRole("tab", { name: /^All/ }).click();
@@ -124,7 +124,7 @@ test("rider scorecard: this week's deliveries, on time and waiting, and the orde
   await page.goto(`${CONSOLE_URL}/reports/riders`);
   await expect(page.getByRole("heading", { name: "Rider scorecard" })).toBeVisible();
   const perRider = consoleCard(page, "Per rider");
-  await expect(perRider.getByLabel("Week")).toHaveValue(/\d{4}-\d{2}-\d{2}/);
+  await expect(perRider.getByLabel(/^Week/)).toHaveValue(/\d{4}-\d{2}-\d{2}/);
   const row = perRider.getByRole("row").filter({ has: page.getByRole("link", { name: week.rider, exact: true }) });
   await expect(row.getByText("1 of 2")).toBeVisible();
   await expect(row.getByText("6 min on average")).toBeVisible();
@@ -145,8 +145,8 @@ test("store scorecard: last week's packing time, on-time and fill rate for one s
 
   await page.goto(`${CONSOLE_URL}/reports/scorecard`);
   await expect(page.getByRole("heading", { name: "Store scorecard" })).toBeVisible();
-  await page.getByLabel("Weeks").selectOption("4");
-  await page.getByLabel("Stores").selectOption({ label: `${store.store} (${store.code})` });
+  await page.getByLabel(/^Weeks/).selectOption("4");
+  await page.getByLabel(/^Stores/).selectOption({ label: `${store.store} (${store.code})` });
   const card = consoleCard(page, store.store);
   const measure = (label: string) => card.getByRole("listitem").filter({ has: page.getByText(label, { exact: true }) });
   await expect(measure("Packing time")).toContainText("6 min");
@@ -162,8 +162,8 @@ test("What-if: switched on for admins in AI features, a carry-bag price tried, t
   // Admin > AI features: What-if for admins only, while it is tried.
   await page.goto(`${CONSOLE_URL}/ai`);
   const feature = consoleCard(page, "What-if estimates");
-  await feature.getByLabel("Mode").selectOption({ label: "Admins only (testing)" });
-  await expect(feature.getByLabel("Mode")).toHaveValue("admins_only");
+  await feature.getByLabel(/^Mode/).selectOption({ label: "Admins only (testing)" });
+  await expect(feature.getByLabel(/^Mode/)).toHaveValue("admins_only");
 
   // Reports > What-if: carry bags at ₹5 an order.
   await page.goto(`${CONSOLE_URL}/reports/what-if`);
@@ -183,8 +183,8 @@ test("What-if: switched on for admins in AI features, a carry-bag price tried, t
 
   // Back to Off.
   await page.goto(`${CONSOLE_URL}/ai`);
-  await consoleCard(page, "What-if estimates").getByLabel("Mode").selectOption({ label: "Off" });
-  await expect(consoleCard(page, "What-if estimates").getByLabel("Mode")).toHaveValue("off");
+  await consoleCard(page, "What-if estimates").getByLabel(/^Mode/).selectOption({ label: "Off" });
+  await expect(consoleCard(page, "What-if estimates").getByLabel(/^Mode/)).toHaveValue("off");
   await context.close();
 });
 
