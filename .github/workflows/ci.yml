@@ -535,6 +535,9 @@ jobs:
       # standing build (0173, point 130): standing orders seen ahead by staff and the shop, billed just before dispatch, the on/off switch.
       - name: Standing orders seen ahead, billed at dispatch, on or off (0173, standing)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/standing.sql
+      # opsreports build (0179, points 142 and 143): the 2-day plan's pick list, bag labels and load sheets with their checks; the online log, "reached the store" (never a pickup) and the rider scorecard.
+      - name: 2-day sheets, rider scorecard and online log (0179, opsreports)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/opsreports.sql
 
   e2e:
     name: End-to-end on the open-source stack
