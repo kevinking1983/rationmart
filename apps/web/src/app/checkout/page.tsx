@@ -16,7 +16,6 @@ import { receiverProblem } from "@/components/checkout/checkoutRules";
 import { EMPTY_RECEIVER, NewAddressQuestion, receiverAddress, WhoForRow, WhoForSheet, type Receiver } from "@/components/checkout/WhoFor";
 import { useLocationModal } from "@/components/location/LocationModal";
 import { OpeningSoonNotice, useOpeningSoonOn } from "@/components/location/OpeningSoon";
-import { SubstitutionChoice } from "@/components/preferences/SubstitutionChoice";
 import { InviteOnlyNotice, useSectionStatus } from "@/components/sections/sections";
 import { Button, Card } from "@/components/ui";
 import { analytics } from "@/lib/analytics";
@@ -543,7 +542,6 @@ export default function CheckoutPage() {
                   </label>
                 </Card>
               ) : null}
-              <Card><SubstitutionChoice /></Card>
             </>
           )}
           {b2b ? (

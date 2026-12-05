@@ -284,7 +284,7 @@ export function RefundsNote() {
       <h2 id="refunds" className="text-card-title font-extrabold">Cancelling and refunds</h2>
       <p className="mt-1 text-caption text-muted">
         Your order goes to the store to be packed as soon as you place it, so it can&apos;t be cancelled. If the store doesn&apos;t accept it in time, you can cancel it on the order page for a full refund.
-        Something missing or not fresh? Open the order and choose Get help with this order. Refunds go back to how you paid.
+        If something runs out while packing, the store calls you first. Something missing or not fresh? Open the order and choose Get help with this order. Refunds go back to how you paid.
       </p>
     </section>
   );

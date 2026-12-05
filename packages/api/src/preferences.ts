@@ -23,6 +23,15 @@ export const REFUND_TO_LABEL: Record<"original" | "wallet", string> = {
   wallet: "Use my wallet by default (instant)",
 };
 
+/**
+ * checkout build (0176, next-level review point 135): the "If something runs out while packing" choice
+ * is gone; the store always calls. The same words in the app and on the website (What RationMart
+ * remembers). SUBSTITUTION_LABEL stays for older orders' copies.
+ */
+export const RUNS_OUT_TITLE = "If an item runs out while packing";
+export const RUNS_OUT_TEXT =
+  "The store calls you first: a replacement or your money back, as you choose on the call. If you don't answer, the item is left out and you don't pay for it.";
+
 export const SUBSTITUTION_LABEL: Record<SubstitutionMode, string> = {
   call_me: "Call me first",
   replace_similar: "Replace it with a similar item",

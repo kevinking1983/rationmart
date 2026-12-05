@@ -23,7 +23,6 @@ import { WhoSheet, useOneTimeActive } from "@/components/forOthers/WhoSheet";
 import { OpeningSoonNotice, useOpeningSoonOn } from "@/components/location/OpeningSoon";
 import { ListAddedNote } from "@/components/cart/ListAddedNote";
 import { BuyAgainRail } from "@/components/orders/BuyAgainRail";
-import { SubstitutionChoice } from "@/components/preferences/SubstitutionChoice";
 import { InviteOnlyNotice } from "@/components/sections/Sections";
 import { Button, Screen, Sheet, Typography } from "@/components/ui";
 import { analytics } from "@/lib/analytics";
@@ -59,7 +58,7 @@ const newIdempotencyKey = () => `${Date.now().toString(36)}-${Math.random().toSt
 /**
  * Cart and checkout (the Cart mockup, top to bottom): who it is for, free delivery, the lines with
  * replacement choices for sold-out ones, a dish one or two items away, "Don't forget", offers and
- * coupons, delivery instructions, what to do if something runs out, the tip, the bill, cancelling
+ * coupons, delivery instructions (kept with the address, 0176), the tip, the bill, cancelling
  * in plain words; the sticky footer with where it goes, how to pay, the total and Place order.
  * B2B carts keep their rules: no tip or RationMart fees, and the business profile. b2border build (0151):
  * B2B also has coupons (B2B as an audience), the wallet, a delivery time inside the receiving hours,
@@ -528,7 +527,6 @@ export default function CartScreen() {
         ) : null}
 
         <Instructions />
-        {b2b || guest ? null : <View style={{ marginTop: 12 }}><SubstitutionChoice compact title="If something runs out while packing" /></View>}
         {b2b ? null : <Tip tip={tip} onChange={setTip} />}
         {b2b || rules.bag_fee <= 0 ? null : <CarryBags fee={rules.bag_fee} on={carryBags} onChange={setCarryBags} />}
 
@@ -546,7 +544,7 @@ export default function CartScreen() {
           <View style={s.panel}>
             <Typography variant="label" weight="heavy">Cancelling and refunds</Typography>
             <Typography variant="caption" tone="muted">
-              Your order goes to the store to be packed as soon as you place it, so it can&apos;t be cancelled. If the store doesn&apos;t accept it in time, you can cancel it on the order page for a full refund. Something missing or not fresh? Use Get help on the order. Money back goes to how you paid{walletOn ? ", or to your wallet if you chose that" : ""}.
+              Your order goes to the store to be packed as soon as you place it, so it can&apos;t be cancelled. If the store doesn&apos;t accept it in time, you can cancel it on the order page for a full refund. If something runs out while packing, the store calls you first. Something missing or not fresh? Use Get help on the order. Money back goes to how you paid{walletOn ? ", or to your wallet if you chose that" : ""}.
             </Typography>
           </View>
         )}

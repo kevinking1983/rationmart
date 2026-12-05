@@ -11,7 +11,6 @@ import { formatInr } from "@ration/shared";
 import { CartBar } from "@/components/cart/CartBar";
 import { NotifyMe } from "@/components/catalog/NotifyMe";
 import { ProductCard, discountPercent, isOutOfStock } from "@/components/catalog/ProductCard";
-import { NeverReplace } from "@/components/preferences/NeverReplace";
 import { AllDetails } from "@/components/product/AllDetails";
 import { discoverApi } from "@/components/product/api";
 import { BrandPromise } from "@/components/product/BrandPromise";
@@ -194,7 +193,6 @@ export default function ProductScreen() {
           ) : null}
 
           <BrandPromise brand={p.brand_name} fresh={fresh.data} onBrand={() => router.push({ pathname: "/search", params: { q: p.brand_name ?? "" } })} />
-          {section !== "b2b" ? <View style={{ paddingHorizontal: 16 }}><NeverReplace productId={size.id} /></View> : null}
 
           <GoesWellWith size={size} partners={goesWith} storeId={source} />
         </View>
