@@ -32,7 +32,8 @@ begin
     ('Mr. Suresh Reddy and my brother Arjun will collect; Lakshmi garu, Sharma ji', '[name] and my brother [name] will collect; [name], [name]'),
     ('Amul Butter 500 g, This is Amul Butter, Dr Oetker, #12-3-45 and item #2', 'Amul Butter 500 g, This is Amul Butter, Dr Oetker, [address] and item #2'),
     ('order RT26482910365571, 3rd cross, door no 4-5, D.No 7/12, house 12', 'order RT26482910365571, 3rd cross, [address], [address], [address]'),
-    ('mera naam ravi hai, name: Sita Devi', 'mera naam [name] hai, name: [name]')
+    -- rvconsole (0169): "name:" only at the start of a line ("Brand name: Tata Salt" is product text).
+    (E'mera naam ravi hai\nname: Sita Devi', E'mera naam [name] hai\nname: [name]')
   ) as x(said, sent) loop
     if public.ai_redact(c.said) is distinct from c.sent then
       raise exception 'r4 redact: % gave %', c.said, public.ai_redact(c.said);

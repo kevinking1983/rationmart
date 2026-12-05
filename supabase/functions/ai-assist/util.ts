@@ -89,23 +89,38 @@ export const redact = (text: string, opts: { locations?: string[] } = {}): strin
 };
 
 // console build (r4): street addresses and people's names typed in free text. The same rules, in the
-// same order, as public.ai_redact (migration 0165). Names only where the words say it is a name, so a
-// product or a brand ("Amul Butter") is never taken out.
-const NAME = String.raw`[A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2}`;
+// same order, as public.ai_redact (migration 0165; rvconsole fix, 0169). Names only where the words say
+// it is a name, so a product or a brand ("Amul Butter", "Mr Muscle") is never taken out.
+// rvconsole (0169): ordinary capitalised words are not a name ("Please Tell Sharma ji" keeps "Please
+// Tell"), and an amount or a quantity after "flat" or "cross" is not an address ("flat 50 off", "cross 5 kg").
+const NOT_NAMES = "Please|Pls|Plz|Kindly|Tell|Ask|Call|Give|Send|Bring|Deliver|Inform|Contact|Message|Hi|Hello|Hey|Dear|Thanks|Thank|Sir|Madam|Ok|Okay|The|This|That|And|Or|To|For|With|From|Is|Are|Was|Will|Can|Not|No|Yes|My|Our|Your|His|Her|Their";
+// Brands sold as "Mr ..." or "Mrs ..." (the catalogue's Mr Muscle): not a person.
+const TITLE_BRANDS = "Muscle|Clean|Bectors?";
+const NAME_WORD = String.raw`(?!(?:${NOT_NAMES})\b)[A-Z][a-z]+`;
+const NAME = String.raw`${NAME_WORD}(?:\s+${NAME_WORD}){0,2}`;
+// What follows a number that is an amount or a quantity, not a door or a road.
+const NOT_A_DOOR = String.raw`(?![a-z0-9]|\s*%|\s*(?:off|rs|rupees|kg|kgs|g|gm|gms|grams?|l|ltrs?|litres?|liters?|ml|pcs?|pieces?|packs?|packets?|dozen|km)\b)`;
+// A building or colony after a flat or door number ("#302, Sai Residency").
+const BUILDING = "residency|residence|apartments?|apts?|enclave|towers?|heights|homes|villas?|nagar|colony|complex|layout|society|gardens?|plaza|mansion|manor|court|estate|arcade";
 const ADDRESS_RULES: [RegExp, string][] = [
   // A house, flat, plot or door number with its word: "H.No 8-2-293/82", "Flat No. 302", "plot 45", "D.No 4-5".
   [/\b(?:h\.?\s?no|house\s?(?:no|number)|d\.?\s?no|door\s?(?:no|number)?|plot\s?(?:no|number)?|flat\s?(?:no|number|#))\.?\s*[:#-]?\s*[a-z]?-?\d[a-z0-9/-]*/gi, "[address]"],
-  // A flat, block, room or house and its number ("flat 302"; not "flat 20% off").
-  [/\b(?:flat|apartment|apt|block|room|house)\s+[a-z]?-?\d{1,4}[a-z]?(?!\d|\s*%)/gi, "[address]"],
-  // A road, street, lane or cross number: "Road No. 12".
-  [/\b(?:road|street|lane|cross)\s*(?:no\.?|number)?\s*#?\d{1,3}[a-z]?(?![a-z0-9])/gi, "[address]"],
-  // Door numbers written the Hyderabad way: "8-2-293/82/A", "#12-3-45".
-  [/(?<![a-z0-9/-])\d{1,2}-\d{1,3}(?:-\d{1,4})?\/[a-z0-9]+(?:\/[a-z0-9]+)*/gi, "[address]"],
-  [/#\s?\d+(?:[-/][a-z0-9]+)+/gi, "[address]"],
+  // A flat, block, room or house and its number ("flat 302", "Flat-302"; not "flat 20% off" or "flat 50 off").
+  [new RegExp(String.raw`\b(?:flat|apartment|apt|block|room|house)(?:\s*-\s*|\s+)[a-z]?-?\d{1,4}[a-z]?${NOT_A_DOOR}`, "gi"), "[address]"],
+  // A road, street, lane or cross number: "Road No. 12" (not "cross 5 kg").
+  [new RegExp(String.raw`\b(?:road|street|lane|cross)\s*(?:no\.?|number)?\s*#?\d{1,3}[a-z]?${NOT_A_DOOR}`, "gi"), "[address]"],
+  // Door numbers written the Hyderabad way, with # first ("#12-3-45", "#4-5/A"; not "#3/4"), then
+  // without: "8-2-293/82/A" (three parts and a slash: not "1-2/kg").
+  [/#\s?\d{1,2}-\d{1,3}(?:-\d{1,4}(?:\/[a-z0-9]+)*|(?:\/[a-z0-9]+)+)/gi, "[address]"],
+  [/(?<![a-z0-9/-])\d{1,2}-\d{1,3}-\d{1,4}(?:\/[a-z0-9]+)+/gi, "[address]"],
+  // A flat or door number and its building: "#302, Sai Residency", "Flat 302, Sai Krupa Apartments".
+  [new RegExp(String.raw`(?:#\s?\d{1,4}[a-z]?|\[address\])\s*,?\s*(?:[a-z]+\s+){0,2}(?:${BUILDING})\b`, "gi"), "[address]"],
 ];
 const NAME_RULES: [RegExp, string][] = [
-  [new RegExp(String.raw`\b(?:Mr|Mrs|Ms|Smt|MR|MRS|MS|SMT)\.?\s+${NAME}`, "g"), "[name]"],
-  [new RegExp(String.raw`\b([Mm]y name is|[Nn]ame is|[Nn]ame\s*:|[Mm]era naam)\s+(?:${NAME}|[a-z]+)`, "g"), "$1 [name]"],
+  [new RegExp(String.raw`\b(?:Mr|Mrs|Ms|Smt|MR|MRS|MS|SMT)\.?\s+(?!(?:${TITLE_BRANDS})\b)${NAME}`, "g"), "[name]"],
+  // "my name is", "mera naam"; "Name:" only at the start of a line (not "Brand name: Tata Salt").
+  [new RegExp(String.raw`\b([Mm]y name is|[Mm]era naam)\s+(?:${NAME}|[a-z]+)`, "g"), "$1 [name]"],
+  [new RegExp(String.raw`(^|\n)([ \t]*[Nn]ame[ \t]*:)[ \t]*(?:${NAME}|[a-z]+)`, "g"), "$1$2 [name]"],
   [new RegExp(String.raw`\b([Mm]y|[Oo]ur)\s+(husband|wife|son|daughter|brother|sister|mother|father|mom|mum|dad|friend|neighbour|neighbor|maid|driver|uncle|aunt|cousin|colleague|tenant|landlord)\s+${NAME}`, "g"), "$1 $2 [name]"],
   [new RegExp(String.raw`\b${NAME}\s+(?:garu|ji|Garu|Ji)\b`, "g"), "[name]"],
 ];

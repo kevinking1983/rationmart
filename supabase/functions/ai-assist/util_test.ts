@@ -126,6 +126,31 @@ Deno.test("redact: street addresses and people's names in free text", () => {
     ["Mr. Suresh Reddy and my brother Arjun will collect; Lakshmi garu, Sharma ji", "[name] and my brother [name] will collect; [name], [name]"],
     ["Amul Butter 500 g, This is Amul Butter, Dr Oetker, #12-3-45 and item #2", "Amul Butter 500 g, This is Amul Butter, Dr Oetker, [address] and item #2"],
     ["order RT26482910365571, 3rd cross, door no 4-5, D.No 7/12, house 12", "order RT26482910365571, 3rd cross, [address], [address], [address]"],
-    ["mera naam ravi hai, name: Sita Devi", "mera naam [name] hai, name: [name]"],
+    // rvconsole (0169): "name:" only at the start of a line ("Brand name: Tata Salt" is product text).
+    ["mera naam ravi hai\nname: Sita Devi", "mera naam [name] hai\nname: [name]"],
+  ]) assertEquals(redact(said), sent, said);
+});
+
+// rvconsole (0169, review of 0165): product and brand names and ordinary text stay; addresses and names
+// still go. The same cases as supabase/tests/fix-review-console.sql (ai_redact).
+Deno.test("redact: the review's cases", () => {
+  for (const [said, sent] of [
+    ["The product name is Fortune Rice Bran Oil", "The product name is Fortune Rice Bran Oil"],
+    ["Brand name: Tata Salt", "Brand name: Tata Salt"],
+    ["Mr Muscle", "Mr Muscle"],
+    ["Mr Muscle Kitchen Cleaner and Mrs Bector's cookies", "Mr Muscle Kitchen Cleaner and Mrs Bector's cookies"],
+    ["flat 50 off", "flat 50 off"],
+    ["Tomatoes 1-2/kg", "Tomatoes 1-2/kg"],
+    ["Item #3/4", "Item #3/4"],
+    ["cross 5 kg", "cross 5 kg"],
+    ["flat 10 rs off, street 5 km", "flat 10 rs off, street 5 km"],
+    ["Please Tell Sharma ji", "Please Tell [name]"],
+    ["Flat-302", "[address]"],
+    ["#302, Sai Residency", "[address]"],
+    ["Deliver to Flat 302, Sai Krupa Apartments; Mr Sharma will pay", "Deliver to [address]; [name] will pay"],
+    ["#4-5/A near Road 12", "[address] near [address]"],
+    ["Lane 4 near #7-1-23/B", "[address] near [address]"],
+    ["mera naam ravi hai\nName: Sita Devi", "mera naam [name] hai\nName: [name]"],
+    ["Name: Sita Devi", "Name: [name]"],
   ]) assertEquals(redact(said), sent, said);
 });
