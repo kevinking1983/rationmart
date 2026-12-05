@@ -1,4 +1,4 @@
-// node --test scripts/system/  (runner build, 5 Dec 2026: R46, R55, R64, R65)
+// node --test scripts/system/  (runner build, 5 Dec 2026: R46, R55, R64, R65; rvops: the before-backup right before the migrations)
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -7,14 +7,14 @@ import { test } from "node:test";
 import { installArgs, migrationsIn, runUpdate } from "../prod.mjs";
 import { fakeProfile } from "./fixtures.mjs";
 import { Failure } from "./procs.mjs";
-import { UPDATE_BACKUP_ENV, backupBeforeMigrations } from "./runner.mjs";
+import { backupBeforeMigrations } from "./runner.mjs";
 import { migrationFailedText } from "./stack.mjs";
 
 const OLD = "a".repeat(40);
 const NEW = "b".repeat(40);
 
 /** A fake computer for update: what each step did, in order. */
-const fakeUpdate = ({ applied = ["0162", "0163"], code = { [OLD]: ["0162", "0163"], [NEW]: ["0162", "0163", "0164", "0165"] }, installFails = [], startResults = [true], appliedAfter = null } = {}) => {
+const fakeUpdate = ({ applied = ["0162", "0163"], code = { [OLD]: ["0162", "0163"], [NEW]: ["0162", "0163", "0164", "0165"] }, installFails = [], startResults = [true], appliedAfter = null, kept = {} } = {}) => {
   const did = [];
   let at = OLD;
   let started = 0;
@@ -30,6 +30,8 @@ const fakeUpdate = ({ applied = ["0162", "0163"], code = { [OLD]: ["0162", "0163
     applied: () => (started && appliedAfter ? appliedAfter : applied),
     migrationsAt: (rev) => code[rev] ?? null,
     backup: async (label) => (did.push(`backup ${label ?? "(timed)"}`), label ? `ration-prod-${label}-2026-12-05T10-00-00` : "ration-prod-2026-12-05T10-00-00"),
+    // The backups the start made right before migration <version> (newest), as backup.mjs finds them.
+    keptBefore: (version) => kept[version] ?? null,
     forward: (rev) => (did.push(`forward ${rev.slice(0, 3)}`), (at = rev)),
     back: (rev) => (did.push(`back ${rev.slice(0, 3)}`), (at = rev)),
     stopServing: () => did.push("stop serving"),
@@ -53,39 +55,34 @@ test("update: installs with npm ci, as CI does (R46)", () => {
   assert.deepEqual(installArgs({ offline: true }), ["ci", "--prefer-offline"]);
 });
 
-test("update with migrations: one labelled backup while production still serves, and the start does not make a second one (R64)", async () => {
+test("update with migrations: the start makes the labelled backup again right before them; nothing is passed to it (R64 review)", async () => {
   const { d, did } = fakeUpdate();
   await runUpdate(d);
-  assert.deepEqual(did, [
-    "fetch",
-    "backup before-0164",
-    "forward bbb",
-    "stop serving",
-    "install ci",
-    `start bbb {"${UPDATE_BACKUP_ENV}":"ration-prod-before-0164-2026-12-05T10-00-00"}`,
-  ]);
-  // Without new migrations: the usual timed backup, nothing passed on.
+  // The update's own backup is made while production still serves (its API, tunnel and timed jobs
+  // keep writing until the start stops them), so the start backs up again just before the migrations.
+  assert.deepEqual(did, ["fetch", "backup (timed)", "forward bbb", "stop serving", "install ci", "start bbb"]);
+  // Without new migrations: the same.
   const plain = fakeUpdate({ code: { [OLD]: ["0163"], [NEW]: ["0163"] }, applied: ["0163"] });
   await runUpdate(plain.d);
   assert.deepEqual(plain.did.filter((x) => /backup|start/.test(x)), ["backup (timed)", "start bbb"]);
 });
 
-test("the start finds the update's own backup for the same migrations; otherwise it saves the data itself", async () => {
+test("the start always saves the data itself right before new migrations, even when an older update passes its own backup (R64 review)", async () => {
   const p = fakeProfile({ failOnMigrationError: true, backupPrefix: "ration-prod" });
   fs.mkdirSync(p.dirs.backups, { recursive: true });
   const made = "ration-prod-before-0164-2026-12-05T10-00-00";
   fs.writeFileSync(path.join(p.dirs.backups, `${made}.dump`), "x");
-  const said = [];
+  const env = process.env.RATION_UPDATE_BACKUP;
+  process.env.RATION_UPDATE_BACKUP = made;
   const log = console.log;
-  console.log = (l) => said.push(String(l));
+  console.log = () => {};
   try {
-    assert.equal(await backupBeforeMigrations({ profile: p, settings: {} }, ["0164", "0165"], { env: { [UPDATE_BACKUP_ENV]: made } }), made);
-    assert.match(said.join("\n"), /saved just before the update, in ration-prod-before-0164/);
-    // One for other migrations, or a file that is not there: a backup of its own (this system is not running, so it fails).
-    await assert.rejects(() => backupBeforeMigrations({ profile: p, settings: {} }, ["0166"], { env: { [UPDATE_BACKUP_ENV]: made } }), /The backup before the new migrations failed/);
-    await assert.rejects(() => backupBeforeMigrations({ profile: p, settings: {} }, ["0164"], { env: { [UPDATE_BACKUP_ENV]: "ration-prod-before-0164-2026-12-01T10-00-00" } }), /The backup before the new migrations failed/);
+    // This system is not running, so its own backup fails: it did not take the update's.
+    await assert.rejects(() => backupBeforeMigrations({ profile: p, settings: {} }, ["0164", "0165"]), /The backup before the new migrations failed/);
   } finally {
     console.log = log;
+    if (env === undefined) delete process.env.RATION_UPDATE_BACKUP;
+    else process.env.RATION_UPDATE_BACKUP = env;
   }
 });
 
@@ -100,12 +97,16 @@ test("a new version that does not start: back to the previous one while no new m
   await assert.rejects(() => runUpdate(none.d), /The new version did not start \(see above\)\. Production runs the previous version \(aaaaaaa\) again; nothing was lost\./);
   assert.deepEqual(none.did.slice(-3), ["back aaa", "install ci --prefer-offline", "start aaa"]);
 
-  const ran = fakeUpdate({ startResults: [false], appliedAfter: ["0162", "0163", "0164"] });
+  // The backup named is the start's, right before the migrations (rvops, R64 review), not the update's earlier one.
+  const ran = fakeUpdate({ startResults: [false], appliedAfter: ["0162", "0163", "0164"], kept: { "0164": "ration-prod-before-0164-2026-12-05T10-07-30" } });
   await assert.rejects(
     () => runUpdate(ran.d),
-    (e) => /Production is stopped: the new version's migrations 0164 already changed the database, so the previous version cannot run on it\. The data from just before the update is in backup ration-prod-before-0164-2026-12-05T10-00-00\./.test(e.message),
+    (e) => /Production is stopped: the new version's migrations 0164 already changed the database, so the previous version cannot run on it\. The data from just before the new migrations is in backup ration-prod-before-0164-2026-12-05T10-07-30\./.test(e.message),
   );
   assert.ok(!ran.did.some((x) => x.startsWith("back ")), "the code stays");
+  // A before-backup older than this update (an earlier attempt) is not named: the update's own is.
+  const stale = fakeUpdate({ startResults: [false], appliedAfter: ["0162", "0163", "0164"], kept: { "0164": "ration-prod-before-0164-2026-12-01T09-00-00" } });
+  await assert.rejects(() => runUpdate(stale.d), (e) => /The data from before the update is in backup ration-prod-2026-12-05T10-00-00\./.test(e.message) && !/2026-12-01/.test(e.message));
 
   // The previous version does not start either: said, production stopped.
   const both = fakeUpdate({ startResults: [false, false], appliedAfter: ["0162", "0163"] });

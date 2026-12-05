@@ -77,14 +77,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { readBuilt, stopApps } from "./system/apps.mjs";
-import { backup } from "./system/backup.mjs";
+import { backup, backupTime, keptBeforeMigration } from "./system/backup.mjs";
 import { cloudflareSetup } from "./system/cloudflare.mjs";
 import { modeLine, previewCommand, previewDeps, previewStatus, readPreview } from "./system/preview.mjs";
 import { reviewCommand } from "./system/review.mjs";
 import { TAILSCALE_IMAGE, tailscaleDns } from "./system/tunnel.mjs";
 import { fail, green, has, isMain, main, red, run, runStatus, say, stopProcess, withBusy } from "./system/procs.mjs";
 import { defineProfile, loadSettings, normalisePhone } from "./system/profile.mjs";
-import { UPDATE_BACKUP_ENV, openSystem, runCommand } from "./system/runner.mjs";
+import { openSystem, runCommand } from "./system/runner.mjs";
 import { appliedMigrations, dbRunning, psql } from "./system/stack.mjs";
 import { MAIN, guardFor, recordStarted } from "./system/systems.mjs";
 
@@ -228,6 +228,8 @@ export const updateDeps = (sys) => ({
     return res.status === 0 ? migrationsIn(res.stdout) : null;
   },
   backup: (label) => backup(sys, { label }),
+  // rvops (R64 review): the backup the start made right before the new migration `version` ran.
+  keptBefore: (version) => keptBeforeMigration(production.dirs.backups, production.backupPrefix, version),
   forward: (rev) => git(["merge", "--ff-only", rev]),
   // Back to the commit production ran before: only files of the code (node_modules and data are not in git).
   back: (rev) => git(["reset", "--hard", rev]),
@@ -241,18 +243,19 @@ export const updateDeps = (sys) => ({
   install: ({ offline = false } = {}) => run("npm", installArgs({ offline }), { cwd: ROOT }),
   guard: () => production.guard(),
   // A fresh node, so the start runs this commit's scripts too.
-  start: (env = {}) => spawnSync(process.execPath, [path.join(ROOT, "scripts", "prod.mjs"), "start", "--build"], { cwd: ROOT, stdio: "inherit", env: { ...process.env, ...env } }).status === 0,
+  start: () => spawnSync(process.execPath, [path.join(ROOT, "scripts", "prod.mjs"), "start", "--build"], { cwd: ROOT, stdio: "inherit" }).status === 0,
   say,
   log: (line) => console.log(line),
 });
 
 /**
  * update: the newest release of the production branch. The data is saved first, while production
- * still serves: when the release brings migrations, as the labelled "before" backup the start would
- * otherwise make again with production stopped (R64). If installing or starting the new version
- * fails, the previous version is brought back and started (R55), unless the new version's migrations
- * already changed the database (the previous version cannot run on it): then it says which and where
- * the data from before is.
+ * still serves. When the release brings migrations, the start makes the labelled "before" backup
+ * again right before they run (rvops, R64 review: the API, the tunnel and the timed jobs keep
+ * writing while the update fetches and installs, so this first backup misses those minutes). If
+ * installing or starting the new version fails, the previous version is brought back and started
+ * (R55), unless the new version's migrations already changed the database (the previous version
+ * cannot run on it): then it says which and where the data from just before them is.
  */
 export const runUpdate = async (d) => {
   const branch = d.branch();
@@ -281,7 +284,7 @@ export const runUpdate = async (d) => {
     const coming = d.migrationsAt(release);
     pending = applied?.length && coming ? coming.filter((v) => !applied.includes(v)) : [];
     d.say(pending.length ? `Saving production's data before the update (new migrations ${pending.join(", ")})` : "Saving production's data before the update");
-    saved = await d.backup(pending.length ? `before-${pending[0]}` : null);
+    saved = await d.backup(null);
   }
   d.say("Updating the code");
   d.forward(release);
@@ -304,8 +307,8 @@ export const runUpdate = async (d) => {
       return;
     }
     d.say("Rebuilding and restarting production on the new version");
-    // The start finds the "before" backup made above and does not stop production to make it again.
-    if (d.start(saved && pending.length ? { [UPDATE_BACKUP_ENV]: saved } : {})) return;
+    // The start saves the data again right before new migrations run (named before-<first one>).
+    if (d.start()) return;
     failed = "The new version did not start (see above)";
   }
   await stepBack(d, { failed, before, release, saved });
@@ -313,17 +316,30 @@ export const runUpdate = async (d) => {
 
 /** After a failed update: the previous version back and started, when the database still fits it (R55). */
 const stepBack = async (d, { failed, before, release, saved }) => {
-  const keptIn = saved ? ` The data from just before the update is in backup ${saved}.` : "";
+  const keptIn = saved ? ` The data from before the update is in backup ${saved}.` : "";
   const oldMigrations = d.migrationsAt(before);
   const applied = d.dbRunning() ? d.applied() : null;
   const extra = applied && oldMigrations ? applied.filter((v) => !oldMigrations.includes(v)) : null;
-  if (extra === null && !(d.migrationsAt(release) ?? []).every((v) => (oldMigrations ?? []).includes(v)))
-    fail(`${failed}. Production is stopped on the new version: the database could not be asked whether its new migrations ran, so the previous version was not brought back.${keptIn} Ask the developer.`);
-  if (extra?.length)
+  // rvops (R64 review): once new migrations may have run, the backup to restore is the one the start
+  // made right before them (made during this update, so not older than the update's own backup);
+  // the update's own backup misses what production wrote while the update fetched and installed.
+  const coming = (d.migrationsAt(release) ?? []).filter((v) => !(oldMigrations ?? []).includes(v));
+  const startBackup = (version) => {
+    const name = version ? d.keptBefore(version) : null;
+    return name && (!saved || backupTime(name) >= backupTime(saved)) ? name : null;
+  };
+  const keptBefore = (version) => {
+    const name = startBackup(version);
+    return name ? ` The data from just before the new migrations is in backup ${name}.` : keptIn;
+  };
+  if (extra === null && coming.length)
+    fail(`${failed}. Production is stopped on the new version: the database could not be asked whether its new migrations ran, so the previous version was not brought back.${keptBefore(coming[0])} Ask the developer.`);
+  if (extra?.length) {
     fail(
-      `${failed}. Production is stopped: the new version's migrations ${extra.join(", ")} already changed the database, so the previous version cannot run on it.${keptIn} ` +
+      `${failed}. Production is stopped: the new version's migrations ${extra.join(", ")} already changed the database, so the previous version cannot run on it.${keptBefore(extra[0])} ` +
         `Ask the developer: either fix the new version and run update again, or put the previous code back (git reset --hard ${before.slice(0, 7)}, npm ci) and restore that backup (npm run prod -- restore <its name>).`,
     );
+  }
   d.say(`${failed}: bringing back the version production ran before (${before.slice(0, 7)})`);
   try {
     d.back(before);
