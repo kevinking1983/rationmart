@@ -506,6 +506,9 @@ jobs:
       # fixer rvmoney (0167): a refund paid by transfer stays so; no retry of a refund Cashfree cancelled; extra refunds alert and are asked about; a failed refund holds the deletion; a morning checkout paid with another amount closes.
       - name: Money review fixes (0167, fixer rvmoney)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/fix-review-money.sql
+      # b2bprice build (0174): automatic B2B prices from practice source prices: Off frozen, the formula, MRP capped, cost raised, a >30% jump held (accept, reject, typed), a stale source keeps the last price, every change logged.
+      - name: Automatic B2B prices (b2bprice)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/b2bprice.sql
 
   e2e:
     name: End-to-end on the open-source stack
