@@ -135,13 +135,14 @@ Deno.test("bad requests", async () => {
 
 const ITEM = "6f1d0c7e-3a52-4c2b-9a51-2f6b1b0c9d10";
 
-Deno.test("substitutes: the customer's choice first, then similar items that need a call; kept as a suggestion", async () => {
+Deno.test("substitutes: linked items first, then similar items; every one needs the call (0176); kept as a suggestion", async () => {
   const calls: string[] = [];
   const call: Call = <T>(fn: string, args: Json = {}) => {
     calls.push(fn);
     assertEquals(args, { p_order_item_id: ITEM });
     return Promise.resolve([
       { product_id: "a", item_code: "A1", name: "Amul Toned Milk", unit_label: "500 ml", unit_price: 2800, available: 9, kind: "equivalent", allowed: true, why: null },
+      { product_id: "c", item_code: "C1", name: "Toned Milk 1 L", unit_label: "1 l", unit_price: 5400, available: 2, kind: "pack_size", allowed: true, why: "Another pack size: only if the customer agrees on the call" },
       { product_id: "b", item_code: "B1", name: "Heritage Toned Milk", unit_label: "500 ml", unit_price: 2900, available: 3, kind: "similar", allowed: false, why: "Similar item, not linked to this one: only if the customer agrees on the phone" },
     ] as T);
   };
@@ -152,7 +153,9 @@ Deno.test("substitutes: the customer's choice first, then similar items that nee
   assertEquals(out.provider, null);
   assertEquals(out.subjectType, "substitution");
   const s = (out.output as { suggestions: Json[] }).suggestions;
-  assertEquals(s.map((x) => [x.product_id, x.needs_call]), [["a", false], ["b", true]]);
+  assertEquals(s.map((x) => [x.product_id, x.needs_call]), [["a", true], ["c", true], ["b", true]]);
+  assertEquals(s[0].why, "Only if the customer agrees on the call");
+  assertEquals(s[1].why, "Another pack size: only if the customer agrees on the call");
   assertEquals(p.seen.length, 0);
   const none = await packerAssistant({ call: <T>() => Promise.resolve([] as T), providers: [], skipped: [], body: { action: "substitutes", order_item_id: ITEM } });
   assertEquals(none.keep, false);

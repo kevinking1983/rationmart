@@ -5,6 +5,7 @@ import {
   cashfreeConfigFor,
   cashfreeConfigFromEnv,
   cashfreeTestConfigFromEnv,
+  cashfreeUpiIntent,
   cashfreeOrderId,
   cashfreeState,
   cashfreeWebhookSignature,
@@ -14,6 +15,7 @@ import {
   paymentMethodsFor,
   toPaise,
   toRupees,
+  upiIntentLink,
   verifyCashfreeWebhook,
 } from "./cashfree.ts";
 import { ALL_PAYMENTS_ON, chosenGateway, gatewayConfigs, methodAllowed, paymentOptions, readPaymentSettings } from "./gateway.ts";
@@ -134,4 +136,36 @@ Deno.test("the demo store's test mode (0116): the test keys, or test main keys, 
   assertEquals(cashfreeConfigFor(env(sandbox), true).appId, "sb_app");
   // A Razorpay-only system: the demo store still never pays live.
   assertEquals(chosenGateway(env({ RAZORPAY_KEY_ID: "k", RAZORPAY_KEY_SECRET: "s" }), true), null);
+});
+
+// checkout build (point 133): pay by UPI straight from the app.
+Deno.test("UPI intent: Order Pay with the link channel answers the general upi://pay link; only the session is sent", async () => {
+  const seen: { url: string; init: RequestInit }[] = [];
+  const answer = (status: number, body: unknown) => (url: string | URL | Request, init?: RequestInit) => {
+    seen.push({ url: String(url), init: init ?? {} });
+    return Promise.resolve(new Response(JSON.stringify(body), { status }));
+  };
+  const ok = {
+    action: "custom", channel: "link", payment_method: "upi",
+    data: { url: null, payload: { default: "upi://pay?pa=cf@bank&pn=RationMart&am=245.50&cu=INR&tr=123", gpay: "tez://upi/pay?pa=cf@bank", phonepe: "phonepe://pay?pa=cf@bank" } },
+  };
+  assertEquals(await cashfreeUpiIntent(cfg, "session_abc", answer(200, ok) as typeof fetch), "upi://pay?pa=cf@bank&pn=RationMart&am=245.50&cu=INR&tr=123");
+  assertEquals(seen[0].url, "https://cf.test/pg/orders/sessions");
+  assertEquals(seen[0].init.method, "POST");
+  assertEquals(JSON.parse(String(seen[0].init.body)), { payment_session_id: "session_abc", payment_method: { upi: { channel: "link" } } });
+  const headers = seen[0].init.headers as Record<string, string>;
+  assertEquals(headers["x-api-version"], "2023-08-01");
+  assertEquals("x-client-secret" in headers, false);
+  // Refused (UPI intent not on for the account), or an answer without a usable link: null (the page instead).
+  assertEquals(await cashfreeUpiIntent(cfg, "session_abc", answer(400, { message: "upi intent not enabled" }) as typeof fetch), null);
+  assertEquals(await cashfreeUpiIntent(cfg, "session_abc", answer(200, { data: { payload: {} } }) as typeof fetch), null);
+});
+
+Deno.test("UPI intent: only a upi://pay link is used", () => {
+  assertEquals(upiIntentLink({ data: { payload: { default: " upi://pay?pa=x@y&am=1.00 " } } }), "upi://pay?pa=x@y&am=1.00");
+  assertEquals(upiIntentLink({ data: { payload: { default: "https://evil.example/pay" } } }), null);
+  assertEquals(upiIntentLink({ data: { payload: { default: "tez://upi/pay?pa=x@y" } } }), null);
+  assertEquals(upiIntentLink({ data: { payload: { default: `upi://pay?${"a".repeat(2100)}` } } }), null);
+  assertEquals(upiIntentLink(null), null);
+  assertEquals(upiIntentLink({ data: null }), null);
 });
