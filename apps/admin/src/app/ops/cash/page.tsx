@@ -7,6 +7,7 @@ import { Fragment, useState } from "react";
 import { EmptyState, PageHead } from "@/components/page-head";
 import { Button, Card, Field, Select, Spinner, Stat, Table, fmtTime, rupees, toPaise } from "@/components/ui";
 import { KIND_LABEL, admin, describeError, qk } from "@/lib/api";
+import { correctedPaise } from "@/lib/handover-amount";
 import { useWorkLocations } from "@/lib/shop";
 import { isAdmin, useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
@@ -44,8 +45,8 @@ function CorrectForm({ h, onDone }: { h: CashHandover; onDone: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const save = useMutation({
     mutationFn: () => {
-      const paise = amount.trim() === "0" ? 0 : toPaise(amount);
-      if (!(paise >= 0) || (paise === 0 && amount.trim() !== "0")) throw new Error("Enter the right amount in rupees (0 if it was recorded by mistake)");
+      const paise = correctedPaise(amount);
+      if (paise === null) throw new Error("Enter the right amount in rupees (0 if it was recorded by mistake)");
       if (reason.trim().length < 3) throw new Error("Say why it is corrected");
       return admin.cash.correctHandover(h.id, paise, reason.trim());
     },
