@@ -7,6 +7,7 @@ import { uspApi } from "@/lib/api/usp";
 import { makeStyles, useTheme } from "@/lib/theme";
 
 import { MiniProduct } from "./MiniProduct";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -43,9 +44,9 @@ export function BasketSuggestions({ storeId, cartIds }: { storeId: string; cartI
   // Whole rows only, so the grid never ends with a hole.
   const shown = items.slice(0, items.length - (items.length % cols));
   return (
-    <View style={s.box} accessibilityLabel="Don't forget">
-      <Typography variant="heading" weight="heavy" accessibilityRole="header">Don&apos;t forget</Typography>
-      <Typography variant="caption" tone="muted">Goes well with what&apos;s in your cart</Typography>
+    <View style={s.box} accessibilityLabel={word("cart.donTForget")}>
+      <Typography variant="heading" weight="heavy" accessibilityRole="header">{word("cart.donTForget")}</Typography>
+      <Typography variant="caption" tone="muted">{word("cart.goesWellWithWhat")}</Typography>
       <View style={s.grid}>
         {shown.map((p) => (
           <View key={p.id} style={{ width: `${100 / cols}%`, padding: 4 }}>

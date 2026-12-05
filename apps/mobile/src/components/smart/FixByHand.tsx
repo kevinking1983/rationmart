@@ -11,6 +11,7 @@ import { makeStyles, useTheme } from "@/lib/theme";
 import { MAX_PER_LINE } from "@/stores/cart";
 
 import { cartLines, type WorkLine } from "./photoLines";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -67,11 +68,11 @@ export function FixByHand({ storeId, lines, onLines, onAdd, adding }: {
       {lines.map((l) => (
         <View key={l.n} style={[s.line, l.removed && { opacity: 0.5 }]}>
           <View style={s.top}>
-            <Text style={s.written} numberOfLines={1}>{l.written ? `“${l.written}”` : "A line we couldn't read"}</Text>
+            <Text style={s.written} numberOfLines={1}>{l.written ? `“${l.written}”` : word("smart.aLineWeCouldn")}</Text>
             {l.removed ? (
-              <Button title="Put back" size="sm" variant="ghost" onPress={() => set(l.n, { removed: false })} />
+              <Button title={word("common.putBack")} size="sm" variant="ghost" onPress={() => set(l.n, { removed: false })} />
             ) : (
-              <Pressable onPress={() => set(l.n, { removed: true })} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Remove ${l.written || "this line"}`}>
+              <Pressable onPress={() => set(l.n, { removed: true })} hitSlop={8} accessibilityRole="button" accessibilityLabel={word("smart.remove", { value: l.written || word("smart.thisLine") })}>
                 <Ionicons name="trash-outline" size={18} color={c.dangerInk} />
               </Pressable>
             )}
@@ -84,8 +85,8 @@ export function FixByHand({ storeId, lines, onLines, onAdd, adding }: {
                     const on = l.productId === x.product_id;
                     return (
                       <Pressable key={x.product_id} disabled={!x.available} onPress={() => set(l.n, { productId: x.product_id })} style={[s.option, on && s.optionOn, !x.available && { opacity: 0.45 }]}
-                        accessibilityRole="radio" accessibilityState={{ checked: on, disabled: !x.available }} accessibilityLabel={`${x.name}, ${x.unit}, ${x.available ? formatInr(x.price) : "out of stock"}`}>
-                        <Text style={s.optionText}>{x.name} {x.unit} · {x.available ? formatInr(x.price) : "sold out"}</Text>
+                        accessibilityRole="radio" accessibilityState={{ checked: on, disabled: !x.available }} accessibilityLabel={`${x.name}, ${x.unit}, ${x.available ? formatInr(x.price) : word("common.outOfStock3")}`}>
+                        <Text style={s.optionText}>{x.name} {x.unit} · {x.available ? formatInr(x.price) : word("common.soldOut")}</Text>
                       </Pressable>
                     );
                   })}
@@ -93,16 +94,16 @@ export function FixByHand({ storeId, lines, onLines, onAdd, adding }: {
               ) : null}
               {!l.productId ? (
                 <View style={s.type}>
-                  <TextInput value={typed[l.n] ?? ""} onChangeText={(t) => setTyped({ ...typed, [l.n]: t })} placeholder="Type it, e.g. Sugar 1 kg" placeholderTextColor={c.muted}
-                    style={s.input} maxLength={80} accessibilityLabel={`What “${l.written || "this line"}” should be`} keyboardAppearance={dark ? "dark" : "light"} />
-                  <Button title="Find" size="sm" variant="secondary" loading={find.isPending && find.variables?.n === l.n} onPress={() => find.mutate({ n: l.n, words: typed[l.n] ?? "" })} />
+                  <TextInput value={typed[l.n] ?? ""} onChangeText={(t) => setTyped({ ...typed, [l.n]: t })} placeholder={word("smart.typeItEG")} placeholderTextColor={c.muted}
+                    style={s.input} maxLength={80} accessibilityLabel={word("smart.whatShouldBe", { value: l.written || word("smart.thisLine") })} keyboardAppearance={dark ? "dark" : "light"} />
+                  <Button title={word("common.find")} size="sm" variant="secondary" loading={find.isPending && find.variables?.n === l.n} onPress={() => find.mutate({ n: l.n, words: typed[l.n] ?? "" })} />
                 </View>
               ) : (
                 <View style={s.stepper}>
-                  <Typography variant="caption" tone="muted">Quantity</Typography>
-                  <Pressable onPress={() => set(l.n, { packs: Math.max(1, l.packs - 1) })} style={s.step} accessibilityRole="button" accessibilityLabel="One fewer"><Ionicons name="remove" size={16} color={c.ink} /></Pressable>
+                  <Typography variant="caption" tone="muted">{word("smart.quantity")}</Typography>
+                  <Pressable onPress={() => set(l.n, { packs: Math.max(1, l.packs - 1) })} style={s.step} accessibilityRole="button" accessibilityLabel={word("smart.oneFewer")}><Ionicons name="remove" size={16} color={c.ink} /></Pressable>
                   <Typography variant="label" weight="heavy" accessibilityLiveRegion="polite">{l.packs}</Typography>
-                  <Pressable onPress={() => set(l.n, { packs: Math.min(MAX_PER_LINE, l.packs + 1) })} style={s.step} accessibilityRole="button" accessibilityLabel="One more"><Ionicons name="add" size={16} color={c.ink} /></Pressable>
+                  <Pressable onPress={() => set(l.n, { packs: Math.min(MAX_PER_LINE, l.packs + 1) })} style={s.step} accessibilityRole="button" accessibilityLabel={word("common.oneMore")}><Ionicons name="add" size={16} color={c.ink} /></Pressable>
                 </View>
               )}
             </>
@@ -110,13 +111,13 @@ export function FixByHand({ storeId, lines, onLines, onAdd, adding }: {
         </View>
       ))}
       <View style={[s.type, { marginTop: 8 }]}>
-        <TextInput value={extra} onChangeText={setExtra} placeholder="Add something else" placeholderTextColor={c.muted} style={s.input} maxLength={80}
-          accessibilityLabel="Add an item to the list" keyboardAppearance={dark ? "dark" : "light"} onSubmitEditing={() => find.mutate({ n: null, words: extra })} />
-        <Button title="Add" size="sm" variant="secondary" loading={find.isPending && find.variables?.n == null} onPress={() => find.mutate({ n: null, words: extra })} />
+        <TextInput value={extra} onChangeText={setExtra} placeholder={word("smart.addSomethingElse")} placeholderTextColor={c.muted} style={s.input} maxLength={80}
+          accessibilityLabel={word("smart.addAnItemTo")} keyboardAppearance={dark ? "dark" : "light"} onSubmitEditing={() => find.mutate({ n: null, words: extra })} />
+        <Button title={word("common.add2")} size="sm" variant="secondary" loading={find.isPending && find.variables?.n == null} onPress={() => find.mutate({ n: null, words: extra })} />
       </View>
       {find.isError ? <Typography variant="caption" tone="danger">{describeAiError(find.error)}</Typography> : null}
-      <Button title={ready.length ? `Add ${ready.length} item${ready.length === 1 ? "" : "s"} to cart` : "Choose at least one item"} disabled={!ready.length} loading={adding} onPress={onAdd} style={{ marginTop: 10 }}
-        accessibilityHint="Adds your list to the cart as an ordinary order; no call needed" />
+      <Button title={ready.length ? word("smart.addItemToCart", { ready: ready.length, value: ready.length === 1 ? "" : word("common.s") }) : word("smart.chooseAtLeastOne")} disabled={!ready.length} loading={adding} onPress={onAdd} style={{ marginTop: 10 }}
+        accessibilityHint={word("smart.addsYourListTo")} />
     </View>
   );
 }

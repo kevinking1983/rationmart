@@ -9,6 +9,7 @@ import { useCatalogSource } from "@/stores/location";
 
 import { replacementPicks } from "./checkoutRules";
 import { MiniProduct } from "./MiniProduct";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles(() =>
   StyleSheet.create({
@@ -41,8 +42,8 @@ export function Replacements({ line }: { line: CartLine }) {
   // Never empty: nothing to offer, no title either.
   if (!picks.data?.length) return null;
   return (
-    <View style={s.wrap} accessibilityLabel={`Replacements for ${line.name}`}>
-      <Typography variant="caption" weight="heavy">Pick a replacement, or leave it</Typography>
+    <View style={s.wrap} accessibilityLabel={word("cart.replacementsFor", { name: line.name })}>
+      <Typography variant="caption" weight="heavy">{word("common.pickAReplacementOr")}</Typography>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.row}>
         {picks.data.map((p) => <MiniProduct key={p.id} product={p} width={fs(104)} />)}
       </ScrollView>

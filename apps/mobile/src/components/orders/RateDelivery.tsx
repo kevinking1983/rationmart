@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Button, Typography } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 const riderApp = createRiderAppApi(supabase);
 
@@ -28,17 +29,17 @@ export function RateDelivery({ orderId }: { orderId: string }) {
   const save = useMutation({
     mutationFn: () => riderApp.customer.rate(orderId, shownStars, shownTags),
     onSuccess: (r) => { qc.setQueryData(["delivery-rating", orderId], r); setStars(null); setTags(null); setError(null); },
-    onError: (e) => setError(describeRiderAppError(e) ?? "Could not save the rating. Check your internet and try again."),
+    onError: (e) => setError(describeRiderAppError(e) ?? word("orders.couldNotSaveThe")),
   });
   if (!current.data || (!current.data.can_rate && !saved)) return null;
   const canRate = current.data.can_rate;
   const changed = stars !== null || tags !== null;
   return (
     <View style={styles.card}>
-      <Typography variant="heading" weight="heavy">{saved && !changed ? "Your rating of the delivery" : "How was the delivery?"}</Typography>
-      <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel="Rate the delivery partner">
+      <Typography variant="heading" weight="heavy">{saved && !changed ? word("orders.yourRatingOfThe") : word("orders.howWasTheDelivery")}</Typography>
+      <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel={word("orders.rateTheDeliveryPartner")}>
         {[1, 2, 3, 4, 5].map((v) => (
-          <Pressable key={v} disabled={!canRate} onPress={() => setStars(v)} hitSlop={8} accessibilityRole="radio" accessibilityLabel={`${v} of 5`} accessibilityState={{ checked: v === shownStars }}>
+          <Pressable key={v} disabled={!canRate} onPress={() => setStars(v)} hitSlop={8} accessibilityRole="radio" accessibilityLabel={word("orders.of52", { v })} accessibilityState={{ checked: v === shownStars }}>
             <Ionicons name={v <= shownStars ? "star" : "star-outline"} size={30} color={v <= shownStars ? c.gold : c.muted} />
           </Pressable>
         ))}
@@ -54,8 +55,8 @@ export function RateDelivery({ orderId }: { orderId: string }) {
           );
         })}
       </View>
-      {canRate && changed ? <Button title={saved ? "Update rating" : "Send rating"} size="sm" loading={save.isPending} disabled={shownStars < 1} onPress={() => save.mutate()} /> : null}
-      {saved && !changed ? <Typography variant="caption" tone="muted">Thank you. {canRate ? "You can change it for a few days." : ""}</Typography> : null}
+      {canRate && changed ? <Button title={saved ? word("orders.updateRating") : word("common.sendRating")} size="sm" loading={save.isPending} disabled={shownStars < 1} onPress={() => save.mutate()} /> : null}
+      {saved && !changed ? <Typography variant="caption" tone="muted">{word("orders.thankYou2")}{canRate ? word("orders.youCanChangeItFor") : ""}</Typography> : null}
       {error ? <Typography variant="caption" tone="danger">{error}</Typography> : null}
     </View>
   );

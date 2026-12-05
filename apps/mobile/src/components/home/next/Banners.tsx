@@ -7,6 +7,7 @@ import { Button } from "@/components/ui";
 import { makeStyles, useTheme } from "@/lib/theme";
 
 import { openHomeLink } from "./links";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -42,11 +43,11 @@ export function MorningBanner({ window, active }: { window: { from: string; to: 
   const s = useStyles();
   return (
     <View style={[s.banner, s.cream]}>
-      <Text style={s.eyebrow}>MORNING DELIVERIES</Text>
-      <Text style={s.title}>Milk at the door before the day begins.</Text>
-      <Text style={s.body}>Milk, bread and eggs at your door, {morningWindow(window.from, window.to)}</Text>
+      <Text style={s.eyebrow}>{word("home.morningDeliveries")}</Text>
+      <Text style={s.title}>{word("home.milkAtTheDoor")}</Text>
+      <Text style={s.body}>{word("home.milkBreadAndEggs")}{morningWindow(window.from, window.to)}</Text>
       <View style={s.foot}>
-        <Button title={active ? "Your calendar" : "Book"} variant={active ? "secondary" : "accent"} size="sm" onPress={() => openHomeLink(active ? "/account/morning-calendar" : "/account/morning-book")} />
+        <Button title={active ? word("home.yourCalendar") : word("home.book")} variant={active ? "secondary" : "accent"} size="sm" onPress={() => openHomeLink(active ? "/account/morning-calendar" : "/account/morning-book")} />
       </View>
     </View>
   );
@@ -57,11 +58,11 @@ export function TwoDayBanner({ line, onShop }: { line: string; onShop: () => voi
   const s = useStyles();
   return (
     <View style={[s.banner, s.deep]}>
-      <Text style={[s.eyebrow, s.eyebrowDeep]}>2-DAY DELIVERY</Text>
-      <Text style={[s.title, s.titleDeep]}>The month&apos;s groceries, on a day that suits you.</Text>
-      <Text style={[s.body, s.bodyDeep]}>Pick a day and a 2-hour slot. {line}</Text>
+      <Text style={[s.eyebrow, s.eyebrowDeep]}>{word("home.n2DayDelivery")}</Text>
+      <Text style={[s.title, s.titleDeep]}>{word("home.theMonthSGroceries")}</Text>
+      <Text style={[s.body, s.bodyDeep]}>{word("home.pickADayAnd")}{line}</Text>
       <View style={s.foot}>
-        <Button title="Shop 2-day" variant="accent" size="sm" onPress={onShop} accessibilityHint="Shows RationMart 2-day delivery" />
+        <Button title={word("common.shop2Day")} variant="accent" size="sm" onPress={onShop} accessibilityHint={word("home.showsRationmart2Day")} />
       </View>
     </View>
   );
@@ -75,7 +76,7 @@ export function FestivalCard({ festival }: { festival: UpcomingFestival }) {
       <Text style={[s.eyebrow, s.eyebrowDeep]} numberOfLines={1}>{festival.title.toUpperCase()}</Text>
       <Text style={[s.title, s.titleDeep]} numberOfLines={2}>{festival.short_line ?? festival.line}</Text>
       <View style={s.foot}>
-        <Button title="Let's plan" variant="accent" size="sm" onPress={() => router.push({ pathname: "/festival", params: { id: festival.festival_id } })} />
+        <Button title={word("home.letSPlan")} variant="accent" size="sm" onPress={() => router.push({ pathname: "/festival", params: { id: festival.festival_id } })} />
       </View>
     </View>
   );
@@ -86,11 +87,11 @@ export function FamilyBanner() {
   const s = useStyles();
   return (
     <View style={[s.banner, s.mint]}>
-      <Text style={[s.eyebrow, s.eyebrowMint]}>FAMILY CART</Text>
-      <Text style={s.title}>One basket for the whole family.</Text>
-      <Text style={s.body}>Everyone adds what they need; one person pays.</Text>
+      <Text style={[s.eyebrow, s.eyebrowMint]}>{word("home.familyCart")}</Text>
+      <Text style={s.title}>{word("home.oneBasketForThe")}</Text>
+      <Text style={s.body}>{word("home.everyoneAddsWhatThey")}</Text>
       <View style={s.foot}>
-        <Button title="Start one" size="sm" onPress={() => openHomeLink("/family")} accessibilityHint="Opens Family cart" />
+        <Button title={word("home.startOne")} size="sm" onPress={() => openHomeLink("/family")} accessibilityHint={word("home.opensFamilyCart")} />
       </View>
     </View>
   );
@@ -102,14 +103,14 @@ export function HomeEndLine({ onTop }: { onTop: () => void }) {
   const { colors: c } = useTheme();
   return (
     <View style={s.end}>
-      <Text style={s.endTitle}>That&apos;s the whole shelf for today.</Text>
+      <Text style={s.endTitle}>{word("home.thatSTheWhole")}</Text>
       <View style={s.endRow}>
-        <Pressable onPress={onTop} style={({ pressed }) => [s.pill, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel="Back to top">
+        <Pressable onPress={onTop} style={({ pressed }) => [s.pill, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel={word("home.backToTop")}>
           <Ionicons name="chevron-up" size={14} color={c.ink} />
-          <Text style={s.pillText}>Back to top</Text>
+          <Text style={s.pillText}>{word("home.backToTop")}</Text>
         </Pressable>
-        <Pressable onPress={() => router.navigate("/(tabs)/categories")} style={({ pressed }) => [s.pill, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel="Browse all categories">
-          <Text style={s.pillText}>Browse all categories</Text>
+        <Pressable onPress={() => router.navigate("/(tabs)/categories")} style={({ pressed }) => [s.pill, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel={word("home.browseAllCategories")}>
+          <Text style={s.pillText}>{word("home.browseAllCategories")}</Text>
         </Pressable>
       </View>
     </View>

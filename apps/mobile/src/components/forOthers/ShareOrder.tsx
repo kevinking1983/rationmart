@@ -9,6 +9,7 @@ import { makeStyles, useTheme } from "@/lib/theme";
 
 import { firstNameOf } from "../cart/checkoutRules";
 import { SITE_URL, forOthers } from "./api";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -55,21 +56,21 @@ export function ShareOrder({ orderId, receiverName, forOther }: { orderId: strin
       <View style={s.head}>
         <View style={s.icon}><Ionicons name="share-social-outline" size={20} color={c.primaryInk} /></View>
         <View style={{ flex: 1 }}>
-          <Typography variant="body" weight="heavy">{first ? `Let ${first} follow the delivery` : "Let someone follow the delivery"}</Typography>
+          <Typography variant="body" weight="heavy">{first ? word("forOthers.letFollowTheDelivery", { first }) : word("forOthers.letSomeoneFollowThe")}</Typography>
           <Typography variant="caption" tone="muted">
-            {on ? "Sharing is on. They see where the order is and who's bringing it, never prices or numbers." : "Send a private link. They see where the order is and who's bringing it, in the RationMart app."}
+            {on ? word("forOthers.sharingIsOnTheySee") : word("forOthers.sendAPrivateLink")}
           </Typography>
         </View>
       </View>
       {on ? (
         <View style={s.row}>
-          <Button title={first ? `Share with ${first} again` : "Share again"} variant="secondary" size="sm" loading={share.isPending} onPress={() => share.mutate()} />
+          <Button title={first ? word("forOthers.shareWithAgain", { first }) : word("forOthers.shareAgain")} variant="secondary" size="sm" loading={share.isPending} onPress={() => share.mutate()} />
           <Pressable onPress={() => stop.mutate()} disabled={stop.isPending} hitSlop={8} accessibilityRole="button">
-            <Typography variant="label" weight="bold" tone="danger">Turn sharing off</Typography>
+            <Typography variant="label" weight="bold" tone="danger">{word("forOthers.turnSharingOff")}</Typography>
           </Pressable>
         </View>
       ) : (
-        <Button title={first ? `Share with ${first}` : "Share the delivery"} size="sm" loading={share.isPending} onPress={() => share.mutate()} style={{ alignSelf: "flex-start" }} />
+        <Button title={first ? word("forOthers.shareWith", { first }) : word("forOthers.shareTheDelivery")} size="sm" loading={share.isPending} onPress={() => share.mutate()} style={{ alignSelf: "flex-start" }} />
       )}
       {error ? <Typography variant="caption" tone="danger">{error}</Typography> : null}
     </View>

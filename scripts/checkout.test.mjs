@@ -10,6 +10,8 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { readScreen } from "./words/lib.mjs";
+
 register(
   "data:text/javascript," +
     encodeURIComponent(
@@ -20,7 +22,8 @@ process.removeAllListeners("warning");
 const C = await import("../packages/api/src/checkoutReady.ts");
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const read = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
+// A screen's words come from the shared list (point 141): read it with its words put back.
+const read = (p) => (p.endsWith(".tsx") ? readScreen(p) : fs.readFileSync(path.join(ROOT, p), "utf8"));
 
 const store = { id: "s1", name: "RATION Central", code: "RC01", is_open: true, promised_minutes: 15, min_order_amount: 0, delivery_fee: 0, free_delivery_above: 0, opens_at: "00:00", closes_at: "00:00", distance_m: 100, open_state: "open", busy_state: "normal", promise_from: 10, promise_to: 15, retry_minutes: null };
 const answer = (state, retry = null, extra = {}) => ({ id: "s1", state, promise_from: 10, promise_to: 15, retry_minutes: retry, ...extra });

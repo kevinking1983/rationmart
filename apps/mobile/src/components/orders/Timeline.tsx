@@ -6,6 +6,7 @@ import { Typography } from "@/components/ui";
 import { makeStyles, useTheme } from "@/lib/theme";
 
 import { STATUS_LABEL, STATUS_STEPS, stepIndex } from "./status";
+import { word } from "@ration/shared/src/words";
 
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
@@ -32,7 +33,7 @@ export function Timeline({ status, events }: { status: OrderStatus; events: { st
   const at = stepIndex(status);
   const timeOf = (i: number) => events.find((e) => stepIndex(e.status as OrderStatus) === i)?.at ?? null;
   return (
-    <View accessibilityRole="progressbar" accessibilityLabel={`Order progress: ${STATUS_LABEL[status]}`}>
+    <View accessibilityRole="progressbar" accessibilityLabel={word("orders.orderProgress", { STATUS_LABEL: STATUS_LABEL[status] })}>
       {STATUS_STEPS.map((step, i) => {
         const done = at >= i;
         const time = done ? timeOf(i) : null;

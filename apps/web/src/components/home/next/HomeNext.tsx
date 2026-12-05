@@ -45,6 +45,7 @@ import { OrderYourWay } from "../OrderYourWay";
 import { Eyebrow, NOT_EASY, RowSkeleton, Thumb, TileButton } from "../parts";
 import { BrandTile, ComboCard, DishCard, SavingsLine } from "../rows";
 import { BusinessCard, namesLine, SeasonCard, SignInCard } from "../tiles";
+import { word } from "@ration/shared/src/words";
 
 /** A package link as the website's address. */
 const href = (link: string | null | undefined) => (link ? homeLinkForWeb(link) : undefined);
@@ -92,7 +93,7 @@ export function Hero({ store, pick }: { store?: HomeStorePackage; pick?: (now: D
       ) : null}
       <div className="mt-auto flex items-center justify-between">
         {hero.action_label && hero.action_link ? <TileButton tone="gold" href={href(hero.action_link)}>{hero.action_label}</TileButton> : <span />}
-        <Link href="/for-you" className="text-label font-bold text-gold-on-green hover:underline">All ›</Link>
+        <Link href="/for-you" className="text-label font-bold text-gold-on-green hover:underline">{word("home.all")}</Link>
       </div>
     </section>
   );
@@ -103,17 +104,17 @@ export function SideCard({ fresh, newCustomer }: { fresh: HomePlace<HomeProduct>
   if (newCustomer) {
     return (
       <section className="flex flex-col justify-between gap-3 rounded-tile bg-cream p-4 sm:p-5">
-        <p className="text-title font-extrabold leading-tight">A month&apos;s ration, planned in a minute.</p>
-        <TileButton href="/monthly-list">Start a list</TileButton>
+        <p className="text-title font-extrabold leading-tight">{word("home.aMonthSRation")}</p>
+        <TileButton href="/monthly-list">{word("home.startAList")}</TileButton>
       </section>
     );
   }
   const items = (fresh?.items ?? []).slice(0, 3);
   if (items.length < 3) return null;
-  const note = items.some((f) => f.packed_for_order) ? "Packed for your order" : items.some((f) => f.arrived_today) ? "Came in today" : null;
+  const note = items.some((f) => f.packed_for_order) ? word("common.packedForYourOrder") : items.some((f) => f.arrived_today) ? word("home.cameInToday") : null;
   return (
-    <section className="flex flex-col gap-3 rounded-tile bg-mint p-4 sm:p-5" aria-label="Fresh on the shelves today">
-      <h2 className="text-card-title font-extrabold lg:text-title">{fresh?.title ?? "Fresh on the shelves today."}</h2>
+    <section className="flex flex-col gap-3 rounded-tile bg-mint p-4 sm:p-5" aria-label={word("home.freshOnTheShelves")}>
+      <h2 className="text-card-title font-extrabold lg:text-title">{fresh?.title ?? word("home.freshOnTheShelvesToday")}</h2>
       <ul className="grid grid-cols-3 gap-2">
         {items.map((f) => (
           <li key={f.id}>
@@ -126,7 +127,7 @@ export function SideCard({ fresh, newCustomer }: { fresh: HomePlace<HomeProduct>
       </ul>
       <div className="mt-auto flex items-center justify-between gap-2">
         {note ? <span className="text-small font-bold text-mint-ink">{note}</span> : <span />}
-        {fresh?.link ? <Link href={href(fresh.link)!} className="text-label font-bold text-primary-ink hover:underline">Shop fresh ›</Link> : null}
+        {fresh?.link ? <Link href={href(fresh.link)!} className="text-label font-bold text-primary-ink hover:underline">{word("home.shopFresh2")}</Link> : null}
       </div>
     </section>
   );
@@ -136,7 +137,7 @@ export function SideCard({ fresh, newCustomer }: { fresh: HomePlace<HomeProduct>
 export function Chips({ chips }: { chips: HomeChip[] }) {
   if (!chips.length) return null;
   return (
-    <nav aria-label="Quick picks" className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+    <nav aria-label={word("home.quickPicks")} className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
       {chips.map((c) => (
         <Link key={c.kind + c.label} href={href(c.link)!} className="shrink-0 rounded-full border border-line bg-card px-4 py-2 text-label font-bold hover:bg-sunken">{c.label}</Link>
       ))}
@@ -152,7 +153,7 @@ export function Banners({ banners }: { banners: Banner[] }) {
       {banners.map((b) => (
         <Link key={b.id} href={b.target_type === "category" && b.target_id ? `/category/${b.target_id}` : b.target_type === "product" && b.target_id ? `/product/${b.target_id}` : "/"}
           className="relative aspect-[2.6] w-[85%] shrink-0 snap-start overflow-hidden rounded-tile bg-mint sm:w-[calc((100%-1rem)/2)] lg:w-[calc((100%-2rem)/3)]">
-          <Image src={b.image_url} alt={b.title ?? "Offer"} fill className="object-cover" unoptimized />
+          <Image src={b.image_url} alt={b.title ?? word("home.offer")} fill className="object-cover" unoptimized />
         </Link>
       ))}
     </div>
@@ -166,7 +167,7 @@ export function CategoriesGrid({ store, personal }: { store: Pick<HomeStorePacka
   if (!groups.some((g) => g.children.length)) return null;
   return (
     <section>
-      <SectionHead title="Shop by category" subtitle="Every category, as on the Categories page" />
+      <SectionHead title={word("home.shopByCategory")} subtitle={word("home.everyCategoryAsOn")} />
       {groups.map((d) =>
         d.children.length ? (
           <div key={d.id} className="mt-3">
@@ -187,7 +188,7 @@ export function CategoriesGrid({ store, personal }: { store: Pick<HomeStorePacka
         ) : null,
       )}
       <div className="mt-3 flex justify-center">
-        <Link href="/categories" className="text-label font-bold text-primary-ink hover:underline">See all categories ›</Link>
+        <Link href="/categories" className="text-label font-bold text-primary-ink hover:underline">{word("home.seeAllCategories2")}</Link>
       </div>
     </section>
   );
@@ -205,7 +206,7 @@ function KitchenBasics({ place, topUp, store, storeId }: { place: HomePlace<Home
   };
   return (
     <section>
-      <SectionHead title={place.title ?? "Kitchen basics, a tap away."} href={href(place.link ?? "/row/kitchen")} />
+      <SectionHead title={place.title ?? word("home.kitchenBasicsATap")} href={href(place.link ?? "/row/kitchen")} />
       {groups.length ? (
         <ul className="grid grid-cols-3 gap-2 sm:gap-4">
           {groups.map((g) => (
@@ -213,7 +214,7 @@ function KitchenBasics({ place, topUp, store, storeId }: { place: HomePlace<Home
               <Link href={`/row/kitchen?group=${encodeURIComponent(g.label)}`} className="flex flex-col gap-1.5 rounded-box border border-line bg-card p-2 hover:bg-sunken sm:p-3">
                 <span className="grid grid-cols-2 gap-1">{g.items.slice(0, 4).map((p) => <Thumb key={p.id} src={p.images[0]} alt="" className="aspect-square w-full rounded-lg" />)}</span>
                 <span className="text-caption font-extrabold lg:text-label">{g.label}</span>
-                <span className="text-small text-muted">{g.items.length} {g.items.length === 1 ? "item" : "items"}</span>
+                <span className="text-small text-muted">{g.items.length} {g.items.length === 1 ? word("common.item3") : word("common.items2")}</span>
               </Link>
             </li>
           ))}
@@ -223,9 +224,9 @@ function KitchenBasics({ place, topUp, store, storeId }: { place: HomePlace<Home
         <div className="mt-3 flex items-center gap-3 rounded-tile bg-cream p-3.5 lg:p-[18px]">
           <div className="min-w-0 flex-1">
             <p className="line-clamp-2 text-card-title font-extrabold">{namesLine(topUp.map((p) => p.name))}</p>
-            <p className="text-caption text-muted">In one tap · {rupees(topUpTotal(topUp))}</p>
+            <p className="text-caption text-muted">{word("home.inOneTap2")}{rupees(topUpTotal(topUp))}</p>
           </div>
-          <TileButton busy={state === "busy"} onClick={() => void add()}>{state === "done" ? "Added ✓" : state === "none" ? "Not in stock now" : "Add to cart"}</TileButton>
+          <TileButton busy={state === "busy"} onClick={() => void add()}>{state === "done" ? word("common.added") : state === "none" ? word("common.notInStockNow") : word("common.addToCart")}</TileButton>
         </div>
       ) : null}
       <Rail items={place.items.slice(0, 12)} min={1} itemClass="w-36 sm:w-40" keyOf={(p) => p.id} render={(p) => <ProductCard product={p} localName={names[p.id]} />} />
@@ -238,9 +239,9 @@ function ProductPlace({ place, area, section }: { place: HomePlace<HomeProduct>;
   const names = useLocalNames(place.items.map((p) => p.id));
   const title = place.kind === "popular" ? areaTitle(place.title, area) : (place.title ?? "");
   const line = (p: HomeProduct): string | null =>
-    place.kind === "popular" ? (p.reason ?? null) : place.kind === "big_packs" ? perUnitPrice(p.price, p.unit_label, p.pack_g) : place.kind === "new" ? "New this week" : place.kind === "still" ? "In stock" : place.kind === "deals" && p.lowest_in_30_days ? "Lowest in 30 days" : null;
+    place.kind === "popular" ? (p.reason ?? null) : place.kind === "big_packs" ? perUnitPrice(p.price, p.unit_label, p.pack_g) : place.kind === "new" ? word("home.newThisWeek") : place.kind === "still" ? word("home.inStock") : place.kind === "deals" && p.lowest_in_30_days ? word("home.lowestIn30Days") : null;
   const tag = (p: HomeProduct) =>
-    place.kind === "new" ? { label: "New", tone: "gold" as const } : place.kind === "deals" && p.off_pct ? { label: `${p.off_pct}% OFF`, tone: "primary" as const } : place.kind === "big_packs" && section === "two_day" ? { label: "2-day", tone: "mint" as const } : null;
+    place.kind === "new" ? { label: word("home.new"), tone: "gold" as const } : place.kind === "deals" && p.off_pct ? { label: word("home.off", { off_pct: p.off_pct }), tone: "primary" as const } : place.kind === "big_packs" && section === "two_day" ? { label: word("common.n2Day"), tone: "mint" as const } : null;
   return (
     <Rail items={place.items} min={1} itemClass="w-36 sm:w-40" head={{ title, subtitle: place.subtitle ?? undefined, href: href(place.link) }}
       keyOf={(p) => p.id} render={(p) => (
@@ -260,11 +261,11 @@ function MorningBanner({ window, active }: { window: { from: string; to: string 
   return (
     <section className="mt-[var(--section-gap)] flex items-center gap-3 rounded-tile bg-cream p-4 lg:p-6">
       <div className="min-w-0 flex-1">
-        <Eyebrow tone="gold">Morning deliveries</Eyebrow>
-        <p className="mt-0.5 text-title font-extrabold">Milk at the door before the day begins.</p>
-        <p className="text-caption text-muted lg:text-body">Milk, bread and eggs at your door, {span}</p>
+        <Eyebrow tone="gold">{word("common.morningDeliveries2")}</Eyebrow>
+        <p className="mt-0.5 text-title font-extrabold">{word("home.milkAtTheDoor")}</p>
+        <p className="text-caption text-muted lg:text-body">{word("home.milkBreadAndEggs")}{span}</p>
       </div>
-      <TileButton tone="gold" href={active ? "/account/morning" : "/account/morning/book"}>{active ? "Your calendar" : "Book"}</TileButton>
+      <TileButton tone="gold" href={active ? "/account/morning" : "/account/morning/book"}>{active ? word("home.yourCalendar") : word("home.book")}</TileButton>
     </section>
   );
 }
@@ -275,11 +276,11 @@ function TwoDayBanner({ line }: { line: string }) {
   return (
     <section className="mt-[var(--section-gap)] flex flex-col gap-1 rounded-tile bg-primary-dark p-4 text-on-primary sm:flex-row sm:items-center sm:gap-4 lg:p-6">
       <div className="min-w-0 flex-1">
-        <Eyebrow tone="goldOnGreen">2-day delivery</Eyebrow>
-        <p className="mt-0.5 text-title font-extrabold">The month&apos;s groceries, on a day that suits you.</p>
-        <p className="text-caption text-on-primary-muted lg:text-body">Pick a day and a 2-hour slot. {line}</p>
+        <Eyebrow tone="goldOnGreen">{word("home.n2DayDelivery2")}</Eyebrow>
+        <p className="mt-0.5 text-title font-extrabold">{word("home.theMonthSGroceries")}</p>
+        <p className="text-caption text-on-primary-muted lg:text-body">{word("home.pickADayAnd")}{line}</p>
       </div>
-      <TileButton tone="gold" className="mt-2 sm:mt-0" onClick={() => { setSection("two_day"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Shop 2-day</TileButton>
+      <TileButton tone="gold" className="mt-2 sm:mt-0" onClick={() => { setSection("two_day"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{word("common.shop2Day")}</TileButton>
     </section>
   );
 }
@@ -289,11 +290,11 @@ function FestivalCard({ f }: { f: UpcomingFestival }) {
   return (
     <section className="mt-[var(--section-gap)] flex flex-col gap-1 rounded-tile bg-primary-dark p-4 text-on-primary sm:flex-row sm:items-center sm:gap-4 lg:p-6">
       <div className="min-w-0 flex-1">
-        <Eyebrow tone="goldOnGreen">Coming up</Eyebrow>
+        <Eyebrow tone="goldOnGreen">{word("home.comingUp")}</Eyebrow>
         <p className="mt-0.5 text-title font-extrabold">{f.title}</p>
         <p className="text-caption text-on-primary-muted lg:text-body">{f.short_line ?? f.line}</p>
       </div>
-      <TileButton tone="gold" className="mt-2 sm:mt-0" href={`/festival?f=${f.festival_id}`}>See the list</TileButton>
+      <TileButton tone="gold" className="mt-2 sm:mt-0" href={`/festival?f=${f.festival_id}`}>{word("home.seeTheList")}</TileButton>
     </section>
   );
 }
@@ -303,11 +304,11 @@ function FamilyBanner() {
   return (
     <section className="mt-[var(--section-gap)] flex flex-col gap-1 rounded-tile bg-mint p-4 sm:flex-row sm:items-center sm:gap-4 lg:p-6">
       <div className="min-w-0 flex-1">
-        <Eyebrow tone="primary">Family cart</Eyebrow>
-        <p className="mt-0.5 text-title font-extrabold">One basket for the whole family.</p>
-        <p className="text-caption text-muted lg:text-body">Everyone adds what they need; one person pays.</p>
+        <Eyebrow tone="primary">{word("common.familyCart")}</Eyebrow>
+        <p className="mt-0.5 text-title font-extrabold">{word("home.oneBasketForThe")}</p>
+        <p className="text-caption text-muted lg:text-body">{word("home.everyoneAddsWhatThey")}</p>
       </div>
-      <TileButton className="mt-2 sm:mt-0" href="/family">Start one</TileButton>
+      <TileButton className="mt-2 sm:mt-0" href="/family">{word("home.startOne")}</TileButton>
     </section>
   );
 }
@@ -316,13 +317,13 @@ function FamilyBanner() {
 export function EndLine() {
   return (
     <section className="mt-[var(--section-gap)] flex flex-col items-center gap-3 text-center">
-      <p className="text-title font-extrabold">That&apos;s the whole shelf for today.</p>
+      <p className="text-title font-extrabold">{word("home.thatSTheWhole")}</p>
       <div className="flex gap-2.5">
         <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line bg-card px-3.5 py-2 text-label font-bold hover:bg-sunken">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden><path d="m6 15 6-6 6 6" /></svg>
-          Back to top
+          {word("home.backToTop")}
         </button>
-        <Link href="/categories" className="inline-flex items-center rounded-full border border-line bg-card px-3.5 py-2 text-label font-bold hover:bg-sunken">Browse all categories</Link>
+        <Link href="/categories" className="inline-flex items-center rounded-full border border-line bg-card px-3.5 py-2 text-label font-bold hover:bg-sunken">{word("home.browseAllCategories")}</Link>
       </div>
     </section>
   );
@@ -346,7 +347,7 @@ export function BackToTopPill() {
     <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
       className="fixed left-1/2 top-24 z-20 inline-flex -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-card px-3.5 py-2 text-label font-bold shadow-md hover:bg-sunken">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden><path d="m6 15 6-6 6 6" /></svg>
-      Back to top
+      {word("home.backToTop")}
     </button>
   );
 }
@@ -380,9 +381,9 @@ export function HomeNext({ storeId, store, personal, signedIn, loading, failed, 
     if (failed)
       return (
         <div className="mt-10 flex flex-col items-center gap-3 text-center">
-          <p className="text-title font-extrabold">Could not load the shelves</p>
-          <p className="text-muted">Check your internet connection and try again.</p>
-          <TileButton onClick={onRetry} className="self-center">Try again</TileButton>
+          <p className="text-title font-extrabold">{word("home.couldNotLoadThe")}</p>
+          <p className="text-muted">{word("common.checkYourInternetConnection")}</p>
+          <TileButton onClick={onRetry} className="self-center">{word("common.tryAgain")}</TileButton>
         </div>
       );
     return null;
@@ -422,17 +423,17 @@ export function HomeNext({ storeId, store, personal, signedIn, loading, failed, 
         );
       case "pairs":
         return (
-          <Grid items={p.items as HomeProduct[]} min={1} max={6} head={{ title: p.title ?? "", action: "More like this", href: href(p.link) }}
+          <Grid items={p.items as HomeProduct[]} min={1} max={6} head={{ title: p.title ?? "", action: word("home.moreLikeThis"), href: href(p.link) }}
             keyOf={(x) => x.id} render={(x) => <ProductCard product={x} />} />
         );
       case "cook":
         return (
           <section>
-            <Rail items={p.items as CloseDish[]} min={1} itemClass="w-56" wide="tiles" head={{ title: p.title ?? "", subtitle: p.subtitle ?? undefined, action: "More", href: "/cook" }}
+            <Rail items={p.items as CloseDish[]} min={1} itemClass="w-56" wide="tiles" head={{ title: p.title ?? "", subtitle: p.subtitle ?? undefined, action: word("common.more2"), href: "/cook" }}
               keyOf={(d) => d.dish_id} render={(d) => <DishCard d={d} storeId={storeId} />} />
             <Link href="/cook" className="mt-3 flex items-center gap-3 rounded-box border border-line bg-card p-3.5 hover:bg-sunken lg:p-[18px]">
-              <span className="min-w-0 flex-1"><b className="block text-card-title">Cook tonight</b><span className="text-caption text-muted">Pick a dish and the number of people; get the list.</span></span>
-              <span className="rounded-xl border-[1.5px] border-primary-ink px-4 py-2 text-label font-extrabold text-primary-ink">Pick a dish</span>
+              <span className="min-w-0 flex-1"><b className="block text-card-title">{word("common.cookTonight")}</b><span className="text-caption text-muted">{word("home.pickADishAnd")}</span></span>
+              <span className="rounded-xl border-[1.5px] border-primary-ink px-4 py-2 text-label font-extrabold text-primary-ink">{word("home.pickADish")}</span>
             </Link>
           </section>
         );
@@ -444,7 +445,7 @@ export function HomeNext({ storeId, store, personal, signedIn, loading, failed, 
         return (
           <section>
             <ProductPlace place={p as HomePlace<HomeProduct>} area={area} section={section} />
-            <button type="button" onClick={() => void clearStill()} className="mt-1.5 cursor-pointer text-caption font-bold text-muted hover:underline">Clear</button>
+            <button type="button" onClick={() => void clearStill()} className="mt-1.5 cursor-pointer text-caption font-bold text-muted hover:underline">{word("common.clear")}</button>
           </section>
         );
       default:
@@ -493,7 +494,7 @@ export function HomeNext({ storeId, store, personal, signedIn, loading, failed, 
           </div>
         );
       })}
-      {rows < 3 ? <section aria-label="More to explore">{everyday(signedIn ? 4 : 10)}</section> : null}
+      {rows < 3 ? <section aria-label={word("home.moreToExplore")}>{everyday(signedIn ? 4 : 10)}</section> : null}
       <EndLine />
       <BackToTopPill />
     </>

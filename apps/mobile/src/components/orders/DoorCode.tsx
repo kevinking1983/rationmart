@@ -5,6 +5,7 @@ import { StyleSheet, View } from "react-native";
 import { Typography } from "@/components/ui";
 import { doorApi } from "@/lib/api/door";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -35,17 +36,17 @@ export function DoorCode({ orderId, status }: { orderId: string; status: string 
       {d.arrived_at ? (
         <View style={s.here}>
           <Ionicons name="bicycle" size={22} color={c.mintInk} />
-          <Typography variant="label" weight="semibold" tone="mint" style={{ flex: 1 }}>Your delivery partner is at your address. Please answer their call.</Typography>
+          <Typography variant="label" weight="semibold" tone="mint" style={{ flex: 1 }}>{word("common.yourDeliveryPartnerIs")}</Typography>
         </View>
       ) : null}
       <View style={s.row}>
         <View style={{ flex: 1 }}>
-          <Typography variant="label" weight="heavy">Delivery code</Typography>
+          <Typography variant="label" weight="heavy">{word("common.deliveryCode")}</Typography>
           <Typography variant="caption" tone="muted">
-            {d.required ? "Give it to your delivery partner when they hand over the order." : "Your delivery partner may ask for it if they hand over away from your address."} Never share it with anyone else.
+            {d.required ? word("common.giveItToYour") : word("common.yourDeliveryPartnerMay")}{word("common.neverShareItWith")}
           </Typography>
         </View>
-        <Typography variant="display" tone="primary" style={s.code} accessibilityLabel={`Delivery code ${d.code.split("").join(" ")}`}>{d.code}</Typography>
+        <Typography variant="display" tone="primary" style={s.code} accessibilityLabel={word("common.deliveryCode2", { value: d.code.split("").join(" ") })}>{d.code}</Typography>
       </View>
     </View>
   );

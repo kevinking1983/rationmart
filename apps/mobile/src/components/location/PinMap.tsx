@@ -8,6 +8,7 @@ import { radius, spacing } from "@/constants/theme";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { env } from "@/lib/env";
 import type { GeoPoint } from "@/lib/maps";
+import { word } from "@ration/shared/src/words";
 
 export interface PinMapProps {
   center: GeoPoint;
@@ -86,7 +87,7 @@ export function PinMap({ center, onMove, zoom = 17, onLocate, locating }: PinMap
 
       {/* The pin's tip sits on the exact centre of the map; it lifts while the map moves. */}
       <View pointerEvents="none" style={styles.pinHolder}>
-        <View style={[styles.pinBody, dragging && styles.pinLifted]} accessibilityLabel="Delivery pin">
+        <View style={[styles.pinBody, dragging && styles.pinLifted]} accessibilityLabel={word("location.deliveryPin")}>
           <View style={styles.pin} />
         </View>
         <View style={[styles.pinShadow, dragging && styles.pinShadowLifted]} />
@@ -94,16 +95,16 @@ export function PinMap({ center, onMove, zoom = 17, onLocate, locating }: PinMap
 
       <View style={styles.controls}>
         {onLocate ? (
-          <Pressable onPress={onLocate} disabled={locating} style={styles.control} accessibilityRole="button" accessibilityLabel="Move the pin to my current location">
+          <Pressable onPress={onLocate} disabled={locating} style={styles.control} accessibilityRole="button" accessibilityLabel={word("location.moveThePinTo")}>
             {locating ? <ActivityIndicator size="small" color={c.primaryInk} /> : <Ionicons name="locate" size={22} color={c.primaryInk} />}
           </Pressable>
         ) : null}
         <View style={styles.zoom}>
-          <Pressable onPress={() => zoomBy(1)} style={styles.zoomButton} accessibilityRole="button" accessibilityLabel="Zoom in">
+          <Pressable onPress={() => zoomBy(1)} style={styles.zoomButton} accessibilityRole="button" accessibilityLabel={word("location.zoomIn")}>
             <Ionicons name="add" size={22} color={c.ink} />
           </Pressable>
           <View style={styles.zoomDivider} />
-          <Pressable onPress={() => zoomBy(-1)} style={styles.zoomButton} accessibilityRole="button" accessibilityLabel="Zoom out">
+          <Pressable onPress={() => zoomBy(-1)} style={styles.zoomButton} accessibilityRole="button" accessibilityLabel={word("location.zoomOut")}>
             <Ionicons name="remove" size={22} color={c.ink} />
           </Pressable>
         </View>

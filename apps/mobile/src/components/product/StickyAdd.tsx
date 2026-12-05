@@ -10,6 +10,7 @@ import { selectionFeedback } from "@/lib/haptics";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { selectQuantity, useCart } from "@/stores/cart";
 import { useCatalogSource } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 /** The bar's height above the safe area, so the page and the View cart pill can sit above it. */
 export const STICKY_ADD_HEIGHT = 76;
@@ -51,26 +52,26 @@ export function StickyAdd({ size }: { size: Product }) {
   const tap = (fn: () => void) => () => { selectionFeedback(); fn(); };
   return (
     <View style={[s.bar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
-      <View style={{ flex: 1 }} accessible accessibilityLabel={`${size.unit_label}, ${formatInr(size.price)}${off ? `, MRP ${formatInr(size.mrp)}` : ""}, inclusive of all taxes`}>
+      <View style={{ flex: 1 }} accessible accessibilityLabel={word("product.inclusiveOfAllTaxes3", { unit_label: size.unit_label, price: formatInr(size.price), value: off ? word("product.mrp", { mrp: formatInr(size.mrp) }) : "" })}>
         <Text style={s.size} numberOfLines={1}>{size.unit_label}</Text>
         <View style={s.priceRow}>
           <Text style={s.price}>{formatInr(size.price)}</Text>
-          <Text style={s.mrp}>MRP <Text style={off ? s.strike : undefined}>{formatInr(size.mrp)}</Text></Text>
+          <Text style={s.mrp}>{word("common.mrp")}<Text style={off ? s.strike : undefined}>{formatInr(size.mrp)}</Text></Text>
         </View>
-        <Text style={s.tax}>Inclusive of all taxes</Text>
+        <Text style={s.tax}>{word("product.inclusiveOfAllTaxes2")}</Text>
       </View>
       {soon || out ? (
         <View style={[s.button, s.off]} accessible accessibilityState={{ disabled: true }}>
-          <Text style={s.offText}>{soon ? "Coming soon" : "Out of stock"}</Text>
+          <Text style={s.offText}>{soon ? word("common.comingSoon") : word("common.outOfStock2")}</Text>
         </View>
       ) : quantity > 0 ? (
         <View style={[s.button, s.stepper]}>
-          <Pressable onPress={tap(() => decrement(size.id))} style={s.step} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Remove one ${size.name}`}>
+          <Pressable onPress={tap(() => decrement(size.id))} style={s.step} hitSlop={6} accessibilityRole="button" accessibilityLabel={word("common.removeOne", { name: size.name })}>
             <Ionicons name="remove" size={20} color={c.onPrimary} />
           </Pressable>
-          <Text style={s.buttonText} accessibilityLabel={`${quantity} in cart`} accessibilityLiveRegion="polite">{quantity}</Text>
+          <Text style={s.buttonText} accessibilityLabel={word("common.inCart", { quantity })} accessibilityLiveRegion="polite">{quantity}</Text>
           <Pressable onPress={tap(() => increment(size.id))} disabled={quantity >= size.available} style={s.step} hitSlop={6} accessibilityRole="button"
-            accessibilityLabel={`Add one more ${size.name}`} accessibilityState={{ disabled: quantity >= size.available }}>
+            accessibilityLabel={word("common.addOneMore", { name: size.name })} accessibilityState={{ disabled: quantity >= size.available }}>
             <Ionicons name="add" size={20} color={quantity >= size.available ? c.onPrimaryMuted : c.onPrimary} />
           </Pressable>
         </View>
@@ -79,9 +80,9 @@ export function StickyAdd({ size }: { size: Product }) {
           onPress={tap(() => (storeId ? add(size, storeId) : router.push("/location")))}
           style={({ pressed }) => [s.button, pressed && { opacity: 0.9 }]}
           accessibilityRole="button"
-          accessibilityLabel={`Add ${size.name}, ${size.unit_label}, to cart`}
+          accessibilityLabel={word("product.addToCart", { name: size.name, unit_label: size.unit_label })}
         >
-          <Text style={s.buttonText}>Add to cart</Text>
+          <Text style={s.buttonText}>{word("common.addToCart")}</Text>
         </Pressable>
       )}
     </View>

@@ -8,6 +8,7 @@ import { spacing } from "@/constants/theme";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { preferencesApi } from "@/lib/api/preferences";
 import { useAuth } from "@/stores/auth";
+import { word } from "@ration/shared/src/words";
 
 /**
  * "Notify me when back" on an out-of-stock product: one message when it is back at this store
@@ -31,11 +32,11 @@ export function NotifyMe({ storeId, productId }: { storeId: string; productId: s
       {on ? (
         <View style={styles.row}>
           <Ionicons name="notifications" size={20} color={c.primaryInk} />
-          <Typography variant="caption" style={{ flex: 1 }}>We will tell you once when it is back at your store.</Typography>
-          <Button title="Cancel" size="sm" variant="ghost" loading={toggle.isPending} onPress={() => toggle.mutate(false)} />
+          <Typography variant="caption" style={{ flex: 1 }}>{word("catalog.weWillTellYou")}</Typography>
+          <Button title={word("common.cancel")} size="sm" variant="ghost" loading={toggle.isPending} onPress={() => toggle.mutate(false)} />
         </View>
       ) : (
-        <Button title="Notify me when back" variant="secondary" fullWidth loading={toggle.isPending} onPress={() => toggle.mutate(true)} accessibilityHint="Sends you one message when this is back in stock" />
+        <Button title={word("catalog.notifyMeWhenBack")} variant="secondary" fullWidth loading={toggle.isPending} onPress={() => toggle.mutate(true)} accessibilityHint={word("catalog.sendsYouOneMessage")} />
       )}
       {toggle.isError ? <Typography variant="caption" tone="danger">{describeBrowseError(toggle.error)}</Typography> : null}
     </View>

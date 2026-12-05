@@ -13,19 +13,20 @@ import { addLines, useUserId } from "@/lib/discover";
 import { useLocation } from "@/stores/location";
 
 import { Eyebrow, Thumb, TileButton } from "./parts";
+import { word } from "@ration/shared/src/words";
 
 const STALE = 5 * 60_000;
 
 // A tile's title and line, a step larger on a laptop (the mockups' 19 px and 14 px).
-const TILE_TITLE = "text-card-title font-extrabold lg:text-[1.1875rem]";
-const TILE_LINE = "text-caption lg:text-body";
+const TILE_TITLE = word("home.textCardTitleFont");
+const TILE_LINE = word("home.textCaptionLgText");
 
 /** "Toor Dal, Oil and Rice". */
 export const namesLine = (names: string[], max = 3): string => {
   const shown = names.slice(0, max);
   const rest = names.length - shown.length;
-  if (rest > 0) return `${shown.join(", ")} and ${rest} more`;
-  return shown.length > 1 ? `${shown.slice(0, -1).join(", ")} and ${shown[shown.length - 1]}` : (shown[0] ?? "");
+  if (rest > 0) return word("home.andMore", { value: shown.join(", "), rest });
+  return shown.length > 1 ? word("home.and", { value: shown.slice(0, -1).join(", "), shown: shown[shown.length - 1] }) : (shown[0] ?? "");
 };
 
 /** The upcoming festival within the days set in Settings (works before login); null hides its tiles. */
@@ -54,11 +55,11 @@ export function TopUpTile({ storeId, items, className = "" }: { storeId: string;
   };
   return (
     <div className={`flex flex-col gap-1.5 rounded-tile border border-line bg-card p-3.5 lg:p-[18px] ${className}`}>
-      <Eyebrow>Kitchen basics</Eyebrow>
+      <Eyebrow>{word("home.kitchenBasics")}</Eyebrow>
       <p className={`line-clamp-2 ${TILE_TITLE}`}>{namesLine(items.map((p) => p.name))}</p>
-      <p className={`text-muted ${TILE_LINE}`}>Kitchen basics, ready when you are</p>
+      <p className={`text-muted ${TILE_LINE}`}>{word("common.kitchenBasicsReadyWhen")}</p>
       <span className="flex-1" />
-      <TileButton busy={state === "busy"} onClick={() => void add()}>{state === "done" ? "Added ✓" : "Add to cart"}</TileButton>
+      <TileButton busy={state === "busy"} onClick={() => void add()}>{state === "done" ? word("common.added") : word("common.addToCart")}</TileButton>
     </div>
   );
 }
@@ -77,11 +78,11 @@ export function TodayForYou({ storeId }: { storeId: string }) {
   if (plan && plan.items > 0) {
     tiles.push(
       <div key="plan" className="flex h-full flex-col gap-1.5 rounded-tile bg-mint p-3.5 lg:p-[18px]">
-        <Eyebrow tone="primary">Monthly ration</Eyebrow>
-        <p className={TILE_TITLE}>Your monthly list, ready when you are</p>
-        <p className={`text-muted ${TILE_LINE}`}>{plan.items} {plan.items === 1 ? "item" : "items"} · change anything you like</p>
+        <Eyebrow tone="primary">{word("common.monthlyRation")}</Eyebrow>
+        <p className={TILE_TITLE}>{word("home.yourMonthlyListReady")}</p>
+        <p className={`text-muted ${TILE_LINE}`}>{plan.items} {plan.items === 1 ? word("common.item3") : word("common.items2")}{word("home.changeAnythingYouLike")}</p>
         <span className="flex-1" />
-        <TileButton href="/monthly">Take a look</TileButton>
+        <TileButton href="/monthly">{word("common.takeALook")}</TileButton>
       </div>,
     );
   }
@@ -89,7 +90,7 @@ export function TodayForYou({ storeId }: { storeId: string }) {
   if (!tiles.length) return null;
   return (
     <section>
-      <SectionHead title="Today for you" action="All" href="/for-you" className="max-sm:!mt-4" />
+      <SectionHead title={word("home.todayForYou")} action={word("common.all")} href="/for-you" className="max-sm:!mt-4" />
       {/* A phone scrolls the tiles; a tablet or laptop shows them as even cards sharing the width. */}
       <div className={`no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 ${["", "sm:grid-cols-1", "sm:grid-cols-2", "sm:grid-cols-3"][Math.min(tiles.length, 3)]}`}>
         {tiles.map((t, i) => <div key={i} className="w-64 shrink-0 sm:w-auto">{t}</div>)}
@@ -102,10 +103,10 @@ function FestivalTile({ f }: { f: UpcomingFestival }) {
   return (
     <div className="flex h-full flex-col gap-1.5 rounded-tile bg-primary-dark p-3.5 text-on-primary lg:p-[18px]">
       <Eyebrow tone="goldOnGreen">{f.title}</Eyebrow>
-      <p className={TILE_TITLE}>Plan your festive list</p>
+      <p className={TILE_TITLE}>{word("home.planYourFestiveList")}</p>
       <p className={`text-on-primary-muted ${TILE_LINE}`}>{f.line}</p>
       <span className="flex-1" />
-      <TileButton tone="gold" href={`/festival?f=${f.festival_id}`}>Let&apos;s plan</TileButton>
+      <TileButton tone="gold" href={`/festival?f=${f.festival_id}`}>{word("home.letSPlan")}</TileButton>
     </div>
   );
 }
@@ -120,7 +121,7 @@ export function SeasonCard({ storeId, festival: given }: { storeId: string; fest
   const f = given === undefined ? festival.data : given;
   if (!f) return null;
   const photos = f.preview.length > 0;
-  const plan = (cls: string) => <div className={`mt-3 flex flex-wrap gap-2 ${cls}`}><TileButton tone="gold" href={`/festival?f=${f.festival_id}`}>Plan my festive list</TileButton></div>;
+  const plan = (cls: string) => <div className={`mt-3 flex flex-wrap gap-2 ${cls}`}><TileButton tone="gold" href={`/festival?f=${f.festival_id}`}>{word("common.planMyFestiveList")}</TileButton></div>;
   return (
     <section className={`mt-[var(--section-gap)] rounded-[20px] bg-primary-dark p-4 text-on-primary md:items-center md:gap-6 md:rounded-sheet md:p-6 ${photos ? "md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]" : ""}`} aria-label={f.title}>
       <div>
@@ -162,11 +163,11 @@ export function BusinessCard() {
     <div className="mt-[var(--section-gap)] flex items-center gap-3 rounded-tile border-[1.5px] border-primary-ink bg-card p-3.5 sm:mt-0 sm:flex-col sm:items-start sm:border-2 lg:p-[18px]">
       <div className="min-w-0 flex-1">
         {/* Named Business, as the section switch (the owner's decision). */}
-        <Eyebrow>RationMart Business</Eyebrow>
-        <p className={`mt-0.5 ${TILE_TITLE}`}>Run a shop, hotel or office?</p>
-        <p className={`text-muted ${TILE_LINE}`}>{b2b.tagline ?? "Business prices in bulk, with a GST bill."}</p>
+        <Eyebrow>{word("common.rationmartBusiness")}</Eyebrow>
+        <p className={`mt-0.5 ${TILE_TITLE}`}>{word("home.runAShopHotel")}</p>
+        <p className={`text-muted ${TILE_LINE}`}>{b2b.tagline ?? word("home.businessPricesInBulk")}</p>
       </div>
-      <TileButton onClick={() => { setSection("b2b"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Switch</TileButton>
+      <TileButton onClick={() => { setSection("b2b"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{word("home.switch")}</TileButton>
     </div>
   );
 }
@@ -184,8 +185,8 @@ export function EntryCards() {
     <div className={`sm:mt-[var(--section-gap)] sm:grid sm:gap-4 ${business ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
       <BusinessCard />
       <div className="mt-[var(--section-gap)] grid grid-cols-2 gap-2.5 sm:contents">
-        <Link href="/cook" className={tile}><p className={TILE_TITLE}>Cook tonight</p><p className={`mt-0.5 text-muted sm:mb-3.5 ${TILE_LINE}`}>Pick a dish, get the list</p><span className={cta} aria-hidden>Pick a dish</span></Link>
-        <Link href="/family" className={tile}><p className={TILE_TITLE}>Family cart</p><p className={`mt-0.5 text-muted sm:mb-3.5 ${TILE_LINE}`}>Everyone adds, you pay</p><span className={cta} aria-hidden>Start one</span></Link>
+        <Link href="/cook" className={tile}><p className={TILE_TITLE}>{word("common.cookTonight")}</p><p className={`mt-0.5 text-muted sm:mb-3.5 ${TILE_LINE}`}>{word("home.pickADishGet")}</p><span className={cta} aria-hidden>{word("home.pickADish")}</span></Link>
+        <Link href="/family" className={tile}><p className={TILE_TITLE}>{word("common.familyCart")}</p><p className={`mt-0.5 text-muted sm:mb-3.5 ${TILE_LINE}`}>{word("home.everyoneAddsYouPay")}</p><span className={cta} aria-hidden>{word("home.startOne")}</span></Link>
       </div>
     </div>
   );
@@ -198,10 +199,10 @@ export function SignInCard() {
     <div className="mt-[var(--section-gap)] flex items-center gap-3 rounded-tile bg-mint p-3.5 lg:p-[18px]">
       <div className="min-w-0 flex-1">
         {/* home build (0148): the boards' words. */}
-        <p className={TILE_TITLE}>Deals and savings, all in one place</p>
-        <p className={`text-muted ${TILE_LINE}`}>Log in to see deals near you and what you saved. You can keep looking around without it.</p>
+        <p className={TILE_TITLE}>{word("home.dealsAndSavingsAll")}</p>
+        <p className={`text-muted ${TILE_LINE}`}>{word("home.logInToSee")}</p>
       </div>
-      <TileButton href={`/login${pathname && pathname !== "/" ? `?next=${encodeURIComponent(pathname)}` : ""}`}>Log in</TileButton>
+      <TileButton href={`/login${pathname && pathname !== "/" ? `?next=${encodeURIComponent(pathname)}` : ""}`}>{word("common.logIn")}</TileButton>
     </div>
   );
 }

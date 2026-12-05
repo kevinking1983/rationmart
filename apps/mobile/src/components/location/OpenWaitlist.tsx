@@ -22,6 +22,7 @@ import { waitlistPushToken } from "@/lib/push";
 import { supabase } from "@/lib/supabase";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -48,12 +49,12 @@ export function OpenWaitlistForm({ at }: { at?: { lat: number; lng: number; labe
       <View style={{ marginTop: 8, gap: 6 }}>
         <Typography variant="caption" tone="muted">{OPEN_WAITLIST_SPOT_FIRST}</Typography>
         <View style={{ alignSelf: "flex-start" }}>
-          <Button title="Choose your spot" size="sm" variant="secondary" onPress={() => router.push("/location")} accessibilityHint="Opens the map to choose where you live" />
+          <Button title={word("location.chooseYourSpot")} size="sm" variant="secondary" onPress={() => router.push("/location")} accessibilityHint={word("location.opensTheMapTo")} />
         </View>
       </View>
     );
   }
-  if (!open) return <View style={{ marginTop: 8, alignSelf: "flex-start" }}><Button title="Join the list" size="sm" variant="secondary" onPress={() => setOpen(true)} /></View>;
+  if (!open) return <View style={{ marginTop: 8, alignSelf: "flex-start" }}><Button title={word("location.joinTheList")} size="sm" variant="secondary" onPress={() => setOpen(true)} /></View>;
   return <JoinForm at={at} />;
 }
 
@@ -89,7 +90,7 @@ function JoinForm({ at }: { at: { lat: number; lng: number; label?: string; pinc
           <Typography variant="caption" weight="semibold" style={{ flex: 1 }}>{openWaitlistDone(done.result, done.area)}</Typography>
         </View>
         <Pressable onPress={() => { setDone(null); setPhone(""); setName(""); setConsent(false); setTried(false); join.reset(); }} accessibilityRole="button" hitSlop={8}>
-          <Text style={s.link}>Add another number</Text>
+          <Text style={s.link}>{word("location.addAnotherNumber")}</Text>
         </Pressable>
       </View>
     );
@@ -101,12 +102,12 @@ function JoinForm({ at }: { at: { lat: number; lng: number; label?: string; pinc
   };
   return (
     <View style={s.box}>
-      <TextField label="Your name" value={name} onChangeText={setName} maxLength={80} autoComplete="name" textContentType="name" error={tried ? errors.name : null} />
-      <TextField label="Mobile number" prefix={<Typography weight="semibold">+91</Typography>} value={phone} onChangeText={setPhone} keyboardType="phone-pad"
+      <TextField label={word("common.yourName")} value={name} onChangeText={setName} maxLength={80} autoComplete="name" textContentType="name" error={tried ? errors.name : null} />
+      <TextField label={word("common.mobileNumber")} prefix={<Typography weight="semibold">+91</Typography>} value={phone} onChangeText={setPhone} keyboardType="phone-pad"
         autoComplete="tel" maxLength={16} error={tried ? errors.phone : null} />
       {planned.length ? (
         <View style={{ gap: 6 }}>
-          <Text style={s.label}>Your area</Text>
+          <Text style={s.label}>{word("common.yourArea")}</Text>
           <View style={s.chips}>
             {[...planned, OPEN_WAITLIST_OTHER_AREA].map((a) => <Chip key={a} label={a} selected={choice === a} onPress={() => setChoice(a)} />)}
           </View>
@@ -114,19 +115,19 @@ function JoinForm({ at }: { at: { lat: number; lng: number; label?: string; pinc
         </View>
       ) : null}
       {choice === OPEN_WAITLIST_OTHER_AREA ? (
-        <TextField label={planned.length ? "Type your area" : "Your area"} value={typed} onChangeText={setTyped} maxLength={60} placeholder="For example: Kondapur" error={tried ? errors.area : null} />
+        <TextField label={planned.length ? word("location.typeYourArea") : word("common.yourArea")} value={typed} onChangeText={setTyped} maxLength={60} placeholder={word("common.forExampleKondapur")} error={tried ? errors.area : null} />
       ) : null}
       <Pressable onPress={() => setConsent(!consent)} style={s.row} accessibilityRole="checkbox" accessibilityState={{ checked: consent }}>
         <Ionicons name={consent ? "checkbox" : "square-outline"} size={22} color={consent ? c.primaryInk : c.muted} />
         <Typography variant="caption" style={{ flex: 1 }}>{OPEN_WAITLIST_CONSENT}</Typography>
       </Pressable>
-      {tried && !consent ? <Typography variant="caption" tone="danger">Tick the box to say we may message you once.</Typography> : null}
+      {tried && !consent ? <Typography variant="caption" tone="danger">{word("common.tickTheBoxTo")}</Typography> : null}
       <Typography variant="caption" tone="muted">
         {OPEN_WAITLIST_PRIVACY}{" "}
-        <Text style={s.link} accessibilityRole="link" onPress={() => router.push({ pathname: "/account/legal", params: { page: "privacy" } })}>Privacy notice</Text>
+        <Text style={s.link} accessibilityRole="link" onPress={() => router.push({ pathname: "/account/legal", params: { page: "privacy" } })}>{word("common.privacyNotice")}</Text>
       </Typography>
       <View style={{ alignSelf: "flex-start" }}>
-        <Button title="Join the list" size="sm" loading={join.isPending} onPress={submit} />
+        <Button title={word("location.joinTheList")} size="sm" loading={join.isPending} onPress={submit} />
       </View>
       {join.isError ? <Typography variant="caption" tone="danger" accessibilityRole="alert">{describeOpenWaitlistError(join.error)}</Typography> : null}
     </View>

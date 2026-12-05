@@ -7,6 +7,7 @@ import { Button, Typography } from "@/components/ui";
 import { radius, spacing } from "@/constants/theme";
 import { PERMISSION_COPY, usePermissionPrompts } from "@/lib/permissions";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 /**
  * The one screen every permission goes through (lib/permissions.ts), mounted once in the root
@@ -36,24 +37,24 @@ export function PermissionPrompt() {
           <View style={styles.icon}>
             <Ionicons name={copy.icon} size={32} color={c.primaryInk} />
           </View>
-          <Typography variant="heading" center accessibilityRole="header">{blocked ? `${copy.name} is off for RationMart` : copy.title}</Typography>
+          <Typography variant="heading" center accessibilityRole="header">{blocked ? word("permissionPrompt.isOffForRationmart", { name: copy.name }) : copy.title}</Typography>
           <Typography center>{req.why ?? copy.why}</Typography>
           {copy.privacy ? <Typography variant="label" tone="muted" center>{copy.privacy}</Typography> : null}
           {req.note ? <Typography variant="caption" tone="muted" center>{req.note}</Typography> : null}
           {blocked ? (
             <>
               <Typography variant="caption" tone="muted" center>
-                Your phone stopped asking. To allow it, open RationMart&apos;s settings, {copy.where}.
+                {word("permissionPrompt.yourPhoneStoppedAsking")}{copy.where}.
               </Typography>
-              <Button title="Open settings" variant="accent" size="lg" fullWidth onPress={settings} />
+              <Button title={word("permissionPrompt.openSettings")} variant="accent" size="lg" fullWidth onPress={settings} />
             </>
           ) : (
             <>
-              <Typography variant="caption" tone="muted" center>Next, your phone asks too. You can change it any time in the phone&apos;s settings.</Typography>
-              <Button title="Allow" variant="accent" size="lg" fullWidth onPress={() => req.done("allow")} />
+              <Typography variant="caption" tone="muted" center>{word("permissionPrompt.nextYourPhoneAsks")}</Typography>
+              <Button title={word("permissionPrompt.allow")} variant="accent" size="lg" fullWidth onPress={() => req.done("allow")} />
             </>
           )}
-          <Button title="Not now" variant="ghost" fullWidth onPress={() => req.done("close")} />
+          <Button title={word("common.notNow")} variant="ghost" fullWidth onPress={() => req.done("close")} />
         </View>
       </View>
     </Modal>

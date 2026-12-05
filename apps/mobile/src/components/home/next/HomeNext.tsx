@@ -35,6 +35,7 @@ import { CategoriesGrid } from "./CategoriesGrid";
 import { LazyBlock } from "./lazy";
 import { BrandsPlace, CombosPlace, CookPlace, KitchenBasics, PairsPlace, ProductPlace, StillPlace } from "./Places";
 import { Chips, Hero, SideCard } from "./Top";
+import { word } from "@ration/shared/src/words";
 
 /** Fewer rows than this and the everyday shelves fill the end of Home (a new store, a default list). */
 const ENOUGH_ROWS = 3;
@@ -124,9 +125,9 @@ export function HomeNext({
     if (failed)
       return (
         <View style={s.notice}>
-          <Typography variant="heading" center>Could not load the shelves</Typography>
-          <Typography tone="muted" center>Check your internet connection and try again.</Typography>
-          <Button title="Try again" onPress={onRetry} />
+          <Typography variant="heading" center>{word("home.couldNotLoadThe")}</Typography>
+          <Typography tone="muted" center>{word("common.checkYourInternetConnection")}</Typography>
+          <Button title={word("common.tryAgain")} onPress={onRetry} />
         </View>
       );
     return null;

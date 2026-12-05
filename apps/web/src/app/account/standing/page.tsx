@@ -28,13 +28,14 @@ import { PageHead, Sheet, Skeleton } from "@/components/account/parts";
 import { useRequireLogin } from "@/components/account/useRequireLogin";
 import { Button, Card, Tag, type TagTone } from "@/components/ui";
 import { b2bOrdersApi } from "@/lib/api";
+import { word } from "@ration/shared/src/words";
 
 const STATE_TAG: Record<StandingDate["state"], { label: string; tone: TagTone }> = {
-  comes: { label: "Comes", tone: "mint" },
-  changed: { label: "Changed", tone: "cream" },
-  skipped: { label: "Skipped", tone: "muted" },
-  sent: { label: "With the shop", tone: "primary" },
-  problem: { label: "Not sent", tone: "danger" },
+  comes: { label: word("account.comes"), tone: "mint" },
+  changed: { label: word("account.changed"), tone: "cream" },
+  skipped: { label: word("common.skipped"), tone: "muted" },
+  sent: { label: word("account.withTheShop"), tone: "primary" },
+  problem: { label: word("account.notSent"), tone: "danger" },
 };
 
 /**
@@ -49,10 +50,10 @@ export default function StandingOrdersPage() {
   const mine = useQuery({ queryKey: ["standing", userId], queryFn: () => b2bOrdersApi.standingMine(), enabled: !!userId });
   return (
     <div className="mx-auto max-w-2xl space-y-3 py-6">
-      <PageHead title="Standing orders" sub="The same order on the days you pick." back="/account" />
+      <PageHead title={word("account.standingOrders")} sub={word("account.theSameOrderOnThe")} back="/account" />
       {mine.isLoading ? <Skeleton className="h-48" /> : null}
       {mine.isError ? (
-        <p className="text-body text-danger-ink">Could not load your standing orders. <button type="button" className="cursor-pointer font-bold underline" onClick={() => void mine.refetch()}>Try again</button></p>
+        <p className="text-body text-danger-ink">{word("account.couldNotLoadYourStandingOrders")}<button type="button" className="cursor-pointer font-bold underline" onClick={() => void mine.refetch()}>{word("common.tryAgain")}</button></p>
       ) : null}
       {mine.data ? (
         <>
@@ -62,9 +63,9 @@ export default function StandingOrdersPage() {
           ) : null}
           {mine.data.standing.length === 0 ? (
             <Card tone="cream">
-              <h2 className="text-section font-extrabold">The week&apos;s stock, on the same days every week.</h2>
+              <h2 className="text-section font-extrabold">{word("account.theWeekSStock")}</h2>
               <p className="mt-1 text-caption text-muted">
-                A standing order comes on the days you pick unless you skip it. The evening before, at {clockWords(mine.data.message_at)}, we send the day&apos;s estimate; change or skip it by {clockWords(mine.data.cutoff)}.
+                {word("account.aStandingOrderComes")}{clockWords(mine.data.message_at)}{word("account.weSendTheDay")}{clockWords(mine.data.cutoff)}.
               </p>
             </Card>
           ) : null}
@@ -72,7 +73,7 @@ export default function StandingOrdersPage() {
           {mine.data.standing_on === false ? null : (
             <Link href="/account/standing/setup"
               className={`block rounded-xl px-4 py-3 text-center font-extrabold ${mine.data.standing.length ? "border-[1.5px] border-primary-ink bg-card text-primary-ink hover:bg-mint" : "bg-gold text-on-gold hover:brightness-95"}`}>
-              Set up a standing order
+              {word("account.setUpAStanding")}
             </Link>
           )}
         </>
@@ -100,7 +101,7 @@ function StandingCard({ so, cutoff, userId }: { so: StandingOrder; cutoff: strin
       }
     },
     onSuccess: done,
-    onError: (e) => setError(e instanceof Error ? e.message : "Could not save"),
+    onError: (e) => setError(e instanceof Error ? e.message : word("common.couldNotSave")),
   });
   const coming = so.dates.slice(0, 8);
 
@@ -109,12 +110,12 @@ function StandingCard({ so, cutoff, userId }: { so: StandingOrder; cutoff: strin
       <p className="text-micro font-extrabold uppercase tracking-wide text-muted">{so.store_name}</p>
       <h2 className="text-section font-extrabold">{standingPatternWords(so)}</h2>
       <p className="text-caption text-muted">
-        {windowWords(so.window_from, so.window_to)} · {so.payment === "prepaid" ? "Prepaid online (or at the door if unpaid)" : "Pay at delivery"} · {so.address_line}
+        {windowWords(so.window_from, so.window_to)} · {so.payment === "prepaid" ? word("account.prepaidOnlineOrAt") : word("account.payAtDelivery")} · {so.address_line}
       </p>
       {so.paused_until ? (
         <div className="mt-2 rounded-card bg-cream p-3">
-          <p className="text-label">Paused until {dateWords(so.paused_until)}. It starts again by itself.</p>
-          <Button className="mt-1" variant="ghost" size="sm" onClick={() => act.mutate(() => b2bOrdersApi.standingPause(so.id, null))}>Start again now</Button>
+          <p className="text-label">{word("account.pausedUntil")}{dateWords(so.paused_until)}{word("account.itStartsAgainBy")}</p>
+          <Button className="mt-1" variant="ghost" size="sm" onClick={() => act.mutate(() => b2bOrdersApi.standingPause(so.id, null))}>{word("account.startAgainNow")}</Button>
         </div>
       ) : null}
 
@@ -128,36 +129,36 @@ function StandingCard({ so, cutoff, userId }: { so: StandingOrder; cutoff: strin
                 <span className="flex-1 text-label font-extrabold">{dateWords(d.date)}</span>
                 <Tag label={tag.label} tone={tag.tone} />
               </div>
-              {d.state !== "skipped" ? <p className="text-caption">{d.items} {d.items === 1 ? "item" : "items"} · {standingAmountWords(d.amount, d.billed)}</p> : null}
+              {d.state !== "skipped" ? <p className="text-caption">{d.items} {d.items === 1 ? word("common.item3") : word("common.items2")} · {standingAmountWords(d.amount, d.billed)}</p> : null}
               <p className={`text-caption ${d.state === "problem" ? "text-danger-ink" : "text-muted"}`}>{standingDateNote(d, cutoff)}</p>
               {open ? (
                 <div className="flex flex-wrap gap-2">
                   {d.state === "skipped" ? (
-                    <Button variant="secondary" size="sm" onClick={() => act.mutate(() => b2bOrdersApi.standingSkip(so.id, d.date, false))}>Undo skip</Button>
+                    <Button variant="secondary" size="sm" onClick={() => act.mutate(() => b2bOrdersApi.standingSkip(so.id, d.date, false))}>{word("account.undoSkip")}</Button>
                   ) : (
                     <>
-                      <Button variant="secondary" size="sm" onClick={() => setChanging(d)}>Change</Button>
-                      <Button variant="ghost" size="sm" onClick={() => act.mutate(() => b2bOrdersApi.standingSkip(so.id, d.date, true))}>Skip</Button>
+                      <Button variant="secondary" size="sm" onClick={() => setChanging(d)}>{word("common.change")}</Button>
+                      <Button variant="ghost" size="sm" onClick={() => act.mutate(() => b2bOrdersApi.standingSkip(so.id, d.date, true))}>{word("common.skip")}</Button>
                     </>
                   )}
                 </div>
               ) : d.order_id ? (
-                <Link href={`/account/orders/${d.order_id}`} className="text-label font-extrabold text-primary-ink hover:underline">See the order ›</Link>
+                <Link href={`/account/orders/${d.order_id}`} className="text-label font-extrabold text-primary-ink hover:underline">{word("account.seeTheOrder")}</Link>
               ) : null}
             </li>
           );
         })}
       </ul>
-      <p className="mt-2 text-caption text-muted">{STANDING_PRICES_NOTE} The evening message has the day&apos;s estimate.</p>
+      <p className="mt-2 text-caption text-muted">{STANDING_PRICES_NOTE}{word("account.theEveningMessageHas")}</p>
       {error ? <p className="mt-1 text-caption text-danger-ink" role="alert">{error}</p> : null}
       <div className="mt-2 flex flex-wrap gap-2">
-        <Link href={`/account/standing/setup?id=${so.id}`} className="inline-flex h-9 items-center rounded-xl border-[1.5px] border-primary-ink bg-card px-3 text-label font-bold text-primary-ink hover:bg-mint">Change for good</Link>
-        {so.paused_until ? null : <Button variant="ghost" size="sm" onClick={() => setPausing(true)}>Pause</Button>}
-        <Button variant="ghost" size="sm" onClick={() => setStopping(true)}>Stop</Button>
+        <Link href={`/account/standing/setup?id=${so.id}`} className="inline-flex h-9 items-center rounded-xl border-[1.5px] border-primary-ink bg-card px-3 text-label font-bold text-primary-ink hover:bg-mint">{word("account.changeForGood")}</Link>
+        {so.paused_until ? null : <Button variant="ghost" size="sm" onClick={() => setPausing(true)}>{word("account.pause")}</Button>}
+        <Button variant="ghost" size="sm" onClick={() => setStopping(true)}>{word("account.stop")}</Button>
       </div>
       {so.delivered.length ? (
         <>
-          <h3 className="mt-3 text-label font-extrabold">Delivered</h3>
+          <h3 className="mt-3 text-label font-extrabold">{word("account.delivered")}</h3>
           <ul>
             {so.delivered.map((o) => (
               <li key={o.order_id}>
@@ -172,23 +173,23 @@ function StandingCard({ so, cutoff, userId }: { so: StandingOrder; cutoff: strin
       ) : null}
 
       <ChangeDaySheet so={so} date={changing} onClose={() => setChanging(null)} onSaved={done} />
-      <Sheet open={pausing} onClose={() => setPausing(false)} title="Pause until" subtitle="Nothing comes until then; it starts again by itself.">
+      <Sheet open={pausing} onClose={() => setPausing(false)} title={word("account.pauseUntil")} subtitle={word("account.nothingComesUntilThen")}>
         <div className="space-y-2">
           {[1, 2, 4].map((w) => {
             const until = addDays(so.open_from, 7 * w);
             return (
               <Button key={w} variant="secondary" full onClick={() => { setPausing(false); act.mutate(() => b2bOrdersApi.standingPause(so.id, until)); }}>
-                {dateWords(until)} ({w} {w === 1 ? "week" : "weeks"})
+                {dateWords(until)} ({w} {w === 1 ? word("account.week") : word("account.weeks")})
               </Button>
             );
           })}
         </div>
       </Sheet>
-      <Sheet open={stopping} onClose={() => setStopping(false)} title="Stop this standing order?" subtitle="No more orders come. An order already sent to the shop still comes."
+      <Sheet open={stopping} onClose={() => setStopping(false)} title={word("account.stopThisStandingOrder")} subtitle={word("account.noMoreOrdersCome")}
         footer={
           <div className="flex gap-2">
-            <Button variant="secondary" className="flex-1" onClick={() => setStopping(false)}>Keep it</Button>
-            <Button variant="danger" className="flex-1" onClick={() => { setStopping(false); act.mutate(() => b2bOrdersApi.standingStop(so.id)); }}>Yes, stop it</Button>
+            <Button variant="secondary" className="flex-1" onClick={() => setStopping(false)}>{word("common.keepIt")}</Button>
+            <Button variant="danger" className="flex-1" onClick={() => { setStopping(false); act.mutate(() => b2bOrdersApi.standingStop(so.id)); }}>{word("account.yesStopIt")}</Button>
           </div>
         }>
         <span />
@@ -219,7 +220,7 @@ function ChangeDaySheet({ so, date, onClose, onSaved }: { so: StandingOrder; dat
       onClose();
       await onSaved();
     },
-    onError: (e) => setError(e instanceof Error ? e.message : "Could not save"),
+    onError: (e) => setError(e instanceof Error ? e.message : word("common.couldNotSave")),
   });
   const close = () => {
     setLines(null);
@@ -230,12 +231,12 @@ function ChangeDaySheet({ so, date, onClose, onSaved }: { so: StandingOrder; dat
   const amount = current.reduce((n, l) => n + (info.get(l.product_id)?.price ?? 0) * l.quantity, 0);
   const step = (id: string, by: number) => setLines(current.map((x) => (x.product_id === id ? { ...x, quantity: Math.min(500, Math.max(1, x.quantity + by)) } : x)));
   return (
-    <Sheet open={!!date} onClose={close} title={date ? `Change ${dateWords(date.date)}` : ""} subtitle={`Estimate at today's prices: ${formatInr(amount)}`}
+    <Sheet open={!!date} onClose={close} title={date ? word("account.change", { date: dateWords(date.date) }) : ""} subtitle={word("account.estimateAtTodayS", { amount: formatInr(amount) })}
       footer={
         <div className="space-y-2">
           {error ? <p className="text-caption text-danger-ink" role="alert">{error}</p> : null}
-          <Button full loading={save.isPending && save.variables === false} onClick={() => save.mutate(false)}>{date ? `Only this ${dayName}` : "Only this day"}</Button>
-          {so.frequency === "monthly" ? null : <Button full variant="secondary" loading={save.isPending && save.variables === true} onClick={() => save.mutate(true)}>Every {dayName}</Button>}
+          <Button full loading={save.isPending && save.variables === false} onClick={() => save.mutate(false)}>{date ? word("account.onlyThis", { dayName }) : word("account.onlyThisDay")}</Button>
+          {so.frequency === "monthly" ? null : <Button full variant="secondary" loading={save.isPending && save.variables === true} onClick={() => save.mutate(true)}>{word("account.every")}{dayName}</Button>}
         </div>
       }>
       <ul className="divide-y divide-line-soft">
@@ -244,14 +245,14 @@ function ChangeDaySheet({ so, date, onClose, onSaved }: { so: StandingOrder; dat
           return (
             <li key={l.product_id} className="flex items-center gap-2 py-2">
               <div className="min-w-0 flex-1">
-                <p className="text-label">{p?.name ?? "Item"}</p>
-                <p className="text-caption text-muted">{p ? `${p.unit_label} · ${formatInr(p.price)} today` : ""}</p>
+                <p className="text-label">{p?.name ?? word("account.item")}</p>
+                <p className="text-caption text-muted">{p ? word("account.today2", { unit_label: p.unit_label, price: formatInr(p.price) }) : ""}</p>
               </div>
-              <button type="button" aria-label="One less" className="h-9 w-9 cursor-pointer rounded-full border border-line text-primary-ink hover:bg-mint" onClick={() => step(l.product_id, -1)}>−</button>
+              <button type="button" aria-label={word("common.oneLess")} className="h-9 w-9 cursor-pointer rounded-full border border-line text-primary-ink hover:bg-mint" onClick={() => step(l.product_id, -1)}>−</button>
               <b className="w-8 text-center text-label">{l.quantity}</b>
-              <button type="button" aria-label="One more" className="h-9 w-9 cursor-pointer rounded-full border border-line text-primary-ink hover:bg-mint" onClick={() => step(l.product_id, 1)}>+</button>
+              <button type="button" aria-label={word("common.oneMore")} className="h-9 w-9 cursor-pointer rounded-full border border-line text-primary-ink hover:bg-mint" onClick={() => step(l.product_id, 1)}>+</button>
               {current.length > 1 ? (
-                <button type="button" aria-label="Remove" className="h-9 w-9 cursor-pointer rounded-full text-muted hover:bg-sunken" onClick={() => setLines(current.filter((x) => x.product_id !== l.product_id))}>✕</button>
+                <button type="button" aria-label={word("common.remove")} className="h-9 w-9 cursor-pointer rounded-full text-muted hover:bg-sunken" onClick={() => setLines(current.filter((x) => x.product_id !== l.product_id))}>✕</button>
               ) : null}
             </li>
           );

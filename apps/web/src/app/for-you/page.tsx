@@ -14,6 +14,7 @@ import { catalogApi, discoverApi, dishesApi, uspApi } from "@/lib/api";
 import { addLines, rupees, useUserId } from "@/lib/discover";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 const card = "mt-3.5 rounded-[20px] border border-line bg-card p-4";
 
@@ -31,9 +32,9 @@ function KitchenCard({ storeId }: { storeId: string }) {
   };
   return (
     <section className={card} aria-labelledby="kitchen">
-      <Eyebrow>Your kitchen</Eyebrow>
-      <h2 id="kitchen" className="mt-0.5 text-section font-extrabold">Kitchen basics, ready when you are</h2>
-      <p className="text-caption text-muted">A few kitchen basics, a tap away.</p>
+      <Eyebrow>{word("forYou.yourKitchen")}</Eyebrow>
+      <h2 id="kitchen" className="mt-0.5 text-section font-extrabold">{word("common.kitchenBasicsReadyWhen")}</h2>
+      <p className="text-caption text-muted">{word("common.aFewKitchenBasics")}</p>
       <ul className="mt-2.5 space-y-2.5">
         {items.map((p) => (
           <li key={p.id} className="flex items-center gap-3">
@@ -44,8 +45,8 @@ function KitchenCard({ storeId }: { storeId: string }) {
         ))}
       </ul>
       <div className="mt-3.5 flex flex-wrap gap-2">
-        <TileButton busy={state === "busy"} onClick={() => void add()}>{state === "done" ? "Added ✓" : "Add these to cart"}</TileButton>
-        <TileButton tone="outline" onClick={() => setState("later")}>Not now</TileButton>
+        <TileButton busy={state === "busy"} onClick={() => void add()}>{state === "done" ? word("common.added") : word("common.addTheseToCart")}</TileButton>
+        <TileButton tone="outline" onClick={() => setState("later")}>{word("common.notNow")}</TileButton>
       </div>
     </section>
   );
@@ -74,10 +75,10 @@ function MonthlyCards({ storeId }: { storeId: string }) {
   if (!plan || !lines.length) {
     return (
       <section className="mt-3.5 rounded-[20px] bg-mint p-4">
-        <Eyebrow tone="primary">Your monthly list</Eyebrow>
-        <h2 className="mt-0.5 text-section font-extrabold">A month&apos;s staples, ready when you are</h2>
-        <p className="text-caption text-muted">Tell us your budget and how many eat at home; we suggest a month of staples. You choose what stays.</p>
-        <TileButton href="/account/plan" className="mt-3">Make my list</TileButton>
+        <Eyebrow tone="primary">{word("common.yourMonthlyList")}</Eyebrow>
+        <h2 className="mt-0.5 text-section font-extrabold">{word("forYou.aMonthSStaples")}</h2>
+        <p className="text-caption text-muted">{word("forYou.tellUsYourBudget")}</p>
+        <TileButton href="/account/plan" className="mt-3">{word("common.makeMyList")}</TileButton>
       </section>
     );
   }
@@ -87,30 +88,30 @@ function MonthlyCards({ storeId }: { storeId: string }) {
   return (
     <>
       <section className="mt-3.5 rounded-[20px] bg-mint p-4">
-        <Eyebrow tone="primary">Your monthly list</Eyebrow>
-        <h2 className="mt-0.5 text-section font-extrabold">Your month&apos;s essentials, ready when you are</h2>
-        <p className="text-caption text-muted">Your usual items for the month, ready to check. Change anything you like.</p>
+        <Eyebrow tone="primary">{word("common.yourMonthlyList")}</Eyebrow>
+        <h2 className="mt-0.5 text-section font-extrabold">{word("common.yourMonthSEssentials")}</h2>
+        <p className="text-caption text-muted">{word("common.yourUsualItemsFor")}</p>
         <div className="mt-3 flex gap-1.5">
           {lines.slice(0, 4).map((l) => <Thumb key={l.product.id} src={l.product.images[0]} alt={l.product.name} tone="card" className="h-11 w-11 rounded-btn" />)}
           {lines.length > 4 ? <MoreCount n={lines.length - 4} className="h-11 w-11 rounded-btn" /> : null}
         </div>
         <div className="mt-3.5 flex flex-wrap gap-2">
-          <TileButton href="/monthly">Take a look</TileButton>
-          <TileButton href="/account/plan" tone="outline">Edit my list</TileButton>
+          <TileButton href="/monthly">{word("common.takeALook")}</TileButton>
+          <TileButton href="/account/plan" tone="outline">{word("forYou.editMyList")}</TileButton>
         </div>
       </section>
       {pct !== null ? (
         <section className={card}>
           <div className="flex items-start justify-between gap-2">
-            <Eyebrow>Your monthly budget</Eyebrow>
-            <Link href="/account/plan" className="text-caption font-bold text-primary-ink underline">Change budget</Link>
+            <Eyebrow>{word("forYou.yourMonthlyBudget")}</Eyebrow>
+            <Link href="/account/plan" className="text-caption font-bold text-primary-ink underline">{word("common.changeBudget")}</Link>
           </div>
           {/* The list at today's prices against the budget it was made for: words the numbers back. */}
-          <h2 className="mt-0.5 text-section font-extrabold">{pct <= 90 ? "Comfortably on track" : pct <= 100 ? "Right on your budget" : "A little over your budget"}</h2>
-          <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-sunken" role="img" aria-label={`Your list comes to ${rupees(total)} of ${rupees(budget)}`}>
+          <h2 className="mt-0.5 text-section font-extrabold">{pct <= 90 ? word("forYou.comfortablyOnTrack") : pct <= 100 ? word("forYou.rightOnYourBudget") : word("forYou.aLittleOverYour")}</h2>
+          <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-sunken" role="img" aria-label={word("forYou.yourListComesToOf", { total: rupees(total), budget: rupees(budget) })}>
             <div className={`h-full rounded-full ${pct <= 100 ? "bg-primary" : "bg-gold"}`} style={{ width: `${Math.min(100, pct)}%` }} />
           </div>
-          <p className="mt-1.5 text-caption text-muted">Your list comes to {rupees(total)} of {rupees(budget)} at today&apos;s prices.</p>
+          <p className="mt-1.5 text-caption text-muted">{word("forYou.yourListComesTo")}{rupees(total)}{word("common.of")}{rupees(budget)}{word("forYou.atTodaySPrices")}</p>
         </section>
       ) : null}
     </>
@@ -125,18 +126,18 @@ function SavingsBlock() {
   const m = month.data;
   const y = year.data;
   if (!m?.total && !y?.total) return null;
-  const boxes = m ? [{ a: m.on_mrp, l: "against MRP" }, { a: m.coupons, l: "from coupons" }, { a: m.combos, l: "combos and offers" }].filter((b) => b.a > 0) : [];
+  const boxes = m ? [{ a: m.on_mrp, l: word("common.againstMrp") }, { a: m.coupons, l: word("forYou.fromCoupons") }, { a: m.combos, l: word("forYou.combosAndOffers") }].filter((b) => b.a > 0) : [];
   return (
     <section id="savings" className={card}>
-      <Eyebrow>Your savings</Eyebrow>
-      <h2 className="mt-0.5 text-section font-extrabold">{m?.total ? `Nice! You saved ${rupees(m.total)} this month` : `You've saved ${rupees(y!.total)} this year`}</h2>
+      <Eyebrow>{word("forYou.yourSavings")}</Eyebrow>
+      <h2 className="mt-0.5 text-section font-extrabold">{m?.total ? word("common.niceYouSavedThis", { total: rupees(m.total) }) : word("forYou.youVeSavedThis", { total: rupees(y!.total) })}</h2>
       {boxes.length > 1 ? (
         <div className="mt-2.5 grid gap-2" style={{ gridTemplateColumns: `repeat(${boxes.length}, minmax(0, 1fr))` }}>
           {boxes.map((b) => <div key={b.l} className="rounded-card bg-sunken p-2.5"><p className="text-body font-black">{rupees(b.a)}</p><p className="text-small text-muted">{b.l}</p></div>)}
         </div>
       ) : null}
       <p className="mt-2.5 text-caption text-muted">
-        From your own bills, compared with MRP.{m?.total && y?.total && y.total > m.total ? ` ${rupees(y.total)} this year so far.` : ""}
+        {word("common.fromYourOwnBills")}{m?.total && y?.total && y.total > m.total ? word("forYou.thisYearSoFar", { total: rupees(y.total) }) : ""}
       </p>
     </section>
   );
@@ -153,17 +154,17 @@ function FestivalCard({ storeId }: { storeId: string }) {
   const id = f?.festival_id ?? next!.festival_id;
   return (
     <section className="mt-3.5 rounded-[20px] bg-primary-dark p-4 text-on-primary">
-      <Eyebrow tone="goldOnGreen">Festival planner</Eyebrow>
-      <h2 className="mt-0.5 text-section font-extrabold">{f?.title ?? `${next!.name} is on its way`}</h2>
-      <p className="text-caption text-on-primary-muted">{f?.line ?? "Shall we get your festive list ready?"}{twoDay ? "" : " Bulk items come easy with 2-day delivery."}</p>
+      <Eyebrow tone="goldOnGreen">{word("common.festivalPlanner")}</Eyebrow>
+      <h2 className="mt-0.5 text-section font-extrabold">{f?.title ?? word("forYou.isOnItsWay", { name: next!.name })}</h2>
+      <p className="text-caption text-on-primary-muted">{f?.line ?? word("common.shallWeGetYour")}{twoDay ? "" : word("common.bulkItemsComeEasy")}</p>
       {f?.preview.length ? (
         <ul className="mt-2.5 flex flex-wrap gap-1.5">
           {f.preview.map((p) => <li key={p.product_id} className="rounded-full bg-white/15 px-3 py-1.5 text-caption font-semibold">{p.label}</li>)}
         </ul>
       ) : null}
       <div className="mt-3.5 flex flex-wrap gap-2">
-        <TileButton tone="gold" href={`/festival?f=${id}`}>Plan my festive list</TileButton>
-        <Link href={`/festival?f=${id}#recipes`} className="inline-flex min-h-9 items-center rounded-btn border-[1.5px] border-on-primary/70 px-3 text-caption font-extrabold text-on-primary hover:bg-white/10">Festival recipes</Link>
+        <TileButton tone="gold" href={`/festival?f=${id}`}>{word("common.planMyFestiveList")}</TileButton>
+        <Link href={`/festival?f=${id}#recipes`} className="inline-flex min-h-9 items-center rounded-btn border-[1.5px] border-on-primary/70 px-3 text-caption font-extrabold text-on-primary hover:bg-white/10">{word("common.festivalRecipes")}</Link>
       </div>
     </section>
   );
@@ -190,8 +191,8 @@ function ForYou({ storeId }: { storeId: string }) {
   const first = profile?.full_name?.trim().split(/\s+/)[0];
   return (
     <div className="py-6">
-      <h1 className="text-display font-black leading-tight lg:text-[2rem]">{first ? `Picked for you, ${first}` : "Picked for you"}</h1>
-      <p className="text-caption text-muted lg:text-body">A few things that might make today easier.</p>
+      <h1 className="text-display font-black leading-tight lg:text-[2rem]">{first ? word("forYou.pickedForYou3", { first }) : word("forYou.pickedForYou")}</h1>
+      <p className="text-caption text-muted lg:text-body">{word("forYou.aFewThingsThat")}</p>
       {/* web build: two columns on a laptop: what is picked for the customer on the left, the
           planners and other ways to shop on the right. One column on a phone and a tablet. */}
       <div className="lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
@@ -206,13 +207,13 @@ function ForYou({ storeId }: { storeId: string }) {
       </div>
       <div className="min-w-0">
       <FestivalCard storeId={storeId} />
-      <EntryRow href="/photo-order" title="Snap or paste your list" line="A handwritten list, or one copied from WhatsApp." action="Try it"
+      <EntryRow href="/photo-order" title={word("forYou.snapOrPasteYour")} line={word("forYou.aHandwrittenListOr")} action={word("common.tryIt")}
         icon={icon("M4 7h3l2-3h6l2 3h3v13H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z")} />
-      <EntryRow href="/cook" title="Cook tonight" line="Pick a dish, we list what you need." action="Open"
+      <EntryRow href="/cook" title={word("common.cookTonight")} line={word("forYou.pickADishWe")} action={word("forYou.open")}
         icon={icon("M4 11h16v3a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6zM8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4")} />
-      <EntryRow href="/family" title="Family cart" line="Everyone at home adds. One person checks and pays." action="Open"
+      <EntryRow href="/family" title={word("common.familyCart")} line={word("common.everyoneAtHomeAdds")} action={word("forYou.open")}
         icon={icon("M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20a6 6 0 0 1 12 0M12 20a6 6 0 0 1 10 0")} />
-      <EntryRow href="/checkout" title="Order for your parents" line="Send it to family at their home: choose who it's for at checkout." action="Start"
+      <EntryRow href="/checkout" title={word("common.orderForYourParents")} line={word("forYou.sendItToFamily")} action={word("forYou.start")}
         icon={icon("M3 11 12 4l9 7v9h-6v-6H9v6H3z")} />
       </div>
       </div>

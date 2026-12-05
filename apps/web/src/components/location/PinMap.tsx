@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { mapStyle } from "@/lib/maplibre";
 import type { GeoPoint } from "@/lib/maps";
+import { word } from "@ration/shared/src/words";
 
 interface Props {
   center: GeoPoint;
@@ -61,7 +62,7 @@ export function PinMap({ center, onMove, zoom = 17 }: Props) {
       <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-full">
         <div className="h-8 w-8 rotate-[-45deg] rounded-[50%_50%_50%_0] border-2 border-white bg-primary shadow-md" />
       </div>
-      <p className="bg-card px-3 py-1.5 text-caption text-muted">Click or drag the map to place the pin exactly on the door.</p>
+      <p className="bg-card px-3 py-1.5 text-caption text-muted">{word("location.clickOrDragThe")}</p>
     </div>
   );
 }

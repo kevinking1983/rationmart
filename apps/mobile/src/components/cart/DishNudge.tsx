@@ -12,6 +12,7 @@ import { makeStyles } from "@/lib/theme";
 import { useCart } from "@/stores/cart";
 
 import { dishNudge } from "./checkoutRules";
+import { word } from "@ration/shared/src/words";
 
 const dishes = createDishesApi(supabase);
 
@@ -54,14 +55,14 @@ export function DishNudge({ storeId, cartIds }: { storeId: string; cartIds: stri
   return (
     <View style={s.box}>
       <View style={s.photo}>
-        {pick.dish.photo_url ? <Image source={{ uri: pick.dish.photo_url }} style={{ width: "100%", height: "100%" }} contentFit="cover" accessibilityIgnoresInvertColors /> : <Typography variant="small" tone="gold">Dish</Typography>}
+        {pick.dish.photo_url ? <Image source={{ uri: pick.dish.photo_url }} style={{ width: "100%", height: "100%" }} contentFit="cover" accessibilityIgnoresInvertColors /> : <Typography variant="small" tone="gold">{word("common.dish")}</Typography>}
       </View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Typography variant="body" weight="heavy">Making {pick.dish.name.toLowerCase()} tonight?</Typography>
-        <Typography variant="caption" tone="muted">{listOf(pick.need.map((n) => n.label))} {count === 1 ? "goes" : "go"} well with it.</Typography>
+        <Typography variant="body" weight="heavy">{word("common.making")}{pick.dish.name.toLowerCase()}{word("common.tonight")}</Typography>
+        <Typography variant="caption" tone="muted">{listOf(pick.need.map((n) => n.label))} {count === 1 ? word("cart.goes") : word("cart.go")}{word("common.wellWithIt")}</Typography>
       </View>
-      <Pressable onPress={() => add.mutate()} disabled={add.isPending} style={s.add} accessibilityRole="button" accessibilityLabel={`Add ${listOf(pick.need.map((n) => n.label))} for ${formatInr(total)}`}>
-        <Typography variant="caption" weight="heavy" tone="primary">Add · {formatInr(total)}</Typography>
+      <Pressable onPress={() => add.mutate()} disabled={add.isPending} style={s.add} accessibilityRole="button" accessibilityLabel={word("common.addFor", { value: listOf(pick.need.map((n) => n.label)), total: formatInr(total) })}>
+        <Typography variant="caption" weight="heavy" tone="primary">{word("common.add6")}{formatInr(total)}</Typography>
       </Pressable>
     </View>
   );

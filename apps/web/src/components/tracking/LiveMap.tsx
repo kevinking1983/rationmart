@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 
 import { mapStyle } from "@/lib/maplibre";
 import { supabase } from "@/lib/supabase";
+import { word } from "@ration/shared/src/words";
 
 interface Props {
   orderId: string;
@@ -282,16 +283,16 @@ function TrackingMap({ destination, rider, store, pickedUp, heightClass, childre
   const button = "rounded-full border border-line bg-card/95 px-3 py-1.5 text-caption font-semibold shadow-sm hover:bg-mint";
 
   return (
-    <div className={expanded ? "fixed inset-0 z-50 flex flex-col bg-card" : "overflow-hidden rounded-card border border-line"} role={expanded ? "dialog" : undefined} aria-modal={expanded || undefined} aria-label={expanded ? "Live delivery map" : undefined}>
+    <div className={expanded ? "fixed inset-0 z-50 flex flex-col bg-card" : "overflow-hidden rounded-card border border-line"} role={expanded ? "dialog" : undefined} aria-modal={expanded || undefined} aria-label={expanded ? word("common.liveDeliveryMap") : undefined}>
       <div className={`relative w-full ${expanded ? "flex-1" : heightClass}`}>
         <div ref={container} className="absolute inset-0 bg-mint" />
         <div className="absolute left-2 top-2 flex gap-2">
-          <button type="button" className={button} onClick={() => setExpanded(!expanded)} aria-label={expanded ? "Close the full-screen map" : "Open the map full screen"}>
-            {expanded ? "✕ Close" : "⤢ Full screen"}
+          <button type="button" className={button} onClick={() => setExpanded(!expanded)} aria-label={expanded ? word("tracking.closeTheFullScreen") : word("tracking.openTheMapFull")}>
+            {expanded ? word("common.close2") : word("tracking.fullScreen")}
           </button>
           {!follow ? (
             <button type="button" className={button} onClick={() => { setFollowing(true); frame(700); }}>
-              ◎ Re-centre
+              {word("common.reCentre")}
             </button>
           ) : null}
         </div>
@@ -303,7 +304,7 @@ function TrackingMap({ destination, rider, store, pickedUp, heightClass, childre
 
 /** Who is bringing the order: name, photo, deliveries done and a call button while it is on its way. */
 function RiderCard({ info, loading }: { info: OrderRider | null; loading: boolean }) {
-  if (loading || !info) return <div className="border-t border-line bg-card px-3 py-3 text-body text-muted">Delivery partner assigned…</div>;
+  if (loading || !info) return <div className="border-t border-line bg-card px-3 py-3 text-body text-muted">{word("common.deliveryPartnerAssigned")}</div>;
   return (
     <div className="flex items-center gap-3 border-t border-line bg-card px-3 py-3">
       {info.avatar_url ? (
@@ -313,15 +314,15 @@ function RiderCard({ info, loading }: { info: OrderRider | null; loading: boolea
         <span aria-hidden className="grid h-11 w-11 place-items-center rounded-full bg-gold text-heading font-bold text-ink">{info.first_name.charAt(0).toUpperCase()}</span>
       )}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-body font-semibold">{info.first_name} is your delivery partner</p>
+        <p className="truncate text-body font-semibold">{info.first_name}{word("common.isYourDeliveryPartner")}</p>
         <p className="truncate text-caption text-muted">
-          {info.picked_up ? "Has your order and is on the way" : info.store ? `Heading to ${info.store.name} to pick up your order` : "Heading to the store to pick up your order"}
-          {info.deliveries ? ` · ${info.deliveries} ${info.deliveries === 1 ? "delivery" : "deliveries"} with RationMart` : ""}
+          {info.picked_up ? word("common.hasYourOrderAnd") : info.store ? word("common.headingToToPick", { name: info.store.name }) : word("common.headingToTheStore")}
+          {info.deliveries ? word("common.withRationmart", { deliveries: info.deliveries, value: info.deliveries === 1 ? word("common.delivery2") : word("common.deliveries") }) : ""}
         </p>
       </div>
       {info.phone ? (
-        <a href={`tel:+${info.phone.replace(/^\+/, "")}`} className="shrink-0 rounded-full bg-primary px-4 py-2 text-body font-semibold text-on-primary hover:bg-primary-dark" aria-label={`Call ${info.first_name}`}>
-          📞 Call
+        <a href={`tel:+${info.phone.replace(/^\+/, "")}`} className="shrink-0 rounded-full bg-primary px-4 py-2 text-body font-semibold text-on-primary hover:bg-primary-dark" aria-label={word("common.call", { first_name: info.first_name })}>
+          {word("tracking.call")}
         </a>
       ) : null}
     </div>

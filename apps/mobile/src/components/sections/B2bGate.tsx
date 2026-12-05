@@ -9,6 +9,7 @@ import { spacing } from "@/constants/theme";
 import { B2B_LOGIN_TEXT, useB2bAccess } from "@/lib/api/b2b";
 import { askLogin } from "@/lib/login";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 /**
  * B2B only after login and a GSTIN (decided 25 Nov 2026): a visitor is asked to log in, a login
@@ -23,20 +24,20 @@ export function B2bGate({ children }: { children?: ReactNode }) {
   const here = useBusinessDeliversHere();
   if (here === false) return <NotHereYet />;
   if (access === "ok") return <>{children}</>;
-  if (access === "loading" || here === "loading") return <ActivityIndicator color={c.primaryInk} style={{ marginTop: spacing.xxxl }} accessibilityLabel="Loading" />;
+  if (access === "loading" || here === "loading") return <ActivityIndicator color={c.primaryInk} style={{ marginTop: spacing.xxxl }} accessibilityLabel={word("common.loading")} />;
   if (access === "login") {
     return (
       <View style={styles.notice}>
         <Ionicons name="briefcase-outline" size={44} color={c.primaryInk} />
         <Typography variant="heading" center>{B2B_LOGIN_TEXT}</Typography>
-        <Button title="Log in" variant="accent" onPress={() => askLogin({ reason: B2B_LOGIN_TEXT })} />
+        <Button title={word("common.logIn")} variant="accent" onPress={() => askLogin({ reason: B2B_LOGIN_TEXT })} />
       </View>
     );
   }
   return (
     <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-      <Typography variant="title">B2B for your business</Typography>
-      <Typography tone="muted">B2B is for GST-registered businesses. Add your business details to see the wholesale shops near you.</Typography>
+      <Typography variant="title">{word("sections.b2bForYourBusiness")}</Typography>
+      <Typography tone="muted">{word("sections.b2bIsForGst")}</Typography>
       <BusinessDetailsForm />
     </ScrollView>
   );

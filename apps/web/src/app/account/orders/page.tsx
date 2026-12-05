@@ -11,6 +11,7 @@ import { Empty, Spinner, Tag, formatDate } from "@/components/ui";
 import { b2bApi, ordersApi, queryKeys } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
+import { word } from "@ration/shared/src/words";
 
 export default function OrdersPage() {
   const router = useRouter();
@@ -33,15 +34,15 @@ export default function OrdersPage() {
   return (
     <div className="mx-auto max-w-2xl py-6">
       <div className="flex items-end justify-between gap-2">
-        <PageHead title="Your orders" back="/account" />
-        {orders.data?.length ? <Link href="/account/buy-again" className="mb-4 shrink-0 rounded-xl border-[1.5px] border-primary-ink px-3 py-1.5 text-label font-extrabold text-primary-ink hover:bg-mint">Buy again</Link> : null}
+        <PageHead title={word("common.yourOrders")} back="/account" />
+        {orders.data?.length ? <Link href="/account/buy-again" className="mb-4 shrink-0 rounded-xl border-[1.5px] border-primary-ink px-3 py-1.5 text-label font-extrabold text-primary-ink hover:bg-mint">{word("common.buyAgain")}</Link> : null}
       </div>
       {pending.length ? (
         <ul className="mt-4 space-y-2">
           {pending.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-3 rounded-box border border-dashed border-primary-ink bg-mint p-4 text-body">
-              <span><b>Photo order</b> · we are building your bill ({formatDate(p.created_at)}). You will be asked to accept it here.</span>
-              <button type="button" className="shrink-0 cursor-pointer font-bold text-danger-ink underline" onClick={() => confirm("Withdraw this photo request? The shop has not made a bill from it yet, so nothing was ordered.") && cancelPhoto.mutate(p.id)}>Withdraw</button>
+              <span><b>{word("common.photoOrder")}</b>{word("common.weAreBuildingYour")}{formatDate(p.created_at)}{word("common.youWillBeAsked")}</span>
+              <button type="button" className="shrink-0 cursor-pointer font-bold text-danger-ink underline" onClick={() => confirm(word("account.withdrawThisPhotoRequest")) && cancelPhoto.mutate(p.id)}>{word("common.withdraw")}</button>
             </li>
           ))}
         </ul>
@@ -52,7 +53,7 @@ export default function OrdersPage() {
             <li key={o.id}>
               <Link href={`/account/orders/${o.id}`} className="block rounded-box border border-line bg-card p-4 hover:bg-sunken">
                 <div className="flex items-center justify-between">
-                  <span className="flex flex-wrap items-center gap-2 text-card-title font-extrabold"><Tag label={STATUS_LABEL[o.status]} tone={o.status === "cancelled" ? "danger" : isActiveStatus(o.status) ? "cream" : "mint"} />{forWhomOfKind(o.address_snapshot.kind) === "me" ? null : <span className="text-caption font-bold text-muted">For {o.address_snapshot.kind === "family" ? o.address_snapshot.for_name ?? o.address_snapshot.recipient_name : firstName(o.address_snapshot.recipient_name)}</span>}</span>
+                  <span className="flex flex-wrap items-center gap-2 text-card-title font-extrabold"><Tag label={STATUS_LABEL[o.status]} tone={o.status === "cancelled" ? "danger" : isActiveStatus(o.status) ? "cream" : "mint"} />{forWhomOfKind(o.address_snapshot.kind) === "me" ? null : <span className="text-caption font-bold text-muted">{word("common.for2")}{o.address_snapshot.kind === "family" ? o.address_snapshot.for_name ?? o.address_snapshot.recipient_name : firstName(o.address_snapshot.recipient_name)}</span>}</span>
                   <span className="text-body text-muted">{formatDate(o.created_at)}</span>
                 </div>
                 <p className="mt-1 line-clamp-2 text-body text-muted">{o.order_items.map((i) => `${i.name} × ${i.quantity}`).join(", ")}</p>
@@ -62,7 +63,7 @@ export default function OrdersPage() {
           ))}
         </ul>
       ) : (
-        <Empty title="No orders yet" body="Your orders and their live status will show up here." action="Start shopping" href="/" />
+        <Empty title={word("common.noOrdersYet")} body={word("account.yourOrdersAndTheir")} action={word("common.startShopping")} href="/" />
       )}
     </div>
   );

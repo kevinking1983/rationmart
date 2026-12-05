@@ -24,6 +24,7 @@ import { b2bOrdersApi } from "@/lib/api";
 import { env } from "@/lib/env";
 import { supabase } from "@/lib/supabase";
 import { useLocation, type DeliveryLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 /** The area the not-here-yet line names: the place's own name, or a saved address's city. */
 export const areaOf = (l: DeliveryLocation): string => (l.addressId ? l.city : l.label.split(",")[0] ?? "").trim() || l.city;
@@ -90,23 +91,23 @@ export function NotHereYet() {
 
   return (
     <div className="mx-auto max-w-xl space-y-3 py-8">
-      <h1 className="text-display font-black">No business delivery here yet.</h1>
+      <h1 className="text-display font-black">{word("b2b.noBusinessDeliveryHere")}</h1>
       <p className="text-body text-muted">{notHereYetText(where)}</p>
       {done ? (
         <Card tone="mint">
-          <p className="font-extrabold text-ink" aria-live="polite">✓ {done === "already" ? `You're already on the list for business delivery in ${area.trim()}.` : businessJoinedText(area)}</p>
+          <p className="font-extrabold text-ink" aria-live="polite">✓ {done === "already" ? word("b2b.youReAlreadyOn", { area: area.trim() }) : businessJoinedText(area)}</p>
         </Card>
       ) : (
         <Card>
           <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); submit(); }} noValidate>
             <div className="grid gap-3 sm:grid-cols-2">
-              <TextField label="Your name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="name" error={tried ? errors.name : null} />
-              <TextField label="Mobile number" prefix="+91" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel-national" maxLength={16} error={tried ? errors.phone : null} />
+              <TextField label={word("common.yourName")} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="name" error={tried ? errors.name : null} />
+              <TextField label={word("common.mobileNumber")} prefix="+91" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel-national" maxLength={16} error={tried ? errors.phone : null} />
             </div>
-            <TextField label="Business name (optional)" value={businessName} onChange={(e) => setBusinessName(e.target.value)} maxLength={120} />
+            <TextField label={word("b2b.businessNameOptional")} value={businessName} onChange={(e) => setBusinessName(e.target.value)} maxLength={120} />
             <fieldset>
-              <legend className="text-label font-semibold text-ink">Type of business (optional)</legend>
-              <div className="mt-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Type of business">
+              <legend className="text-label font-semibold text-ink">{word("b2b.typeOfBusinessOptional")}</legend>
+              <div className="mt-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label={word("b2b.typeOfBusiness")}>
                 {BUSINESS_TYPES.map((t) => {
                   const on = type === t.value;
                   return (
@@ -118,28 +119,28 @@ export function NotHereYet() {
                 })}
               </div>
             </fieldset>
-            <TextField label="Your area" value={area} onChange={(e) => setArea(e.target.value)} maxLength={60} placeholder="For example: Kondapur" error={tried ? errors.area : null} />
+            <TextField label={word("common.yourArea")} value={area} onChange={(e) => setArea(e.target.value)} maxLength={60} placeholder={word("common.forExampleKondapur")} error={tried ? errors.area : null} />
             <label className="flex items-start gap-2 text-body">
               <input type="checkbox" className="mt-1 h-4 w-4 accent-primary" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
               <span>{BUSINESS_WAITLIST_CONSENT}</span>
             </label>
-            {tried && !consent ? <p className="text-caption text-danger-ink">Tick the box to say we may message you once.</p> : null}
+            {tried && !consent ? <p className="text-caption text-danger-ink">{word("common.tickTheBoxTo")}</p> : null}
             <p className="text-caption text-muted">
-              {OPEN_WAITLIST_PRIVACY} <Link href="/privacy#waitlist" className="font-semibold text-primary-ink underline">Privacy notice</Link>
+              {OPEN_WAITLIST_PRIVACY} <Link href="/privacy#waitlist" className="font-semibold text-primary-ink underline">{word("common.privacyNotice")}</Link>
             </p>
             {checkOn ? <HumanCheck siteKey={env.turnstileSiteKey} onToken={setToken} resetKey={checkRun} action="waitlist" className="min-h-[65px]" /> : null}
-            <Button type="submit" loading={join.isPending} disabled={checkOn && !token}>Tell me when</Button>
+            <Button type="submit" loading={join.isPending} disabled={checkOn && !token}>{word("b2b.tellMeWhen")}</Button>
             {join.isError ? <p className="text-body text-danger-ink" role="alert">{describeBusinessWaitlistError(join.error)}</p> : null}
           </form>
         </Card>
       )}
       {tenMin || twoDay ? (
         <Card>
-          <p className="text-label">{tenMin && twoDay ? "10-minute and 2-day delivery are open here." : tenMin ? "10-minute delivery is open here." : "2-day delivery is open here."}</p>
-          <Button className="mt-2" variant="secondary" size="sm" onClick={() => setSection(tenMin ? "ten_min" : "two_day")}>{tenMin ? "Shop 10 min ›" : "Shop 2-day ›"}</Button>
+          <p className="text-label">{tenMin && twoDay ? word("b2b.n10MinuteAnd2") : tenMin ? word("b2b.n10MinuteDeliveryIs") : word("b2b.n2DayDeliveryIs")}</p>
+          <Button className="mt-2" variant="secondary" size="sm" onClick={() => setSection(tenMin ? "ten_min" : "two_day")}>{tenMin ? word("b2b.shop10Min") : word("b2b.shop2Day")}</Button>
         </Card>
       ) : null}
-      <Button variant="ghost" onClick={openLocation}>Change location</Button>
+      <Button variant="ghost" onClick={openLocation}>{word("common.changeLocation")}</Button>
     </div>
   );
 }

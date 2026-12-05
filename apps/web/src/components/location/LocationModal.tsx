@@ -17,6 +17,7 @@ import { useAuth } from "@/stores/auth";
 import { useLocation, type DeliveryLocation } from "@/stores/location";
 
 import { Button, Chip, Spinner, TextField } from "@/components/ui";
+import { word } from "@ration/shared/src/words";
 
 /**
  * Who the address being added is for (w-account build, 0120): the customer's own (the usual picker),
@@ -156,7 +157,7 @@ export function LocationModal() {
       if (!current) {
         const point = DEFAULT_MAP_START.point;
         const r = await maps.reverseGeocode(point).catch(() => null);
-        await setLocation(r ?? { ...point, label: "Selected location", line1: "", city: "", state: "", pincode: "" });
+        await setLocation(r ?? { ...point, label: word("location.selectedLocation"), line1: "", city: "", state: "", pincode: "" });
       }
       setMapZoom(current ? undefined : DEFAULT_MAP_START.zoom);
       setStep("confirm");
@@ -189,22 +190,22 @@ export function LocationModal() {
   const quick = stores.ten_min;
   const serviceable = status !== "resolving" && !!location && !!(quick || stores.two_day);
   const title = family
-    ? step === "pick" ? "Add your family's address" : step === "confirm" ? "Confirm their location" : "Who lives here?"
-    : step === "pick" ? "Set delivery location" : step === "confirm" ? "Confirm location" : "Save address";
+    ? step === "pick" ? word("common.addYourFamilyS") : step === "confirm" ? word("location.confirmTheirLocation") : word("location.whoLivesHere2")
+    : step === "pick" ? word("common.setDeliveryLocation") : step === "confirm" ? word("location.confirmLocation") : word("location.saveAddress");
   const ownSaved = (addresses.data ?? []).filter((a) => (family ? a.kind === "family" : true));
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-overlay p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={family ? "Add a family address" : "Set delivery location"}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-overlay p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={family ? word("location.addAFamilyAddress") : word("common.setDeliveryLocation")}>
       <div ref={box} tabIndex={-1} className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-sheet bg-page p-5 outline-none sm:rounded-sheet">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-title font-extrabold">{title}</h2>
-          <button type="button" onClick={finish} disabled={!location && !family} className="cursor-pointer rounded-lg px-2 py-1 text-muted hover:bg-sunken disabled:opacity-30" aria-label="Close">✕</button>
+          <button type="button" onClick={finish} disabled={!location && !family} className="cursor-pointer rounded-lg px-2 py-1 text-muted hover:bg-sunken disabled:opacity-30" aria-label={word("common.close")}>✕</button>
         </div>
 
         {step === "pick" ? (
           <div className="space-y-3">
-            {family ? <p className="text-caption text-muted">Find their home. They get the order; you pay, as usual.</p> : null}
-            <TextField placeholder="Search for area, street name…" value={query} onChange={(e) => setQuery(e.target.value)} autoFocus />
+            {family ? <p className="text-caption text-muted">{word("location.findTheirHomeThey")}</p> : null}
+            <TextField placeholder={word("location.searchForAreaStreetName")} value={query} onChange={(e) => setQuery(e.target.value)} autoFocus />
             {suggestions.length > 0 && query.trim().length >= 3 ? (
               <ul className="divide-y divide-line-soft rounded-box border border-line bg-card">
                 {suggestions.map((s) => (
@@ -222,22 +223,22 @@ export function LocationModal() {
                   <button type="button" onClick={() => detectLocation().then((ok) => ok && setStep("confirm"))} disabled={busy || status === "resolving"} className="flex w-full cursor-pointer items-center gap-3 rounded-box border border-line bg-card p-3 text-left hover:bg-mint">
                     <span className="grid h-9 w-9 place-items-center rounded-full bg-mint text-primary-ink">{status === "resolving" ? <Spinner className="h-4 w-4" /> : "➤"}</span>
                     <span>
-                      <span className="block font-bold text-primary-ink">Use my current location</span>
-                      <span className="block text-caption text-muted">Using the browser location</span>
+                      <span className="block font-bold text-primary-ink">{word("common.useMyCurrentLocation")}</span>
+                      <span className="block text-caption text-muted">{word("location.usingTheBrowserLocation")}</span>
                     </span>
                   </button>
                 )}
                 <button type="button" onClick={() => void pickOnMap()} disabled={busy || status === "resolving"} className="flex w-full cursor-pointer items-center gap-3 rounded-box border border-line bg-card p-3 text-left hover:bg-mint">
                   <span className="grid h-9 w-9 place-items-center rounded-full bg-mint text-primary-ink" aria-hidden>{busy ? <Spinner className="h-4 w-4" /> : "⌖"}</span>
                   <span>
-                    <span className="block font-bold text-primary-ink">Pick on the map</span>
-                    <span className="block text-caption text-muted">Drag the pin to {family ? "their" : "your"} door</span>
+                    <span className="block font-bold text-primary-ink">{word("location.pickOnTheMap")}</span>
+                    <span className="block text-caption text-muted">{word("location.dragThePinTo")}{family ? word("common.their2") : word("location.your")}{word("location.door")}</span>
                   </span>
                 </button>
                 {error ? <p className="text-caption text-danger-ink">{error}</p> : null}
                 {ownSaved.length ? (
                   <div>
-                    <p className="mb-1 text-small font-extrabold tracking-wide text-muted">{family ? "YOUR FAMILY'S ADDRESSES" : "SAVED ADDRESSES"}</p>
+                    <p className="mb-1 text-small font-extrabold tracking-wide text-muted">{family ? word("location.yourFamilySAddresses") : word("location.savedAddresses")}</p>
                     <ul className="divide-y divide-line-soft rounded-box border border-line bg-card">
                       {ownSaved.map((a) => (
                         <li key={a.id}>
@@ -251,7 +252,7 @@ export function LocationModal() {
                     </ul>
                   </div>
                 ) : null}
-                {!userId ? <p className="text-caption text-muted">Nothing is saved until you log in. Log in to save addresses for faster checkout; your cart comes with you.</p> : null}
+                {!userId ? <p className="text-caption text-muted">{word("location.nothingIsSavedUntil")}</p> : null}
               </>
             )}
           </div>
@@ -268,19 +269,19 @@ export function LocationModal() {
               <OpeningSoonNotice className="rounded-box bg-mint p-3 text-body" at={{ lat: location.lat, lng: location.lng, label: location.label, pincode: location.pincode }} />
             ) : (
             <div className={`rounded-box p-3 text-body ${serviceable ? "bg-mint" : "bg-danger-tint"}`}>
-              {status === "resolving" ? "Checking if we deliver here…" : serviceable && soon ? <><b className="text-mint-ink">{openingSoonLine({ city: soonCity })}.</b> You can try ordering here before we open.</> : serviceable ? <><b className="text-mint-ink">We deliver here.</b> {quick ? `10-minute delivery from ${quick.name}` : "10-minute delivery is not here yet"}{stores.two_day ? " · 2-day delivery" : ""}</> : <><b className="text-danger-ink">Not serviceable yet.</b> Try another location.</>}
+              {status === "resolving" ? word("location.checkingIfWeDeliver") : serviceable && soon ? <><b className="text-mint-ink">{openingSoonLine({ city: soonCity })}.</b>{word("location.youCanTryOrdering")}</> : serviceable ? <><b className="text-mint-ink">{word("location.weDeliverHere2")}</b> {quick ? word("location.n10MinuteDeliveryFrom", { name: quick.name }) : word("location.n10MinuteDeliveryIs")}{stores.two_day ? word("location.n2DayDelivery") : ""}</> : <><b className="text-danger-ink">{word("location.notServiceableYet2")}</b>{word("location.tryAnotherLocation")}</>}
               {status !== "resolving" && !serviceable ? <AreaWaitlist at={{ lat: location.lat, lng: location.lng, label: location.label, pincode: location.pincode }} /> : null}
             </div>
             )}
             {family ? (
-              <Button variant="accent" full disabled={!serviceable || !userId} onClick={() => setStep("save")}>Next: who lives here</Button>
+              <Button variant="accent" full disabled={!serviceable || !userId} onClick={() => setStep("save")}>{word("location.nextWhoLivesHere")}</Button>
             ) : (
               <div className="flex flex-col gap-2 sm:flex-row">
-                <Button variant="secondary" full disabled={!serviceable || !userId} onClick={() => setStep("save")}>Save as address</Button>
-                <Button variant="accent" full disabled={!serviceable} onClick={finish}>Deliver here</Button>
+                <Button variant="secondary" full disabled={!serviceable || !userId} onClick={() => setStep("save")}>{word("location.saveAsAddress")}</Button>
+                <Button variant="accent" full disabled={!serviceable} onClick={finish}>{word("location.deliverHere")}</Button>
               </div>
             )}
-            <Button variant="ghost" full onClick={() => setStep("pick")}>Change location</Button>
+            <Button variant="ghost" full onClick={() => setStep("pick")}>{word("common.changeLocation")}</Button>
           </div>
         ) : null}
 
@@ -297,21 +298,21 @@ export function LocationModal() {
             }}
           >
             <p className="text-body text-muted">{location.line1}</p>
-            {family ? <TextField label="Who lives here" name="for_name" placeholder="Amma & Nanna" maxLength={60} value={form.for_name} onChange={(e) => setForm({ ...form, for_name: e.target.value })} autoFocus /> : null}
-            <TextField label="House / Flat / Building" name="line1" value={form.line1} onChange={(e) => setForm({ ...form, line1: e.target.value })} required autoFocus={!family} />
+            {family ? <TextField label={word("location.whoLivesHere")} name="for_name" placeholder={word("location.ammaNanna")} maxLength={60} value={form.for_name} onChange={(e) => setForm({ ...form, for_name: e.target.value })} autoFocus /> : null}
+            <TextField label={word("common.houseFlatBuilding")} name="line1" value={form.line1} onChange={(e) => setForm({ ...form, line1: e.target.value })} required autoFocus={!family} />
             <FloorLift floor={form.floor} lift={form.lift} onFloor={(n) => setForm({ ...form, floor: n, lift: n === 0 ? null : form.lift })} onLift={(v) => setForm({ ...form, lift: v })} />
-            <TextField label="Landmark (optional)" name="landmark" value={form.landmark} onChange={(e) => setForm({ ...form, landmark: e.target.value })} />
-            <TextField label={family ? "Who takes the order" : "Receiver name"} name="recipient_name" value={form.recipient_name} onChange={(e) => setForm({ ...form, recipient_name: e.target.value })} placeholder={family ? "Nanna" : profile?.full_name ?? ""} maxLength={60} />
-            <TextField label={family ? "Their phone (the delivery partner calls it)" : "Receiver phone"} name="recipient_phone" prefix="+91" inputMode="numeric" maxLength={10} value={form.recipient_phone} onChange={(e) => setForm({ ...form, recipient_phone: e.target.value.replace(/\D/g, "") })} placeholder={family ? "98765 43210" : (profile?.phone ?? "").replace(/^\+?91/, "")} />
+            <TextField label={word("common.landmarkOptional")} name="landmark" value={form.landmark} onChange={(e) => setForm({ ...form, landmark: e.target.value })} />
+            <TextField label={family ? word("location.whoTakesTheOrder") : word("location.receiverName")} name="recipient_name" value={form.recipient_name} onChange={(e) => setForm({ ...form, recipient_name: e.target.value })} placeholder={family ? word("location.nanna") : profile?.full_name ?? ""} maxLength={60} />
+            <TextField label={family ? word("location.theirPhoneTheDelivery") : word("location.receiverPhone")} name="recipient_phone" prefix="+91" inputMode="numeric" maxLength={10} value={form.recipient_phone} onChange={(e) => setForm({ ...form, recipient_phone: e.target.value.replace(/\D/g, "") })} placeholder={family ? "98765 43210" : (profile?.phone ?? "").replace(/^\+?91/, "")} />
             {family ? null : (
-              <div className="flex gap-2" role="group" aria-label="Save as">
+              <div className="flex gap-2" role="group" aria-label={word("location.saveAs")}>
                 {(["home", "work", "other"] as const).map((l) => (
                   <Chip key={l} selected={form.label === l} onClick={() => setForm({ ...form, label: l })} className="capitalize">{l}</Chip>
                 ))}
               </div>
             )}
             {formError ? <p className="text-caption text-danger-ink" role="alert">{formError}</p> : null}
-            <Button type="submit" variant="accent" full loading={save.isPending}>{family ? (mode.deliver ? "Save and deliver to them" : "Save their address") : "Save and deliver here"}</Button>
+            <Button type="submit" variant="accent" full loading={save.isPending}>{family ? (mode.deliver ? word("location.saveAndDeliverTo") : word("location.saveTheirAddress")) : word("location.saveAndDeliverHere")}</Button>
           </form>
         ) : null}
       </div>

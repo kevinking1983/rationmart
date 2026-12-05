@@ -7,6 +7,7 @@ import { useSectionStatus } from "@/lib/api/sections";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -40,12 +41,12 @@ export function DeliveryHeader({ business = null }: {
   const soonLine = openingSoon && soon && section !== "b2b" ? openingSoonLine(soon) : null;
   const eta = section === "two_day" ? "2 days, in your slot" : section === "b2b" ? (store?.name ?? "—") : store ? promiseLabel(store) : "—";
   // B2B names the chosen wholesale shop; with none chosen yet the home screen lists them.
-  const eyebrow = section === "b2b" && location ? (store ? "Wholesale from" : "B2B · choose a shop") : status === "ready" ? "Delivery in" : status === "unserviceable" ? (openingSoon ? "Opening soon" : "Not serviceable") : "Set your location";
+  const eyebrow = section === "b2b" && location ? (store ? word("home.wholesaleFrom") : word("home.b2bChooseAShop")) : status === "ready" ? word("home.deliveryIn") : status === "unserviceable" ? (openingSoon ? word("common.openingSoon") : word("common.notServiceable")) : word("home.setYourLocation");
   const hello = firstName ? `Hi ${firstName}` : null;
-  const tagline = soonLine ?? sectionStatus?.tagline ?? (section === "two_day" ? "Bigger shops, delivered in your slot" : "Groceries in 10 minutes");
+  const tagline = soonLine ?? sectionStatus?.tagline ?? (section === "two_day" ? word("home.biggerShopsDeliveredIn") : word("home.groceriesIn10Minutes"));
 
   const account = (
-    <Pressable onPress={() => router.navigate("/(tabs)/account")} hitSlop={6} style={s.avatar} accessibilityRole="button" accessibilityLabel="Account">
+    <Pressable onPress={() => router.navigate("/(tabs)/account")} hitSlop={6} style={s.avatar} accessibilityRole="button" accessibilityLabel={word("common.account")}>
       <Ionicons name="person-outline" size={18} color={c.onPrimary} />
     </Pressable>
   );
@@ -56,7 +57,7 @@ export function DeliveryHeader({ business = null }: {
     return (
       <View style={s.wrap}>
         <View style={s.address} accessible accessibilityRole="header">
-          <Text style={s.eyebrow} numberOfLines={1}>{hello ? tagline.toUpperCase() : "RATIONMART"}</Text>
+          <Text style={s.eyebrow} numberOfLines={1}>{hello ? tagline.toUpperCase() : word("home.rationmart")}</Text>
           <Text style={s.title} numberOfLines={1}>{hello ?? tagline}</Text>
         </View>
         {account}
@@ -72,7 +73,7 @@ export function DeliveryHeader({ business = null }: {
         onPress={() => router.push("/location")}
         style={s.address}
         accessibilityRole="button"
-        accessibilityLabel={location ? `${soonLine ?? `${eyebrow} ${status === "ready" ? eta : ""}`}. ${business ? `${business.name}. ` : ""}Delivering to ${location.label}. Change location` : "Choose a delivery address"}
+        accessibilityLabel={location ? word("home.deliveringToChangeLocation", { value: soonLine ?? `${eyebrow} ${status === "ready" ? eta : ""}`, value2: business ? `${business.name}. ` : "", label: location.label }) : word("common.chooseADeliveryAddress")}
       >
         <View style={s.eyebrowRow}>
           <Text style={s.eyebrow} numberOfLines={1}>{business?.line ? line1 : `${line1} · ${where}`}</Text>

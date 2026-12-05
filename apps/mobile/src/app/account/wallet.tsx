@@ -13,6 +13,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 interface WalletTx {
   id: string;
@@ -55,14 +56,14 @@ export default function WalletScreen() {
   if (!walletOn) {
     return (
       <Screen edges={["bottom"]}>
-        <Stack.Screen options={{ title: "Payments and refunds" }} />
+        <Stack.Screen options={{ title: word("account.paymentsAndRefunds") }} />
         <Card style={{ marginTop: spacing.sm }}>
-          <Typography variant="cardTitle">How you pay</Typography>
-          <Typography variant="caption" tone="muted">You choose at checkout for each order: online (UPI, card or net banking) or cash on delivery, as offered for your order.</Typography>
+          <Typography variant="cardTitle">{word("account.howYouPay")}</Typography>
+          <Typography variant="caption" tone="muted">{word("account.youChooseAtCheckout")}</Typography>
         </Card>
         <Card style={{ marginTop: spacing.md }}>
-          <Typography variant="cardTitle">Refunds</Typography>
-          <Typography variant="caption" tone="muted">Refunds go back to how you paid: your UPI, card or bank. For an order paid in cash, support sends the refund by bank or UPI transfer.</Typography>
+          <Typography variant="cardTitle">{word("common.refunds")}</Typography>
+          <Typography variant="caption" tone="muted">{word("account.refundsGoBackTo")}</Typography>
         </Card>
       </Screen>
     );
@@ -70,20 +71,20 @@ export default function WalletScreen() {
 
   return (
     <Screen padded={false} edges={["bottom"]}>
-      <Stack.Screen options={{ title: "Wallet" }} />
+      <Stack.Screen options={{ title: word("account.wallet") }} />
       <View style={styles.balance}>
-        <Typography variant="caption" tone="onDark" style={{ opacity: 0.8 }}>AVAILABLE BALANCE</Typography>
+        <Typography variant="caption" tone="onDark" style={{ opacity: 0.8 }}>{word("account.availableBalance")}</Typography>
         <Typography variant="display" tone="onDark">{formatInr(balance)}</Typography>
-        <Typography variant="caption" tone="onDark" style={{ opacity: 0.8 }}>Use it at checkout by choosing RationMart wallet.</Typography>
+        <Typography variant="caption" tone="onDark" style={{ opacity: 0.8 }}>{word("account.useItAtCheckout")}</Typography>
         <Typography variant="caption" tone="onDark" style={{ opacity: 0.8 }}>{WALLET_STORE_CREDIT}</Typography>
       </View>
       <RefundDefault />
       {tx.isLoading ? (
-        <ActivityIndicator color={c.primaryInk} style={{ marginTop: spacing.xl }} accessibilityLabel="Loading" />
+        <ActivityIndicator color={c.primaryInk} style={{ marginTop: spacing.xl }} accessibilityLabel={word("common.loading")} />
       ) : tx.isError ? (
         <View style={{ marginTop: spacing.xl, gap: spacing.md, alignItems: "center", paddingHorizontal: spacing.lg }}>
-          <Typography tone="muted" center>Could not load your wallet history.</Typography>
-          <Button title="Try again" onPress={() => void tx.refetch()} />
+          <Typography tone="muted" center>{word("account.couldNotLoadYourWallet")}</Typography>
+          <Button title={word("common.tryAgain")} onPress={() => void tx.refetch()} />
         </View>
       ) : (
         <FlatList
@@ -99,7 +100,7 @@ export default function WalletScreen() {
               <Typography variant="label" weight="bold" tone={item.amount >= 0 ? "success" : "default"}>{item.amount >= 0 ? "+" : "-"}{formatInr(Math.abs(item.amount))}</Typography>
             </View>
           )}
-          ListEmptyComponent={<Typography tone="muted" center style={{ marginTop: spacing.xl }}>No wallet activity yet.</Typography>}
+          ListEmptyComponent={<Typography tone="muted" center style={{ marginTop: spacing.xl }}>{word("common.noWalletActivityYet")}</Typography>}
         />
       )}
     </Screen>
@@ -124,15 +125,15 @@ function RefundDefault() {
     <View style={styles.settings}>
       <OptionCard
         icon="wallet-outline"
-        title="Use my wallet by default"
-        subtitle={on ? "Automatic refunds (missing items, cancellations, failed deliveries) come here at once" : "Off: automatic refunds go back to how you paid"}
+        title={word("common.useMyWalletBy")}
+        subtitle={on ? word("account.automaticRefundsMissingItems") : word("account.offAutomaticRefundsGo")}
         selected={on}
         disabled={!prefs.data || save.isPending}
         onPress={() => set(!on)}
-        right={<Switch value={on} onValueChange={set} disabled={!prefs.data || save.isPending} accessibilityLabel="Use my wallet by default" trackColor={{ true: c.primaryInk }} />}
+        right={<Switch value={on} onValueChange={set} disabled={!prefs.data || save.isPending} accessibilityLabel={word("common.useMyWalletBy")} trackColor={{ true: c.primaryInk }} />}
       />
-      <Typography variant="caption" tone="muted">For a help request you are always asked.{current.refund_to_set_at ? ` Chosen on ${day(current.refund_to_set_at)}.` : ""}</Typography>
-      {save.isError ? <Typography variant="caption" tone="danger">{describeWalletError(save.error) ? WALLET_OFF_CUSTOMER : "Could not save your choice. Check your connection."}</Typography> : null}
+      <Typography variant="caption" tone="muted">{word("account.forAHelpRequest")}{current.refund_to_set_at ? word("account.chosenOn", { refund_to_set_at: day(current.refund_to_set_at) }) : ""}</Typography>
+      {save.isError ? <Typography variant="caption" tone="danger">{describeWalletError(save.error) ? WALLET_OFF_CUSTOMER : word("account.couldNotSaveYour")}</Typography> : null}
     </View>
   );
 }

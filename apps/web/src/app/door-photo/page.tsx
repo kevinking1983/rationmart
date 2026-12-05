@@ -4,6 +4,7 @@ import { DOOR_PHOTO_BUCKET } from "@ration/api";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { supabase } from "@/lib/supabase";
+import { word } from "@ration/shared/src/words";
 
 // morning build (0144): the delivery app's photo at the door. The app has no camera module of its
 // own (no new native module), so it opens this page in the phone's browser with a one-time upload
@@ -71,24 +72,24 @@ export default function DoorPhotoPage() {
 
   return (
     <div className="mx-auto max-w-md space-y-4 px-4 py-8 text-center">
-      <h1 className="text-display font-black">Photo at the door</h1>
+      <h1 className="text-display font-black">{word("doorPhoto.photoAtTheDoor")}</h1>
       {ticket === undefined ? null : !ticket ? (
-        <p className="text-muted">This link has no photo to take. Go back to the delivery app and tap Take the photo at the door again.</p>
+        <p className="text-muted">{word("doorPhoto.thisLinkHasNo")}</p>
       ) : state === "saved" ? (
         <>
-          <p className="text-mint-ink font-bold">Photo saved.</p>
-          {ticket.back ? <button type="button" className="h-12 w-full cursor-pointer rounded-xl bg-primary font-extrabold text-on-primary" onClick={() => back(true)}>Back to the delivery app</button> : <p className="text-muted">Go back to the delivery app.</p>}
+          <p className="text-mint-ink font-bold">{word("doorPhoto.photoSaved")}</p>
+          {ticket.back ? <button type="button" className="h-12 w-full cursor-pointer rounded-xl bg-primary font-extrabold text-on-primary" onClick={() => back(true)}>{word("doorPhoto.backToTheDelivery")}</button> : <p className="text-muted">{word("doorPhoto.goBackToThe")}</p>}
         </>
       ) : (
         <>
-          <p className="text-muted">Leave the bag at the door. No doorbell, no code. Take one clear photo of the bag at the door.</p>
+          <p className="text-muted">{word("doorPhoto.leaveTheBagAt")}</p>
           <input ref={input} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => void upload(e.target.files?.[0])} />
           <button type="button" disabled={state === "saving"} onClick={() => input.current?.click()}
             className="h-14 w-full cursor-pointer rounded-xl bg-primary text-title font-extrabold text-on-primary disabled:opacity-50">
-            {state === "saving" ? "Saving the photo…" : "Take the photo"}
+            {state === "saving" ? word("doorPhoto.savingThePhoto") : word("doorPhoto.takeThePhoto")}
           </button>
-          {state === "failed" ? <p className="text-danger-ink" role="status">The photo was not saved. Check the connection and take it again; if it keeps failing, go back and tap Take the photo again.</p> : null}
-          {ticket.back ? <button type="button" className="cursor-pointer font-bold text-primary-ink underline" onClick={() => back(false)}>Back without a photo</button> : null}
+          {state === "failed" ? <p className="text-danger-ink" role="status">{word("doorPhoto.thePhotoWasNot")}</p> : null}
+          {ticket.back ? <button type="button" className="cursor-pointer font-bold text-primary-ink underline" onClick={() => back(false)}>{word("doorPhoto.backWithoutAPhoto")}</button> : null}
         </>
       )}
     </div>

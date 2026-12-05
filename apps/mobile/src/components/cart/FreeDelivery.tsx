@@ -6,6 +6,7 @@ import { Typography } from "@/components/ui";
 import { makeStyles, useTheme } from "@/lib/theme";
 
 import { freeDelivery } from "./checkoutRules";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -35,7 +36,7 @@ export function FreeDelivery({ subtotal, fees, promise, items, deliveryFee }: {
   const byFees = fees ? freeDelivery(subtotal, fees) : ({ kind: "none" } as const);
   const state = byFees.kind === "short" && deliveryFee === 0 && fees ? ({ kind: "unlocked", fee: fees.delivery_fee } as const) : byFees;
   const count = `${items} ${items === 1 ? "item" : "items"}`;
-  const title = state.kind === "unlocked" ? "Free delivery unlocked" : state.kind === "short" ? `Add ${formatInr(state.more)} more for free delivery` : promise;
+  const title = state.kind === "unlocked" ? word("common.freeDeliveryUnlocked") : state.kind === "short" ? word("cart.addMoreForFree", { more: formatInr(state.more) }) : promise;
   const sub = state.kind === "none" ? count : `${promise} · ${count}`;
   return (
     <View style={s.box} accessibilityLiveRegion="polite">

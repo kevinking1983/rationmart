@@ -10,6 +10,7 @@ import { colors, spacing } from "@/constants/theme";
 import { useB2bAccess } from "@/lib/api/b2b";
 import { useCategories } from "@/lib/categories";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 export default function CategoriesScreen() {
   const { width } = useWindowDimensions();
@@ -30,15 +31,15 @@ export default function CategoriesScreen() {
 
   return (
     <Screen padded={false}>
-      <Typography variant="title" style={styles.title} accessibilityRole="header">All categories</Typography>
+      <Typography variant="title" style={styles.title} accessibilityRole="header">{word("categories.allCategories")}</Typography>
       {b2bClosed ? (
         <B2bGate />
       ) : categories.isLoading ? (
-        <ActivityIndicator color={colors.primary} accessibilityLabel="Loading" />
+        <ActivityIndicator color={colors.primary} accessibilityLabel={word("common.loading")} />
       ) : categories.isError ? (
         <View style={styles.notice}>
-          <Typography tone="muted" center>Could not load categories. Check your internet connection.</Typography>
-          <Button title="Try again" onPress={() => void categories.refetch()} />
+          <Typography tone="muted" center>{word("common.couldNotLoadCategories")}</Typography>
+          <Button title={word("common.tryAgain")} onPress={() => void categories.refetch()} />
         </View>
       ) : (
         <ScrollView

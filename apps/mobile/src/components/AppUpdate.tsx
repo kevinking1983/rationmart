@@ -12,6 +12,7 @@ import { radius, shadow, spacing } from "@/constants/theme";
 import { launchApi, updateNeed, type AppStatus } from "@/lib/api/launch";
 import { env } from "@/lib/env";
 import { makeStyles } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 /** This copy's version (app.json "version"; every build so far says 0.1.0). */
 export const APP_VERSION = Constants.expoConfig?.version ?? null;
@@ -74,10 +75,10 @@ export function UpdateRequired({ status }: { status: AppStatus }) {
   const styles = useStyles();
   return (
     <Screen edges={["top", "bottom"]} style={styles.required}>
-      <Typography variant="title" center>Please update</Typography>
-      <Typography tone="muted" center>{status.message ?? "This version of the app no longer works. Update it to carry on."}</Typography>
-      {status.update_url ? <Button title="Update" variant="accent" size="lg" fullWidth onPress={() => openUpdate(status)} style={{ marginTop: spacing.lg }} /> : null}
-      {APP_BUILD ? <Typography variant="caption" tone="muted" center>You have build {APP_BUILD}{APP_VERSION ? ` (version ${APP_VERSION})` : ""}.</Typography> : null}
+      <Typography variant="title" center>{word("appUpdate.pleaseUpdate")}</Typography>
+      <Typography tone="muted" center>{status.message ?? word("appUpdate.thisVersionOfThe")}</Typography>
+      {status.update_url ? <Button title={word("appUpdate.update")} variant="accent" size="lg" fullWidth onPress={() => openUpdate(status)} style={{ marginTop: spacing.lg }} /> : null}
+      {APP_BUILD ? <Typography variant="caption" tone="muted" center>{word("appUpdate.youHaveBuild")}{APP_BUILD}{APP_VERSION ? word("appUpdate.version", { APP_VERSION }) : ""}.</Typography> : null}
     </Screen>
   );
 }
@@ -177,16 +178,16 @@ export function UpdateBanners({ status, consoleNotice }: { status: AppStatus | n
   };
   const content =
     banner === "restart"
-      ? { title: "An update is ready", caption: "Restart the app to use it. It takes a moment.", action: "Restart now", onPress: () => void restart() }
+      ? { title: word("appUpdate.anUpdateIsReady"), caption: word("appUpdate.restartTheAppTo"), action: word("appUpdate.restartNow"), onPress: () => void restart() }
       : banner === "download" && newBuild
-        ? { title: "A new version is available", caption: "Download it and install it over this app. Your login and orders stay.", action: "Update", onPress: () => openUrl(buildDownloadUrl(env.siteUrl, newBuild)) }
-        : { title: "A new version is ready", caption: status?.message ?? null, action: status?.update_url ? "Update" : null, onPress: () => openUrl(status?.update_url ?? null) };
+        ? { title: word("appUpdate.aNewVersionIs"), caption: word("appUpdate.downloadItAndInstall"), action: word("appUpdate.update"), onPress: () => openUrl(buildDownloadUrl(env.siteUrl, newBuild)) }
+        : { title: word("appUpdate.aNewVersionIsReady"), caption: status?.message ?? null, action: status?.update_url ? word("appUpdate.update") : null, onPress: () => openUrl(status?.update_url ?? null) };
   return (
     <View style={[styles.notice, { top: insets.top + spacing.sm }]} accessibilityLiveRegion="polite">
       <Typography variant="label" weight="semibold">{content.title}</Typography>
       {content.caption ? <Typography variant="caption" tone="muted">{content.caption}</Typography> : null}
       <View style={styles.row}>
-        <Button title="Not now" variant="ghost" size="sm" onPress={close} disabled={restarting} />
+        <Button title={word("common.notNow")} variant="ghost" size="sm" onPress={close} disabled={restarting} />
         {content.action ? <Button title={content.action} variant="primary" size="sm" onPress={content.onPress} loading={restarting} /> : null}
       </View>
     </View>

@@ -9,6 +9,7 @@ import { accountKeys, familyCartApi } from "@/lib/api/myAccount";
 import { askLogin } from "@/lib/login";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles(() =>
   StyleSheet.create({
@@ -54,10 +55,10 @@ export default function JoinFamilyScreen() {
       <Screen padded={false} edges={["bottom"]}>
         <View style={s.wrap}>
           <Card style={s.card}>
-            <Typography variant="title">You&apos;re invited to a family cart</Typography>
-            <Typography tone="muted">Everyone at home adds what they need; one person checks and pays. Log in with your phone number to join.</Typography>
-            <Button title="Log in to join" variant="accent" fullWidth
-              onPress={() => askLogin({ next: code ? { pathname: "/family/join", params: { code } } : "/family", reason: "Log in to join your family cart." })} />
+            <Typography variant="title">{word("family.youReInvitedTo")}</Typography>
+            <Typography tone="muted">{word("family.everyoneAtHomeAdds")}</Typography>
+            <Button title={word("family.logInToJoin")} variant="accent" fullWidth
+              onPress={() => askLogin({ next: code ? { pathname: "/family/join", params: { code } } : "/family", reason: word("family.logInToJoinYour") })} />
           </Card>
         </View>
       </Screen>
@@ -69,29 +70,29 @@ export default function JoinFamilyScreen() {
     <Screen padded={false} edges={["bottom"]}>
       <View style={s.wrap}>
         {preview.isLoading ? (
-          <ActivityIndicator color={c.primaryInk} style={{ marginTop: 32 }} accessibilityLabel="Loading" />
+          <ActivityIndicator color={c.primaryInk} style={{ marginTop: 32 }} accessibilityLabel={word("common.loading")} />
         ) : preview.isError || !p ? (
           <Card style={s.card}>
             <Typography tone="muted">{describeFamilyCartError(preview.error)}</Typography>
-            <Button title="Try again" variant="secondary" onPress={() => void preview.refetch()} />
+            <Button title={word("common.tryAgain")} variant="secondary" onPress={() => void preview.refetch()} />
           </Card>
         ) : p.status === "ok" ? (
           <Card style={s.card}>
             {p.payer ? <FamilyFaces members={[{ member_id: "payer", first_name: p.payer, role: "payer", joined_at: "", me: false }]} /> : null}
-            <Typography variant="title">{p.payer ? `${p.payer} invited you` : "You're invited"}</Typography>
+            <Typography variant="title">{p.payer ? word("family.invitedYou2", { payer: p.payer }) : word("family.youReInvited")}</Typography>
             <Typography tone="muted">
-              Join the family cart to add what you need at home, with a note if it helps. {p.payer ?? "The person who invited you"} checks the list and orders.
-              {p.members ? ` ${p.members} ${p.members === 1 ? "person is" : "people are"} in it now.` : ""}
+              {word("family.joinTheFamilyCartTo")}{p.payer ?? word("family.thePersonWhoInvited")}{word("family.checksTheListAndOrders")}
+              {p.members ? word("family.inItNow", { members: p.members, value: p.members === 1 ? word("family.personIs") : word("family.peopleAre") }) : ""}
             </Typography>
-            <Typography variant="small" tone="muted">The family sees your first name only.</Typography>
+            <Typography variant="small" tone="muted">{word("family.theFamilySeesYour")}</Typography>
             {join.isError ? <Typography variant="caption" tone="danger">{describeFamilyCartError(join.error)}</Typography> : null}
-            <Button title="Join the family cart" fullWidth loading={join.isPending} onPress={() => join.mutate()} />
-            <Button title="Not now" variant="ghost" fullWidth onPress={() => router.replace("/(tabs)")} />
+            <Button title={word("family.joinTheFamilyCart")} fullWidth loading={join.isPending} onPress={() => join.mutate()} />
+            <Button title={word("common.notNow")} variant="ghost" fullWidth onPress={() => router.replace("/(tabs)")} />
           </Card>
         ) : (
           <Card style={s.card}>
             <Typography variant="cardTitle">{NOT_OK[p.status]}</Typography>
-            <Button title={p.status === "member" || p.status === "in_another" ? "Open my family cart" : "Back to the shop"} variant="secondary" fullWidth
+            <Button title={p.status === "member" || p.status === "in_another" ? word("family.openMyFamilyCart") : word("family.backToTheShop")} variant="secondary" fullWidth
               onPress={() => router.replace(p.status === "member" || p.status === "in_another" ? "/family" : "/(tabs)")} />
           </Card>
         )}

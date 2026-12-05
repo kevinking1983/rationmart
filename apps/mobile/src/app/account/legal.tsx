@@ -11,6 +11,7 @@ import { useCompany } from "@/lib/api/company";
 import { useWalletOn } from "@/lib/api/wallet";
 import { useLocation } from "@/stores/location";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 /**
  * Terms, privacy, refunds and shipping: the same drafts as the website (packages/shared/src/legal.ts),
@@ -29,23 +30,23 @@ function PolicyList() {
   const open = (key: LegalPageKey) => router.push({ pathname: "/account/legal", params: { page: key } });
   return (
     <Screen padded={false} edges={["bottom"]}>
-      <Stack.Screen options={{ title: "Terms and privacy" }} />
+      <Stack.Screen options={{ title: word("account.termsAndPrivacy") }} />
       <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
-        <Group label="Policies">
-          <SettingRow title="Terms of service" onPress={() => open("terms")} />
-          <SettingRow title="Privacy policy" subtitle="What we keep and why" onPress={() => open("privacy")} />
-          <SettingRow title="Refunds and cancellations" onPress={() => open("refunds")} />
-          <SettingRow title="Shipping and delivery" onPress={() => open("shipping")} />
+        <Group label={word("common.policies")}>
+          <SettingRow title={word("common.termsOfService")} onPress={() => open("terms")} />
+          <SettingRow title={word("common.privacyPolicy2")} subtitle={word("account.whatWeKeepAnd")} onPress={() => open("privacy")} />
+          <SettingRow title={word("account.refundsAndCancellations")} onPress={() => open("refunds")} />
+          <SettingRow title={word("common.shippingAndDelivery")} onPress={() => open("shipping")} />
         </Group>
-        <Group label="Grievance officer">
+        <Group label={word("account.grievanceOfficer")}>
           <SettingRow
-            title="Raise a complaint"
-            subtitle={`${grievance ?? `Write to ${company.supportEmail}.`} We acknowledge within 48 hours and resolve within one month.`}
+            title={word("account.raiseAComplaint")}
+            subtitle={word("account.weAcknowledgeWithin48", { value: grievance ?? word("account.writeTo", { supportEmail: company.supportEmail }) })}
             onPress={() => router.push("/account/support")}
           />
         </Group>
-        <Group label="Company">
-          <SettingRow title={`About ${company.brand}`} subtitle={companyLineOf(company)} onPress={() => router.push("/account/about")} />
+        <Group label={word("common.company")}>
+          <SettingRow title={word("common.about2", { brand: company.brand })} subtitle={companyLineOf(company)} onPress={() => router.push("/account/about")} />
         </Group>
       </ScrollView>
     </Screen>
@@ -67,7 +68,7 @@ function LegalPageView({ page }: { page: LegalPageKey }) {
         <Typography variant="label" weight="semibold" style={{ color: c.goldInk }}>{LEGAL_DRAFT_NOTE}</Typography>
       </View>
       {soon?.on ? <Typography variant="label" weight="semibold" style={{ marginBottom: spacing.md }}>{launchingSoonLine(soon)}</Typography> : null}
-      <Typography variant="caption" tone="muted" style={{ marginBottom: spacing.md }}>Last updated {p.updated}.</Typography>
+      <Typography variant="caption" tone="muted" style={{ marginBottom: spacing.md }}>{word("common.lastUpdated")}{p.updated}.</Typography>
       {p.sections.map((s, i) => (
         <View key={i} style={{ marginBottom: spacing.md, gap: spacing.sm }}>
           {s.heading ? <Typography variant="heading" accessibilityRole="header">{s.heading}</Typography> : null}

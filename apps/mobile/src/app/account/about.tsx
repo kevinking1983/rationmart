@@ -9,6 +9,7 @@ import { radius, spacing } from "@/constants/theme";
 import { useCompany } from "@/lib/api/company";
 import { makeStyles } from "@/lib/theme";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 /** About RationMart: the brand line and the company details (Console > Company), open to visitors too. */
 export default function AboutScreen() {
@@ -18,18 +19,18 @@ export default function AboutScreen() {
   const tm = trademarkNoteOf(company);
   return (
     <Screen scroll edges={["bottom"]}>
-      <Stack.Screen options={{ title: `About ${company.brand}` }} />
+      <Stack.Screen options={{ title: word("common.about2", { brand: company.brand }) }} />
       <Typography variant="title">{brandMark(company)}</Typography>
       <Typography style={{ marginTop: spacing.sm }}>
         {/* Honest while Opening soon (waitlist build): what we will do, not that we deliver now. */}
-        {soon?.on ? `${openingSoonLine(soon)}. ` : ""}Fresh produce, dairy, snacks and household essentials from neighbourhood stores: in about 10 minutes, or in 2 days for a larger range on the day you choose.
+        {soon?.on ? `${openingSoonLine(soon)}. ` : ""}{word("account.freshProduceDairySnacks")}
       </Typography>
       <View style={styles.card}>
         <Typography variant="label" weight="semibold">{companyLineOf(company)}</Typography>
         {companyFactsOf(company).map((f) => (
           <View key={f.key} style={styles.fact}>
             <Typography variant="caption" tone="muted">{f.label}</Typography>
-            <Typography variant="label" selectable>{f.value ?? "To be added"}</Typography>
+            <Typography variant="label" selectable>{f.value ?? word("common.toBeAdded")}</Typography>
           </View>
         ))}
         {tm ? <Typography variant="caption" tone="muted">{tm}</Typography> : null}

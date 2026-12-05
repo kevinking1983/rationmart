@@ -14,6 +14,7 @@ import { Button, Spinner, formatDate } from "@/components/ui";
 import { buyAgainApi } from "@/lib/discover";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 
 const history = (i: BuyAgainItem) =>
@@ -38,30 +39,30 @@ export default function BuyAgainPage() {
 
   return (
     <div className="py-6">
-      <h1 className="text-display font-black leading-tight">Buy again</h1>
-      <p className="text-caption text-muted">{business ? B2B_BUY_AGAIN_TITLE : "Your regulars, one tap away."}</p>
+      <h1 className="text-display font-black leading-tight">{word("common.buyAgain")}</h1>
+      <p className="text-caption text-muted">{business ? B2B_BUY_AGAIN_TITLE : word("common.yourRegularsOneTapAway")}</p>
       {!store ? (
         <div className="mt-4 rounded-tile border border-line bg-card p-4 text-sm">
-          <p className="text-muted">Set your delivery location to see today&apos;s prices for what you ordered before.</p>
-          <Button className="mt-3" onClick={() => openLocation()}>Set delivery location</Button>
+          <p className="text-muted">{word("common.setYourDeliveryLocationTo")}</p>
+          <Button className="mt-3" onClick={() => openLocation()}>{word("common.setDeliveryLocation")}</Button>
         </div>
       ) : null}
       {items.isError ? (
         <div className="mt-4 rounded-tile border border-line bg-card p-4 text-sm">
-          <p className="text-danger-ink">Could not load what you ordered before. Check your internet connection.</p>
-          <Button variant="secondary" className="mt-3" onClick={() => void items.refetch()}>Try again</Button>
+          <p className="text-danger-ink">{word("account.couldNotLoadWhat")}</p>
+          <Button variant="secondary" className="mt-3" onClick={() => void items.refetch()}>{word("common.tryAgain")}</Button>
         </div>
       ) : !items.data?.length ? (
         <div className="mt-8 text-center">
-          <p className="text-section font-extrabold">Nothing to buy again yet</p>
-          <p className="mt-1 text-muted">After your first order, everything you bought shows here, ready to add again.</p>
-          <Link href="/" className="mt-4 inline-block rounded-xl bg-primary px-4 py-2 font-extrabold text-on-primary">Start shopping</Link>
+          <p className="text-section font-extrabold">{word("common.nothingToBuyAgain")}</p>
+          <p className="mt-1 text-muted">{word("common.afterYourFirstOrder")}</p>
+          <Link href="/" className="mt-4 inline-block rounded-xl bg-primary px-4 py-2 font-extrabold text-on-primary">{word("common.startShopping")}</Link>
         </div>
       ) : (
         <>
           {store ? (
             <p className="mt-2 text-caption text-muted">
-              Everything you ordered before. {stocked ? `${stocked} ${stocked === 1 ? "is" : "are"} in stock at ${store.name} now.` : `None of it is in stock at ${store.name} right now.`}
+              {word("account.everythingYouOrderedBefore")}{stocked ? word("account.inStockAtNow", { stocked, value: stocked === 1 ? word("common.is") : word("common.are"), name: store.name }) : word("account.noneOfItIs", { name: store.name })}
             </p>
           ) : null}
           <ul className="mt-4 divide-y divide-line-soft rounded-tile border border-line bg-card">
@@ -76,7 +77,7 @@ export default function BuyAgainPage() {
                     ) : (
                       <p className="line-clamp-2 text-body font-semibold">{i.name}</p>
                     )}
-                    <p className="text-caption text-muted">{i.unit_label}{i.product ? ok ? ` · ${formatInr(i.product.price)}` : " · out of stock right now" : store ? " · not sold here now" : ""}</p>
+                    <p className="text-caption text-muted">{i.unit_label}{i.product ? ok ? ` · ${formatInr(i.product.price)}` : word("account.outOfStockRight") : store ? word("account.notSoldHereNow") : ""}</p>
                     <p className="text-small text-muted">{history(i)}</p>
                   </div>
                   {ok && i.product ? <AddButton product={i.product} compact /> : null}

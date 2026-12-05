@@ -9,6 +9,8 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { readScreen } from "./words/lib.mjs";
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const require = createRequire(import.meta.url);
 const APPS = ["mobile", "rider"];
@@ -76,7 +78,8 @@ test("every \"Test build\" line on screen shows only in test builds (EXPO_PUBLIC
   let seen = 0;
   for (const app of APPS) {
     for (const file of files(path.join(ROOT, "apps", app, "src"))) {
-      fs.readFileSync(file, "utf8")
+      // A screen's words come from the shared list (point 141): read it with its words put back.
+      (file.endsWith(".tsx") ? readScreen(path.relative(ROOT, file)) : fs.readFileSync(file, "utf8"))
         .split("\n")
         .forEach((line, i) => {
           if (!/>\s*Test build:/.test(line)) return;

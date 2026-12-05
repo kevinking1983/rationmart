@@ -4,6 +4,7 @@ import { useState } from "react";
 import { StyleSheet, Text, View, type ImageStyle, type StyleProp } from "react-native";
 
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 interface Props {
   uri?: string | null;
@@ -39,7 +40,7 @@ export function ProductImage({ uri, size = 96, fill, style, outOfStock }: Props)
           <ProductImage uri={uri} fill />
         </View>
         <View style={s.outLabel}>
-          <Text style={[s.outText, !fill && size < 90 && { fontSize: 8 }]}>OUT OF STOCK</Text>
+          <Text style={[s.outText, !fill && size < 90 && { fontSize: 8 }]}>{word("catalog.outOfStock")}</Text>
         </View>
       </View>
     );

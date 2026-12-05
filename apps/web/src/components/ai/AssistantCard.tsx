@@ -6,6 +6,7 @@ import Link from "next/link";
 
 import { Button, Card } from "@/components/ui";
 import { useLocationModal } from "@/components/location/LocationModal";
+import { word } from "@ration/shared/src/words";
 
 /** Where a card's link goes on the website. */
 export const hrefFor = (to: AssistRoute): string | null => {
@@ -64,8 +65,8 @@ export function AssistantCard({ card, lang, rtl, busy, onAccept, onReject, onEdi
   return (
     <Card className="space-y-3" >
       <p className="flex items-center gap-2 text-xs text-muted" data-testid="assistant-card" data-intent={card.intent} data-kind={card.kind}>
-        <span className="rounded-[5px] bg-primary px-[5px] py-px text-[0.5625rem] font-black tracking-[0.08em] text-on-primary">AI</span>
-        <span>AI understood your request. The details below are from RationMart.</span>
+        <span className="rounded-[5px] bg-primary px-[5px] py-px text-[0.5625rem] font-black tracking-[0.08em] text-on-primary">{word("common.ai")}</span>
+        <span>{word("common.aiUnderstoodYourRequest")}</span>
       </p>
       <div className="space-y-1" dir={dir} lang={lang}>
         {card.rows.map((r, i) => <p key={i} className={i === 0 ? "font-semibold" : "text-sm"}>{r}</p>)}
@@ -76,16 +77,16 @@ export function AssistantCard({ card, lang, rtl, busy, onAccept, onReject, onEdi
           {card.products.map((p) => (
             <li key={p.product_id} className="flex min-h-11 items-center gap-2 py-2 text-sm">
               <span className="flex-1">
-                {p.name} <span className="text-muted">· {p.unit}{p.is_veg === true ? " · veg" : p.is_veg === false ? " · non-veg" : ""}</span>
+                {p.name} <span className="text-muted">· {p.unit}{p.is_veg === true ? word("common.veg") : p.is_veg === false ? word("common.nonVeg") : ""}</span>
               </span>
-              <span className="font-semibold">{p.available ? formatInr(p.price) : "Out of stock"}</span>
+              <span className="font-semibold">{p.available ? formatInr(p.price) : word("common.outOfStock2")}</span>
               {p.mrp > p.price ? <span className="text-xs text-muted line-through">{formatInr(p.mrp)}</span> : null}
-              {p.available ? <Button size="sm" variant="secondary" disabled={busy} onClick={() => onAdd(p.product_id)} aria-label={`Add ${p.name}`}>Add</Button> : null}
+              {p.available ? <Button size="sm" variant="secondary" disabled={busy} onClick={() => onAdd(p.product_id)} aria-label={word("common.add5", { name: p.name })}>{word("common.add2")}</Button> : null}
             </li>
           ))}
           {card.notify ? (
             <li className="py-2">
-              <Button size="sm" variant="secondary" disabled={busy} onClick={onNotify}>Tell me when {card.notify.name} is back</Button>
+              <Button size="sm" variant="secondary" disabled={busy} onClick={onNotify}>{word("ai.tellMeWhen")}{card.notify.name}{word("ai.isBack")}</Button>
             </li>
           ) : null}
         </ul>
@@ -96,15 +97,15 @@ export function AssistantCard({ card, lang, rtl, busy, onAccept, onReject, onEdi
           {card.change.type === "cart_quantity" ? (
             <div className="flex items-center gap-2 text-sm">
               <span className="text-muted">{card.change.name}</span>
-              <Button size="sm" variant="secondary" aria-label="Fewer" onClick={() => onEdit(Intents.setQuantityIn(card, card.change.type === "cart_quantity" ? card.change.quantity - 1 : 0))}>−</Button>
+              <Button size="sm" variant="secondary" aria-label={word("common.fewer")} onClick={() => onEdit(Intents.setQuantityIn(card, card.change.type === "cart_quantity" ? card.change.quantity - 1 : 0))}>−</Button>
               <span aria-live="polite" className="w-6 text-center">{card.change.quantity}</span>
-              <Button size="sm" variant="secondary" aria-label="More" onClick={() => onEdit(Intents.setQuantityIn(card, card.change.type === "cart_quantity" ? card.change.quantity + 1 : 1))}>+</Button>
-              {card.change.quantity === 0 ? <span className="text-xs text-danger-ink">Removes it from the cart</span> : null}
+              <Button size="sm" variant="secondary" aria-label={word("common.more2")} onClick={() => onEdit(Intents.setQuantityIn(card, card.change.type === "cart_quantity" ? card.change.quantity + 1 : 1))}>+</Button>
+              {card.change.quantity === 0 ? <span className="text-xs text-danger-ink">{word("ai.removesItFromThe")}</span> : null}
             </div>
           ) : null}
           {card.choices.length > 1 ? (
             <fieldset className="space-y-1">
-              <legend className="text-xs text-muted">Edit: choose another</legend>
+              <legend className="text-xs text-muted">{word("common.editChooseAnother")}</legend>
               {card.choices.map((c, i) => (
                 <label key={i} className={`flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm ${JSON.stringify(c.change) === JSON.stringify(card.change) ? "bg-mint" : ""}`}>
                   <input type="radio" name="assistant-choice" checked={JSON.stringify(c.change) === JSON.stringify(card.change)} onChange={() => onEdit(Intents.chooseIn(card, i))} />
@@ -114,15 +115,15 @@ export function AssistantCard({ card, lang, rtl, busy, onAccept, onReject, onEdi
             </fieldset>
           ) : null}
           <div className="flex flex-wrap gap-2">
-            <Button loading={busy} onClick={onAccept} title="Accept: makes this change for you">Accept</Button>
-            <Button variant="ghost" onClick={onReject} title="Nothing changes">Reject</Button>
+            <Button loading={busy} onClick={onAccept} title={word("ai.acceptMakesThisChange")}>{word("common.accept")}</Button>
+            <Button variant="ghost" onClick={onReject} title={word("common.nothingChanges")}>{word("common.reject")}</Button>
           </div>
         </div>
       ) : null}
 
       {card.kind === "ticket" ? (
         <div className="space-y-2">
-          <p className="text-sm text-muted">Order {card.draft.order_number} · tick the items this is about, and edit the message if you like.</p>
+          <p className="text-sm text-muted">{word("common.order")}{card.draft.order_number}{word("ai.tickTheItemsThis")}</p>
           <ul className="space-y-1">
             {card.draft.items.map((i) => (
               <li key={i.order_item_id}>
@@ -134,14 +135,14 @@ export function AssistantCard({ card, lang, rtl, busy, onAccept, onReject, onEdi
             ))}
           </ul>
           <label className="block text-sm">
-            <span className="text-xs text-muted">Message to RationMart support</span>
+            <span className="text-xs text-muted">{word("common.messageToRationmartSupport")}</span>
             <textarea value={card.draft.body} dir={dir} lang={lang} rows={3} maxLength={2000} onChange={(e) => onEdit(Intents.editDraft(card, { body: e.target.value }, lang))}
               className="mt-1 w-full rounded-xl border border-line bg-card p-2 text-sm outline-none focus:border-primary-ink" />
           </label>
-          <p className="text-xs text-muted">Refunds follow RationMart&apos;s rules; support checks the order first. You can add photos on the request after sending.</p>
+          <p className="text-xs text-muted">{word("common.refundsFollowRationmartS")}</p>
           <div className="flex flex-wrap gap-2">
-            <Button loading={busy} onClick={onAccept} title="Accept: sends this help request">Send</Button>
-            <Button variant="ghost" onClick={onReject} title="Nothing is sent">Reject</Button>
+            <Button loading={busy} onClick={onAccept} title={word("ai.acceptSendsThisHelp")}>{word("common.send")}</Button>
+            <Button variant="ghost" onClick={onReject} title={word("common.nothingIsSent")}>{word("common.reject")}</Button>
           </div>
         </div>
       ) : null}

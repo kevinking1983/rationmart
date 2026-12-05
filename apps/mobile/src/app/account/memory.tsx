@@ -10,6 +10,7 @@ import { queryKeys } from "@/lib/query";
 import { useAuth } from "@/stores/auth";
 import { DEFAULT_PREFERENCES, VEG_HOME_CHOICE, VEG_HOME_LABEL, VEG_HOME_NOTE, VEG_HOME_TEXT, VEG_HOME_TITLE, type VegHome } from "@ration/api";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 const VEG_OPTIONS = [
   { value: "bottom", label: VEG_HOME_LABEL.bottom },
@@ -46,9 +47,9 @@ export default function MemoryScreen() {
 
   return (
     <Screen padded={false} edges={["bottom"]}>
-      <Stack.Screen options={{ title: "What RationMart remembers" }} />
+      <Stack.Screen options={{ title: word("common.whatRationmartRemembers") }} />
       <ScrollView contentContainerStyle={styles.scroll}>
-        <Typography tone="muted">These are the only things RationMart keeps about how you shop. Change or delete them any time.</Typography>
+        <Typography tone="muted">{word("account.theseAreTheOnly")}</Typography>
 
         {/* checkout build (0176, point 135): no choice any more; the store always calls first. */}
         <View style={styles.card}>
@@ -56,17 +57,17 @@ export default function MemoryScreen() {
         </View>
 
         <View style={styles.card}>
-          <Typography variant="heading">Suggestions from your orders</Typography>
+          <Typography variant="heading">{word("account.suggestionsFromYourOrders")}</Typography>
           <View style={styles.row}>
-            <Typography variant="caption" style={{ flex: 1 }}>Suggest my usual items in the cart and in my monthly plan, from what I ordered before. Off: only general suggestions.</Typography>
-            <Switch value={current.personal_suggestions !== false} onValueChange={(v) => save.mutate({ ...current, personal_suggestions: v })} accessibilityLabel="Suggestions from my orders" />
+            <Typography variant="caption" style={{ flex: 1 }}>{word("account.suggestMyUsualItemsIn")}</Typography>
+            <Switch value={current.personal_suggestions !== false} onValueChange={(v) => save.mutate({ ...current, personal_suggestions: v })} accessibilityLabel={word("account.suggestionsFromMyOrders")} />
           </View>
         </View>
 
         {/* veg build (0180, point 136): saved on the server with the other choices; Home, categories, search,
             suggestions, reminders and the smart monthly list follow it. */}
         <View style={styles.card}>
-          <Typography variant="heading">Vegetarian home</Typography>
+          <Typography variant="heading">{word("account.vegetarianHome")}</Typography>
           <View style={styles.row}>
             <Typography variant="label" style={{ flex: 1 }}>{VEG_HOME_TITLE}</Typography>
             <Switch value={vegHome !== "off"} onValueChange={(v) => saveVeg.mutate({ ...current, veg_home: v ? "bottom" : "off" })} accessibilityLabel={VEG_HOME_TITLE} />
@@ -84,54 +85,54 @@ export default function MemoryScreen() {
         {/* checkout build (0176): kept from the old choice, shown only while some remain, so they can be removed. */}
         {m?.never_substitute.length ? (
           <View style={styles.card}>
-            <Typography variant="heading">Items never to replace</Typography>
-            <Typography variant="caption" tone="muted">Saved before: the store now calls you before replacing anything.</Typography>
+            <Typography variant="heading">{word("account.itemsNeverToReplace")}</Typography>
+            <Typography variant="caption" tone="muted">{word("account.savedBeforeTheStore")}</Typography>
             {m.never_substitute.map((p) => (
               <View key={p.product_id} style={styles.row}>
                 <Typography variant="label" style={{ flex: 1 }}>{p.name} <Typography variant="caption" tone="muted">· {p.unit_label}</Typography></Typography>
-                <Button title="Remove" size="sm" variant="ghost" onPress={() => unpin.mutate(p.product_id)} />
+                <Button title={word("common.remove")} size="sm" variant="ghost" onPress={() => unpin.mutate(p.product_id)} />
               </View>
             ))}
           </View>
         ) : null}
 
         <View style={styles.card}>
-          <Typography variant="heading">Suggest together</Typography>
+          <Typography variant="heading">{word("account.suggestTogether")}</Typography>
           {m?.pairings?.length ? m.pairings.map((p) => (
             <View key={`${p.product_id}-${p.suggest_id}`} style={styles.row}>
-              <Typography variant="label" style={{ flex: 1 }}>Suggest {p.suggest_name} <Typography variant="caption" tone="muted">· {p.suggest_unit_label}</Typography> when I add {p.name}</Typography>
-              <Button title="Remove" size="sm" variant="ghost" onPress={() => unpair.mutate(p)} accessibilityLabel={`Stop suggesting ${p.suggest_name} with ${p.name}`} />
+              <Typography variant="label" style={{ flex: 1 }}>{word("account.suggest")}{p.suggest_name} <Typography variant="caption" tone="muted">· {p.suggest_unit_label}</Typography>{word("account.whenIAdd")}{p.name}</Typography>
+              <Button title={word("common.remove")} size="sm" variant="ghost" onPress={() => unpair.mutate(p)} accessibilityLabel={word("account.stopSuggestingWith", { suggest_name: p.suggest_name, name: p.name })} />
             </View>
-          )) : <Typography variant="caption" tone="muted">None. When the shopping assistant offers an item with another, you can ask it to suggest it every time.</Typography>}
+          )) : <Typography variant="caption" tone="muted">{word("account.noneWhenTheShopping")}</Typography>}
         </View>
 
         <View style={styles.card}>
-          <Typography variant="heading">Tell me when it is back</Typography>
+          <Typography variant="heading">{word("account.tellMeWhenIt")}</Typography>
           {m?.stock_alerts?.length ? m.stock_alerts.map((a) => (
             <View key={`${a.store_id}-${a.product_id}`} style={styles.row}>
-              <Typography variant="label" style={{ flex: 1 }}>{a.name} <Typography variant="caption" tone="muted">· {a.unit_label} · {a.store_name} · {a.back ? "back in stock" : "waiting"}</Typography></Typography>
-              <Button title="Remove" size="sm" variant="ghost" onPress={() => unalert.mutate(a)} accessibilityLabel={`Stop telling me about ${a.name}`} />
+              <Typography variant="label" style={{ flex: 1 }}>{a.name} <Typography variant="caption" tone="muted">· {a.unit_label} · {a.store_name} · {a.back ? word("account.backInStock") : word("account.waiting")}</Typography></Typography>
+              <Button title={word("common.remove")} size="sm" variant="ghost" onPress={() => unalert.mutate(a)} accessibilityLabel={word("account.stopTellingMeAbout", { name: a.name })} />
             </View>
-          )) : <Typography variant="caption" tone="muted">None. Ask the shopping assistant to tell you when an item is back; you get one notification.</Typography>}
+          )) : <Typography variant="caption" tone="muted">{word("account.noneAskTheShopping")}</Typography>}
         </View>
 
         <View style={styles.card}>
-          <Typography variant="heading">Your shopping history</Typography>
+          <Typography variant="heading">{word("account.yourShoppingHistory")}</Typography>
           {memory.isLoading ? <ActivityIndicator color={c.primaryInk} /> : m ? (
             <>
-              <Typography variant="label">{m.history.searches} searches, {m.history.views} product views and {m.history.cart_changes} cart changes, used only to improve what we stock and how the app works.</Typography>
-              {m.history.recent_searches.length ? <Typography variant="caption" tone="muted">Recent searches: {m.history.recent_searches.join(", ")}</Typography> : null}
+              <Typography variant="label">{m.history.searches}{word("account.searches")}{m.history.views}{word("account.productViewsAnd")}{m.history.cart_changes}{word("account.cartChangesUsedOnlyTo")}</Typography>
+              {m.history.recent_searches.length ? <Typography variant="caption" tone="muted">{word("account.recentSearches")}{m.history.recent_searches.join(", ")}</Typography> : null}
               {/* discover build (0118): "Recently viewed" on Home. */}
-              {m.history.recently_viewed ? <Typography variant="caption" tone="muted">Recently viewed: {m.history.recently_viewed} {m.history.recently_viewed === 1 ? "product" : "products"}, shown on Home so you can find them again.</Typography> : null}
-              <Button title="Clear my shopping history" variant="secondary" fullWidth loading={clear.isPending}
-                onPress={() => Alert.alert("Clear your shopping history?", "Your searches, views (Recently viewed too) and cart changes are deleted. Orders are kept.", [{ text: "Cancel", style: "cancel" }, { text: "Clear", style: "destructive", onPress: () => clear.mutate() }])} />
+              {m.history.recently_viewed ? <Typography variant="caption" tone="muted">{word("account.recentlyViewed")}{m.history.recently_viewed} {m.history.recently_viewed === 1 ? word("account.product") : word("account.products")}{word("account.shownOnHomeSo")}</Typography> : null}
+              <Button title={word("account.clearMyShoppingHistory")} variant="secondary" fullWidth loading={clear.isPending}
+                onPress={() => Alert.alert(word("account.clearYourShoppingHistory"), word("account.yourSearchesViewsRecently"), [{ text: word("common.cancel"), style: "cancel" }, { text: word("common.clear"), style: "destructive", onPress: () => clear.mutate() }])} />
             </>
           ) : null}
         </View>
 
-        <Button title="Forget all my preferences" variant="ghost" fullWidth loading={forget.isPending}
-          onPress={() => Alert.alert("Forget your preferences?", "Your choice for out-of-stock items, price limit, items never to replace, items to suggest together and back-in-stock alerts go back to the defaults.", [{ text: "Cancel", style: "cancel" }, { text: "Forget", style: "destructive", onPress: () => forget.mutate() }])} />
-        <Typography variant="caption" tone="muted" center>Your orders, addresses and payments are kept as the law requires; ask Help and support to delete your account.</Typography>
+        <Button title={word("account.forgetAllMyPreferences")} variant="ghost" fullWidth loading={forget.isPending}
+          onPress={() => Alert.alert(word("account.forgetYourPreferences"), word("account.yourChoiceForOut"), [{ text: word("common.cancel"), style: "cancel" }, { text: word("account.forget"), style: "destructive", onPress: () => forget.mutate() }])} />
+        <Typography variant="caption" tone="muted" center>{word("account.yourOrdersAddressesAnd")}</Typography>
       </ScrollView>
     </Screen>
   );

@@ -30,6 +30,7 @@ import { addProducts, useAdder } from "../addToCart";
 import { HOME_KEY } from "../data";
 import { openHomeLink } from "../next/links";
 import { items as itemsWord, rupees } from "../words";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -91,7 +92,7 @@ export function StandingCard({ standing, show }: { standing: BusinessStandingCar
       await qc.invalidateQueries({ queryKey: [HOME_KEY, "b2b-business"] });
       void qc.invalidateQueries({ queryKey: ["standing"] });
     } catch {
-      setProblem("Could not change it. Try again.");
+      setProblem(word("home.couldNotChangeIt"));
     } finally {
       setBusy(false);
     }
@@ -99,19 +100,19 @@ export function StandingCard({ standing, show }: { standing: BusinessStandingCar
 
   const undo = skipped ? (
     <View style={s.actions}>
-      <Text style={s.note} accessibilityLiveRegion="polite">{dateWords(skipped.date)} skipped.</Text>
-      <Button title="Undo" variant="ghost" size="sm" loading={busy} onPress={() => void skip(skipped.id, skipped.date, false)} />
+      <Text style={s.note} accessibilityLiveRegion="polite">{dateWords(skipped.date)}{word("home.skipped")}</Text>
+      <Button title={word("home.undo")} variant="ghost" size="sm" loading={busy} onPress={() => void skip(skipped.id, skipped.date, false)} />
     </View>
   ) : null;
 
   if (!standing) {
     return (
       <View style={s.standing}>
-        <Text style={s.eyebrow}>STANDING ORDER</Text>
+        <Text style={s.eyebrow}>{word("home.standingOrder")}</Text>
         <Text style={s.date}>{STANDING_NONE}</Text>
         {undo}
         <View style={s.actions}>
-          <Button title="Set one up" size="sm" onPress={() => openWithLogin("/account/standing-setup", "Log in to set up a standing order.")} />
+          <Button title={word("home.setOneUp")} size="sm" onPress={() => openWithLogin("/account/standing-setup", "Log in to set up a standing order.")} />
         </View>
       </View>
     );
@@ -127,10 +128,10 @@ export function StandingCard({ standing, show }: { standing: BusinessStandingCar
       {undo}
       {problem ? <Text style={s.note} accessibilityLiveRegion="polite">{problem}</Text> : null}
       <View style={s.actions}>
-        <Button title="Change" size="sm" onPress={() => router.push({ pathname: "/account/standing-setup", params: { id: standing.id } })} />
-        <Button title="Skip this one" variant="secondary" size="sm" loading={busy && !skipped} onPress={() => void skip(standing.id, standing.date, true)} accessibilityHint={`Skips the order on ${w.date}`} />
-        <Pressable onPress={() => router.push("/account/standing")} hitSlop={10} accessibilityRole="link" accessibilityLabel="See the week">
-          <Text style={s.link}>See the week ›</Text>
+        <Button title={word("common.change")} size="sm" onPress={() => router.push({ pathname: "/account/standing-setup", params: { id: standing.id } })} />
+        <Button title={word("home.skipThisOne")} variant="secondary" size="sm" loading={busy && !skipped} onPress={() => void skip(standing.id, standing.date, true)} accessibilityHint={word("home.skipsTheOrderOn", { date: w.date })} />
+        <Pressable onPress={() => router.push("/account/standing")} hitSlop={10} accessibilityRole="link" accessibilityLabel={word("home.seeTheWeek")}>
+          <Text style={s.link}>{word("common.seeTheWeek")}</Text>
         </Pressable>
       </View>
     </View>
@@ -152,14 +153,14 @@ function CardWithLine({ product, line, tag }: { product: HomeProduct; line?: str
 export function BusinessCardLine({ kind, product }: { kind: string; product: HomeProduct }) {
   if (kind === "popular") return <CardWithLine product={product} line={product.reason} />;
   if (kind === "bulk") return <CardWithLine product={product} line={perUnitPrice(product.price, product.unit_label, product.pack_g)} />;
-  if (kind === "new") return <CardWithLine product={product} line="New this week" tag={{ label: "New", tone: "gold" }} />;
+  if (kind === "new") return <CardWithLine product={product} line={word("home.newThisWeek")} tag={{ label: word("home.new"), tone: "gold" }} />;
   if (kind === "deals")
     return (
       <CardWithLine
         product={product}
         // "Lowest in 30 days" only when the price history proves it (0118's flag).
-        line={product.lowest_in_30_days ? "Lowest in 30 days" : null}
-        tag={product.off_pct && product.off_pct > 0 ? { label: `${product.off_pct}% OFF`, tone: "primary" } : null}
+        line={product.lowest_in_30_days ? word("home.lowestIn30Days") : null}
+        tag={product.off_pct && product.off_pct > 0 ? { label: word("home.off", { off_pct: product.off_pct }), tone: "primary" } : null}
       />
     );
   return <ProductCard product={product} fill />;
@@ -190,7 +191,7 @@ export function BusinessKitchen({ place, oneTap, categories }: { place: HomePlac
   const tap = oneTap?.items ?? [];
   return (
     <View>
-      <SectionHead title={place.title ?? "Kitchen basics, a tap away."} subtitle={place.subtitle ?? undefined} onAction={() => openHomeLink(place.link ?? "/row/kitchen")} />
+      <SectionHead title={place.title ?? word("home.kitchenBasicsATap")} subtitle={place.subtitle ?? undefined} onAction={() => openHomeLink(place.link ?? "/row/kitchen")} />
       {groups.length ? (
         <View style={s.groups}>
           {groups.map((g) => (
@@ -210,15 +211,15 @@ export function BusinessKitchen({ place, oneTap, categories }: { place: HomePlac
         <View style={s.oneTap}>
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={s.oneTapTitle} numberOfLines={2}>{oneTap.title}</Text>
-            <Text style={s.sub}>{oneTap.subtitle ?? "In one tap"} · {rupees(oneTapTotal(tap))}</Text>
+            <Text style={s.sub}>{oneTap.subtitle ?? word("home.inOneTap")} · {rupees(oneTapTotal(tap))}</Text>
             {adder.note ? <Text style={s.note} accessibilityLiveRegion="polite">{adder.note}</Text> : null}
           </View>
           <Button
-            title="Add to cart"
+            title={word("common.addToCart")}
             size="sm"
             loading={adder.busy}
             onPress={() => void adder.run(() => addProducts(tap.map((p) => ({ ...p, quantity: Math.max(1, p.quantity ?? 1) }))))}
-            accessibilityHint={`Adds ${oneTap.title ?? "these items"} to your cart`}
+            accessibilityHint={word("home.addsToYourCart2", { value: oneTap.title ?? word("home.theseItems") })}
           />
         </View>
       ) : null}
@@ -237,9 +238,9 @@ export function InvoiceBanner() {
       <Text style={s.title}>{INVOICE_BANNER.title}</Text>
       <Text style={s.body}>{INVOICE_BANNER.line}</Text>
       <View style={s.foot}>
-        <Button title="See a sample" variant="secondary" size="sm" onPress={() => setOpen(true)} />
+        <Button title={word("home.seeASample")} variant="secondary" size="sm" onPress={() => setOpen(true)} />
       </View>
-      <Sheet visible={open} onClose={() => setOpen(false)} title="What a tax invoice holds" subtitle="The PDF on each Business order's page">
+      <Sheet visible={open} onClose={() => setOpen(false)} title={word("home.whatATaxInvoice")} subtitle={word("home.thePdfOnEach")}>
         {INVOICE_SAMPLE_PARTS.map((p) => (
           <View key={p.label} style={s.part} accessible accessibilityLabel={`${p.label}. ${p.value}`}>
             <Text style={s.partLabel}>{p.label}</Text>
@@ -261,7 +262,7 @@ export function FestivalBanner({ title, eyebrow, link }: { title: string | null 
       <Text style={[s.title, s.titleDeep]} numberOfLines={3}>{title}</Text>
       {link ? (
         <View style={s.foot}>
-          <Button title="See the list" variant="accent" size="sm" onPress={() => openHomeLink(link)} />
+          <Button title={word("home.seeTheList")} variant="accent" size="sm" onPress={() => openHomeLink(link)} />
         </View>
       ) : null}
     </View>

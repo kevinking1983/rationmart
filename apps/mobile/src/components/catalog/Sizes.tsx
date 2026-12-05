@@ -11,6 +11,7 @@ import { useCart } from "@/stores/cart";
 import { formatInr } from "@ration/shared";
 
 import { AddButton, useAddStyles } from "./AddButton";
+import { word } from "@ration/shared/src/words";
 
 const outOfStock = (p: Pick<Product, "available" | "orderable">) => p.orderable !== false && p.available <= 0;
 
@@ -31,8 +32,8 @@ export function SizeRows({ product, onAdd }: { product: Product; onAdd?: () => v
               <Typography variant="label" weight="bold" tone={out ? "muted" : "default"}>{s.unit_label}</Typography>
               <View style={styles.priceLine}>
                 <Typography variant="label" tone={out ? "muted" : "default"}>{formatInr(s.price)}</Typography>
-                {!loose && s.mrp > s.price ? <Typography variant="caption" tone="muted">MRP <Typography variant="caption" tone="muted" style={styles.strike}>{formatInr(s.mrp)}</Typography></Typography> : null}
-                {s.few_left ? <Tag label="Few left" tone="cream" /> : null}
+                {!loose && s.mrp > s.price ? <Typography variant="caption" tone="muted">{word("common.mrp")}<Typography variant="caption" tone="muted" style={styles.strike}>{formatInr(s.mrp)}</Typography></Typography> : null}
+                {s.few_left ? <Tag label={word("common.fewLeft")} tone="cream" /> : null}
               </View>
             </View>
             <AddButton product={s} compact onAdd={onAdd} />
@@ -54,21 +55,21 @@ export function SizesAddButton({ product, compact, onAdd }: { product: Product; 
   return (
     <>
       {allOut && !inCart ? (
-        <View style={[a.base, size, a.disabled]} accessible accessibilityLabel={`${product.name}, out of stock`} accessibilityState={{ disabled: true }}>
-          <Text style={a.disabledText}>Out of stock</Text>
+        <View style={[a.base, size, a.disabled]} accessible accessibilityLabel={word("catalog.outOfStock2", { name: product.name })} accessibilityState={{ disabled: true }}>
+          <Text style={a.disabledText}>{word("common.outOfStock2")}</Text>
         </View>
       ) : (
         <Pressable
           onPress={() => { selectionFeedback(); setOpen(true); }}
           hitSlop={compact ? 8 : 6}
           accessibilityRole="button"
-          accessibilityLabel={`Choose a size of ${product.name}${inCart ? `, ${inCart} in cart` : `, ${sizes.length} options`}`}
+          accessibilityLabel={word("catalog.chooseASizeOf2", { name: product.name, value: inCart ? word("catalog.inCart", { inCart }) : word("catalog.options2", { sizes: sizes.length }) })}
           style={({ pressed }) => [a.base, size, inCart ? a.filled : a.add, { opacity: pressed ? 0.85 : 1 }]}
         >
-          {inCart ? <Text style={a.filledText}>{`${inCart} in cart`}</Text> : (
+          {inCart ? <Text style={a.filledText}>{word("catalog.inCart2", { inCart })}</Text> : (
             <>
-              <Text style={a.addText}>ADD</Text>
-              <Text style={a.sub}>{sizes.length} options</Text>
+              <Text style={a.addText}>{word("common.add")}</Text>
+              <Text style={a.sub}>{sizes.length}{word("catalog.options")}</Text>
             </>
           )}
         </Pressable>
@@ -77,8 +78,8 @@ export function SizesAddButton({ product, compact, onAdd }: { product: Product; 
         visible={open}
         onClose={() => setOpen(false)}
         title={product.name}
-        subtitle={product.group?.kind === "loose" ? "Packed fresh for your order from our loose stock. Choose a size." : "Choose a size."}
-        footer={<Button title="Done" fullWidth onPress={() => setOpen(false)} />}
+        subtitle={product.group?.kind === "loose" ? word("catalog.packedFreshForYour") : word("catalog.chooseASize")}
+        footer={<Button title={word("common.done")} fullWidth onPress={() => setOpen(false)} />}
       >
         <SizeRows product={product} onAdd={onAdd} />
       </Sheet>
@@ -103,7 +104,7 @@ export function ProductDetailsBlock({ storeId, productId }: { storeId: string; p
   if (d.kind === "packed" && rows.length <= 1) return null;
   return (
     <View style={styles.section}>
-      <Typography variant="heading">Product details</Typography>
+      <Typography variant="heading">{word("common.productDetails")}</Typography>
       {d.kind === "loose" ? <Typography tone="muted">{looseDetailsLine(d)}</Typography> : null}
       {rows.map(([k, v]) => (
         <View key={k} style={styles.detail}>

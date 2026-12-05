@@ -9,6 +9,7 @@ import { makeStyles, useTheme } from "@/lib/theme";
 import { sectionsApi, useSections, type Section, type SectionStatus } from "@/lib/api/sections";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 /** 10 min · 2 day · B2B tabs under the delivery header. Switching keeps each section's own cart. */
 export function SectionSwitcher() {
@@ -30,7 +31,7 @@ export function SectionSwitcher() {
             onPress={() => setSection(s)}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
-            accessibilityLabel={soon ? `${label}, coming soon` : label}
+            accessibilityLabel={soon ? word("sections.comingSoon3", { label }) : label}
             style={({ pressed }) => [styles.tab, active && styles.tabActive, pressed && !active && styles.tabPressed]}
           >
             <Typography variant="label" weight="semibold" numberOfLines={1} style={{ color: active ? c.onGold : c.onPrimary }}>
@@ -38,7 +39,7 @@ export function SectionSwitcher() {
             </Typography>
             {soon ? (
               <Typography variant="caption" numberOfLines={1} style={{ color: active ? c.onGold : c.onPrimary, opacity: 0.75 }}>
-                soon
+                {word("common.soon")}
               </Typography>
             ) : null}
           </Pressable>
@@ -57,9 +58,9 @@ export function WaitlistButton({ section, joined }: { section: Section; joined: 
     mutationFn: () => sectionsApi.joinWaitlist(section, location ? { lat: location.lat, lng: location.lng, pincode: location.pincode } : undefined),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["sections"] }),
   });
-  if (joined || join.isSuccess) return <Typography tone="success" weight="semibold" center>You are on the list. We will message you when it opens.</Typography>;
-  if (!signedIn) return <Button title="Log in to join the waitlist" variant="accent" onPress={() => askLogin({ reason: "Log in to join the waitlist." })} />;
-  return <Button title="Notify me" variant="accent" loading={join.isPending} onPress={() => join.mutate()} />;
+  if (joined || join.isSuccess) return <Typography tone="success" weight="semibold" center>{word("sections.youAreOnThe")}</Typography>;
+  if (!signedIn) return <Button title={word("sections.logInToJoin")} variant="accent" onPress={() => askLogin({ reason: word("sections.logInToJoinThe") })} />;
+  return <Button title={word("sections.notifyMe")} variant="accent" loading={join.isPending} onPress={() => join.mutate()} />;
 }
 
 /** Shown instead of the catalogue when a section is switched off. */
@@ -67,8 +68,8 @@ export function SectionClosed({ status }: { status: SectionStatus }) {
   const styles = useStyles();
   return (
     <View style={styles.notice}>
-      <Typography variant="heading" center>{status.name}: coming soon</Typography>
-      <Typography tone="muted" center>{status.closed_message ?? "This section is not taking orders right now."}</Typography>
+      <Typography variant="heading" center>{status.name}{word("sections.comingSoon")}</Typography>
+      <Typography tone="muted" center>{status.closed_message ?? word("sections.thisSectionIsNot")}</Typography>
       <WaitlistButton section={status.channel} joined={status.on_waitlist} />
     </View>
   );
@@ -79,7 +80,7 @@ export function InviteOnlyNotice({ status }: { status: SectionStatus }) {
   const styles = useStyles();
   return (
     <View style={styles.invite}>
-      <Typography variant="label"><Typography variant="label" weight="bold">RationMart is invite-only right now.</Typography> You can look around; ordering is open to invited phone numbers.</Typography>
+      <Typography variant="label"><Typography variant="label" weight="bold">{word("sections.rationmartIsInviteOnly")}</Typography>{word("sections.youCanLookAround")}</Typography>
       <WaitlistButton section={status.channel} joined={status.on_waitlist} />
     </View>
   );

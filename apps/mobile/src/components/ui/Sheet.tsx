@@ -2,6 +2,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-nati
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { makeStyles } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -30,7 +31,7 @@ export function Sheet({ visible, onClose, title, subtitle, children, footer }: {
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <Pressable style={s.backdrop} onPress={onClose} accessibilityLabel="Close" accessibilityRole="button">
+      <Pressable style={s.backdrop} onPress={onClose} accessibilityLabel={word("common.close")} accessibilityRole="button">
         {/* Taps inside the sheet stay in it. */}
         <Pressable style={[s.sheet, { paddingBottom: insets.bottom + 12 }]} onPress={() => undefined} accessibilityViewIsModal>
           <View style={s.handle} />

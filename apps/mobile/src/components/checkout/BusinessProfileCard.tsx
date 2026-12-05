@@ -5,6 +5,7 @@ import { BusinessDetailsForm } from "@/components/b2b/BusinessDetailsForm";
 import { Button, Typography } from "@/components/ui";
 import { makeStyles } from "@/lib/theme";
 import { businessDetailsComplete, businessTypeLabel, receivingWords, stateName, useBusinessProfile } from "@/lib/api/b2b";
+import { word } from "@ration/shared/src/words";
 
 /**
  * B2B: the buyer's business, saved once and printed on every B2B order. B2B shows its shops only once
@@ -19,9 +20,9 @@ export function BusinessProfileCard({ footer, intro }: { footer?: string; intro?
   if (business.isError) {
     return (
       <View style={styles.card}>
-        <Typography variant="cardTitle" accessibilityRole="header">Your business</Typography>
-        <Typography tone="muted">Could not load your business details. Check your internet connection.</Typography>
-        <Button title="Try again" variant="secondary" size="sm" onPress={() => void business.refetch()} />
+        <Typography variant="cardTitle" accessibilityRole="header">{word("common.yourBusiness")}</Typography>
+        <Typography tone="muted">{word("common.couldNotLoadYour")}</Typography>
+        <Button title={word("common.tryAgain")} variant="secondary" size="sm" onPress={() => void business.refetch()} />
       </View>
     );
   }
@@ -42,16 +43,16 @@ export function BusinessProfileCard({ footer, intro }: { footer?: string; intro?
   return (
     <View style={styles.card}>
       <View style={styles.head}>
-        <Typography variant="cardTitle" accessibilityRole="header" style={{ flex: 1 }}>Your business</Typography>
-        <Pressable onPress={() => router.push("/account/business")} hitSlop={8} accessibilityRole="button" accessibilityLabel="Change your business details">
-          <Typography variant="label" weight="heavy" tone="primary">Change</Typography>
+        <Typography variant="cardTitle" accessibilityRole="header" style={{ flex: 1 }}>{word("common.yourBusiness")}</Typography>
+        <Pressable onPress={() => router.push("/account/business")} hitSlop={8} accessibilityRole="button" accessibilityLabel={word("checkout.changeYourBusinessDetails")}>
+          <Typography variant="label" weight="heavy" tone="primary">{word("common.change")}</Typography>
         </Pressable>
       </View>
-      <Typography variant="label">{saved!.business_name} · GSTIN {saved!.gstin}</Typography>
+      <Typography variant="label">{saved!.business_name}{word("checkout.gstin")}{saved!.gstin}</Typography>
       <Typography variant="caption" tone="muted">
-        Billed to {saved!.legal_name || saved!.business_name}, {billed}{saved!.billing_state ? `, ${stateName(saved!.billing_state)}` : ""} · {businessTypeLabel(saved!.business_type)}
+        {word("checkout.billedTo")}{saved!.legal_name || saved!.business_name}, {billed}{saved!.billing_state ? `, ${stateName(saved!.billing_state)}` : ""} · {businessTypeLabel(saved!.business_type)}
       </Typography>
-      {hours ? <Typography variant="caption" tone="muted">Receiving {hours}</Typography> : null}
+      {hours ? <Typography variant="caption" tone="muted">{word("checkout.receiving")}{hours}</Typography> : null}
       {footer ? <Typography variant="caption" tone="muted">{footer}</Typography> : null}
     </View>
   );

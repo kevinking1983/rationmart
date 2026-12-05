@@ -8,6 +8,7 @@ import { makeStyles } from "@/lib/theme";
 
 import { addProducts, useAdder } from "./addToCart";
 import { rupees } from "./words";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -30,7 +31,7 @@ function ComboTile({ combo }: { combo: Combo }) {
     <View style={s.tile}>
       <View style={s.photos}>
         {combo.items.slice(0, 4).map((p) => (
-          <Pressable key={p.id} onPress={() => router.push({ pathname: "/product/[slug]", params: { slug: p.slug } })} style={s.photo} accessibilityRole="button" accessibilityLabel={`${p.name}, open`}>
+          <Pressable key={p.id} onPress={() => router.push({ pathname: "/product/[slug]", params: { slug: p.slug } })} style={s.photo} accessibilityRole="button" accessibilityLabel={word("home.open", { name: p.name })}>
             <ProductImage uri={p.images[0]} size={50} />
           </Pressable>
         ))}
@@ -48,7 +49,7 @@ function ComboTile({ combo }: { combo: Combo }) {
           <Text style={s.total}>{rupees(combo.total)}</Text>
           {combo.mrp_total > combo.total ? <Text style={s.mrp}>{rupees(combo.mrp_total)}</Text> : null}
         </View>
-        <Button title="Add all" size="sm" loading={adder.busy} onPress={() => void adder.run(() => addProducts(combo.items))} accessibilityHint={`Adds each item of ${combo.name} at its usual quantity`} />
+        <Button title={word("home.addAll")} size="sm" loading={adder.busy} onPress={() => void adder.run(() => addProducts(combo.items))} accessibilityHint={word("home.addsEachItemOf", { name: combo.name })} />
       </View>
     </View>
   );
@@ -64,7 +65,7 @@ export function Combos({ combos, head }: { combos: Combo[]; head?: { title: stri
       items={combos}
       min={2}
       // home build (0148): Home's "Goes well together." passes its own words and See all.
-      head={head ?? { title: "Combos people here buy together", subtitle: "Each item at its usual quantity" }}
+      head={head ?? { title: word("home.combosPeopleHereBuy"), subtitle: word("home.eachItemAtIts") }}
       keyOf={(c) => String(c.id)}
       itemWidth={260}
       renderItem={(c) => <ComboTile combo={c} />}

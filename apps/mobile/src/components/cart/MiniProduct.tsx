@@ -6,6 +6,7 @@ import { ProductImage } from "@/components/catalog/ProductImage";
 import type { Product } from "@/lib/api/catalog";
 import { makeStyles } from "@/lib/theme";
 import { formatInr } from "@ration/shared";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -30,7 +31,7 @@ export function MiniProduct({ product, width }: { product: Product; width?: numb
         onPress={() => router.push({ pathname: "/product/[slug]", params: { slug: product.slug } })}
         accessibilityRole="button"
         accessibilityLabel={`${product.name}, ${product.unit_label}, ${formatInr(product.price)}`}
-        accessibilityHint="Opens the product"
+        accessibilityHint={word("common.opensTheProduct")}
         style={{ gap: 3 }}
       >
         <View style={s.photo}>

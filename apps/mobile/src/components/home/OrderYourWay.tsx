@@ -7,6 +7,7 @@ import { useAiFeature } from "@/lib/api/ai";
 import { openWithLogin } from "@/lib/login";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useVoice } from "@/stores/voice";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -64,18 +65,18 @@ export function OrderYourWay() {
   // "Say Mira" only while the wake phrase is switched on (Account > Voice); otherwise the mic.
   const wake = useVoice((st) => st.wake);
   const ways: Way[] = [
-    { key: "list", eyebrow: "LIST", title: "Paste any text", body: "A message, a note, anything", href: "/list", reason: "Log in to fill your cart from a list.", ai: listAi },
+    { key: "list", eyebrow: word("home.list"), title: word("home.pasteAnyText"), body: word("home.aMessageANote"), href: "/list", reason: word("home.logInToFill"), ai: listAi },
     ...(voice
-      ? [{ key: "voice", eyebrow: "VOICE", title: "Talk to us", body: wake ? "Tap the mic or say “Mira”" : "Tap the mic and say what you need", href: { pathname: "/assistant", params: { listen: "1" } }, reason: "Log in to talk to RationMart.", gold: true, ai: true } as Way]
+      ? [{ key: "voice", eyebrow: word("home.voice"), title: word("common.talkToUs2"), body: wake ? word("home.tapTheMicOr") : word("home.tapTheMicAnd"), href: { pathname: "/assistant", params: { listen: "1" } }, reason: word("home.logInToTalk"), gold: true, ai: true } as Way]
       : []),
-    ...(lens ? [{ key: "lens", eyebrow: "LENS", title: "Find by photo", body: "Point at any pack", href: { pathname: "/search", params: { lens: "1" } }, ai: true } as Way] : []),
+    ...(lens ? [{ key: "lens", eyebrow: word("common.lens"), title: word("common.findByPhoto2"), body: word("home.pointAtAnyPack"), href: { pathname: "/search", params: { lens: "1" } }, ai: true } as Way] : []),
   ];
   // Search (Lens) is open to visitors; the list and the assistant need an account.
   const open = (w: Way) => (w.reason ? openWithLogin(w.href, w.reason) : router.push(w.href));
   return (
     <View style={s.box}>
       <View style={s.head}>
-        <Text style={s.title} accessibilityRole="header">Order your way</Text>
+        <Text style={s.title} accessibilityRole="header">{word("home.orderYourWay")}</Text>
       </View>
       <View style={s.featured}>
         <View style={s.paper} accessible={false}>
@@ -84,15 +85,15 @@ export function OrderYourWay() {
           ))}
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={s.big}>Got a handwritten list?</Text>
-          <Text style={s.body}>Just snap it. Your store team reads it and gives you a call to confirm before packing.</Text>
+          <Text style={s.big}>{word("home.gotAHandwrittenList")}</Text>
+          <Text style={s.body}>{word("home.justSnapItYour")}</Text>
           <View style={{ flexDirection: "row", marginTop: 8 }}>
             <Button
-              title="Snap your list"
+              title={word("common.snapYourList")}
               size="sm"
               left={<Ionicons name="camera-outline" size={16} color={c.onPrimary} />}
               onPress={() => openWithLogin("/photo-order", "Log in to send a photo of your list.")}
-              accessibilityHint="Opens the camera for your handwritten list"
+              accessibilityHint={word("home.opensTheCameraFor")}
             />
           </View>
         </View>
@@ -105,7 +106,7 @@ export function OrderYourWay() {
               onPress={() => open(w)}
               style={({ pressed }) => [s.tile, w.gold ? s.gold : s.mint, pressed && { opacity: 0.85 }]}
               accessibilityRole="button"
-              accessibilityLabel={`${w.title}. ${w.body}${w.ai ? ". Uses AI; you check every item" : ""}`}
+              accessibilityLabel={`${w.title}. ${w.body}${w.ai ? word("home.usesAiYouCheck") : ""}`}
             >
               <View style={s.eyebrowRow}>
                 <Text style={[s.eyebrow, w.gold && s.eyebrowGold]}>{w.eyebrow}</Text>

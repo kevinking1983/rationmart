@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { TextField } from "@/components/ui";
 import { DEFAULT_MAP_START, maps, type GeoPoint, type PlaceSuggestion, type ResolvedAddress } from "@/lib/maps";
+import { word } from "@ration/shared/src/words";
 
 const PinMap = dynamic(() => import("@/components/location/PinMap").then((m) => m.PinMap), { ssr: false });
 
@@ -13,7 +14,7 @@ const PinMap = dynamic(() => import("@/components/location/PinMap").then((m) => 
  * pin to the door. Never touches the customer's own delivery point; the checkout uses the result
  * only when they tap "Deliver to <name>".
  */
-export function PointPicker({ value, onChange, start, searchLabel = "Search their area or street" }: { value: ResolvedAddress | null; onChange: (p: ResolvedAddress) => void; start?: GeoPoint | null; searchLabel?: string }) {
+export function PointPicker({ value, onChange, start, searchLabel = word("forOthers.searchTheirAreaOr") }: { value: ResolvedAddress | null; onChange: (p: ResolvedAddress) => void; start?: GeoPoint | null; searchLabel?: string }) {
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
   // Zoomed in on a known place; the whole city when there is nothing to start from. Set once (the map keeps its own zoom after).
@@ -43,7 +44,7 @@ export function PointPicker({ value, onChange, start, searchLabel = "Search thei
     timer.current = setTimeout(async () => {
       const r = await maps.reverseGeocode(p).catch(() => null);
       const prev = latest.current;
-      onChange(r ?? { label: prev?.label ?? "Selected place", line1: prev?.line1 ?? "", city: prev?.city ?? "", state: prev?.state ?? "", pincode: prev?.pincode ?? "", ...p });
+      onChange(r ?? { label: prev?.label ?? word("forOthers.selectedPlace"), line1: prev?.line1 ?? "", city: prev?.city ?? "", state: prev?.state ?? "", pincode: prev?.pincode ?? "", ...p });
     }, 400);
   };
 

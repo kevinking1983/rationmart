@@ -28,6 +28,7 @@ import { BrandTile, ComboCard } from "@/components/home/rows";
 import { useBusinessPackage, useShopPackage } from "@/lib/b2bHome";
 import { usePersonalPackage, useStorePackage } from "@/lib/homePackage";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 /**
  * See all of a Home row (home build, 0148): the same place as on Home from the same two packages,
@@ -71,8 +72,8 @@ function RowPage({ storeId }: { storeId: string }) {
       {subtitle ? <p className="text-muted">{subtitle}</p> : null}
       {!items.length ? (
         <div className="mt-10 flex flex-col items-center gap-3 text-center">
-          <p className="text-muted">Nothing here right now. The shelves change through the day.</p>
-          <Link href="/" className="font-bold text-primary-ink hover:underline">Back to Home</Link>
+          <p className="text-muted">{word("row.nothingHereRightNow")}</p>
+          <Link href="/" className="font-bold text-primary-ink hover:underline">{word("row.backToHome")}</Link>
         </div>
       ) : kind === "combos" ? (
         <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{(items as unknown as Combo[]).map((c) => <li key={c.id}><ComboCard c={c} storeId={storeId} /></li>)}</ul>

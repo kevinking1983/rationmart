@@ -3,6 +3,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { word } from "@ration/shared/src/words";
 
 /**
  * The opening animation (login build; mockup Open-Customer-Storyboard, working preview
@@ -126,8 +127,8 @@ export function OpeningAnimation({ ready }: { ready: boolean }) {
         style={StyleSheet.absoluteFill}
         onPress={skip}
         accessibilityRole="button"
-        accessibilityLabel="RationMart. Daily needs in minutes. Monthly ration in two days."
-        accessibilityHint="Tap to skip"
+        accessibilityLabel={word("common.rationmartDailyNeedsIn")}
+        accessibilityHint={word("openingAnimation.tapToSkip")}
       >
         {/* The still start screen's coin, where the phone left it; it fades as the slip unrolls. */}
         <Animated.Image source={START} style={[styles.start, { left: (W - 200) / 2, top: (H - 200) / 2, opacity: reduce ? 1 : at([0, 220], [1, 0]) }]} />
@@ -141,20 +142,20 @@ export function OpeningAnimation({ ready }: { ready: boolean }) {
           >
             <View style={[styles.slipWrap, { left: slipLeft, width: slipW, top: slipTop, height: slipH }]}>
               <View style={[styles.slip, { height: slipH }]}>
-                <Text style={styles.eyebrow}>YOUR NEIGHBOURHOOD RATION</Text>
+                <Text style={styles.eyebrow}>{word("common.yourNeighbourhoodRation")}</Text>
                 <View style={styles.lines}>
-                  <Line text="Daily needs" size={lineSize} color={P.primaryInk} cover={reveal(400, 560)} />
-                  <Line text="in minutes." size={lineSize} color={P.primaryInk} italic cover={reveal(560, 720)} />
+                  <Line text={word("common.dailyNeeds")} size={lineSize} color={P.primaryInk} cover={reveal(400, 560)} />
+                  <Line text={word("common.inMinutes")} size={lineSize} color={P.primaryInk} italic cover={reveal(560, 720)} />
                   {/* The gold stroke under the first promise draws itself. */}
                   <View style={[styles.underlineTrack, { width: Math.min(200, innerW * 0.68) }]}>
                     <Animated.View style={[styles.underline, { transform: [{ translateX: at([700, 820], [-Math.min(200, innerW * 0.68), 0]) }] }]} />
                   </View>
-                  <Line text="Monthly ration" size={lineSize} color={P.goldInk} cover={reveal(760, 910)} />
-                  <Line text="in two days." size={lineSize} color={P.goldInk} italic cover={reveal(910, 1050)} />
+                  <Line text={word("common.monthlyRation")} size={lineSize} color={P.goldInk} cover={reveal(760, 910)} />
+                  <Line text={word("common.inTwoDays")} size={lineSize} color={P.goldInk} italic cover={reveal(910, 1050)} />
                 </View>
                 <View style={styles.made}>
                   <Text style={styles.madeBrand}>{brandMark(COMPANY)}</Text>
-                  <Text style={styles.madeLine}>Made with care in Hyderabad</Text>
+                  <Text style={styles.madeLine}>{word("common.madeWithCareIn")}</Text>
                 </View>
                 {/* The coin stamps on, then a shine passes over it as light. */}
                 <Animated.View

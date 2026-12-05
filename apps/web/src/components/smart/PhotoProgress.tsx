@@ -8,6 +8,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui";
 import { formatTime } from "@/components/ui";
 import { photoCallApi } from "@/lib/discover";
+import { word } from "@ration/shared/src/words";
 
 /** Where each step stands for the request's current step. */
 const stepIndex = (step: MyPhotoRequest["step"]): number =>
@@ -17,7 +18,7 @@ const stepIndex = (step: MyPhotoRequest["step"]): number =>
 export function PhotoSteps({ step }: { step: MyPhotoRequest["step"] }) {
   const at = stepIndex(step);
   return (
-    <ol className="grid grid-cols-4 gap-1.5" aria-label="Where your list is">
+    <ol className="grid grid-cols-4 gap-1.5" aria-label={word("smart.whereYourListIs")}>
       {PHOTO_STEPS.map((s, i) => {
         const state = i < at || (i === at && step === "done") ? "done" : i === at ? "now" : "next";
         return (
@@ -58,20 +59,20 @@ export function PhotoProgress({ request }: { request: MyPhotoRequest }) {
       <div>
         <h2 id="photo-progress" className="text-section font-extrabold">{HEADLINE[step]}</h2>
         <p className="mt-0.5 text-caption text-muted">
-          {step === "bill" ? "Check the items and the total, then accept it. Nothing is final until you do."
-            : step === "done" ? "Your order is on its way, or already with you."
-            : step === "closed" ? "You can always snap a new list."
-            : "Our store team reads your list and calls you to confirm before packing."}
+          {step === "bill" ? word("smart.checkTheItemsAnd")
+            : step === "done" ? word("smart.yourOrderIsOnIts")
+            : step === "closed" ? word("smart.youCanAlwaysSnap")
+            : word("smart.ourStoreTeamReads")}
         </p>
       </div>
       {step !== "closed" ? <PhotoSteps step={step} /> : null}
-      {step === "bill" ? <Link href="/account/orders" className="inline-flex h-11 items-center rounded-xl bg-primary px-4 text-label font-extrabold text-on-primary hover:bg-primary-dark">See and accept the bill</Link> : null}
-      {request.order_id ? <Link href={`/account/orders/${request.order_id}`} className="inline-flex h-11 items-center rounded-xl border-[1.5px] border-primary-ink px-4 text-label font-extrabold text-primary-ink hover:bg-mint">Open the order</Link> : null}
+      {step === "bill" ? <Link href="/account/orders" className="inline-flex h-11 items-center rounded-xl bg-primary px-4 text-label font-extrabold text-on-primary hover:bg-primary-dark">{word("smart.seeAndAcceptThe")}</Link> : null}
+      {request.order_id ? <Link href={`/account/orders/${request.order_id}`} className="inline-flex h-11 items-center rounded-xl border-[1.5px] border-primary-ink px-4 text-label font-extrabold text-primary-ink hover:bg-mint">{word("common.openTheOrder")}</Link> : null}
       {request.messages.length ? (
-        <div className="space-y-2" aria-label="Messages with the store">
+        <div className="space-y-2" aria-label={word("smart.messagesWithTheStore")}>
           {request.messages.map((m, i) => (
             <div key={i} className={`max-w-[88%] rounded-box px-3 py-2 text-body ${m.from === "you" ? "ml-auto bg-primary text-on-primary" : "bg-sunken text-ink"}`}>
-              <p className={`text-micro font-bold ${m.from === "you" ? "text-on-primary-muted" : "text-muted"}`}>{m.from === "you" ? "You" : "Your store"} · {formatTime(m.at)}</p>
+              <p className={`text-micro font-bold ${m.from === "you" ? "text-on-primary-muted" : "text-muted"}`}>{m.from === "you" ? word("common.you") : word("smart.yourStore")} · {formatTime(m.at)}</p>
               <p>{m.body}</p>
             </div>
           ))}
@@ -79,9 +80,9 @@ export function PhotoProgress({ request }: { request: MyPhotoRequest }) {
       ) : null}
       {request.messages.some((m) => m.from === "store") && (step === "sent" || step === "reading" || step === "call") ? (
         <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) reply.mutate(); }}>
-          <input value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder="Reply to your store" aria-label="Reply to your store"
+          <input value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder={word("smart.replyToYourStore")} aria-label={word("smart.replyToYourStore")}
             className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-card px-3 text-body text-ink outline-none placeholder:text-muted focus:border-primary-ink" />
-          <Button type="submit" loading={reply.isPending} disabled={!text.trim()}>Reply</Button>
+          <Button type="submit" loading={reply.isPending} disabled={!text.trim()}>{word("common.reply")}</Button>
         </form>
       ) : null}
       {reply.isError ? <p className="text-caption text-danger-ink" role="alert">{describePhotoCallError(reply.error)}</p> : null}

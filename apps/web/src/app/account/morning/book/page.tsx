@@ -25,13 +25,14 @@ import { morningApi, morningPaidText, myMorningsKey, payMorning } from "@/lib/mo
 import { usePaymentOptions } from "@/lib/payments";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 type Count = "1" | "3" | "7" | "custom";
 type Way = "upi" | "card" | "netbanking";
 const WAYS: { value: Way; label: string; hint: string }[] = [
-  { value: "upi", label: "UPI", hint: "Any UPI app" },
-  { value: "card", label: "Card", hint: "Debit or credit" },
-  { value: "netbanking", label: "Netbanking", hint: "Your bank's page" },
+  { value: "upi", label: word("common.upi"), hint: word("account.anyUpiApp") },
+  { value: "card", label: word("account.card"), hint: word("account.debitOrCredit") },
+  { value: "netbanking", label: word("common.netbanking"), hint: word("account.yourBankSPage") },
 ];
 
 const isoDow = (iso: string): Weekday => {
@@ -90,58 +91,58 @@ export default function MorningBookPage() {
       if (r.status === "captured") setDone(dates);
       else setMessage(morningPaidText(r.payment, r.status));
     },
-    onError: (e) => setMessage(describeMorningError(e) ?? "Could not book. Please try again."),
+    onError: (e) => setMessage(describeMorningError(e) ?? word("account.couldNotBookPlease")),
   });
 
   if (!userId || offer.isLoading) return <div className="py-20 text-center"><Spinner /></div>;
   if (done) {
     return (
       <div className="mx-auto max-w-2xl space-y-4 py-6">
-        <PageHead title="Morning deliveries" back="/account/morning" backLabel="Morning deliveries" />
+        <PageHead title={word("common.morningDeliveries2")} back="/account/morning" backLabel={word("common.morningDeliveries2")} />
         <Card tone="mint">
-          <h2 className="text-title font-extrabold">✓ Booked</h2>
-          <p className="mt-1">Your first delivery is {done[0] ? morningDate(done[0]) : "soon"}, {morningClockText(o?.window_from ?? "05:30")} to {morningClockText(o?.window_to ?? "07:00")}. You can skip or change a day until {morningClockText(o?.cutoff ?? "21:00")} the night before.</p>
+          <h2 className="text-title font-extrabold">{word("account.booked2")}</h2>
+          <p className="mt-1">{word("account.yourFirstDeliveryIs")}{done[0] ? morningDate(done[0]) : word("common.soon")}, {morningClockText(o?.window_from ?? "05:30")}{word("account.to")}{morningClockText(o?.window_to ?? "07:00")}{word("account.youCanSkipOr")}{morningClockText(o?.cutoff ?? "21:00")}{word("account.theNightBefore")}</p>
         </Card>
-        <Link href="/account/morning" className="inline-flex h-11 items-center rounded-xl bg-primary px-4 font-extrabold text-on-primary hover:bg-primary-dark">See the calendar</Link>
+        <Link href="/account/morning" className="inline-flex h-11 items-center rounded-xl bg-primary px-4 font-extrabold text-on-primary hover:bg-primary-dark">{word("account.seeTheCalendar")}</Link>
       </div>
     );
   }
   return (
     <div className="mx-auto max-w-5xl py-6">
-      <PageHead title="Morning deliveries" back="/account/morning" backLabel="Morning deliveries"
-        sub={o ? `Milk, curd, bread, eggs and paneer at your door, ${morningClockText(o.window_from)} to ${morningClockText(o.window_to)}, from your nearby store. Left in a bag with the rider's photo. No doorbell, no code.` : undefined} />
-      {offer.isError ? <p className="text-danger-ink">Could not load morning deliveries. Please refresh.</p> : null}
-      {o && !o.address ? <Card><p>Add your address first, so we know which store brings your mornings.</p><Link href="/account/addresses" className="mt-2 inline-block font-bold text-primary-ink underline">Add an address</Link></Card> : null}
-      {o && o.address && !o.store ? <Card><p>Morning deliveries do not come to {o.address.line1} yet. They start store by store.</p></Card> : null}
+      <PageHead title={word("common.morningDeliveries2")} back="/account/morning" backLabel={word("common.morningDeliveries2")}
+        sub={o ? word("account.milkCurdBreadEggs", { window_from: morningClockText(o.window_from), window_to: morningClockText(o.window_to) }) : undefined} />
+      {offer.isError ? <p className="text-danger-ink">{word("account.couldNotLoadMorningDeliveries")}</p> : null}
+      {o && !o.address ? <Card><p>{word("account.addYourAddressFirst")}</p><Link href="/account/addresses" className="mt-2 inline-block font-bold text-primary-ink underline">{word("account.addAnAddress")}</Link></Card> : null}
+      {o && o.address && !o.store ? <Card><p>{word("account.morningDeliveriesDoNot")}{o.address.line1}{word("account.yetTheyStartStore")}</p></Card> : null}
       {o?.store && o.address ? (
         <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
           <div className="space-y-6">
             <section aria-labelledby="mb-count" className="space-y-2">
-              <h2 id="mb-count" className="text-title font-extrabold">How many deliveries?</h2>
-              <p className="text-caption text-muted">{first ? "Your first booking. “Days” means deliveries." : `10 or more, your number (up to ${o.max}).`}</p>
+              <h2 id="mb-count" className="text-title font-extrabold">{word("account.howManyDeliveries")}</h2>
+              <p className="text-caption text-muted">{first ? word("account.yourFirstBookingDays") : word("account.n10OrMoreYour", { max: o.max })}</p>
               <div className="flex flex-wrap gap-2">
                 {first ? (
                   <>
-                    <Chip selected={theCount === "1"} onClick={() => setCount("1")}>1 day · try once</Chip>
-                    <Chip selected={theCount === "3"} onClick={() => setCount("3")}>3 days · a trial</Chip>
-                    <Chip selected={theCount === "7"} onClick={() => setCount("7")}>7 days · a week</Chip>
+                    <Chip selected={theCount === "1"} onClick={() => setCount("1")}>{word("account.n1DayTryOnce")}</Chip>
+                    <Chip selected={theCount === "3"} onClick={() => setCount("3")}>{word("account.n3DaysATrial")}</Chip>
+                    <Chip selected={theCount === "7"} onClick={() => setCount("7")}>{word("account.n7DaysAWeek")}</Chip>
                   </>
                 ) : null}
-                <Chip selected={theCount === "custom"} onClick={() => setCount("custom")}>10+ · your number</Chip>
+                <Chip selected={theCount === "custom"} onClick={() => setCount("custom")}>{word("account.n10YourNumber")}</Chip>
               </div>
               {theCount === "custom" ? (
                 <label className="flex items-center gap-2 text-body">
-                  <input value={custom} onChange={(e) => setCustom(e.target.value.replace(/\D/g, "").slice(0, 2))} inputMode="numeric" aria-label="Number of deliveries"
+                  <input value={custom} onChange={(e) => setCustom(e.target.value.replace(/\D/g, "").slice(0, 2))} inputMode="numeric" aria-label={word("account.numberOfDeliveries")}
                     className="h-11 w-24 rounded-xl border border-line bg-card px-3 font-extrabold text-ink outline-none focus:border-primary-ink" />
-                  <span className={okCount ? "text-muted" : "text-danger-ink"}>{okCount ? "deliveries" : `10 to ${o.max} deliveries`}</span>
+                  <span className={okCount ? "text-muted" : "text-danger-ink"}>{okCount ? word("common.deliveries") : word("account.n10ToDeliveries", { max: o.max })}</span>
                 </label>
               ) : null}
-              {first ? <p className="text-caption text-muted">From your second booking: 10 or more, your number (up to {o.max}).</p> : null}
+              {first ? <p className="text-caption text-muted">{word("account.fromYourSecondBooking")}{o.max}).</p> : null}
             </section>
 
             <section aria-labelledby="mb-days" className="space-y-2">
-              <h2 id="mb-days" className="text-title font-extrabold">Which days?</h2>
-              <p className="text-caption text-muted">Switch any time, by {morningClockText(o.cutoff)} the night before. The number of deliveries stays the same.</p>
+              <h2 id="mb-days" className="text-title font-extrabold">{word("account.whichDays2")}</h2>
+              <p className="text-caption text-muted">{word("account.switchAnyTimeBy")}{morningClockText(o.cutoff)}{word("account.theNightBeforeThe")}</p>
               <div className="flex flex-wrap gap-2">{MORNING_PATTERNS.map((p) => <Chip key={p.key} selected={sameDays(days, p.days)} onClick={() => setDays(p.days)}>{p.label}</Chip>)}</div>
               <div className="flex flex-wrap gap-2">
                 {ALL_WEEKDAYS.map((d) => <Chip key={d} selected={days.includes(d)} onClick={() => setDays(days.includes(d) ? days.filter((x) => x !== d) : [...days, d].sort())}>{WEEKDAY_SHORT[d]}</Chip>)}
@@ -149,15 +150,15 @@ export default function MorningBookPage() {
             </section>
 
             <section aria-labelledby="mb-start" className="space-y-2">
-              <h2 id="mb-start" className="text-title font-extrabold">Starts</h2>
+              <h2 id="mb-start" className="text-title font-extrabold">{word("account.starts")}</h2>
               <div className="flex flex-wrap gap-2">
-                {first7.map((d, i) => <Chip key={d} selected={d === theStart} onClick={() => setStarts(d)}>{i === 0 && d === o.open_from ? `Tomorrow, ${morningDate(d)}` : morningDate(d)}</Chip>)}
+                {first7.map((d, i) => <Chip key={d} selected={d === theStart} onClick={() => setStarts(d)}>{i === 0 && d === o.open_from ? word("account.tomorrow", { d: morningDate(d) }) : morningDate(d)}</Chip>)}
               </div>
-              {q ? <p className="text-caption text-muted">Your {q.dates.length === 1 ? "morning" : `${q.dates.length} mornings`}: {q.dates.map(morningDate).join(", ")}. Days need not be in a row.</p> : null}
+              {q ? <p className="text-caption text-muted">{word("account.your")}{q.dates.length === 1 ? word("account.morning") : word("account.mornings2", { dates: q.dates.length })}: {q.dates.map(morningDate).join(", ")}{word("account.daysNeedNotBe")}</p> : null}
             </section>
 
             <section aria-labelledby="mb-items" className="space-y-2">
-              <h2 id="mb-items" className="text-title font-extrabold">Each morning</h2>
+              <h2 id="mb-items" className="text-title font-extrabold">{word("account.eachMorning2")}</h2>
               <ul className="divide-y divide-line-soft rounded-box border border-line bg-card">
                 {o.items.map((i) => {
                   const n = qty[i.product_id] ?? 0;
@@ -167,11 +168,11 @@ export default function MorningBookPage() {
                       <div className="min-w-0 flex-1"><p className="font-extrabold">{i.name}</p><p className="text-caption text-muted">{i.unit_label} · {formatInr(i.price)}</p></div>
                       {n > 0 ? (
                         <div className="flex items-center rounded-xl bg-primary text-on-primary">
-                          <button type="button" className="h-10 w-10 cursor-pointer text-title font-black" aria-label={`One less ${i.name}`} onClick={() => setQty({ ...qty, [i.product_id]: n - 1 })}>−</button>
+                          <button type="button" className="h-10 w-10 cursor-pointer text-title font-black" aria-label={word("common.oneLess2", { name: i.name })} onClick={() => setQty({ ...qty, [i.product_id]: n - 1 })}>−</button>
                           <span className="min-w-6 text-center font-extrabold" aria-live="polite">{n}</span>
-                          <button type="button" className="h-10 w-10 cursor-pointer text-title font-black" aria-label={`One more ${i.name}`} onClick={() => setQty({ ...qty, [i.product_id]: Math.min(20, n + 1) })}>+</button>
+                          <button type="button" className="h-10 w-10 cursor-pointer text-title font-black" aria-label={word("common.oneMore2", { name: i.name })} onClick={() => setQty({ ...qty, [i.product_id]: Math.min(20, n + 1) })}>+</button>
                         </div>
-                      ) : <Button size="sm" variant="secondary" onClick={() => setQty({ ...qty, [i.product_id]: 1 })} aria-label={`Add ${i.name}`}>ADD</Button>}
+                      ) : <Button size="sm" variant="secondary" onClick={() => setQty({ ...qty, [i.product_id]: 1 })} aria-label={word("common.add5", { name: i.name })}>{word("common.add")}</Button>}
                     </li>
                   );
                 })}
@@ -181,25 +182,25 @@ export default function MorningBookPage() {
 
           <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
             <Card tone={nudge?.free && each > 0 ? "mint" : "card"}>
-              <div className="flex justify-between font-extrabold"><span>Each morning</span><span>{formatInr(each)}</span></div>
+              <div className="flex justify-between font-extrabold"><span>{word("account.eachMorning2")}</span><span>{formatInr(each)}</span></div>
               {nudge && each > 0 ? <p className={`mt-1 text-label font-bold ${nudge.free ? "text-mint-ink" : "text-gold-ink"}`}>{nudge.free ? "✓ " : ""}{nudge.text}</p> : null}
               <p className="mt-1 text-caption text-muted">{freeDeliveryLine(o.break_even, o.free_from_deliveries)}</p>
             </Card>
             {q ? (
               <Card>
-                <h2 className="font-extrabold">Bill</h2>
+                <h2 className="font-extrabold">{word("common.bill")}</h2>
                 <div className="mt-2 space-y-1 text-body">
-                  <div className="flex justify-between"><span>{q.deliveries} {q.deliveries === 1 ? "morning" : "mornings"} × {formatInr(q.each_morning)}</span><span>{formatInr(q.items_total)}</span></div>
-                  <div className="flex justify-between"><span>Delivery</span><span className={q.fee_per_morning ? "" : "font-bold text-mint-ink"}>{q.fee_per_morning ? `${formatInr(q.fee_per_morning)} a morning` : "FREE"}</span></div>
-                  <div className="flex justify-between border-t border-line-soft pt-2 font-extrabold"><span>To pay now</span><span>{formatInr(q.total)}</span></div>
+                  <div className="flex justify-between"><span>{q.deliveries} {q.deliveries === 1 ? word("account.morning") : word("account.mornings")} × {formatInr(q.each_morning)}</span><span>{formatInr(q.items_total)}</span></div>
+                  <div className="flex justify-between"><span>{word("common.delivery")}</span><span className={q.fee_per_morning ? "" : "font-bold text-mint-ink"}>{q.fee_per_morning ? word("account.aMorning", { fee_per_morning: formatInr(q.fee_per_morning) }) : word("common.free")}</span></div>
+                  <div className="flex justify-between border-t border-line-soft pt-2 font-extrabold"><span>{word("account.toPayNow")}</span><span>{formatInr(q.total)}</span></div>
                 </div>
-                <p className="mt-2 text-caption text-muted">Paid now for the whole booking; prices are locked. Once paid it cannot be cancelled. A quality problem or a missing item is refunded through Help, to how you paid.</p>
+                <p className="mt-2 text-caption text-muted">{word("account.paidNowForThe")}</p>
               </Card>
-            ) : quote.isError ? <p className="text-danger-ink">{describeMorningError(quote.error) ?? "Could not work out the price."}</p> : null}
+            ) : quote.isError ? <p className="text-danger-ink">{describeMorningError(quote.error) ?? word("account.couldNotWorkOut")}</p> : null}
             {options.loading ? null : options.online ? (
               <Card>
                 <fieldset>
-                  <legend className="font-extrabold">Pay with</legend>
+                  <legend className="font-extrabold">{word("account.payWith")}</legend>
                   <div className="mt-2 space-y-2">
                     {methods.map((w) => (
                       <label key={w.value} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${way === w.value ? "border-primary-ink bg-mint" : "border-line bg-card"}`}>
@@ -210,10 +211,10 @@ export default function MorningBookPage() {
                   </div>
                 </fieldset>
                 {message ? <p className="mt-2 text-danger-ink" role="status">{message}</p> : null}
-                <Button variant="accent" size="lg" full className="mt-3" disabled={!q} loading={book.isPending} onClick={() => { setMessage(null); book.mutate(); }}>{q ? `Pay ${formatInr(q.total)}` : "Pay"}</Button>
-                <p className="mt-2 text-caption text-muted">Through Cashfree, like every online payment.</p>
+                <Button variant="accent" size="lg" full className="mt-3" disabled={!q} loading={book.isPending} onClick={() => { setMessage(null); book.mutate(); }}>{q ? word("account.pay3", { total: formatInr(q.total) }) : word("account.pay")}</Button>
+                <p className="mt-2 text-caption text-muted">{word("account.throughCashfreeLikeEvery")}</p>
               </Card>
-            ) : <p className="text-muted">Online payment is not available right now, so morning deliveries cannot be booked. Please try again later.</p>}
+            ) : <p className="text-muted">{word("account.onlinePaymentIsNot")}</p>}
           </aside>
         </div>
       ) : null}

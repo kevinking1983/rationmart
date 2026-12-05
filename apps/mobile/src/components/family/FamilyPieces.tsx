@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { ProductImage } from "@/components/catalog/ProductImage";
 import { Typography } from "@/components/ui";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -63,7 +64,7 @@ export function FamilyLineRow({ line, price, onPress }: { line: FamilyLine; pric
   );
   if (!onPress) return <View style={s.line}>{body}</View>;
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [s.line, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityHint="Change the quantity or note, or take it off">
+    <Pressable onPress={onPress} style={({ pressed }) => [s.line, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityHint={word("family.changeTheQuantityOr")}>
       {body}
     </Pressable>
   );

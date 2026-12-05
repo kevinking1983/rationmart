@@ -10,6 +10,7 @@ import { radius, spacing } from "@/constants/theme";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { browseApi } from "@/lib/api/browse";
 import { useAuth } from "@/stores/auth";
+import { word } from "@ration/shared/src/words";
 
 /**
  * "We don't deliver here yet": the customer can ask for one message when we do. Saved with their
@@ -38,9 +39,9 @@ export function AreaWaitlist({ at }: { at: { lat: number; lng: number; label?: s
       <View style={styles.box} accessibilityLiveRegion="polite">
         <View style={styles.row}>
           <Ionicons name="notifications" size={20} color={c.primaryInk} />
-          <Typography variant="caption" style={{ flex: 1 }}>You are on the list. We will message you once when we deliver here.</Typography>
+          <Typography variant="caption" style={{ flex: 1 }}>{word("location.youAreOnThe")}</Typography>
         </View>
-        <Button title="Remove me" size="sm" variant="ghost" loading={leave.isPending} onPress={() => leave.mutate()} accessibilityHint="Deletes every place you asked us about" />
+        <Button title={word("location.removeMe")} size="sm" variant="ghost" loading={leave.isPending} onPress={() => leave.mutate()} accessibilityHint={word("location.deletesEveryPlaceYou")} />
       </View>
     );
   }
@@ -49,10 +50,10 @@ export function AreaWaitlist({ at }: { at: { lat: number; lng: number; label?: s
       <Pressable onPress={() => setConsent(!consent)} style={styles.row} accessibilityRole="checkbox" accessibilityState={{ checked: consent }}>
         <Ionicons name={consent ? "checkbox" : "square-outline"} size={22} color={consent ? c.primaryInk : c.muted} />
         <Typography variant="caption" style={{ flex: 1 }}>
-          Message me once when RationMart delivers here. We keep this place with your account for up to 12 months, then delete it.
+          {word("location.messageMeOnceWhen")}
         </Typography>
       </Pressable>
-      <Button title="Tell me when you deliver here" size="sm" variant="secondary" disabled={!consent} loading={join.isPending} onPress={() => join.mutate()} />
+      <Button title={word("location.tellMeWhenYou")} size="sm" variant="secondary" disabled={!consent} loading={join.isPending} onPress={() => join.mutate()} />
       {join.isError ? <Typography variant="caption" tone="danger">{describeBrowseError(join.error)}</Typography> : null}
     </View>
   );

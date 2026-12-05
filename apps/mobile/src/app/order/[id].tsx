@@ -39,13 +39,14 @@ import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
 import { PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, adjustmentWhere, amountDue, floorLiftLine, formatSlot, settlePayment } from "@ration/api";
 import { formatInr } from "@ration/shared";
+import { word } from "@ration/shared/src/words";
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
 /** "1 kg × 3", or what the shop changed while the customer reviews it. */
 const quantityLine = (i: OrderItem, items: OrderItem[]) =>
-  `${i.unit_label} × ${i.change === "reduced" ? `${i.original_quantity} → ${i.quantity}` : i.change === "removed" ? `${i.original_quantity} (not available)` : i.quantity}` +
-  (i.change === "substitute" ? ` · substitute for ${items.find((x) => x.id === i.substitute_for)?.name ?? "an item"}` : "");
+  `${i.unit_label} × ${i.change === "reduced" ? `${i.original_quantity} → ${i.quantity}` : i.change === "removed" ? word("common.notAvailable", { original_quantity: i.original_quantity }) : i.quantity}` +
+  (i.change === "substitute" ? word("common.substituteFor", { value: items.find((x) => x.id === i.substitute_for)?.name ?? word("common.anItem") }) : "");
 
 /**
  * The customer's order: what is happening now and when it arrives (the timeline with times), who
@@ -89,7 +90,7 @@ export default function OrderScreen() {
   const rate = useMutation({
     mutationFn: (stars: number) => ordersApi.rate(id, stars),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["order-rating", id] }),
-    onError: (e) => Alert.alert("Could not save the rating", coerceOrderError(e)),
+    onError: (e) => Alert.alert(word("order.couldNotSaveThe"), coerceOrderError(e)),
   });
 
   // The customer's own stars for each item (from this or an earlier order), filled in.
@@ -107,12 +108,12 @@ export default function OrderScreen() {
     const result = await ordersApi.pay(id);
     if (!result.checkout) return;
     const outcome = await settlePayment(ordersApi, id, await openCheckout(result.checkout), { closeOnFailure: false });
-    if (outcome === "failed") Alert.alert("Payment did not go through", PAYMENT_FAILED_MESSAGE);
-    if (outcome === "checking") Alert.alert("Checking your payment", PAYMENT_CHECKING_MESSAGE);
+    if (outcome === "failed") Alert.alert(word("order.paymentDidNotGo"), PAYMENT_FAILED_MESSAGE);
+    if (outcome === "checking") Alert.alert(word("common.checkingYourPayment"), PAYMENT_CHECKING_MESSAGE);
   };
   // Money given back without a ticket: "₹80 refunded: Amul Butter was out of stock".
   const adjustments = useQuery({ queryKey: ["order-adjustments", id], queryFn: () => ordersApi.adjustments(id), enabled: !!id && !!userId });
-  const pay = useMutation({ mutationFn: payOnline, onSettled: refresh, onError: (e) => Alert.alert("Payment failed", coerceOrderError(e)) });
+  const pay = useMutation({ mutationFn: payOnline, onSettled: refresh, onError: (e) => Alert.alert(word("order.paymentFailed"), coerceOrderError(e)) });
   // The shop's changes (or a bill built from a photo) wait for the customer to accept or decline.
   const [payBy, setPayBy] = useState<"cod" | "upi" | null>(null);
   // Open dues turn cash on delivery off (0073): accepting a bill then switches it to online.
@@ -123,7 +124,7 @@ export default function OrderScreen() {
       if (status === "pending_payment") await payOnline();
     },
     onSettled: refresh,
-    onError: (e) => Alert.alert("Could not update the order", coerceOrderError(e)),
+    onError: (e) => Alert.alert(word("order.couldNotUpdateThe"), coerceOrderError(e)),
   });
   const billPhotoPath = order.data?.bill_photo_path ?? null;
   const billUrl = useQuery({ queryKey: ["bill-photo", billPhotoPath], queryFn: () => b2bApi.photoUrl(billPhotoPath!), enabled: !!billPhotoPath, staleTime: 30 * 60_000 }).data;
@@ -149,32 +150,32 @@ export default function OrderScreen() {
   return (
     <Screen padded={false} edges={["top"]}>
       <View style={s.header}>
-        <Pressable onPress={back} hitSlop={8} style={s.round} accessibilityRole="button" accessibilityLabel="Back">
+        <Pressable onPress={back} hitSlop={8} style={s.round} accessibilityRole="button" accessibilityLabel={word("common.back")}>
           <Ionicons name="chevron-back" size={20} color={c.ink} />
         </Pressable>
         <View style={{ flex: 1 }}>
-          <Typography variant="heading" weight="heavy" accessibilityRole="header">{o ? `Order #${o.order_number}` : "Order"}</Typography>
+          <Typography variant="heading" weight="heavy" accessibilityRole="header">{o ? word("common.order3", { order_number: o.order_number }) : word("order.order")}</Typography>
           {o ? <Typography variant="caption" tone="muted">{new Date(o.created_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}</Typography> : null}
         </View>
       </View>
 
       {order.isLoading ? (
-        <ActivityIndicator color={c.primaryInk} style={{ marginTop: 40 }} accessibilityLabel="Loading" />
+        <ActivityIndicator color={c.primaryInk} style={{ marginTop: 40 }} accessibilityLabel={word("common.loading")} />
       ) : order.isError ? (
         <View style={s.notice}>
-          <Typography tone="muted" center>Could not load this order. Check your internet connection.</Typography>
-          <Button title="Try again" onPress={() => void order.refetch()} />
+          <Typography tone="muted" center>{word("order.couldNotLoadThis")}</Typography>
+          <Button title={word("common.tryAgain")} onPress={() => void order.refetch()} />
         </View>
       ) : !o ? (
-        <Typography tone="muted" center style={{ marginTop: 40 }}>We could not find this order.</Typography>
+        <Typography tone="muted" center style={{ marginTop: 40 }}>{word("common.weCouldNotFind")}</Typography>
       ) : (
         <ScrollView contentContainerStyle={[s.scroll, { paddingBottom: 32 + insets.bottom }]} showsVerticalScrollIndicator={false}>
           {placed === "1" ? (
             <View style={s.success}>
               <View style={s.tick}><Ionicons name="checkmark" size={20} color={c.onPrimary} /></View>
               <View style={{ flex: 1 }}>
-                <Typography variant="cardTitle">Order placed</Typography>
-                <Typography variant="caption" tone="muted">We have sent it to the store. Sit tight; you can follow it here.</Typography>
+                <Typography variant="cardTitle">{word("order.orderPlaced")}</Typography>
+                <Typography variant="caption" tone="muted">{word("order.weHaveSentIt")}</Typography>
               </View>
             </View>
           ) : null}
@@ -197,19 +198,19 @@ export default function OrderScreen() {
             <View style={s.info}>
               <Ionicons name="hourglass-outline" size={22} color={c.goldInk} />
               <Typography variant="label" style={{ flex: 1 }}>
-                The shop is checking stock{o.respond_by ? ` (by ${time(o.respond_by)})` : ""}. If anything changes, you will review it here before the order is final.
+                {word("common.theShopIsChecking")}{o.respond_by ? word("common.by", { respond_by: time(o.respond_by) }) : ""}{word("common.ifAnythingChangesYou")}
               </Typography>
             </View>
           ) : null}
 
           {o.status === "awaiting_customer" ? (
             <View style={[s.card, s.highlight]}>
-              <Typography variant="heading" weight="heavy">{o.photo_request_id ? "Your bill is ready" : "The shop suggested changes"}</Typography>
+              <Typography variant="heading" weight="heavy">{o.photo_request_id ? word("common.yourBillIsReady") : word("common.theShopSuggestedChanges")}</Typography>
               <Typography variant="label" tone="muted">
-                Check the items and total below{o.respond_by ? `, and accept by ${time(o.respond_by)}` : ""}. Declining cancels the order.
+                {word("common.checkTheItemsAnd")}{o.respond_by ? word("common.andAcceptBy", { respond_by: time(o.respond_by) }) : ""}{word("common.decliningCancelsTheOrder")}
               </Typography>
               {billUrl ? (
-                <Pressable onPress={() => void WebBrowser.openBrowserAsync(billUrl)} accessibilityRole="imagebutton" accessibilityLabel="The shop's bill">
+                <Pressable onPress={() => void WebBrowser.openBrowserAsync(billUrl)} accessibilityRole="imagebutton" accessibilityLabel={word("common.theShopSBill")}>
                   <Image source={{ uri: billUrl }} cachePolicy="memory" style={s.billPhoto} contentFit="contain" transition={150} />
                 </Pressable>
               ) : null}
@@ -218,8 +219,8 @@ export default function OrderScreen() {
                   <OptionCard
                     key={m}
                     icon={m === "cod" ? "cash-outline" : "phone-portrait-outline"}
-                    title={m === "cod" ? "Pay on delivery" : "Pay online now"}
-                    subtitle={m === "cod" ? "Cash or UPI when the order arrives" : "UPI first; cards and netbanking too"}
+                    title={m === "cod" ? word("common.payOnDelivery") : word("common.payOnlineNow")}
+                    subtitle={m === "cod" ? word("common.cashOrUpiWhen") : word("common.upiFirstCardsAnd")}
                     selected={chosenPay === m}
                     onPress={() => setPayBy(m)}
                   />
@@ -227,21 +228,21 @@ export default function OrderScreen() {
               </View>
               <View style={s.actions}>
                 <Button
-                  title={`Accept · ${formatInr(o.total)}`}
+                  title={word("order.accept", { total: formatInr(o.total) })}
                   loading={respond.isPending && respond.variables === true}
                   disabled={respond.isPending}
                   onPress={() => respond.mutate(true)}
                   style={{ flex: 1 }}
                 />
                 <Button
-                  title="Decline"
+                  title={word("common.decline")}
                   variant="secondary"
                   loading={respond.isPending && respond.variables === false}
                   disabled={respond.isPending}
                   onPress={() =>
-                    Alert.alert("Decline this order?", "Declining cancels the order.", [
-                      { text: "Keep reviewing", style: "cancel" },
-                      { text: "Decline", style: "destructive", onPress: () => respond.mutate(false) },
+                    Alert.alert(word("order.declineThisOrder"), word("order.decliningCancelsTheOrder"), [
+                      { text: word("order.keepReviewing"), style: "cancel" },
+                      { text: word("common.decline"), style: "destructive", onPress: () => respond.mutate(false) },
                     ])
                   }
                 />
@@ -251,32 +252,32 @@ export default function OrderScreen() {
 
           {o.status === "pending_payment" && o.payment_method !== "cod" ? (
             <View style={[s.card, s.highlight]}>
-              <Typography variant="heading" weight="heavy">Payment due</Typography>
-              <Typography variant="label" tone="muted">Your order is confirmed. Pay {formatInr(amountDue(o))}{o.wallet_paid ? ` (${formatInr(o.wallet_paid)} is paid from your RationMart wallet)` : ""}{o.respond_by ? ` by ${time(o.respond_by)}` : ""} to keep it.</Typography>
-              <Button title={`Pay now · ${formatInr(amountDue(o))}`} fullWidth loading={pay.isPending} onPress={() => pay.mutate()} style={{ marginTop: 8 }} />
+              <Typography variant="heading" weight="heavy">{word("common.paymentDue")}</Typography>
+              <Typography variant="label" tone="muted">{word("common.yourOrderIsConfirmed")}{formatInr(amountDue(o))}{o.wallet_paid ? word("common.isPaidFromYour", { wallet_paid: formatInr(o.wallet_paid) }) : ""}{o.respond_by ? word("common.by2", { respond_by: time(o.respond_by) }) : ""}{word("common.toKeepIt")}</Typography>
+              <Button title={word("order.payNow", { o: formatInr(amountDue(o)) })} fullWidth loading={pay.isPending} onPress={() => pay.mutate()} style={{ marginTop: 8 }} />
             </View>
           ) : null}
 
           {/* standing build (0173): a prepaid standing order's bill, made as it left the shop. */}
           {standingBillPayable(o) ? (
             <View style={[s.card, s.highlight]}>
-              <Typography variant="heading" weight="heavy">Your bill: {formatInr(amountDue(o))}</Typography>
+              <Typography variant="heading" weight="heavy">{word("common.yourBill")}{formatInr(amountDue(o))}</Typography>
               <Typography variant="label" tone="muted">{STANDING_BILL_PAY_TEXT}</Typography>
-              <Button title={`Pay now · ${formatInr(amountDue(o))}`} fullWidth loading={pay.isPending} onPress={() => pay.mutate()} style={{ marginTop: 8 }} />
+              <Button title={word("order.payNow", { o: formatInr(amountDue(o)) })} fullWidth loading={pay.isPending} onPress={() => pay.mutate()} style={{ marginTop: 8 }} />
             </View>
           ) : null}
 
           <View style={s.card}>
             <Typography variant="title">{STATUS_LABEL[o.status]}</Typography>
             {isActive(o.status) && o.slot_start && o.slot_end ? (
-              <Typography tone="muted">Delivery slot: {formatSlot({ slot_start: o.slot_start, slot_end: o.slot_end })}</Typography>
+              <Typography tone="muted">{word("order.deliverySlot")}{formatSlot({ slot_start: o.slot_start, slot_end: o.slot_end })}</Typography>
             ) : isActive(o.status) && o.promised_at ? (
               <>
-                <Typography tone="muted">Arriving by {time(o.promised_at)}</Typography>
+                <Typography tone="muted">{word("order.arrivingBy")}{time(o.promised_at)}</Typography>
                 <DeliveryEstimate orderId={o.id} />
               </>
             ) : o.delivered_at ? (
-              <Typography tone="muted">Delivered at {time(o.delivered_at)}</Typography>
+              <Typography tone="muted">{word("order.deliveredAt")}{time(o.delivered_at)}</Typography>
             ) : o.cancel_reason ? (
               <Typography tone="muted">{o.cancel_reason}</Typography>
             ) : null}
@@ -288,13 +289,13 @@ export default function OrderScreen() {
             ) : null}
 
             {isActive(o.status) ? (
-              <Typography variant="caption" tone="muted" style={{ marginTop: 8 }}>Placed orders cannot be cancelled. If something is wrong, use Get help below.</Typography>
+              <Typography variant="caption" tone="muted" style={{ marginTop: 8 }}>{word("order.placedOrdersCannotBe")}</Typography>
             ) : null}
             {o.status === "delivered" && o.delivered_at && Date.parse(o.delivered_at) > now - 14 * 86_400_000 ? (
-              <View style={s.stars} accessibilityRole="radiogroup" accessibilityLabel="Rate this order">
-                <Typography variant="caption" tone="muted">{rating.data ? "Your rating" : "Rate this order"}</Typography>
+              <View style={s.stars} accessibilityRole="radiogroup" accessibilityLabel={word("common.rateThisOrder")}>
+                <Typography variant="caption" tone="muted">{rating.data ? word("common.yourRating") : word("common.rateThisOrder")}</Typography>
                 {[1, 2, 3, 4, 5].map((n) => (
-                  <Pressable key={n} disabled={rate.isPending} onPress={() => rate.mutate(n)} accessibilityRole="radio" accessibilityLabel={`${n} star${n > 1 ? "s" : ""}`} accessibilityState={{ checked: (rating.data ?? 0) >= n }} hitSlop={6}>
+                  <Pressable key={n} disabled={rate.isPending} onPress={() => rate.mutate(n)} accessibilityRole="radio" accessibilityLabel={word("common.star", { n, value: n > 1 ? word("common.s") : "" })} accessibilityState={{ checked: (rating.data ?? 0) >= n }} hitSlop={6}>
                     <Ionicons name={(rating.data ?? 0) >= n ? "star" : "star-outline"} size={26} color={(rating.data ?? 0) >= n ? c.gold : c.muted} />
                   </Pressable>
                 ))}
@@ -317,29 +318,29 @@ export default function OrderScreen() {
 
           <View style={s.card}>
             <View style={s.titleRow}>
-              <Typography variant="heading" weight="heavy" style={{ flex: 1 }}>Delivering to</Typography>
-              {forOther && forWho ? <Tag label={`For ${forWho}`} tone="cream" /> : null}
+              <Typography variant="heading" weight="heavy" style={{ flex: 1 }}>{word("common.deliveringTo")}</Typography>
+              {forOther && forWho ? <Tag label={word("common.for3", { forWho })} tone="cream" /> : null}
             </View>
             <Typography variant="label" weight="semibold">
-              {forOther && receiver ? receiver : o.address_snapshot.label === "other" ? "Address" : o.address_snapshot.label.charAt(0).toUpperCase() + o.address_snapshot.label.slice(1)}
+              {forOther && receiver ? receiver : o.address_snapshot.label === "other" ? word("order.address") : o.address_snapshot.label.charAt(0).toUpperCase() + o.address_snapshot.label.slice(1)}
             </Typography>
             <Typography variant="caption" tone="muted">{[o.address_snapshot.line1, o.address_snapshot.line2, o.address_snapshot.landmark, o.address_snapshot.city, o.address_snapshot.pincode].filter(Boolean).join(", ")}</Typography>
             {/* heavy build: "3rd floor, no lift" (orders before, or an address saved before, show none). */}
             {floorLiftLine(o.address_snapshot) ? <Typography variant="caption" tone="muted">{floorLiftLine(o.address_snapshot)}</Typography> : null}
-            {forOther && isActive(o.status) ? <Typography variant="caption" tone="muted">The delivery partner calls {forWho ?? "them"} first, and you only if they don&apos;t pick up.</Typography> : null}
-            {o.customer_note ? <Typography variant="caption" tone="muted" style={{ marginTop: 4 }}>Note: {o.customer_note}</Typography> : null}
+            {forOther && isActive(o.status) ? <Typography variant="caption" tone="muted">{word("order.theDeliveryPartnerCalls")}{forWho ?? word("common.them")}{word("order.firstAndYouOnly")}</Typography> : null}
+            {o.customer_note ? <Typography variant="caption" tone="muted" style={{ marginTop: 4 }}>{word("common.note")}{o.customer_note}</Typography> : null}
             {/* b2border (0151): a Business order's delivery time inside the receiving hours, and where it came from. */}
-            {orderWindowWords(o) ? <Typography variant="caption" weight="semibold" style={{ marginTop: 4 }}>Delivery time: {orderWindowWords(o)}</Typography> : null}
+            {orderWindowWords(o) ? <Typography variant="caption" weight="semibold" style={{ marginTop: 4 }}>{word("common.deliveryTime2")}{orderWindowWords(o)}</Typography> : null}
             {o.standing_order_id ? (
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                <Typography variant="caption" tone="muted">From your standing order</Typography>
-                <Button title="See the week ›" variant="ghost" size="sm" onPress={() => router.push("/account/standing")} />
+                <Typography variant="caption" tone="muted">{word("order.fromYourStandingOrder")}</Typography>
+                <Button title={word("common.seeTheWeek")} variant="ghost" size="sm" onPress={() => router.push("/account/standing")} />
               </View>
             ) : null}
           </View>
 
           <View style={s.card}>
-            <Typography variant="heading" weight="heavy" style={{ marginBottom: 4 }}>{o.order_items.length} {o.order_items.length === 1 ? "item" : "items"}</Typography>
+            <Typography variant="heading" weight="heavy" style={{ marginBottom: 4 }}>{o.order_items.length} {o.order_items.length === 1 ? word("common.item3") : word("common.items2")}</Typography>
             {o.order_items.map((i, n) => (
               <View key={i.id} style={[s.item, n > 0 && s.itemLine, i.change === "removed" && s.removed]}>
                 <ProductImage uri={i.image_url} size={44} />
@@ -359,22 +360,22 @@ export default function OrderScreen() {
           {/* b2bbill build (0155): the shop's GST tax invoice of a B2B order (off until delivered). */}
           <TaxInvoiceButton order={o} />
 
-          <Button title="Order these again" fullWidth onPress={() => void reorder(o)} style={{ marginTop: 8 }} />
+          <Button title={word("order.orderTheseAgain")} fullWidth onPress={() => void reorder(o)} style={{ marginTop: 8 }} />
           {openTickets.map((t) => (
             <Pressable key={t.id} onPress={() => router.push({ pathname: "/help/[id]", params: { id: t.id } })} style={s.ticket} accessibilityRole="button">
               <Ionicons name="chatbubbles-outline" size={22} color={c.primaryInk} />
               <View style={{ flex: 1 }}>
-                <Typography variant="label" weight="semibold">Help request #{t.ticket_number} in progress</Typography>
+                <Typography variant="label" weight="semibold">{word("common.helpRequest")}{t.ticket_number}{word("common.inProgress")}</Typography>
                 <Typography variant="caption" tone="muted">{TICKET_STATUS_CUSTOMER[t.status]}</Typography>
               </View>
               <Ionicons name="chevron-forward" size={18} color={c.muted} />
             </Pressable>
           ))}
           {isPendingOrder(o) ? (
-            <Button title="Need help? Contact support" variant="ghost" fullWidth onPress={() => router.push("/account/support")} />
+            <Button title={word("order.needHelpContactSupport")} variant="ghost" fullWidth onPress={() => router.push("/account/support")} />
           ) : (
             <Button
-              title="Get help with this order"
+              title={word("common.getHelpWithThis")}
               variant="ghost"
               fullWidth
               left={<Ionicons name="help-buoy-outline" size={18} color={c.primaryInk} />}

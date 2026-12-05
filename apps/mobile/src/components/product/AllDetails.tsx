@@ -11,6 +11,7 @@ import { Sheet, Typography } from "@/components/ui";
 import type { Product } from "@/lib/api/catalog";
 import { useCompany } from "@/lib/api/company";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -119,7 +120,7 @@ export function AllDetails({ visible, onClose, product, size, details, fresh, vo
           <View style={{ flex: 1 }}>
             <Typography variant="caption" tone="muted">{size.unit_label}</Typography>
             <Typography variant="heading" weight="black">{formatInr(size.price)}</Typography>
-            <Typography variant="micro" tone="muted">Inclusive of all taxes</Typography>
+            <Typography variant="micro" tone="muted">{word("product.inclusiveOfAllTaxes2")}</Typography>
           </View>
           <AddButton product={size} />
         </View>
@@ -130,7 +131,7 @@ export function AllDetails({ visible, onClose, product, size, details, fresh, vo
           <ProductImage uri={product.images[0]} size={56} />
           <Typography variant="cardTitle" weight="heavy" style={{ flex: 1 }} accessibilityRole="header">{product.name} · {size.unit_label}</Typography>
         </View>
-        <Typography variant="cardTitle" weight="heavy">At a glance</Typography>
+        <Typography variant="cardTitle" weight="heavy">{word("product.atAGlance")}</Typography>
         <View style={s.glance}>
           {glance.map(([k, v]) => (
             <View key={k} style={s.chip} accessible accessibilityLabel={`${k}: ${v}`}>
@@ -140,19 +141,19 @@ export function AllDetails({ visible, onClose, product, size, details, fresh, vo
           ))}
         </View>
         {product.description ? (
-          <Group title="About this product"><Text style={s.para}>{product.description}</Text></Group>
+          <Group title={word("product.aboutThisProduct")}><Text style={s.para}>{product.description}</Text></Group>
         ) : null}
-        {detailRows.length ? <Group title="Product details"><Rows rows={detailRows} /></Group> : null}
-        <Group title="Our promise"><Rows rows={promise} /></Group>
-        <Group title="Sold by"><Rows rows={seller} /></Group>
+        {detailRows.length ? <Group title={word("common.productDetails")}><Rows rows={detailRows} /></Group> : null}
+        <Group title={word("product.ourPromise")}><Rows rows={promise} /></Group>
+        <Group title={word("product.soldBy")}><Rows rows={seller} /></Group>
         <View style={s.ask}>
-          <Text style={s.askTitle}>Questions about this product?</Text>
+          <Text style={s.askTitle}>{word("product.questionsAboutThisProduct")}</Text>
           <Text style={s.askLine}>
-            {voiceOn ? "Ask our assistant, or write to " : "Write to "}
+            {voiceOn ? word("product.askOurAssistantOr") : word("product.writeTo")}
             <Text style={s.askLink} onPress={() => void Linking.openURL(`mailto:${company.supportEmail}`)} accessibilityRole="link">{company.supportEmail}</Text>.
           </Text>
           <Pressable onPress={ask} hitSlop={8} accessibilityRole="button" style={{ marginTop: 6 }}>
-            <Text style={s.askLink}>{voiceOn ? "Ask the assistant ›" : "Get help ›"}</Text>
+            <Text style={s.askLink}>{voiceOn ? word("product.askTheAssistant") : word("product.getHelp")}</Text>
           </Pressable>
         </View>
       </View>

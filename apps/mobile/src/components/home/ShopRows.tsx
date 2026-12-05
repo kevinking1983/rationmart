@@ -12,6 +12,7 @@ import type { Product } from "@/lib/api/catalog";
 import { makeStyles } from "@/lib/theme";
 
 import { freshWords } from "./words";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -51,7 +52,7 @@ export function FreshRow({ items, onShopFresh }: { items: FreshItem[]; onShopFre
   return (
     <EmptyHidden items={items} min={4}>
       <View style={s.band}>
-        <SectionHead title="Fresh today" subtitle="Fresh picks, each with its freshness note" action="Shop fresh" onAction={onShopFresh} first />
+        <SectionHead title={word("home.freshToday")} subtitle={word("home.freshPicksEachWith")} action={word("home.shopFresh")} onAction={onShopFresh} first />
         <Grid
           items={items}
           columns={4}
@@ -84,7 +85,7 @@ export function TrendingRow({ items, area }: { items: TrendingItem[]; area: stri
   return (
     <Rail
       items={items}
-      head={{ title: trendingTitle(area), subtitle: "Ordered more this week than usual" }}
+      head={{ title: trendingTitle(area), subtitle: word("home.orderedMoreThisWeek") }}
       keyOf={(p) => p.id}
       itemWidth={124}
       renderItem={(p) => (
@@ -118,17 +119,17 @@ export function BrandsRow({ brands, head, onBrand }: {
       items={brands}
       max={6}
       min={head ? 2 : undefined}
-      head={head ?? { title: "Your brands" }}
+      head={head ?? { title: word("home.yourBrands") }}
       keyOf={(b) => b.id}
       renderItem={(b) => (
         <View style={s.brand}>
-          <Pressable onPress={onBrand ? () => onBrand(b) : undefined} disabled={!onBrand} style={s.logo} accessibilityRole={onBrand ? "link" : undefined} accessibilityLabel={onBrand ? `${b.name}, see its products` : undefined}>
+          <Pressable onPress={onBrand ? () => onBrand(b) : undefined} disabled={!onBrand} style={s.logo} accessibilityRole={onBrand ? "link" : undefined} accessibilityLabel={onBrand ? word("home.seeItsProducts", { name: b.name }) : undefined}>
             {b.logo_url ? <Image source={{ uri: b.logo_url }} style={StyleSheet.absoluteFill} contentFit="contain" /> : <Text style={s.initials}>{initialsOf(b.name)}</Text>}
           </Pressable>
           <Text style={s.brandName} numberOfLines={1}>{b.name}</Text>
           <View style={s.brandPhotos}>
             {b.products.slice(0, 2).map((p) => (
-              <Pressable key={p.id} onPress={() => openProduct(p.slug)} style={s.brandPhoto} accessibilityRole="button" accessibilityLabel={`${p.name}, open`}>
+              <Pressable key={p.id} onPress={() => openProduct(p.slug)} style={s.brandPhoto} accessibilityRole="button" accessibilityLabel={word("home.open", { name: p.name })}>
                 <ProductImage uri={p.images[0]} size={40} />
               </Pressable>
             ))}
@@ -145,11 +146,11 @@ export function RecentRow({ items, onClear }: { items: Product[]; onClear: () =>
   return (
     <Rail
       items={items}
-      head={{ title: "Recently viewed", action: "Clear", onAction: onClear }}
+      head={{ title: word("common.recentlyViewed"), action: word("common.clear"), onAction: onClear }}
       keyOf={(p) => p.id}
       itemWidth={76}
       renderItem={(p) => (
-        <Pressable onPress={() => openProduct(p.slug)} style={s.recent} accessibilityRole="button" accessibilityLabel={`${p.name}, open`}>
+        <Pressable onPress={() => openProduct(p.slug)} style={s.recent} accessibilityRole="button" accessibilityLabel={word("home.open", { name: p.name })}>
           <View style={s.recentPhoto}><ProductImage uri={p.images[0]} fill /></View>
           <Text style={s.recentName} numberOfLines={2}>{p.name}</Text>
         </Pressable>

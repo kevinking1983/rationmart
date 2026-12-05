@@ -27,11 +27,12 @@ import { makeStyles, useLightStatusBar, useTheme } from "@/lib/theme";
 import { useAppearanceStore } from "@/stores/appearance";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 const MODES: { value: AppearanceMode; label: string }[] = [
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
-  { value: "auto", label: "Auto" },
+  { value: "light", label: word("common.light") },
+  { value: "dark", label: word("common.dark") },
+  { value: "auto", label: word("common.auto") },
 ];
 const MODE_LINE: Record<AppearanceMode, string> = { light: "Always light", dark: "Always dark", auto: "Auto follows your phone" };
 
@@ -103,7 +104,7 @@ export default function AccountScreen() {
   const keepAccount = () =>
     void accountApi.cancel().then(
       () => void qc.invalidateQueries({ queryKey: ["account-deletion", userId] }),
-      () => Alert.alert("Could not keep it", "Check your internet connection and try again."),
+      () => Alert.alert(word("account.couldNotKeepIt"), word("common.checkYourInternetConnection")),
     );
 
   // The referral reward is wallet money: offered only while the wallet is On (0114).
@@ -115,25 +116,25 @@ export default function AccountScreen() {
   const soonCity = useLocation((st) => st.openingSoon?.city ?? "Hyderabad");
   const shareCode = () =>
     // Honest while Opening soon (waitlist build): no "in minutes" before a store opens.
-    void Share.share({ message: `${soonOn ? `RationMart is opening soon in ${soonCity}.` : "Get groceries in minutes with RationMart."} Use my code ${code} for ${reward} off your first order: ${referralLink(SITE_URL, code)}` }).catch(() => undefined);
+    void Share.share({ message: word("account.useMyCodeFor", { value: soonOn ? word("account.rationmartIsOpeningSoon", { soonCity }) : word("account.getGroceriesInMinutes"), code, reward, SITE_URL: referralLink(SITE_URL, code) }) }).catch(() => undefined);
 
   const appearanceRow = (
     <SettingRow
       key="appearance"
-      title="Appearance"
+      title={word("common.appearance")}
       subtitle={MODE_LINE[mode]}
-      right={<Segmented options={MODES} value={mode} onChange={setMode} accessibilityLabel="Appearance" width={easyMode ? 190 : 168} />}
+      right={<Segmented options={MODES} value={mode} onChange={setMode} accessibilityLabel={word("common.appearance")} width={easyMode ? 190 : 168} />}
     />
   );
   const easyRow = (
     <SettingRow
       key="easy"
-      title="Easy mode"
-      subtitle="Bigger text, fewer buttons"
-      right={<Switch value={easyMode} onValueChange={setEasyMode} trackColor={{ false: c.line, true: c.primary }} thumbColor={c.card} accessibilityLabel="Easy mode: bigger text, fewer buttons" />}
+      title={word("common.easyMode")}
+      subtitle={word("common.biggerTextFewerButtons")}
+      right={<Switch value={easyMode} onValueChange={setEasyMode} trackColor={{ false: c.line, true: c.primary }} thumbColor={c.card} accessibilityLabel={word("account.easyModeBiggerText")} />}
     />
   );
-  const legalRow = <SettingRow key="legal" title="Terms, privacy and grievance officer" onPress={() => router.push("/account/legal")} />;
+  const legalRow = <SettingRow key="legal" title={word("account.termsPrivacyAndGrievance")} onPress={() => router.push("/account/legal")} />;
   const footer = (
     <>
       <Typography variant="caption" tone="muted" style={s.company}>{companyLineOf(company)}</Typography>
@@ -147,23 +148,23 @@ export default function AccountScreen() {
       <Screen padded={false} background={c.primary}>
         <ScrollView style={s.scroll} contentContainerStyle={{ paddingBottom: bottomSpace }} showsVerticalScrollIndicator={false}>
           <View style={s.visitor}>
-            <Typography variant="title" tone="onPrimary">Your RationMart account</Typography>
+            <Typography variant="title" tone="onPrimary">{word("account.yourRationmartAccount")}</Typography>
             <Typography variant="body" tone="onPrimaryMuted">
-              Log in with your phone number to order, follow your deliveries, see what you save{walletOn ? ", use your wallet" : ""} and shop together with your family. Your cart comes with you.
+              {word("account.logInWithYour")}{walletOn ? word("account.useYourWallet") : ""}{word("account.andShopTogetherWith")}
             </Typography>
-            <Button title="Log in or sign up" variant="accent" onPress={() => askLogin()} style={{ alignSelf: "flex-start" }} />
+            <Button title={word("common.logInOrSign")} variant="accent" onPress={() => askLogin()} style={{ alignSelf: "flex-start" }} />
           </View>
-          <Group label="Settings">
+          <Group label={word("common.settings")}>
             {easyRow}
             {appearanceRow}
           </Group>
-          <Group label="Help and privacy">
-            <SettingRow title="Talk to us" subtitle="Chat, call or write to us" onPress={() => router.push("/account/support")} />
+          <Group label={word("account.helpAndPrivacy")}>
+            <SettingRow title={word("common.talkToUs2")} subtitle={word("account.chatCallOrWrite")} onPress={() => router.push("/account/support")} />
             {legalRow}
           </Group>
           <View style={s.footer}>
             <View />
-            <Typography variant="caption" tone="muted">{brandMark(company)} v{APP_VERSION ?? ""}</Typography>
+            <Typography variant="caption" tone="muted">{brandMark(company)}{word("account.v")}{APP_VERSION ?? ""}</Typography>
           </View>
           {footer}
         </ScrollView>
@@ -179,12 +180,12 @@ export default function AccountScreen() {
   const household = family.data?.household ?? null;
   const openRequests = (requests.data ?? []).filter((r) => r.status === "open").length;
   const quick: QuickLink[] = [
-    { key: "orders", label: "Orders", icon: "bag-handle-outline", onPress: () => router.navigate("/(tabs)/orders") },
-    { key: "again", label: "Order again", icon: "refresh-outline", onPress: () => router.push("/buy-again") },
-    { key: "addresses", label: "Addresses", icon: "location-outline", onPress: () => router.push("/account/addresses") },
+    { key: "orders", label: word("account.orders"), icon: "bag-handle-outline", onPress: () => router.navigate("/(tabs)/orders") },
+    { key: "again", label: word("common.orderAgain"), icon: "refresh-outline", onPress: () => router.push("/buy-again") },
+    { key: "addresses", label: word("account.addresses"), icon: "location-outline", onPress: () => router.push("/account/addresses") },
     walletOn
-      ? { key: "wallet", label: "Wallet", icon: "wallet-outline", onPress: () => router.push("/account/wallet") }
-      : { key: "payments", label: "Payments", icon: "card-outline", onPress: () => router.push("/account/wallet") },
+      ? { key: "wallet", label: word("account.wallet"), icon: "wallet-outline", onPress: () => router.push("/account/wallet") }
+      : { key: "payments", label: word("account.payments"), icon: "card-outline", onPress: () => router.push("/account/wallet") },
   ];
 
   return (
@@ -203,19 +204,19 @@ export default function AccountScreen() {
           <View style={[s.notice, s.deleting]}>
             <Typography variant="label" weight="bold">
               {deletion.data.erase_after
-                ? `Your account will be deleted on ${new Date(deletion.data.erase_after).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}.`
-                : "You asked us to delete your account."}
+                ? word("account.yourAccountWillBeDeletedOn", { value: new Date(deletion.data.erase_after).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }) })
+                : word("account.youAskedUsTo")}
             </Typography>
-            <Typography variant="caption" tone="muted">Changed your mind? Keep it and nothing is deleted.</Typography>
-            <Button title="Keep my account" size="sm" onPress={keepAccount} style={{ alignSelf: "flex-start" }} />
+            <Typography variant="caption" tone="muted">{word("account.changedYourMindKeep")}</Typography>
+            <Button title={word("account.keepMyAccount")} size="sm" onPress={keepAccount} style={{ alignSelf: "flex-start" }} />
           </View>
         ) : null}
 
         {/* Cash on delivery is off while something is due: shown up here, where it is seen. */}
         {dues.data && dues.data.open_total > 0 ? (
           <Pressable onPress={() => router.push("/account/dues")} style={[s.notice, s.dues]} accessibilityRole="button">
-            <Typography variant="label" weight="bold">{formatInr(dues.data.open_total)} is due from a missed delivery</Typography>
-            <Typography variant="caption" tone="muted">Cash on delivery is back as soon as it is paid. Tap to see and pay.</Typography>
+            <Typography variant="label" weight="bold">{formatInr(dues.data.open_total)}{word("account.isDueFromA")}</Typography>
+            <Typography variant="caption" tone="muted">{word("account.cashOnDeliveryIs")}</Typography>
           </Pressable>
         ) : null}
 
@@ -223,36 +224,36 @@ export default function AccountScreen() {
 
         {lastOrder.data && lastOrder.data.rating == null ? <RateLastOrder key={lastOrder.data.order_id} order={lastOrder.data} userId={userId} /> : null}
 
-        <Group label="For your family">
+        <Group label={word("common.forYourFamily")}>
           <SettingRow
             icon="people-outline"
             tint="cream"
-            title="Family cart"
-            subtitle={household ? familyPeopleLine(household.members) : "Everyone adds; one person pays"}
-            value={household?.lines.length ? `${household.lines.length} ${household.lines.length === 1 ? "item" : "items"}` : null}
+            title={word("common.familyCart")}
+            subtitle={household ? familyPeopleLine(household.members) : word("account.everyoneAddsOnePerson")}
+            value={household?.lines.length ? `${household.lines.length} ${household.lines.length === 1 ? word("common.item3") : word("common.items2")}` : null}
             onPress={() => router.push("/family")}
           />
-          <SettingRow icon="heart-outline" tint="cream" title="Order for your parents" subtitle="Their address, your payment" onPress={() => router.push({ pathname: "/account/addresses", params: { kind: "family" } })} />
+          <SettingRow icon="heart-outline" tint="cream" title={word("common.orderForYourParents")} subtitle={word("account.theirAddressYourPayment")} onPress={() => router.push({ pathname: "/account/addresses", params: { kind: "family" } })} />
         </Group>
 
-        <Group label="Your shopping">
+        <Group label={word("account.yourShopping")}>
           <SettingRow
             icon="list-outline"
-            title="Monthly list"
-            subtitle="Edit what comes every month"
-            value={summary.data?.plan?.items ? `${summary.data.plan.items} ${summary.data.plan.items === 1 ? "item" : "items"}` : null}
+            title={word("account.monthlyList")}
+            subtitle={word("account.editWhatComesEvery")}
+            value={summary.data?.plan?.items ? `${summary.data.plan.items} ${summary.data.plan.items === 1 ? word("common.item3") : word("common.items2")}` : null}
             onPress={() => router.push("/account/plan")}
           />
           {/* morning build (0144): bookings, the calendar and the photo at the door. */}
-          <SettingRow icon="sunny-outline" title="Morning deliveries" subtitle="Milk, bread and more at your door, 5:30 to 7 am" onPress={() => router.push("/account/morning")} />
+          <SettingRow icon="sunny-outline" title={word("common.morningDeliveries2")} subtitle={word("account.milkBreadAndMore")} onPress={() => router.push("/account/morning")} />
           {easyMode ? null : (
-            <SettingRow icon="add" title="Request a product" subtitle="We tell you when it arrives" value={openRequests ? `${openRequests} asked` : null} onPress={() => router.push("/account/requests")} />
+            <SettingRow icon="add" title={word("account.requestAProduct")} subtitle={word("account.weTellYouWhen")} value={openRequests ? word("account.asked2", { openRequests }) : null} onPress={() => router.push("/account/requests")} />
           )}
           {!easyMode && b2b?.is_enabled ? (
             <SettingRow
               icon="business-outline"
-              title={b2b.name || "RationMart Business"}
-              subtitle="For shops, hotels and offices: GST bills, business prices"
+              title={b2b.name || word("common.rationmartBusiness")}
+              subtitle={word("account.forShopsHotelsAnd")}
               onPress={() => {
                 setSection("b2b");
                 router.navigate("/(tabs)");
@@ -261,56 +262,56 @@ export default function AccountScreen() {
           ) : null}
           {/* b2border build (0151): the business form and standing orders (shown once the business is saved). */}
           {!easyMode && b2b?.is_enabled && business.data ? (
-            <SettingRow icon="briefcase-outline" title="Business details" subtitle={businessLine(business.data)} onPress={() => router.push("/account/business")} />
+            <SettingRow icon="briefcase-outline" title={word("account.businessDetails")} subtitle={businessLine(business.data)} onPress={() => router.push("/account/business")} />
           ) : null}
           {!easyMode && b2b?.is_enabled && businessDetailsComplete(business.data) ? (
             <SettingRow
               icon="repeat-outline"
-              title="Standing orders"
-              subtitle="The same order on the days you pick"
-              value={standing.data?.standing.length ? `${standing.data.standing.length} active` : null}
+              title={word("account.standingOrders")}
+              subtitle={word("account.theSameOrderOn")}
+              value={standing.data?.standing.length ? word("account.active", { standing: standing.data.standing.length }) : null}
               onPress={() => router.push("/account/standing")}
             />
           ) : null}
-          <SettingRow icon="bookmark-outline" title="What RationMart remembers" subtitle="Your choices and shopping history" onPress={() => router.push("/account/memory")} />
+          <SettingRow icon="bookmark-outline" title={word("common.whatRationmartRemembers")} subtitle={word("account.yourChoicesAndShopping")} onPress={() => router.push("/account/memory")} />
           {dues.data?.dues.length && !(dues.data.open_total > 0) ? (
-            <SettingRow icon="receipt-outline" title="Dues" subtitle="Nothing due now" onPress={() => router.push("/account/dues")} />
+            <SettingRow icon="receipt-outline" title={word("account.dues")} subtitle={word("account.nothingDueNow")} onPress={() => router.push("/account/dues")} />
           ) : null}
           {!easyMode && walletOn && code ? (
-            <SettingRow icon="gift-outline" title="Refer friends" subtitle={`Code ${code}: they get ${reward} off, you get ${reward} after their first order`} onPress={shareCode} accessibilityHint="Opens the share menu" />
+            <SettingRow icon="gift-outline" title={word("account.referFriends")} subtitle={word("account.codeTheyGetOff", { code, reward, reward2: reward })} onPress={shareCode} accessibilityHint={word("account.opensTheShareMenu")} />
           ) : null}
         </Group>
 
-        <Group label="Settings">
+        <Group label={word("common.settings")}>
           {easyRow}
           <SettingRow
-            title="Notifications"
-            subtitle={pushAllowed === false ? "Off on this phone. Tap to turn on" : (notificationsSummary(prefs.data) ?? "Order updates and offers")}
+            title={word("account.notifications")}
+            subtitle={pushAllowed === false ? word("account.offOnThisPhone") : (notificationsSummary(prefs.data) ?? word("account.orderUpdatesAndOffers"))}
             onPress={() => router.push("/account/notifications")}
           />
-          {assistantOn ? <SettingRow title="Voice assistant" subtitle="Say “Mira”, and answers out loud" onPress={() => router.push("/account/assistant")} /> : null}
+          {assistantOn ? <SettingRow title={word("account.voiceAssistant")} subtitle={word("account.sayMiraAndAnswers")} onPress={() => router.push("/account/assistant")} /> : null}
           {appearanceRow}
         </Group>
 
-        <Group label="Help and privacy">
-          <SettingRow title="Talk to us" subtitle="Chat with us, call or write" onPress={() => router.push("/account/support")} />
-          <SettingRow title="Your data" subtitle="See what we keep about you" onPress={() => router.push("/account/data")} />
+        <Group label={word("account.helpAndPrivacy")}>
+          <SettingRow title={word("common.talkToUs2")} subtitle={word("account.chatWithUsCall")} onPress={() => router.push("/account/support")} />
+          <SettingRow title={word("account.yourData")} subtitle={word("account.seeWhatWeKeep")} onPress={() => router.push("/account/data")} />
           {deletion.data?.can_delete && !deletion.data.waiting ? (
-            <SettingRow title="Delete my account" subtitle="Your bills stay, as the law requires" danger onPress={() => router.push("/account/delete")} />
+            <SettingRow title={word("account.deleteMyAccount")} subtitle={word("account.yourBillsStayAs")} danger onPress={() => router.push("/account/delete")} />
           ) : null}
           {legalRow}
         </Group>
 
         <View style={s.footer}>
           <Pressable
-            onPress={() => Alert.alert("Sign out?", "Your cart, delivery location, searches and saved photos are cleared from this phone. Your language and theme stay. You will need an OTP to log back in.", [{ text: "Cancel", style: "cancel" }, { text: "Sign out", style: "destructive", onPress: () => void signOut() }])}
+            onPress={() => Alert.alert(word("account.signOut2"), word("account.yourCartDeliveryLocationSearches"), [{ text: word("common.cancel"), style: "cancel" }, { text: word("account.signOut"), style: "destructive", onPress: () => void signOut() }])}
             hitSlop={8}
             style={s.signOut}
             accessibilityRole="button"
           >
-            <Typography variant="caption" tone="danger" weight="bold">Sign out</Typography>
+            <Typography variant="caption" tone="danger" weight="bold">{word("account.signOut")}</Typography>
           </Pressable>
-          <Typography variant="caption" tone="muted">{brandMark(company)} v{APP_VERSION ?? ""}</Typography>
+          <Typography variant="caption" tone="muted">{brandMark(company)}{word("account.v")}{APP_VERSION ?? ""}</Typography>
         </View>
         {footer}
       </ScrollView>
@@ -321,4 +322,4 @@ export default function AccountScreen() {
 
 /** b2border (0151): "Annapurna Tiffins · Tiffin centre, mess or canteen", or what is still to fill. */
 const businessLine = (b: BusinessProfile): string =>
-  b.business_type ? `${b.business_name} · ${businessTypeLabel(b.business_type)}` : `${b.business_name} · add your type of business`;
+  b.business_type ? `${b.business_name} · ${businessTypeLabel(b.business_type)}` : word("account.addYourTypeOf", { business_name: b.business_name });

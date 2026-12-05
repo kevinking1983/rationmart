@@ -11,6 +11,7 @@ import { queryKeys } from "@/lib/query";
 import { useLocation } from "@/stores/location";
 import { formatInr } from "@ration/shared";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 const km = (m: number) => (m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`);
 
@@ -35,12 +36,12 @@ export function RetailerPicker() {
       showsVerticalScrollIndicator={false}
       refreshControl={<RefreshControl refreshing={retailers.isFetching} onRefresh={() => { void retailers.refetch(); }} tintColor={c.primaryInk} />}
     >
-      <Typography variant="title">Wholesale shops near you</Typography>
-      <Typography tone="muted">Order in bulk for your shop, office or kitchen. A shop with its stock on RationMart accepts your order at once; others confirm stock first, and you pay after they confirm.</Typography>
+      <Typography variant="title">{word("sections.wholesaleShopsNearYou")}</Typography>
+      <Typography tone="muted">{word("sections.orderInBulkFor")}</Typography>
       {list.length === 0 ? (
         <View style={styles.empty}>
           <Ionicons name="storefront-outline" size={40} color={c.mintInk} />
-          <Typography tone="muted" center>No B2B shops deliver to this address yet.</Typography>
+          <Typography tone="muted" center>{word("sections.noB2bShopsDeliver")}</Typography>
         </View>
       ) : (
         list.map((r) => (
@@ -53,17 +54,17 @@ export function RetailerPicker() {
               {/* Offline while ordering is closed (launch event): people still browse the shop. */}
               {r.is_open ? null : (
                 <View style={styles.closed}>
-                  <Typography variant="caption" tone="danger" weight="semibold">Offline</Typography>
+                  <Typography variant="caption" tone="danger" weight="semibold">{word("sections.offline")}</Typography>
                 </View>
               )}
             </View>
             {/* The shop's own pause or holiday: when it takes orders again (0095). */}
             {r.open_state === "closed_now" && r.reopens_at ? <Typography variant="caption" tone="danger" weight="semibold">{reopenLabel(r.reopens_at)}</Typography> : null}
             <Typography variant="caption" tone="muted">
-              Minimum order {formatInr(r.min_order_amount)} · delivery {r.delivery_fee ? formatInr(r.delivery_fee) : "free"}
-              {r.free_delivery_above && r.delivery_fee ? ` (free above ${formatInr(r.free_delivery_above)})` : ""} · {r.delivery_mode === "self" ? "delivered by the shop" : "delivered by RationMart"}
+              {word("sections.minimumOrder")}{formatInr(r.min_order_amount)}{word("sections.delivery")}{r.delivery_fee ? formatInr(r.delivery_fee) : word("sections.free")}
+              {r.free_delivery_above && r.delivery_fee ? word("sections.freeAbove", { free_delivery_above: formatInr(r.free_delivery_above) }) : ""} · {r.delivery_mode === "self" ? word("sections.deliveredByTheShop") : word("sections.deliveredByRationmart")}
             </Typography>
-            <Button title="Shop here" size="sm" fullWidth onPress={() => choose(r)} />
+            <Button title={word("sections.shopHere")} size="sm" fullWidth onPress={() => choose(r)} />
           </View>
         ))
       )}

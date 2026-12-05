@@ -5,6 +5,7 @@ import { Suspense, useEffect, useState } from "react";
 
 import { Spinner } from "@/components/ui";
 import { APP_RETURN_KEY, loadCashfree } from "@/lib/payments";
+import { word } from "@ration/shared/src/words";
 
 /** Only the RATION apps' own links: ration://... or ration-<variant>://... */
 const appLink = (v: string | null): string | null => (v && /^ration[a-z0-9-]*:\/\/[^\s]*$/i.test(v) ? v : null);
@@ -24,7 +25,7 @@ function PayWithCashfree() {
     const back = appLink(params.get("back"));
     const done = () => {
       if (back) window.location.replace(back);
-      else setMessage("You can go back to the RationMart app now.");
+      else setMessage(word("pay.youCanGoBack"));
     };
     if (!session) return;
     const run = async () => {
@@ -41,7 +42,7 @@ function PayWithCashfree() {
     void run();
   }, [params, session]);
 
-  if (!session) return <p className="py-20 text-center text-muted">This payment link is not complete. Go back to the app and try again.</p>;
+  if (!session) return <p className="py-20 text-center text-muted">{word("pay.thisPaymentLinkIs")}</p>;
   return <div className="py-20 text-center"><Spinner /><p className="mt-4 text-muted">{message}</p></div>;
 }
 

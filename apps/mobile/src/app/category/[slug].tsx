@@ -22,6 +22,7 @@ import { queryKeys } from "@/lib/query";
 import { errorDetail, SHOW_TEST_DETAILS } from "@/lib/testBuild";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useCatalogSource } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 const RAIL_WIDTH = 84;
 const SORTS: BrowseSort[] = ["shelf", "popular", "price_asc", "price_desc"];
@@ -86,8 +87,8 @@ export default function CategoryScreen() {
 
   // The sheet's groups: what browse_products pages by (one brand, one diet).
   const groups: SheetGroup[] = [
-    ...((first?.brands.length ?? 0) >= 2 || options.brand ? [{ key: "brand", label: "Brand", multi: false, options: (first?.brands ?? []).map((b) => ({ key: b.name, label: b.name, count: b.count })) }] : []),
-    ...(first?.hasVeg || options.veg != null ? [{ key: "diet", label: "Diet", multi: false, options: [{ key: "veg", label: "Veg" }, { key: "nonveg", label: "Non-veg" }] }] : []),
+    ...((first?.brands.length ?? 0) >= 2 || options.brand ? [{ key: "brand", label: word("common.brand"), multi: false, options: (first?.brands ?? []).map((b) => ({ key: b.name, label: b.name, count: b.count })) }] : []),
+    ...(first?.hasVeg || options.veg != null ? [{ key: "diet", label: word("common.diet"), multi: false, options: [{ key: "veg", label: word("common.veg2") }, { key: "nonveg", label: word("common.nonVeg2") }] }] : []),
   ];
   const value = { brand: options.brand ? [options.brand] : undefined, diet: options.veg == null ? undefined : [options.veg ? "veg" : "nonveg"] };
   const toggle = (g: string, k: string) => {
@@ -96,30 +97,30 @@ export default function CategoryScreen() {
   };
   const chips = [
     ...(options.brand ? [{ group: "brand", key: options.brand, label: options.brand }] : []),
-    ...(options.veg != null ? [{ group: "diet", key: options.veg ? "veg" : "nonveg", label: options.veg ? "Veg" : "Non-veg" }] : []),
+    ...(options.veg != null ? [{ group: "diet", key: options.veg ? "veg" : "nonveg", label: options.veg ? word("common.veg2") : word("common.nonVeg2") }] : []),
   ];
   const sort = options.sort ?? "shelf";
 
   const header = (
     <View style={s.header}>
-      <Pressable onPress={() => goBack()} hitSlop={8} style={s.icon} accessibilityRole="button" accessibilityLabel="Back">
+      <Pressable onPress={() => goBack()} hitSlop={8} style={s.icon} accessibilityRole="button" accessibilityLabel={word("common.back")}>
         <Ionicons name="arrow-back" size={24} color={c.ink} />
       </Pressable>
-      <Typography variant="heading" weight="heavy" numberOfLines={1} style={{ flex: 1 }} accessibilityRole="header">{category?.name ?? "Category"}</Typography>
-      <Pressable onPress={() => router.push("/search")} hitSlop={8} style={s.icon} accessibilityRole="button" accessibilityLabel="Search">
+      <Typography variant="heading" weight="heavy" numberOfLines={1} style={{ flex: 1 }} accessibilityRole="header">{category?.name ?? word("category.category")}</Typography>
+      <Pressable onPress={() => router.push("/search")} hitSlop={8} style={s.icon} accessibilityRole="button" accessibilityLabel={word("common.search")}>
         <Ionicons name="search" size={22} color={c.ink} />
       </Pressable>
     </View>
   );
 
-  if (categories.isLoading) return <Screen padded={false} edges={["top"]}>{header}<ActivityIndicator color={c.primaryInk} style={{ marginTop: 32 }} accessibilityLabel="Loading" /></Screen>;
+  if (categories.isLoading) return <Screen padded={false} edges={["top"]}>{header}<ActivityIndicator color={c.primaryInk} style={{ marginTop: 32 }} accessibilityLabel={word("common.loading")} /></Screen>;
   if (categories.isError)
     return (
       <Screen padded={false} edges={["top"]}>
         {header}
         <View style={s.notice}>
-          <Typography tone="muted" center>Could not load categories. Check your internet connection.</Typography>
-          <Button title="Try again" onPress={() => void categories.refetch()} />
+          <Typography tone="muted" center>{word("common.couldNotLoadCategories")}</Typography>
+          <Button title={word("common.tryAgain")} onPress={() => void categories.refetch()} />
         </View>
       </Screen>
     );
@@ -128,8 +129,8 @@ export default function CategoryScreen() {
       <Screen padded={false} edges={["top"]}>
         {header}
         <View style={s.notice}>
-          <Typography tone="muted" center>This category is not available.</Typography>
-          <Button title="Search instead" variant="secondary" onPress={() => router.replace("/search")} />
+          <Typography tone="muted" center>{word("category.thisCategoryIsNot")}</Typography>
+          <Button title={word("category.searchInstead")} variant="secondary" onPress={() => router.replace("/search")} />
         </View>
       </Screen>
     );
@@ -172,16 +173,16 @@ export default function CategoryScreen() {
         <View style={{ flex: 1 }}>
           {!storeId ? (
             <View style={s.notice}>
-              <Typography tone="muted" center>Set your delivery location to see what is in stock near you.</Typography>
-              <Button title="Set location" size="sm" onPress={() => router.push("/location")} />
+              <Typography tone="muted" center>{word("category.setYourDeliveryLocation")}</Typography>
+              <Button title={word("common.setLocation")} size="sm" onPress={() => router.push("/location")} />
             </View>
           ) : products.isLoading ? (
-            <ActivityIndicator color={c.primaryInk} style={{ marginTop: 32 }} accessibilityLabel="Loading" />
+            <ActivityIndicator color={c.primaryInk} style={{ marginTop: 32 }} accessibilityLabel={word("common.loading")} />
           ) : products.isError ? (
             <View style={s.notice}>
-              <Typography tone="muted" center>Could not load products.</Typography>
-              {SHOW_TEST_DETAILS ? <Typography variant="caption" tone="muted" center>Test build: {errorDetail(products.error)}</Typography> : null}
-              <Button title="Try again" size="sm" onPress={() => void products.refetch()} />
+              <Typography tone="muted" center>{word("category.couldNotLoadProducts")}</Typography>
+              {SHOW_TEST_DETAILS ? <Typography variant="caption" tone="muted" center>{word("common.testBuild")}{errorDetail(products.error)}</Typography> : null}
+              <Button title={word("common.tryAgain")} size="sm" onPress={() => void products.refetch()} />
             </View>
           ) : (
             <FlashList
@@ -199,18 +200,18 @@ export default function CategoryScreen() {
               ListHeaderComponent={
                 <View>
                   <Typography variant="label" weight="heavy" style={s.listTitle}>
-                    {selected ? selected.name : `All ${category.name}`}{first ? ` · ${first.total} item${first.total === 1 ? "" : "s"}` : ""}
+                    {selected ? selected.name : word("category.all", { name: category.name })}{first ? word("category.item", { total: first.total, value: first.total === 1 ? "" : word("common.s") }) : ""}
                   </Typography>
                   <FilterBar on={chips.length} sortLabel={sort === "shelf" ? null : SORT_LABEL[sort]} chips={chips} onOpen={(start) => setSheet({ start })} onRemove={toggle} />
                   {/* veg build (0180): say so when the customer's vegetarian home hid items here. */}
                   {first?.vegHidden ? <Typography variant="caption" tone="muted" style={{ paddingHorizontal: 16, paddingBottom: 6 }}>{vegHiddenLine(first.vegHidden)}</Typography> : null}
                 </View>
               }
-              ListFooterComponent={products.isFetchingNextPage ? <ActivityIndicator color={c.primaryInk} style={{ margin: 16 }} accessibilityLabel="Loading more" /> : null}
+              ListFooterComponent={products.isFetchingNextPage ? <ActivityIndicator color={c.primaryInk} style={{ margin: 16 }} accessibilityLabel={word("category.loadingMore")} /> : null}
               ListEmptyComponent={
                 <View style={s.notice}>
-                  <Typography tone="muted" center>{options.veg != null || options.brand ? "Nothing matches these filters." : "Nothing stocked here yet."}</Typography>
-                  {options.veg != null || options.brand ? <Button title="Clear filters" size="sm" variant="secondary" onPress={() => setOptions({ sort: options.sort })} /> : null}
+                  <Typography tone="muted" center>{options.veg != null || options.brand ? word("category.nothingMatchesTheseFilters") : word("category.nothingStockedHereYet2")}</Typography>
+                  {options.veg != null || options.brand ? <Button title={word("common.clearFilters")} size="sm" variant="secondary" onPress={() => setOptions({ sort: options.sort })} /> : null}
                 </View>
               }
             />
