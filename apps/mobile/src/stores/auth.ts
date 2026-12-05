@@ -1,5 +1,5 @@
 import { createProfileApi, type Profile } from "@ration/api";
-import { endedByServer, signOutOnPhone, startLogin } from "@ration/shared/src/phoneSafe";
+import { cleanUpWhenServerEnds, signOutOnPhone, startLogin } from "@ration/shared/src/phoneSafe";
 import type { Session } from "@supabase/supabase-js";
 import { create } from "zustand";
 
@@ -66,11 +66,8 @@ export const useAuth = create<AuthState>((set, get) => ({
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       // The start is handled above (its "no login" after a failed refresh would log a kept person out).
       if (event === "INITIAL_SESSION") return;
-      // customer build (b2 apps): the server ended the login (account closed, login revoked): the same
-      // clean-up as Log out, so the next person on this phone finds nothing of this account.
-      const ended = endedByServer(event, !!get().session, signingOut);
+      // The server ending the login (account closed, login revoked) cleans up below, from this file's load.
       set({ session, status: session ? "signed_in" : "signed_out", profile: session ? get().profile : null });
-      if (ended) void clearAccountFromPhone().catch(() => undefined);
       if (session) void get().refreshProfile();
     });
     return () => sub.subscription.unsubscribe();
@@ -109,3 +106,19 @@ export const useAuth = create<AuthState>((set, get) => ({
     }
   },
 }));
+
+// customer build (b2 apps) and rvcust (review finding 1): the server ended the login (account closed,
+// login revoked): the same clean-up as Log out, so the next person on this phone finds nothing of this
+// account. Listening from this file's load, not from initialise(): a saved login refused while the app
+// starts (when the key read at start was not kept, or could not be read) is removed before getSession()
+// answers, and its one "signed out" can come before the app calls initialise() at all; a kept login
+// (R58) would then have stayed "signed in" with a dead key. Set up before initialise()'s listener, so it
+// runs first and still sees the session.
+cleanUpWhenServerEnds(supabase.auth, {
+  state: () => useAuth.getState(),
+  signingOut: () => signingOut,
+  cleanUp: () => {
+    void clearAccountFromPhone().catch(() => undefined);
+    useAuth.setState({ session: null, profile: null, status: "signed_out" });
+  },
+});

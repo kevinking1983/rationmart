@@ -3,7 +3,7 @@
 import { SHARE_TOKEN, describeForOthersError, type LocationRequestForReceiver } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useRequireLogin } from "@/components/account/useRequireLogin";
 import { AppButtons } from "@/components/forOthers/OpenInApp";
@@ -71,6 +71,24 @@ function AnswerForm({ token, request: r, onSent }: { token: string; request: Loc
   const [problem, setProblem] = useState<string | null>(null);
   const [editing, setEditing] = useState(!r.answered_by_me);
 
+  // rvcust (review finding 4): the earlier answer comes back as a point only (no area, city, state or
+  // pincode), and sending it so would wipe those from the sender's checkout. Name the place under the
+  // earlier pin when the form opens, as the app does (apps/mobile/src/app/where/[token].tsx); kept only
+  // while the pin is still there (a pin moved meanwhile has its own name).
+  useEffect(() => {
+    if (!earlier) return;
+    let cancelled = false;
+    void maps.reverseGeocode(earlier).then(
+      (named) => !cancelled && setPlace((cur) => (cur && unnamed(cur) && cur.lat === earlier.lat && cur.lng === earlier.lng ? { ...named, ...earlier } : cur)),
+      () => undefined,
+    );
+    return () => {
+      cancelled = true;
+    };
+    // Once, for the answer the form opened with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const locate = async () => {
     setLocating(true);
     setProblem(null);
@@ -84,16 +102,18 @@ function AnswerForm({ token, request: r, onSent }: { token: string; request: Loc
     mutationFn: async () => {
       if (!place) throw new Error("Put the pin on your door first, or use your current location.");
       if (!house.trim()) throw new Error("Add your house, flat or building, so the delivery partner finds the door.");
+      // rvcust (finding 4): still unnamed (the lookup above has not answered): named now, as the app does.
+      const named = unnamed(place) ? await maps.reverseGeocode(place).catch(() => place) : place;
       return forOthersApi.locationRequest.answer(token, {
         lat: place.lat,
         lng: place.lng,
         line1: house.trim(),
         landmark: landmark.trim() || null,
         sharePhone,
-        area: place.line1 || null,
-        city: place.city || null,
-        state: place.state || null,
-        pincode: place.pincode || null,
+        area: named.line1 || null,
+        city: named.city || null,
+        state: named.state || null,
+        pincode: named.pincode || null,
       });
     },
     onSuccess: (next) => {
@@ -137,3 +157,6 @@ function AnswerForm({ token, request: r, onSent }: { token: string; request: Loc
     </form>
   );
 }
+
+/** rvcust (finding 4): a point without its area, city, state and pincode (the earlier answer as it comes back). */
+const unnamed = (p: ResolvedAddress): boolean => !p.line1 && !p.city && !p.state && !p.pincode;

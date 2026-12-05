@@ -415,6 +415,31 @@ export const endedByServer = (event: string, hadSession: boolean, signingOut: bo
   event === "SIGNED_OUT" && hadSession && !signingOut;
 
 /**
+ * rvcust (review of the customer build, finding 1): was there a login when "signed out" came? Still
+ * starting counts. A saved login the server refuses at start-up (revoked or the account closed while
+ * the browser or app was shut) is removed by supabase-js before getSession() answers, so the store has
+ * no session yet. supabase-js says "signed out" only when it removes a saved login (or another tab
+ * logged out), never for a visitor who had none, so "still starting" cannot catch a visitor.
+ */
+export const hadLogin = (state: { session: unknown; status: string }): boolean => !!state.session || state.status === "loading";
+
+/**
+ * rvcust (finding 1): the clean-up when the server ends a login, listening from the moment the auth
+ * store's file loads. supabase-js starts as soon as its client is made and reports a refused saved login
+ * once, when its start-up is done, to the listeners it has then: a store's initialise() (run once the
+ * page or app has drawn) can come too late to hear it, and the next person on the phone or computer
+ * would find the cart, the location, the pending photo and the site's data.
+ */
+export const cleanUpWhenServerEnds = (
+  auth: { onAuthStateChange: (callback: (event: string) => void) => unknown },
+  store: { state: () => { session: unknown; status: string }; signingOut: () => boolean; cleanUp: () => void },
+): void => {
+  auth.onAuthStateChange((event) => {
+    if (endedByServer(event, hadLogin(store.state()), store.signingOut())) store.cleanUp();
+  });
+};
+
+/**
  * A cold start (R58). With a login key past its hour, supabase-js refreshes it before answering, and on
  * a weak network it tries for up to about 30 s, then answers "no login" (the key stays in the safe):
  * the splash stayed up all that time, then the person was shown logged out. Now a stored login that

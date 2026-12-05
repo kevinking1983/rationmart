@@ -2,7 +2,7 @@
 
 import type { Profile } from "@ration/api";
 import type { Session } from "@supabase/supabase-js";
-import { endedByServer } from "@ration/shared/src/phoneSafe";
+import { cleanUpWhenServerEnds } from "@ration/shared/src/phoneSafe";
 import { create } from "zustand";
 
 import { profileApi } from "@/lib/api";
@@ -46,12 +46,9 @@ export const useAuth = create<AuthState>((set, get) => ({
       set({ session: data.session, status: data.session ? "signed_in" : "signed_out" });
       if (data.session) void get().refreshProfile();
     });
+    // The server ending the login (account closed, login revoked) cleans up below, from this file's load.
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      // customer build (b2 apps): the server ended the login (account closed, login revoked): the
-      // same clean-up as Sign out.
-      const ended = endedByServer(event, !!get().session, signingOut);
       set({ session, status: session ? "signed_in" : "signed_out", profile: session ? get().profile : null });
-      if (ended) clearAccountFromBrowser();
       if (session) void get().refreshProfile();
     });
     return () => sub.subscription.unsubscribe();
@@ -81,3 +78,19 @@ export const useAuth = create<AuthState>((set, get) => ({
     }
   },
 }));
+
+// customer build (b2 apps) and rvcust (review finding 1): the server ended the login (account closed,
+// login revoked): the same clean-up as Sign out. Listening from this file's load, not from initialise():
+// a saved login refused while the browser starts is removed before getSession() answers (the store is
+// still loading), and its one "signed out" can come before the page calls initialise() at all. Set up
+// before initialise()'s listener, so it runs first and still sees the session of a later sign-out.
+if (typeof window !== "undefined") {
+  cleanUpWhenServerEnds(supabase.auth, {
+    state: () => useAuth.getState(),
+    signingOut: () => signingOut,
+    cleanUp: () => {
+      clearAccountFromBrowser();
+      useAuth.setState({ session: null, profile: null, status: "signed_out" });
+    },
+  });
+}
