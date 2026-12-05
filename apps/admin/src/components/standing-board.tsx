@@ -13,6 +13,7 @@ import {
   describeStandingBoardError,
   filterStandingBoard,
   groupStandingDays,
+  standingDayCancelled,
   type StandingBoard,
   type StandingBoardDay,
   type StandingBoardState,
@@ -181,7 +182,7 @@ function DayRow({ d, byShop, link }: { d: StandingBoardDay; byShop?: boolean; li
         {!d.estimate && d.quoted_amount != null && d.quoted_amount !== d.amount ? <div className="text-xs text-muted">Evening estimate {formatInr(d.quoted_amount)}</div> : null}
       </td>
       <td className="px-2 py-2">
-        <Tag tone={dayTone(d.state)}>{STANDING_DAY_LABEL[d.state]}</Tag>
+        {standingDayCancelled(d) ? <Tag tone="grey">Cancelled</Tag> : <Tag tone={dayTone(d.state)}>{STANDING_DAY_LABEL[d.state]}</Tag>}
         {d.order_number ? (
           <div className="text-xs text-muted">{link && d.order_id ? <Link href={`/orders/${d.order_id}`} className="hover:underline">#{d.order_number}</Link> : `#${d.order_number}`}</div>
         ) : null}

@@ -151,8 +151,14 @@ export interface StandingDateGroup {
   estimate: boolean;
 }
 
-/** Days that bring nothing: skipped, or not coming while standing orders are off. */
-const notComing = (d: StandingBoardDay): boolean => d.state === "skipped" || d.state === "off";
+/** An order made from the standing order and then cancelled (rv-money2): it no longer comes. */
+export const standingDayCancelled = (d: Pick<StandingBoardDay, "order_status">): boolean => d.order_status === "cancelled" || d.order_status === "refunded";
+
+/**
+ * Days that bring nothing: skipped, not coming while standing orders are off, not made, or made and then
+ * cancelled (rv-money2: those two were counted in the day's and the 7 days' amounts).
+ */
+const notComing = (d: StandingBoardDay): boolean => d.state === "skipped" || d.state === "off" || d.state === "problem" || standingDayCancelled(d);
 
 export const groupStandingDays = (days: readonly StandingBoardDay[]): StandingDateGroup[] => {
   const by = new Map<string, StandingBoardDay[]>();
