@@ -23,17 +23,18 @@ import { useAppearance } from "@/stores/appearance";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
 import { useNameLang } from "@/stores/language";
+import { word } from "@ration/shared/src/words";
 
 /** "Order updates on; offers once a week". */
 const notificationsLine = (p: NotificationPrefs | undefined): string => {
-  if (!p) return "Order updates and offers";
+  if (!p) return word("account.orderUpdatesAndOffers");
   const offers = p.offers === "off" ? "no offers" : p.offers === "weekly" ? "offers once a week" : "offers daily";
-  return `Order updates ${p.order_updates ? "on" : "off"}; ${offers}`;
+  return word("account.orderUpdates2", { value: p.order_updates ? word("account.on3") : word("account.off3"), offers });
 };
 
 /** b2border (0151): "Annapurna Tiffins · Tiffin centre, mess or canteen", or what is still to fill. */
 const businessLine = (b: BusinessProfile): string =>
-  b.business_type ? `${b.business_name} · ${businessTypeLabel(b.business_type)}` : `${b.business_name} · add your type of business`;
+  b.business_type ? `${b.business_name} · ${businessTypeLabel(b.business_type)}` : word("account.addYourTypeOf", { business_name: b.business_name });
 
 /** The green header: who, where and since when; the year's savings and the monthly list when there are some. */
 function AccountHeader({ userId }: { userId: string }) {
@@ -44,36 +45,36 @@ function AccountHeader({ userId }: { userId: string }) {
   const own = addresses.data?.filter((a) => a.kind === "mine") ?? [];
   const city = (own.find((a) => a.is_default) ?? own[0])?.city;
   const first = summary.data?.first_order_at;
-  const line = [city, first ? `ordering with us ${sinceMonth(first)}` : null].filter(Boolean).join(" · ") || "Welcome to RationMart";
+  const line = [city, first ? `ordering with us ${sinceMonth(first)}` : null].filter(Boolean).join(" · ") || word("account.welcomeToRationmart");
   const saved = savings.data && savings.data.total > 0 ? savings.data : null;
   const plan = summary.data?.plan && summary.data.plan.items > 0 ? summary.data.plan : null;
   return (
-    <section aria-label="Your account" className="-mx-4 rounded-b-sheet bg-primary px-4 pb-5 pt-5 text-on-primary sm:mx-0 sm:rounded-tile sm:px-5 lg:flex lg:items-center lg:gap-6 lg:rounded-sheet lg:p-[22px]">
+    <section aria-label={word("account.yourAccount")} className="-mx-4 rounded-b-sheet bg-primary px-4 pb-5 pt-5 text-on-primary sm:mx-0 sm:rounded-tile sm:px-5 lg:flex lg:items-center lg:gap-6 lg:rounded-sheet lg:p-[22px]">
       {/* A laptop: who on the left, the savings and the monthly list beside it (the mockup). */}
       <div className="flex items-center gap-3 lg:flex-1 lg:gap-4">
         <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gold text-title font-black text-on-gold lg:h-[60px] lg:w-[60px] lg:text-[1.5rem]">{initialOf(profile?.full_name)}</span>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-title font-extrabold leading-tight lg:text-[1.375rem]">{profile?.full_name?.trim() || "Your account"}</h1>
+          <h1 className="truncate text-title font-extrabold leading-tight lg:text-[1.375rem]">{profile?.full_name?.trim() || word("account.yourAccount")}</h1>
           <p className="truncate text-caption text-on-primary-muted">{line}</p>
         </div>
-        <Link href="/account/profile" className="text-label font-bold text-on-primary underline underline-offset-2">Edit</Link>
+        <Link href="/account/profile" className="text-label font-bold text-on-primary underline underline-offset-2">{word("common.edit")}</Link>
       </div>
       {saved || plan ? (
         <div className={`mt-4 grid gap-2.5 lg:mt-0 lg:gap-4 ${saved && plan ? "grid-cols-2 lg:flex-[2]" : "grid-cols-1 lg:flex-1"}`}>
           {saved ? (
             <div className="rounded-tile bg-white/10 p-3.5">
-              <p className="text-caption font-bold text-on-primary-muted">You saved this year</p>
+              <p className="text-caption font-bold text-on-primary-muted">{word("account.youSavedThisYear")}</p>
               <p className="text-display font-black leading-tight">{formatInr(saved.total)}</p>
               <p className="text-caption text-on-primary-muted">
-                {saved.coupons > 0 && saved.on_mrp > 0 ? "on MRP and coupons" : saved.coupons > 0 ? "with coupons" : "on MRP"}, across {saved.orders} {saved.orders === 1 ? "order" : "orders"}
+                {saved.coupons > 0 && saved.on_mrp > 0 ? word("account.onMrpAndCoupons") : saved.coupons > 0 ? word("account.withCoupons") : word("account.onMrp")}{word("account.across")}{saved.orders} {saved.orders === 1 ? word("account.order") : word("account.orders2")}
               </p>
             </div>
           ) : null}
           {plan ? (
             <div className="rounded-tile bg-cream p-3.5 text-ink">
-              <p className="text-caption font-extrabold text-gold-ink">Your monthly list</p>
-              <p className="mt-0.5 text-card-title font-extrabold leading-snug">{plan.items} {plan.items === 1 ? "item" : "items"}, ready for {dayOfMonth(plan.next_date)}</p>
-              <Link href="/account/plan" className="mt-1 inline-block text-label font-extrabold text-primary-ink underline underline-offset-2">Review and order ›</Link>
+              <p className="text-caption font-extrabold text-gold-ink">{word("common.yourMonthlyList")}</p>
+              <p className="mt-0.5 text-card-title font-extrabold leading-snug">{plan.items} {plan.items === 1 ? word("common.item3") : word("common.items2")}{word("account.readyFor")}{dayOfMonth(plan.next_date)}</p>
+              <Link href="/account/plan" className="mt-1 inline-block text-label font-extrabold text-primary-ink underline underline-offset-2">{word("account.reviewAndOrder")}</Link>
             </div>
           ) : null}
         </div>
@@ -109,9 +110,9 @@ function LastOrderRating({ userId }: { userId: string }) {
   if (thanked && o) {
     return (
       <div className="mt-4 rounded-box border border-line bg-card p-4" role="status">
-        <p className="text-card-title font-extrabold">{thanked === "good" ? "Thank you! We'll tell your store." : "Sorry it wasn't great."}</p>
+        <p className="text-card-title font-extrabold">{thanked === "good" ? word("account.thankYouWeLl") : word("account.sorryItWasnT")}</p>
         {thanked === "not_great" ? (
-          <p className="mt-1 text-caption text-muted">Tell us what went wrong and we&apos;ll put it right. <Link href={`/help/new?order=${o.order_id}`} className="font-bold text-primary-ink underline">Get help with this order</Link></p>
+          <p className="mt-1 text-caption text-muted">{word("account.tellUsWhatWent")}<Link href={`/help/new?order=${o.order_id}`} className="font-bold text-primary-ink underline">{word("common.getHelpWithThis")}</Link></p>
         ) : null}
       </div>
     );
@@ -120,14 +121,14 @@ function LastOrderRating({ userId }: { userId: string }) {
   return (
     <div className="mt-4 flex flex-wrap items-center gap-3 rounded-box border border-line bg-card p-4">
       <div className="min-w-0 flex-1 basis-48">
-        <p className="text-card-title font-extrabold leading-snug">Your last order: {o.minutes !== null ? `delivered in ${o.minutes} ${o.minutes === 1 ? "minute" : "minutes"}` : "delivered"}</p>
-        <p className="text-caption text-muted">How was it? One tap helps your store.</p>
+        <p className="text-card-title font-extrabold leading-snug">{word("account.yourLastOrder")}{o.minutes !== null ? word("account.deliveredIn", { minutes: o.minutes, value: o.minutes === 1 ? word("account.minute") : word("account.minutes") }) : word("account.delivered2")}</p>
+        <p className="text-caption text-muted">{word("account.howWasItOne")}</p>
       </div>
-      <div className="flex gap-2" role="group" aria-label="Rate your last order">
-        <Button size="sm" variant="secondary" disabled={rate.isPending} onClick={() => rate.mutate(true)}>Good</Button>
-        <button type="button" disabled={rate.isPending} onClick={() => rate.mutate(false)} className="h-9 cursor-pointer rounded-xl border border-line bg-card px-3 text-label font-bold text-muted hover:bg-sunken disabled:opacity-50">Not great</button>
+      <div className="flex gap-2" role="group" aria-label={word("account.rateYourLastOrder")}>
+        <Button size="sm" variant="secondary" disabled={rate.isPending} onClick={() => rate.mutate(true)}>{word("account.good")}</Button>
+        <button type="button" disabled={rate.isPending} onClick={() => rate.mutate(false)} className="h-9 cursor-pointer rounded-xl border border-line bg-card px-3 text-label font-bold text-muted hover:bg-sunken disabled:opacity-50">{word("account.notGreat")}</button>
       </div>
-      {rate.isError ? <p className="w-full text-caption text-danger-ink">Couldn&apos;t save that. Try again.</p> : null}
+      {rate.isError ? <p className="w-full text-caption text-danger-ink">{word("account.couldnTSaveThatTry")}</p> : null}
     </div>
   );
 }
@@ -173,31 +174,31 @@ export default function AccountPage() {
 
       {deletion.data?.waiting ? (
         <div className="mt-4 space-y-2 rounded-box bg-danger-tint p-4" role="status">
-          <p className="text-card-title font-extrabold text-danger-ink">{deletion.data.erase_after ? `Your account will be deleted on ${formatDate(deletion.data.erase_after)}.` : "You asked us to delete your account."}</p>
-          <p className="text-caption text-ink">Changed your mind? Keep it and nothing is deleted.</p>
-          <Button size="sm" loading={keep.isPending} onClick={() => keep.mutate()}>Keep my account</Button>
+          <p className="text-card-title font-extrabold text-danger-ink">{deletion.data.erase_after ? word("account.yourAccountWillBeDeleted", { erase_after: formatDate(deletion.data.erase_after) }) : word("account.youAskedUsTo")}</p>
+          <p className="text-caption text-ink">{word("account.changedYourMindKeep")}</p>
+          <Button size="sm" loading={keep.isPending} onClick={() => keep.mutate()}>{word("account.keepMyAccount")}</Button>
         </div>
       ) : null}
 
-      <nav aria-label="Quick links" className="mt-4 grid grid-cols-4 gap-1 sm:gap-3 lg:gap-4">
-        <Quick href="/account/orders" icon="bag" label="Orders" />
-        <Quick href="/account/buy-again" icon="again" label="Order again" />
-        <Quick href="/account/addresses" icon="pin" label="Addresses" />
+      <nav aria-label={word("account.quickLinks")} className="mt-4 grid grid-cols-4 gap-1 sm:gap-3 lg:gap-4">
+        <Quick href="/account/orders" icon="bag" label={word("account.orders")} />
+        <Quick href="/account/buy-again" icon="again" label={word("common.orderAgain")} />
+        <Quick href="/account/addresses" icon="pin" label={word("account.addresses")} />
         {/* The wallet only while the Wallet switch is On (0114); otherwise help keeps the row full. */}
-        {walletOn ? <Quick href="/account/wallet" icon="wallet" label="Wallet" /> : <Quick href="/help" icon="help" label="Help" />}
+        {walletOn ? <Quick href="/account/wallet" icon="wallet" label={word("account.wallet")} /> : <Quick href="/help" icon="help" label={word("account.help")} />}
       </nav>
 
       {openDues > 0 ? (
         <Link href="/account/dues" className="mt-4 block rounded-box bg-danger-tint p-4">
-          <span className="block text-card-title font-extrabold text-danger-ink">{formatInr(openDues)} is due</span>
-          <span className="block text-caption text-ink">Cash on delivery is off until it&apos;s paid. Pay dues ›</span>
+          <span className="block text-card-title font-extrabold text-danger-ink">{formatInr(openDues)}{word("account.isDue")}</span>
+          <span className="block text-caption text-ink">{word("account.cashOnDeliveryIsOff")}</span>
         </Link>
       ) : null}
 
       {profile.phone ? null : (
         <Link href="/account/profile" className="mt-4 block rounded-box bg-cream p-4">
-          <span className="block text-card-title font-extrabold text-ink">Add your phone number</span>
-          <span className="block text-caption text-muted">So you can log in with it and get order updates. Your account stays the same ›</span>
+          <span className="block text-card-title font-extrabold text-ink">{word("account.addYourPhoneNumber")}</span>
+          <span className="block text-caption text-muted">{word("account.soYouCanLog")}</span>
         </Link>
       )}
 
@@ -206,59 +207,59 @@ export default function AccountPage() {
       {/* Two columns of groups on a laptop (the mockup): family and shopping, then settings and help. */}
       <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-4">
       <div>
-      <GroupTitle id="family-title">For your family</GroupTitle>
-      <Group label="For your family">
-        <Row href="/family" icon={<Icon name="people" />} tone="cream" title="Family cart" sub="Everyone adds; one person pays" />
-        <Row href="/account/addresses#family" icon={<Icon name="heart" />} tone="cream" title="Order for your parents" sub="Their address, your payment" />
+      <GroupTitle id="family-title">{word("common.forYourFamily")}</GroupTitle>
+      <Group label={word("common.forYourFamily")}>
+        <Row href="/family" icon={<Icon name="people" />} tone="cream" title={word("common.familyCart")} sub={word("account.everyoneAddsOnePerson")} />
+        <Row href="/account/addresses#family" icon={<Icon name="heart" />} tone="cream" title={word("common.orderForYourParents")} sub={word("account.theirAddressYourPayment")} />
       </Group>
 
-      <GroupTitle>Your shopping</GroupTitle>
-      <Group label="Your shopping">
-        <Row href="/account/plan" icon={<Icon name="list" />} title="Monthly list" sub="Edit what comes every month" right={planItems > 0 ? `${planItems} ${planItems === 1 ? "item" : "items"}` : undefined} />
+      <GroupTitle>{word("account.yourShopping")}</GroupTitle>
+      <Group label={word("account.yourShopping")}>
+        <Row href="/account/plan" icon={<Icon name="list" />} title={word("account.monthlyList")} sub={word("account.editWhatComesEvery")} right={planItems > 0 ? `${planItems} ${planItems === 1 ? "item" : "items"}` : undefined} />
         {/* morning build (0144): bookings, the calendar and the photo at the door. */}
-        <Row href="/account/morning" icon={<Icon name="sun" />} title="Morning deliveries" sub="Milk, bread and more at your door, 5:30 to 7 am" />
-        <Row href="/account/requests" icon={<Icon name="plus" />} title="Request a product" sub="We tell you when it arrives" />
+        <Row href="/account/morning" icon={<Icon name="sun" />} title={word("common.morningDeliveries2")} sub={word("account.milkBreadAndMore")} />
+        <Row href="/account/requests" icon={<Icon name="plus" />} title={word("account.requestAProduct")} sub={word("account.weTellYouWhen")} />
         {!easyMode && business?.is_enabled ? (
-          <Row icon={<Icon name="shop" />} title="RationMart Business" sub="For shops: GST bills, bulk prices" onClick={() => { setSection("b2b"); router.push("/"); }} />
+          <Row icon={<Icon name="shop" />} title={word("common.rationmartBusiness")} sub={word("account.forShopsGstBills")} onClick={() => { setSection("b2b"); router.push("/"); }} />
         ) : null}
         {/* b2border build (0151): the business form and standing orders (shown once the business is saved). */}
         {!easyMode && business?.is_enabled && businessDetails.data ? (
-          <Row href="/account/business" icon={<Icon name="shop" />} title="Business details" sub={businessLine(businessDetails.data)} />
+          <Row href="/account/business" icon={<Icon name="shop" />} title={word("account.businessDetails")} sub={businessLine(businessDetails.data)} />
         ) : null}
         {!easyMode && business?.is_enabled && businessDetailsComplete(businessDetails.data) ? (
-          <Row href="/account/standing" icon={<Icon name="again" />} title="Standing orders" sub="The same order on the days you pick"
+          <Row href="/account/standing" icon={<Icon name="again" />} title={word("account.standingOrders")} sub={word("account.theSameOrderOn")}
             right={standing.data?.standing.length ? `${standing.data.standing.length} active` : undefined} />
         ) : null}
-        <Row href="/account/memory" icon={<Icon name="brain" />} title="What RationMart remembers" sub="Your choices and history; change or delete them" />
-        {!easyMode && assistantOn ? <Row href="/account/assistant" icon={<Icon name="mic" />} title="Shopping assistant" sub="Speaking aloud and “Mira”" /> : null}
+        <Row href="/account/memory" icon={<Icon name="brain" />} title={word("common.whatRationmartRemembers")} sub={word("account.yourChoicesAndHistory")} />
+        {!easyMode && assistantOn ? <Row href="/account/assistant" icon={<Icon name="mic" />} title={word("account.shoppingAssistant")} sub={word("account.speakingAloudAndMira")} /> : null}
         {/* The reward is wallet money: offered only while the Wallet switch is On (0114). */}
-        {!easyMode && walletOn && profile.referral_code ? <Row href="/account/refer" icon={<Icon name="gift" />} title="Refer friends" sub="You both get a reward" /> : null}
+        {!easyMode && walletOn && profile.referral_code ? <Row href="/account/refer" icon={<Icon name="gift" />} title={word("account.referFriends")} sub={word("account.youBothGetA")} /> : null}
       </Group>
 
       </div>
       <div>
-      <GroupTitle>Settings</GroupTitle>
-      <Group label="Settings">
+      <GroupTitle>{word("common.settings")}</GroupTitle>
+      <Group label={word("common.settings")}>
         <EasyModeRow />
-        <Row href="/account/notifications" title="Notifications" sub={notificationsLine(notifications.data)} />
+        <Row href="/account/notifications" title={word("account.notifications")} sub={notificationsLine(notifications.data)} />
         <AppearanceRow />
         {/* Item names in another language stay hidden until the language upgrade (0096). */}
-        {LOCAL_ITEM_NAMES_SHOWN ? <Row href="/account/profile" title="Item names" sub={lang === "en" ? "English only" : "Also in another language"} /> : null}
+        {LOCAL_ITEM_NAMES_SHOWN ? <Row href="/account/profile" title={word("account.itemNames")} sub={lang === "en" ? word("account.englishOnly") : word("account.alsoInAnotherLanguage")} /> : null}
       </Group>
 
-      <GroupTitle>Help and privacy</GroupTitle>
-      <Group label="Help and privacy">
-        <Row href="/help" title="Talk to us" sub="Chat with us about an order, or anything else" />
-        {dues.data?.dues.length && openDues === 0 ? <Row href="/account/dues" title="Dues" sub="Nothing is due" /> : null}
-        <Row href="/account/data" title="Your data" sub="See what we keep; delete your account" />
-        <Row href="/terms" title="Terms, privacy and grievance officer" />
+      <GroupTitle>{word("account.helpAndPrivacy")}</GroupTitle>
+      <Group label={word("account.helpAndPrivacy")}>
+        <Row href="/help" title={word("common.talkToUs2")} sub={word("account.chatWithUsAbout")} />
+        {dues.data?.dues.length && openDues === 0 ? <Row href="/account/dues" title={word("account.dues")} sub={word("account.nothingIsDue")} /> : null}
+        <Row href="/account/data" title={word("account.yourData")} sub={word("account.seeWhatWeKeepDelete")} />
+        <Row href="/terms" title={word("account.termsPrivacyAndGrievance")} />
       </Group>
       </div>
       </div>
 
       <div className="mt-6 flex items-center justify-between px-1">
-        <button type="button" className="cursor-pointer text-label font-extrabold text-danger-ink hover:underline" title="Your cart, delivery location and searches are cleared from this browser. Your language and theme stay."
-          onClick={() => signOut().then(() => { qc.clear(); router.replace("/"); })}>Sign out</button>
+        <button type="button" className="cursor-pointer text-label font-extrabold text-danger-ink hover:underline" title={word("account.yourCartDeliveryLocation")}
+          onClick={() => signOut().then(() => { qc.clear(); router.replace("/"); })}>{word("account.signOut")}</button>
         <span className="text-label text-muted">{brandMark()}</span>
       </div>
     </div>

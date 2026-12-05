@@ -14,6 +14,7 @@ import { RowSkeleton, Thumb } from "@/components/home/parts";
 import { Segmented, Spinner } from "@/components/ui";
 import { dishesApi } from "@/lib/api";
 import { useUserId } from "@/lib/discover";
+import { word } from "@ration/shared/src/words";
 
 /** "Sambar, Pesarattu and Dal tadka". */
 const andList = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0] ?? "");
@@ -26,7 +27,7 @@ function FromYourKitchen({ store }: { store: string | null }) {
   if (!names.length) return null;
   return (
     <p className="mt-3 rounded-card bg-mint p-3 text-caption leading-relaxed">
-      <b>Ideas for tonight:</b> {andList(names)} {names.length === 1 ? "needs" : "need"} only a couple of items.
+      <b>{word("cook.ideasForTonight")}</b> {andList(names)} {names.length === 1 ? word("cook.needs") : word("cook.need")}{word("cook.onlyACoupleOf")}
     </p>
   );
 }
@@ -41,7 +42,7 @@ function DishList({ storeId, dish, people, setPeople }: { storeId: string; dish:
         <div className="flex min-w-0 items-center gap-3">
           <Thumb src={dish.photo_url} alt="" tone="cream" className="h-14 w-14 rounded-card" />
           <div className="min-w-0">
-            <h2 id="dish-title" className="text-section font-extrabold">{dish.name} for {people}</h2>
+            <h2 id="dish-title" className="text-section font-extrabold">{dish.name}{word("common.for")}{people}</h2>
             <p className="text-caption text-muted">{[dish.is_veg ? "Veg" : "Non-veg", dish.minutes ? `about ${dish.minutes} minutes` : null].filter(Boolean).join(" · ")}</p>
             {dish.short_line ? <p className="text-caption text-muted">{dish.short_line}</p> : null}
           </div>
@@ -49,10 +50,10 @@ function DishList({ storeId, dish, people, setPeople }: { storeId: string; dish:
         <PeopleStepper value={people} onChange={setPeople} />
       </div>
       {plan.isPending ? <div className="py-8 text-center"><Spinner /></div> : plan.isError || !plan.data ? (
-        <p className="py-6 text-center text-body text-muted">We couldn&apos;t make this list just now. Try again in a moment.</p>
+        <p className="py-6 text-center text-body text-muted">{word("common.weCouldnTMake")}</p>
       ) : (
         <>
-          {plan.data.unavailable.length ? <p className="mt-2 text-caption text-muted">Not in stock here right now: {plan.data.unavailable.join(", ")}.</p> : null}
+          {plan.data.unavailable.length ? <p className="mt-2 text-caption text-muted">{word("common.notInStockHere")}{plan.data.unavailable.join(", ")}.</p> : null}
           <PlanList storeId={storeId} lines={plan.data.lines} ticked={ticked} toggle={toggle} />
         </>
       )}
@@ -75,8 +76,8 @@ function Cook({ storeId }: { storeId: string }) {
 
   return (
     <div className="py-6">
-      <h1 className="text-display font-black leading-tight lg:text-[2rem]">{week ? "Plan your week" : "Cook tonight"}</h1>
-      <p className="text-caption text-muted">{week ? "Pick the meals; we make one list, minus what you already have." : "Pick a dish. We list what you need, minus what you already have."}</p>
+      <h1 className="text-display font-black leading-tight lg:text-[2rem]">{week ? word("cook.planYourWeek") : word("common.cookTonight")}</h1>
+      <p className="text-caption text-muted">{week ? word("cook.pickTheMealsWe") : word("cook.pickADishWe")}</p>
       <FromYourKitchen store={storeIdOf(storeId)} />
       {week ? (
         <WeekPlanner storeId={storeId} />
@@ -85,10 +86,10 @@ function Cook({ storeId }: { storeId: string }) {
         // chosen dish's list on the right; a phone and a tablet keep one column.
         <div className="lg:mt-[var(--section-gap)] lg:grid lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start lg:gap-6">
           <div className="lg:sticky lg:top-56 xl:top-40 lg:rounded-tile lg:border lg:border-line lg:bg-card lg:p-4">
-          <Segmented className="mt-3.5 lg:mt-0" label="Meal" value={meal} onChange={(m) => setMeal(m)}
-            options={[{ value: "all", label: "All" }, ...MEALS.map((m) => ({ value: m, label: MEAL_LABEL[m] }))]} />
+          <Segmented className="mt-3.5 lg:mt-0" label={word("common.meal")} value={meal} onChange={(m) => setMeal(m)}
+            options={[{ value: "all", label: word("common.all") }, ...MEALS.map((m) => ({ value: m, label: MEAL_LABEL[m] }))]} />
           {dishes.isPending ? <RowSkeleton /> : list.length ? (
-            <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Dish">
+            <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label={word("common.dish")}>
               {list.map((d) => {
                 const on = d.dish_id === dish?.dish_id;
                 return (
@@ -99,17 +100,17 @@ function Cook({ storeId }: { storeId: string }) {
                 );
               })}
             </div>
-          ) : <p className="mt-4 text-body text-muted">No dishes for this meal yet. Try another.</p>}
+          ) : <p className="mt-4 text-body text-muted">{word("cook.noDishesForThis")}</p>}
           </div>
           <div className="min-w-0 lg:[&>*:first-child]:mt-0">
           {dish ? <DishList key={dish.dish_id} storeId={storeId} dish={dish} people={people} setPeople={(n) => setPeopleFor({ dish: dish.dish_id, n })} /> : null}
           <p className="mt-3 text-center">
-            <Link href="/cook?week=1" className="text-label font-bold text-primary-ink underline">Plan the whole week instead ›</Link>
+            <Link href="/cook?week=1" className="text-label font-bold text-primary-ink underline">{word("cook.planTheWholeWeek")}</Link>
           </p>
           </div>
         </div>
       )}
-      {week ? <p className="mt-3 text-center"><Link href="/cook" className="text-label font-bold text-primary-ink underline">Just tonight&apos;s dish ›</Link></p> : null}
+      {week ? <p className="mt-3 text-center"><Link href="/cook" className="text-label font-bold text-primary-ink underline">{word("cook.justTonightSDish")}</Link></p> : null}
       <BackToTop />
       <RequestIt />
     </div>

@@ -23,6 +23,7 @@ import { usePaymentOptions } from "@/lib/payments";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
 import { usePendingPhoto } from "@/stores/pendingPhoto";
+import { word } from "@ration/shared/src/words";
 
 const MAX_PHOTOS = 5;
 
@@ -83,29 +84,29 @@ function Snap({ storeId, readingOn, onDraft }: { storeId: string; readingOn: boo
   });
 
   if (section === "b2b" && business.isSuccess && !gstinValid(business.data?.gstin)) {
-    return <div className="mt-6"><BusinessProfileCard footer="B2B orders need your business name and GSTIN. Save them once and they are used for every B2B order." /></div>;
+    return <div className="mt-6"><BusinessProfileCard footer={word("photoOrder.b2bOrdersNeedYour")} /></div>;
   }
   const pick = "flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 text-label";
   return (
     <div className="space-y-3.5">
       <section className="rounded-[20px] border-[1.5px] border-gold bg-card p-4">
-        <p className="flex items-center gap-2"><Eyebrow tone="gold">Your handwritten list</Eyebrow>{readingOn ? <span className="rounded-[5px] bg-primary px-1.5 py-px text-micro font-black text-on-primary">AI helps</span> : null}</p>
+        <p className="flex items-center gap-2"><Eyebrow tone="gold">{word("photoOrder.yourHandwrittenList")}</Eyebrow>{readingOn ? <span className="rounded-[5px] bg-primary px-1.5 py-px text-micro font-black text-on-primary">{word("common.aiHelps")}</span> : null}</p>
         <label htmlFor="photos" className="mt-3 grid min-h-40 cursor-pointer place-items-center rounded-box border-2 border-dashed border-gold bg-cream p-4 text-center">
           <span>
             <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="mx-auto text-gold-ink" aria-hidden><path d="M4 7h3l2-3h6l2 3h3v13H4z" /><circle cx="12" cy="13" r="4" /></svg>
-            <span className="mt-1 block text-card-title font-extrabold">{files.length ? `${files.length} photo${files.length === 1 ? "" : "s"} ready` : "Snap or choose your list"}</span>
-            <span className="block text-caption text-muted">{files.length ? files.map((f) => f.name).join(", ") : `Up to ${MAX_PHOTOS} photos, in good light`}</span>
+            <span className="mt-1 block text-card-title font-extrabold">{files.length ? word("photoOrder.photoReady", { length: files.length, value: files.length === 1 ? "" : word("common.s") }) : word("photoOrder.snapOrChooseYour")}</span>
+            <span className="block text-caption text-muted">{files.length ? files.map((f) => f.name).join(", ") : word("photoOrder.upToPhotosIn", { MAX_PHOTOS })}</span>
           </span>
           <input id="photos" type="file" accept="image/*" capture="environment" multiple className="sr-only"
             onChange={(e) => setFiles(Array.from(e.target.files ?? []).slice(0, MAX_PHOTOS))} />
         </label>
         <div className="mt-3">
-          <TextField name="note" placeholder="Anything we should know? (brands you prefer, substitutes)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} />
+          <TextField name="note" placeholder={word("photoOrder.anythingWeShouldKnow")} value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} />
         </div>
       </section>
       {twoDay ? (
         <section className="rounded-[20px] border border-line bg-card p-4">
-          <h2 className="text-card-title font-extrabold">Delivery slot</h2>
+          <h2 className="text-card-title font-extrabold">{word("common.deliverySlot")}</h2>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             {slots.data?.map((s) => (
               <button key={s.slot_start} type="button" disabled={s.remaining < 1} onClick={() => setSlot(s.slot_start)} aria-pressed={slot === s.slot_start}
@@ -118,22 +119,22 @@ function Snap({ storeId, readingOn, onDraft }: { storeId: string; readingOn: boo
         </section>
       ) : null}
       <section className="rounded-[20px] border border-line bg-card p-4">
-        <h2 className="text-card-title font-extrabold">Payment</h2>
+        <h2 className="text-card-title font-extrabold">{word("common.payment")}</h2>
         <div className="mt-2 flex flex-wrap gap-2">
-          {codOff && dues.data ? <p className="w-full text-caption text-danger-ink">{codBlockedText(dues.data)} <Link href="/account/dues" className="font-bold text-primary-ink">Pay dues</Link></p> : null}
+          {codOff && dues.data ? <p className="w-full text-caption text-danger-ink">{codBlockedText(dues.data)} <Link href="/account/dues" className="font-bold text-primary-ink">{word("common.payDues")}</Link></p> : null}
           {(["cod", "upi"] as const).filter((m) => (onlineOk || m === "cod") && !(m === "cod" && codOff)).map((m) => (
             <label key={m} className={`${pick} ${pay === m ? "border-primary-ink bg-mint" : "border-line"}`}>
               <input type="radio" name="pay" checked={pay === m} onChange={() => setPay(m)} className="accent-[var(--primary)]" />
-              {m === "cod" ? "Pay on delivery (cash or UPI)" : "Pay online when I accept the bill"}
+              {m === "cod" ? word("common.payOnDeliveryCash") : word("photoOrder.payOnlineWhenI")}
             </label>
           ))}
         </div>
       </section>
       {submit.error ? <p className="text-caption text-danger-ink" role="alert">{submit.error instanceof Error && !("code" in submit.error) ? submit.error.message : describeOrderError(submit.error)}</p> : null}
-      <Button size="lg" full loading={submit.isPending} onClick={() => submit.mutate()}>{readingOn ? "Continue" : "Send to my store"}</Button>
+      <Button size="lg" full loading={submit.isPending} onClick={() => submit.mutate()}>{readingOn ? word("common.continue") : word("photoOrder.sendToMyStore")}</Button>
       <p className="text-center text-caption text-muted">
-        {readingOn ? "We take a gentle first look at your list; you decide what happens next." : "Our store team will read your list and call you to confirm before packing."}
-        {" "}Delivering to {location?.label ?? "your address"} ({store?.name ?? "your store"}).
+        {readingOn ? word("photoOrder.weTakeAGentle") : word("common.ourStoreTeamWill")}
+        {" "}{word("common.deliveringTo2")}{location?.label ?? word("photoOrder.yourAddress")} ({store?.name ?? word("photoOrder.yourStore")}).
       </p>
     </div>
   );
@@ -172,45 +173,45 @@ function Choose({ storeId, requestId, read }: { storeId: string; requestId: stri
     <div className="space-y-3.5">
       {read ? (
         <section className="rounded-[20px] border-[1.5px] border-gold bg-card p-4">
-          <p className="flex items-center gap-2"><Eyebrow tone="gold">Your handwritten list</Eyebrow><AiBadge report={{ feature: "photo_reading", asked: "(a photo of a list)", recommendationId: read.id, answer: () => read.reading.lines.map((l) => `${l.n}. ${l.text || "(not read)"} → ${l.candidates[0]?.name ?? "no match"}`).join("\n") }} /></p>
+          <p className="flex items-center gap-2"><Eyebrow tone="gold">{word("photoOrder.yourHandwrittenList")}</Eyebrow><AiBadge report={{ feature: "photo_reading", asked: word("photoOrder.aPhotoOfA"), recommendationId: read.id, answer: () => read.reading.lines.map((l) => `${l.n}. ${l.text || "(not read)"} → ${l.candidates[0]?.name ?? "no match"}`).join("\n") }} /></p>
           <div className="mt-3 grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
             {read.src ? (
               // eslint-disable-next-line @next/next/no-img-element -- the customer's own photo (a data URL), never sent to an image optimiser
-              <img src={read.src} alt="Your list" className="w-full -rotate-1 rounded-card border border-line object-cover shadow-sm" />
+              <img src={read.src} alt={word("common.yourList")} className="w-full -rotate-1 rounded-card border border-line object-cover shadow-sm" />
             ) : null}
             <div>
-              <h2 className="text-section font-extrabold">Is this what you wanted?</h2>
-              <p className="text-caption text-muted">Handwriting can be tricky, so these are only our best guesses.</p>
+              <h2 className="text-section font-extrabold">{word("common.isThisWhatYou")}</h2>
+              <p className="text-caption text-muted">{word("common.handwritingCanBeTricky")}</p>
               <ul className="mt-2 divide-y divide-line-soft">
                 {shown.map((l) => (
                   <li key={l.n} className="flex justify-between gap-3 py-2 text-body">
-                    <span className="min-w-0 truncate">{l.written || "(couldn't read)"}</span>
+                    <span className="min-w-0 truncate">{l.written || word("photoOrder.couldnTRead")}</span>
                     <span className={`shrink-0 font-bold ${l.product ? "text-gold-ink" : "text-muted"}`}>{guessText(l)}</span>
                   </li>
                 ))}
-                {!shown.length ? <li className="py-2 text-caption text-muted">We couldn&apos;t make out the lines. Your store team will read it.</li> : null}
+                {!shown.length ? <li className="py-2 text-caption text-muted">{word("photoOrder.weCouldnTMake")}</li> : null}
               </ul>
             </div>
           </div>
         </section>
       ) : null}
       <section className="rounded-[20px] border border-line bg-card p-4">
-        <p className="rounded-box bg-mint p-3 text-body"><b>Not sure? No problem.</b> Our store team will read your list and call you to confirm before packing.</p>
-        <Button className="mt-3" size="lg" full loading={send.isPending} onClick={() => send.mutate()}>Send to my store</Button>
+        <p className="rounded-box bg-mint p-3 text-body"><b>{word("photoOrder.notSureNoProblem")}</b>{word("photoOrder.ourStoreTeamWill")}</p>
+        <Button className="mt-3" size="lg" full loading={send.isPending} onClick={() => send.mutate()}>{word("photoOrder.sendToMyStore")}</Button>
         {send.isError ? <p className="mt-2 text-caption text-danger-ink" role="alert">{describePhotoCallError(send.error)}</p> : null}
         {read && shown.length ? (
           <>
-            <h3 className="mt-4 text-body font-extrabold">Or fix it yourself and add to cart</h3>
+            <h3 className="mt-4 text-body font-extrabold">{word("photoOrder.orFixItYourself")}</h3>
             <div className="mt-2 grid grid-cols-2 gap-2">
               <button type="button" onClick={() => setWay(way === "chat" ? null : "chat")} aria-pressed={way === "chat"}
                 className={`cursor-pointer rounded-box border-[1.5px] p-3 text-left ${way === "chat" ? "border-primary-ink bg-mint" : "border-line bg-card hover:bg-sunken"}`}>
-                <span className="block text-body font-extrabold">Fix with AI chat</span>
-                <span className="block text-small text-muted">Just tell it: “the last one is ajwain, not agarbatti”</span>
+                <span className="block text-body font-extrabold">{word("photoOrder.fixWithAiChat")}</span>
+                <span className="block text-small text-muted">{word("photoOrder.justTellItThe")}</span>
               </button>
               <button type="button" onClick={() => setWay(way === "hand" ? null : "hand")} aria-pressed={way === "hand"}
                 className={`cursor-pointer rounded-box border-[1.5px] p-3 text-left ${way === "hand" ? "border-primary-ink bg-mint" : "border-line bg-card hover:bg-sunken"}`}>
-                <span className="block text-body font-extrabold">Fix by yourself</span>
-                <span className="block text-small text-muted">Change any item, size or quantity; remove what you don&apos;t need</span>
+                <span className="block text-body font-extrabold">{word("photoOrder.fixByYourself")}</span>
+                <span className="block text-small text-muted">{word("photoOrder.changeAnyItemSize")}</span>
               </button>
             </div>
           </>
@@ -225,7 +226,7 @@ function Choose({ storeId, requestId, read }: { storeId: string; requestId: stri
         <PhotoReadingReview storeId={storeId} src={read.src} recommendationId={read.id} reading={read.reading}
           onAdded={() => void photoCallApi.closeFixed(requestId).catch(() => {}).finally(() => router.push("/checkout"))}
           onDiscard={() => setWay(null)} onSendToStore={() => send.mutate()}
-          sendLabel={<>Changed your mind? <button type="button" className="font-semibold text-primary-ink underline" onClick={() => send.mutate()}>Send it to my store</button> and they call you to confirm.</>} />
+          sendLabel={<>{word("photoOrder.changedYourMind")}<button type="button" className="font-semibold text-primary-ink underline" onClick={() => send.mutate()}>{word("photoOrder.sendItToMy")}</button>{word("photoOrder.andTheyCallYou")}</>} />
       ) : null}
     </div>
   );
@@ -238,7 +239,7 @@ function ListPage({ storeId, requestId, read }: { storeId: string; requestId: st
   // A draft opened again later: its own reading, and its photo from the private bucket (a signed link).
   const photo = useQuery({ queryKey: ["photo-url", mine.data?.image_paths[0] ?? ""], queryFn: () => b2bApi.photoUrl(mine.data!.image_paths[0]), enabled: !read && mine.data?.step === "choose" && !!mine.data.image_paths[0], staleTime: 30 * 60_000 });
   if (mine.isPending) return <div className="py-16 text-center"><Spinner /></div>;
-  if (!mine.data) return <p className="py-10 text-center text-body text-muted">We couldn&apos;t find this list. <Link href="/photo-order" className="font-bold text-primary-ink underline">Snap a new one</Link></p>;
+  if (!mine.data) return <p className="py-10 text-center text-body text-muted">{word("photoOrder.weCouldnTFind")}<Link href="/photo-order" className="font-bold text-primary-ink underline">{word("photoOrder.snapANewOne")}</Link></p>;
   if (mine.data.step === "choose") {
     const r = read ?? (saved ? { id: saved.id, reading: saved.output, src: photo.data ?? null } : null);
     return <Choose key={r ? "read" : "none"} storeId={storeId} requestId={requestId} read={r} />;
@@ -255,15 +256,15 @@ function PhotoOrder({ storeId }: { storeId: string }) {
   return (
     <div className="mx-auto max-w-2xl space-y-3.5 py-6">
       <div>
-        <h1 className="text-display font-black leading-tight">Snap your list</h1>
-        <p className="mt-0.5 text-caption text-muted">Got a handwritten list? Your store team reads it and gives you a call to confirm before packing.</p>
+        <h1 className="text-display font-black leading-tight">{word("common.snapYourList")}</h1>
+        <p className="mt-0.5 text-caption text-muted">{word("photoOrder.gotAHandwrittenList")}</p>
       </div>
       {requestId ? (
         <ListPage key={requestId} storeId={storeId} requestId={requestId} read={read?.id === requestId ? read.read : null} />
       ) : (
         <Snap storeId={storeId} readingOn={readingOn} onDraft={(id, r) => { setRead({ id, read: r }); router.replace(`/photo-order?id=${id}`, { scroll: false }); }} />
       )}
-      <p className="text-center text-caption text-muted"><Link href="/account/orders" className="font-bold text-primary-ink underline">Your orders and lists</Link></p>
+      <p className="text-center text-caption text-muted"><Link href="/account/orders" className="font-bold text-primary-ink underline">{word("photoOrder.yourOrdersAndLists")}</Link></p>
     </div>
   );
 }

@@ -14,6 +14,7 @@ import { isOpenTicket, itemIssueBlock, needsOrder, paidOnline } from "@/lib/supp
 import { useWalletOn } from "@/lib/wallet";
 import { useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
+import { word } from "@ration/shared/src/words";
 
 const NO_ORDER = "none";
 
@@ -103,24 +104,24 @@ function NewRequest() {
   });
 
   if (status !== "signed_in" || playbooks.isLoading || settings.isLoading || fixedOrder.isLoading || orders.isLoading) return <div className="py-20 text-center"><Spinner /></div>;
-  if (orderParam && !fixedOrder.data) return <Empty title="Order not found" action="Your orders" href="/account/orders" />;
+  if (orderParam && !fixedOrder.data) return <Empty title={word("common.orderNotFound")} action={word("common.yourOrders")} href="/account/orders" />;
 
   const recent = (orders.data ?? []).filter((o) => o.status !== "pending_payment").slice(0, 10);
 
   return (
     // web build: centred in the frame like the other one-column forms (it sat against the left edge).
     <div className="mx-auto max-w-2xl space-y-4 py-6">
-      <h1 className="text-display font-black">Get help</h1>
-      <p className="-mt-2 text-body text-muted">Tell us what went wrong. A member of the RationMart support team will reply here, usually within {settings.data?.first_response_minutes ?? 15} minutes.</p>
+      <h1 className="text-display font-black">{word("help.getHelp")}</h1>
+      <p className="-mt-2 text-body text-muted">{word("help.tellUsWhatWentWrong")}{settings.data?.first_response_minutes ?? 15}{word("help.minutes")}</p>
 
       {orderParam && order ? (
         <Card className="flex items-center justify-between text-body">
-          <span><b>Order #{order.order_number}</b> · {STATUS_LABEL[order.status]} · {formatDate(order.created_at)}</span>
-          <Link href={`/account/orders/${order.id}`} className="text-primary-ink underline">View order</Link>
+          <span><b>{word("common.order2")}{order.order_number}</b> · {STATUS_LABEL[order.status]} · {formatDate(order.created_at)}</span>
+          <Link href={`/account/orders/${order.id}`} className="text-primary-ink underline">{word("help.viewOrder")}</Link>
         </Card>
       ) : (
         <Card>
-          <h2 className="text-card-title font-extrabold">Which order is this about?</h2>
+          <h2 className="text-card-title font-extrabold">{word("help.whichOrderIsThis")}</h2>
           <div className="mt-2 space-y-2 text-body">
             {recent.map((o) => (
               <label key={o.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 ${chosenOrder === o.id ? "border-primary-ink bg-mint" : "border-line"}`}>
@@ -134,7 +135,7 @@ function NewRequest() {
             ))}
             <label className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 ${chosenOrder === NO_ORDER ? "border-primary-ink bg-mint" : "border-line"}`}>
               <input type="radio" name="order" checked={chosenOrder === NO_ORDER} onChange={() => chooseOrder(NO_ORDER)} className="accent-primary" />
-              <span className="font-medium">It is not about an order</span>
+              <span className="font-medium">{word("help.itIsNotAbout")}</span>
             </label>
           </div>
         </Card>
@@ -142,7 +143,7 @@ function NewRequest() {
 
       {orderId ? (
         <Card>
-          <h2 className="text-card-title font-extrabold">What went wrong?</h2>
+          <h2 className="text-card-title font-extrabold">{word("help.whatWentWrong")}</h2>
           <div className="mt-2 space-y-2 text-body">
             {issues.map((p) => {
               const reason = blocked(p);
@@ -158,15 +159,15 @@ function NewRequest() {
             })}
           </div>
           {issues.some((p) => p.item_issue && blocked(p)) && order ? (
-            <p className="mt-3 text-caption text-muted">For anything else about this order, choose &ldquo;Something else&rdquo;.</p>
+            <p className="mt-3 text-caption text-muted">{word("help.forAnythingElseAbout")}</p>
           ) : null}
         </Card>
       ) : null}
 
       {existing ? (
         <Card tone="cream" className="text-body">
-          You already have help request #{existing.ticket_number} open about this.{" "}
-          <Link href={`/help/${existing.id}`} className="font-semibold text-primary-ink underline">Add a message there</Link>
+          {word("help.youAlreadyHaveHelp")}{existing.ticket_number}{word("help.openAboutThis")}{" "}
+          <Link href={`/help/${existing.id}`} className="font-semibold text-primary-ink underline">{word("help.addAMessageThere")}</Link>
         </Card>
       ) : null}
 
@@ -174,7 +175,7 @@ function NewRequest() {
         <>
           {itemIssue ? (
             <Card>
-              <h2 className="text-card-title font-extrabold">Which items?</h2>
+              <h2 className="text-card-title font-extrabold">{word("help.whichItems")}</h2>
               <ul className="mt-2 divide-y divide-line-soft">
                 {lines.map((i) => {
                   const qty = items[i.id];
@@ -186,14 +187,14 @@ function NewRequest() {
                       <ProductImage uri={i.image_url} alt={i.name} size={40} />
                       <label htmlFor={`item-${i.id}`} className="flex-1 cursor-pointer text-body">
                         <span className="block font-medium">{i.name}</span>
-                        <span className="text-caption text-muted">{i.unit_label} × {i.quantity} · {formatInr(i.unit_price)} each</span>
+                        <span className="text-caption text-muted">{i.unit_label} × {i.quantity} · {formatInr(i.unit_price)}{word("common.each")}</span>
                         {closed ? <span className="block text-caption text-danger-ink">{closed}</span> : null}
                       </label>
                       {checked ? (
                         <span className="flex items-center rounded-xl border border-primary-ink text-primary-ink">
-                          <button type="button" aria-label={`Fewer ${i.name}`} disabled={qty <= 1} className="h-8 w-8 font-bold disabled:opacity-40" onClick={() => setItems((c) => ({ ...c, [i.id]: qty - 1 }))}>−</button>
+                          <button type="button" aria-label={word("help.fewer", { name: i.name })} disabled={qty <= 1} className="h-8 w-8 font-bold disabled:opacity-40" onClick={() => setItems((c) => ({ ...c, [i.id]: qty - 1 }))}>−</button>
                           <span className="w-6 text-center text-body font-semibold" aria-live="polite">{qty}</span>
-                          <button type="button" aria-label={`More ${i.name}`} disabled={qty >= i.quantity} className="h-8 w-8 font-bold disabled:opacity-40" onClick={() => setItems((c) => ({ ...c, [i.id]: qty + 1 }))}>+</button>
+                          <button type="button" aria-label={word("help.more", { name: i.name })} disabled={qty >= i.quantity} className="h-8 w-8 font-bold disabled:opacity-40" onClick={() => setItems((c) => ({ ...c, [i.id]: qty + 1 }))}>+</button>
                         </span>
                       ) : null}
                     </li>
@@ -205,20 +206,20 @@ function NewRequest() {
 
           <Card className="space-y-4">
             <label className="block space-y-1">
-              <span className="text-body font-semibold">Tell us what happened</span>
+              <span className="text-body font-semibold">{word("help.tellUsWhatHappened")}</span>
               <textarea name="body" rows={4} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)}
-                placeholder={itemIssue ? "For example: the milk packet was leaking when it arrived." : "Give us the details so we can help quickly."}
+                placeholder={itemIssue ? word("help.forExampleTheMilk") : word("help.giveUsTheDetails")}
                 className="w-full rounded-xl border border-line bg-card px-3 py-2 text-[15px] text-ink outline-none placeholder:text-muted focus:border-primary-ink focus:ring-1 focus:ring-primary-ink" />
             </label>
-            <PhotoPicker id="photos" files={files} onChange={setFiles} label={photoNeeded ? "Photo of the problem (needed)" : "Photos"} required={photoNeeded} />
+            <PhotoPicker id="photos" files={files} onChange={setFiles} label={photoNeeded ? word("help.photoOfTheProblem") : word("common.photos")} required={photoNeeded} />
           </Card>
 
           {refundable ? (
             <Card>
-              <h2 className="text-card-title font-extrabold">If we refund you</h2>
+              <h2 className="text-card-title font-extrabold">{word("help.ifWeRefundYou")}</h2>
               {walletOn ? (
                 <div className="mt-2 space-y-2 text-body">
-                  <p className="text-muted">To your UPI/card or to your wallet?</p>
+                  <p className="text-muted">{word("help.toYourUpiCard")}</p>
                   {refundChoices(walletOn).map((v) => {
                     const [title, sub] = v === "original"
                       ? [order!.payment_method === "cod" ? "Bank or UPI transfer" : "Back to how I paid", `${refundToSourceText(order!.payment_method, settings.data?.refund_settlement_text)}${online && order?.wallet_paid ? " Anything more than you paid that way goes back to your RationMart wallet, where it came from." : ""}`]
@@ -239,10 +240,10 @@ function NewRequest() {
           ) : null}
 
           {submit.error ? <p className="text-body text-danger-ink">{describeSupportError(submit.error)}</p> : null}
-          <Button variant="accent" size="lg" full loading={submit.isPending} onClick={() => submit.mutate()}>Send to RationMart support</Button>
+          <Button variant="accent" size="lg" full loading={submit.isPending} onClick={() => submit.mutate()}>{word("help.sendToRationmartSupport")}</Button>
         </>
       ) : null}
-      <p className="text-center text-caption text-muted"><Link href="/help" className="underline">Your help requests</Link></p>
+      <p className="text-center text-caption text-muted"><Link href="/help" className="underline">{word("common.yourHelpRequests")}</Link></p>
     </div>
   );
 }

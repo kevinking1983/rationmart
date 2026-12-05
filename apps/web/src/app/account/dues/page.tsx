@@ -11,6 +11,7 @@ import { openDuesCheckout, usePaymentOptions } from "@/lib/payments";
 import { useWalletOn } from "@/lib/wallet";
 import { useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
+import { word } from "@ration/shared/src/words";
 
 /**
  * Dues (0073): a penalty for an order the customer could not be reached for, or refused at the
@@ -39,13 +40,13 @@ export default function DuesPage() {
       if (r.checkout) await openDuesCheckout(r.checkout);
       return doorApi.customer.checkOnline(d.id);
     },
-    onSuccess: (r) => setMessage(r.status === "paid" ? "Paid. Cash on delivery is back once nothing else is due." : r.payment === "pending" ? "Your payment is still being confirmed. Do not pay again: check here in a few minutes." : "The payment did not go through. You can try again."),
+    onSuccess: (r) => setMessage(r.status === "paid" ? word("account.paidCashOnDelivery") : r.payment === "pending" ? word("account.yourPaymentIsStill") : word("account.thePaymentDidNot")),
     onError: (e) => setError(describeDoorError(e)),
     onSettled: done,
   });
   const wallet = useMutation({
     mutationFn: (d: Dues) => doorApi.customer.payFromWallet(d.id),
-    onSuccess: () => setMessage("Paid from your RationMart wallet."),
+    onSuccess: () => setMessage(word("account.paidFromYourRationmart")),
     onError: (e) => setError(describeDoorError(e)),
     onSettled: done,
   });
@@ -54,36 +55,36 @@ export default function DuesPage() {
   const d = dues.data;
   return (
     <div className="mx-auto max-w-2xl space-y-4 py-6">
-      <PageHead title="Dues" back="/account" />
-      <p className="text-muted">{d?.cod_blocked ? `Cash on delivery is off until ${formatInr(d.open_total)} is paid. It comes back as soon as you pay.` : "Nothing is due. Cash on delivery is on."}</p>
+      <PageHead title={word("account.dues")} back="/account" />
+      <p className="text-muted">{d?.cod_blocked ? word("account.cashOnDeliveryIsOffUntil", { open_total: formatInr(d.open_total) }) : word("account.nothingIsDueCash")}</p>
       {message ? <p className="text-body text-mint-ink">{message}</p> : null}
       {error ? <p className="text-body text-danger-ink">{error}</p> : null}
       {(d?.dues ?? []).map((x) => (
         <Card key={x.id}>
           <div className="flex items-center justify-between">
-            <h2 className="text-card-title font-extrabold">Order #{x.order_number}</h2>
+            <h2 className="text-card-title font-extrabold">{word("common.order2")}{x.order_number}</h2>
             <span className={`text-body font-semibold ${x.status === "open" ? "text-danger-ink" : "text-mint-ink"}`}>{DUES_STATUS_LABEL[x.status]}</span>
           </div>
           <p className="text-body text-muted">{DUES_REASON_LABEL[x.reason]} · {formatDate(x.created_at)}</p>
           <dl className="mt-2 space-y-1 text-body">
             {penaltyLines(x.breakdown).map((l) => <div key={l.label} className="flex justify-between"><dt>{l.label}</dt><dd>{formatInr(l.amount)}</dd></div>)}
-            <div className="flex justify-between font-semibold"><dt>Penalty</dt><dd>{formatInr(x.amount)}</dd></div>
+            <div className="flex justify-between font-semibold"><dt>{word("common.penalty")}</dt><dd>{formatInr(x.amount)}</dd></div>
           </dl>
-          {x.from_refund > 0 ? <p className="mt-1 text-body text-muted">{formatInr(x.from_refund)} kept from your refund.</p> : null}
+          {x.from_refund > 0 ? <p className="mt-1 text-body text-muted">{formatInr(x.from_refund)}{word("account.keptFromYourRefund")}</p> : null}
           {x.status === "open" ? (
             <div className="mt-3 space-y-2">
-              <p className="text-body font-semibold text-danger-ink">Due: {formatInr(x.owed)}</p>
+              <p className="text-body font-semibold text-danger-ink">{word("account.due")}{formatInr(x.owed)}</p>
               <div className="flex flex-wrap gap-2">
-                {options.online ? <Button variant="accent" loading={online.isPending && online.variables?.id === x.id} onClick={() => online.mutate(x)}>Pay online · {formatInr(x.owed)}</Button> : null}
-                {walletOn ? <Button variant="secondary" disabled={balance < x.owed} loading={wallet.isPending && wallet.variables?.id === x.id} onClick={() => wallet.mutate(x)}>Pay from wallet (balance {formatInr(balance)})</Button> : null}
+                {options.online ? <Button variant="accent" loading={online.isPending && online.variables?.id === x.id} onClick={() => online.mutate(x)}>{word("account.payOnline")}{formatInr(x.owed)}</Button> : null}
+                {walletOn ? <Button variant="secondary" disabled={balance < x.owed} loading={wallet.isPending && wallet.variables?.id === x.id} onClick={() => wallet.mutate(x)}>{word("account.payFromWalletBalance")}{formatInr(balance)})</Button> : null}
               </div>
             </div>
           ) : x.owed > 0 ? (
-            <p className="mt-2 text-body text-mint-ink">{x.status === "waived" ? "Waived by RationMart." : `Paid${x.paid_via ? `, ${DUES_PAID_VIA_LABEL[x.paid_via]}` : ""}.`}</p>
+            <p className="mt-2 text-body text-mint-ink">{x.status === "waived" ? word("common.waivedByRationmart") : word("common.paid", { value: x.paid_via ? `, ${DUES_PAID_VIA_LABEL[x.paid_via]}` : "" })}</p>
           ) : null}
         </Card>
       ))}
-      <p className="text-caption text-muted">Think a penalty is wrong? Open the order and use Get help with this order.</p>
+      <p className="text-caption text-muted">{word("account.thinkAPenaltyIs")}</p>
     </div>
   );
 }

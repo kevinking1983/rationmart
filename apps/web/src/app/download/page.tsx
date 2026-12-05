@@ -5,14 +5,15 @@ import QRCode from "qrcode";
 
 import { InfoShell } from "@/components/legal/InfoShell";
 import { APPS, appBuild, appFile, type AppBuild } from "@/lib/apps";
+import { word } from "@ration/shared/src/words";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Get the RationMart apps", description: "Download the RationMart apps for Android." };
+export const metadata: Metadata = { title: word("download.getTheRationmartApps"), description: word("download.downloadTheRationmartApps") };
 
 const siteUrl = () => (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
 const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(0)} MB`;
 /** "version 0.1.0 (build 12)": the build is what the installed apps compare to offer the new one. */
-const buildLabel = (b: AppBuild) => (b.version_name ? `version ${b.version_name} (build ${b.version_code})` : `build ${b.version_code}`);
+const buildLabel = (b: AppBuild) => (b.version_name ? word("download.versionBuild", { version_name: b.version_name, version_code: b.version_code }) : word("download.build", { version_code: b.version_code }));
 
 export default async function DownloadPage() {
   const apps = await Promise.all(
@@ -28,9 +29,9 @@ export default async function DownloadPage() {
     <InfoShell current="/download" className="py-8">
     <div className="space-y-6">
       <div>
-        <h1 className="text-display font-black">Get the RationMart apps</h1>
+        <h1 className="text-display font-black">{word("download.getTheRationmartApps")}</h1>
         <p className="mt-2 text-muted">
-          RationMart is invite-only for now. Install the app, then log in with the phone number we invited. On an iPhone or a computer, use this website instead.
+          {word("download.rationmartIsInviteOnly")}
         </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -42,35 +43,35 @@ export default async function DownloadPage() {
             {a.found ? (
               <>
                 <a href={a.href} className="mt-auto rounded-xl bg-primary px-4 py-3 text-center font-semibold text-on-primary hover:bg-primary-dark" download>
-                  Download for Android
+                  {word("download.downloadForAndroid")}
                 </a>
                 <p className="text-caption text-muted">
                   {mb(a.found.size)}
-                  {a.build ? ` · ${buildLabel(a.build)}` : ""} · updated {a.found.updated.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                  {a.build ? ` · ${buildLabel(a.build)}` : ""}{word("download.updated")}{a.found.updated.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
                 </p>
                 {a.qr ? (
                   <figure className="hidden flex-col items-center gap-1 sm:flex">
                     <div className="rounded-lg bg-white p-2" dangerouslySetInnerHTML={{ __html: a.qr }} />
-                    <figcaption className="text-caption text-muted">On a computer? Scan with your phone.</figcaption>
+                    <figcaption className="text-caption text-muted">{word("download.onAComputerScan")}</figcaption>
                   </figure>
                 ) : null}
               </>
             ) : (
-              <p className="mt-auto rounded-xl bg-sunken px-4 py-3 text-center text-body text-muted">Coming soon</p>
+              <p className="mt-auto rounded-xl bg-sunken px-4 py-3 text-center text-body text-muted">{word("common.comingSoon")}</p>
             )}
           </section>
         ))}
       </div>
       <section className="rounded-card bg-mint p-5 text-body">
-        <h2 className="text-card-title font-extrabold">Installing on Android</h2>
+        <h2 className="text-card-title font-extrabold">{word("download.installingOnAndroid")}</h2>
         <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted">
-          <li>Tap <b className="text-ink">Download for Android</b> and open the file when it finishes.</li>
-          <li>The first time, Android asks to allow installing apps from your browser: tap <b className="text-ink">Settings</b>, turn on <b className="text-ink">Allow from this source</b>, and go back.</li>
-          <li>Tap <b className="text-ink">Install</b>, then open the app and allow notifications so you hear about your orders.</li>
-          <li>Updating later: download again and install over the old app; your login and orders stay.</li>
+          <li>{word("common.tap")}<b className="text-ink">{word("download.downloadForAndroid")}</b>{word("common.andOpenTheFile")}</li>
+          <li>{word("download.theFirstTimeAndroid")}<b className="text-ink">{word("common.settings")}</b>{word("download.turnOn")}<b className="text-ink">{word("download.allowFromThisSource")}</b>{word("download.andGoBack")}</li>
+          <li>{word("common.tap")}<b className="text-ink">{word("common.install")}</b>{word("download.thenOpenTheApp")}</li>
+          <li>{word("download.updatingLaterDownloadAgain")}</li>
         </ol>
       </section>
-      <p className="text-body text-muted">Trouble installing? <Link href="/contact" className="text-primary-ink underline">Contact us</Link>.</p>
+      <p className="text-body text-muted">{word("download.troubleInstalling")}<Link href="/contact" className="text-primary-ink underline">{word("download.contactUs")}</Link>.</p>
     </div>
     </InfoShell>
   );

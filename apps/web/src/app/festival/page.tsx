@@ -14,6 +14,7 @@ import { Rail, Spinner } from "@/components/ui";
 import { dishesApi } from "@/lib/api";
 import { addLines } from "@/lib/discover";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 const day = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString("en-IN", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
 
@@ -40,8 +41,8 @@ function Festival({ storeId }: { storeId: string }) {
   if (!id) {
     return (
       <div className="py-6">
-        <h1 className="text-display font-black">Festival planner</h1>
-        <p className="mt-2 text-body text-muted">No festivals on the calendar just now. We&apos;ll have your festive lists ready when the next one comes around.</p>
+        <h1 className="text-display font-black">{word("common.festivalPlanner")}</h1>
+        <p className="mt-2 text-body text-muted">{word("festival.noFestivalsOnThe")}</p>
         <BackToTop />
         <RequestIt />
       </div>
@@ -51,15 +52,15 @@ function Festival({ storeId }: { storeId: string }) {
   return (
     <div className="py-6">
       <section className="rounded-[20px] bg-primary-dark p-4 text-on-primary lg:p-6">
-        <Eyebrow tone="goldOnGreen">Festival planner</Eyebrow>
-        <h1 className="mt-0.5 text-title font-black">{f ? `${f.name} is coming up` : "Your festive list"}</h1>
+        <Eyebrow tone="goldOnGreen">{word("common.festivalPlanner")}</Eyebrow>
+        <h1 className="mt-0.5 text-title font-black">{f ? word("festival.isComingUp", { name: f.name }) : word("festival.yourFestiveList")}</h1>
         <p className="text-caption text-on-primary-muted">
-          {f?.day ? `On ${day(f.day)}. ` : ""}Shall we get your festive list ready?{twoDay ? "" : " Bulk items come easy with 2-day delivery."}
+          {f?.day ? word("festival.on", { day: day(f.day) }) : ""}{word("common.shallWeGetYour")}{twoDay ? "" : word("common.bulkItemsComeEasy")}
         </p>
         {f?.short_line ? <p className="mt-1 text-caption text-on-primary-muted">{f.short_line}</p> : null}
       </section>
       {(coming.data?.length ?? 0) > 1 ? (
-        <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto" role="radiogroup" aria-label="Festival">
+        <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto" role="radiogroup" aria-label={word("festival.festival")}>
           {coming.data!.map((x) => {
             const on = x.festival_id === id;
             return (
@@ -74,16 +75,16 @@ function Festival({ storeId }: { storeId: string }) {
 
       {/* web build: on a laptop the list on the left and "Last time" beside it (when there is one). */}
       <div className={`lg:mt-[var(--section-gap)] lg:grid lg:items-start lg:gap-6 ${hasLast ? "lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]" : ""}`}>
-      <section className="mt-3.5 rounded-[20px] border border-line bg-card p-4 lg:mt-0 lg:p-5" aria-label="Your festive list">
+      <section className="mt-3.5 rounded-[20px] border border-line bg-card p-4 lg:mt-0 lg:p-5" aria-label={word("festival.yourFestiveList")}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-soft pb-3">
-          <h2 className="text-section font-extrabold">Your festive list</h2>
+          <h2 className="text-section font-extrabold">{word("festival.yourFestiveList")}</h2>
           <PeopleStepper value={people} onChange={setPeople} />
         </div>
         {plan.isPending ? <div className="py-8 text-center"><Spinner /></div> : !f ? (
-          <p className="py-6 text-center text-body text-muted">We couldn&apos;t make this list just now. Try again in a moment.</p>
+          <p className="py-6 text-center text-body text-muted">{word("common.weCouldnTMake")}</p>
         ) : (
           <>
-            {f.unavailable.length ? <p className="mt-2 text-caption text-muted">Not in stock here right now: {f.unavailable.join(", ")}.</p> : null}
+            {f.unavailable.length ? <p className="mt-2 text-caption text-muted">{word("common.notInStockHere")}{f.unavailable.join(", ")}.</p> : null}
             <PlanList storeId={storeId} lines={f.lines} ticked={ticked} toggle={toggle} />
           </>
         )}
@@ -91,22 +92,22 @@ function Festival({ storeId }: { storeId: string }) {
 
       {f?.last_time && hasLast ? (
         <section className="mt-3.5 rounded-[20px] bg-cream p-4 lg:mt-0 lg:p-5">
-          <Eyebrow tone="gold">Last time</Eyebrow>
-          <h2 className="mt-0.5 text-card-title font-extrabold">What you bought for {f.name} last time</h2>
+          <Eyebrow tone="gold">{word("festival.lastTime2")}</Eyebrow>
+          <h2 className="mt-0.5 text-card-title font-extrabold">{word("festival.whatYouBoughtFor")}{f.name}{word("festival.lastTime")}</h2>
           <ul className="mt-2 text-caption leading-relaxed text-muted">
-            {f.last_time.items.map((i) => <li key={i.product_id}>{i.quantity} × {i.name} {i.unit_label}{i.available ? "" : " (not in stock now)"}</li>)}
+            {f.last_time.items.map((i) => <li key={i.product_id}>{i.quantity} × {i.name} {i.unit_label}{i.available ? "" : word("festival.notInStockNow")}</li>)}
           </ul>
           <TileButton className="mt-3" busy={again === "busy"} onClick={() => void (async () => {
             setAgain("busy");
             await addLines(storeId, lastAvailable.map((i) => ({ product_id: i.product_id, quantity: i.quantity }))).catch(() => 0);
             setAgain("done");
-          })()}>{again === "done" ? "Added ✓" : "Add the same again"}</TileButton>
+          })()}>{again === "done" ? word("common.added") : word("festival.addTheSameAgain")}</TileButton>
         </section>
       ) : null}
       </div>
 
       <div id="recipes">
-        <Rail items={f?.dishes} min={1} itemClass="w-44" wide="tiles" lines={2} head={{ title: "Festival recipes", subtitle: "Tap one for its list" }} keyOf={(d) => d.dish_id} render={(d) => (
+        <Rail items={f?.dishes} min={1} itemClass="w-44" wide="tiles" lines={2} head={{ title: word("common.festivalRecipes"), subtitle: word("festival.tapOneForIts") }} keyOf={(d) => d.dish_id} render={(d) => (
           <Link href={`/cook?dish=${d.dish_id}`} className="flex h-full flex-col overflow-hidden rounded-card border border-line bg-card hover:bg-sunken">
             <Thumb src={d.photo_url} alt="" tone="cream" className="h-24 w-full sm:h-36" />
             <span className="px-2.5 pb-2.5 pt-2 sm:px-4 sm:pb-4 sm:pt-3">

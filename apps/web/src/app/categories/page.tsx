@@ -11,6 +11,7 @@ import { balancedGrid, Spinner } from "@/components/ui";
 import { useB2bAccess } from "@/lib/b2b";
 import { useCategories } from "@/lib/categories";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 export default function CategoriesPage() {
   const categories = useCategories();
@@ -22,7 +23,7 @@ export default function CategoriesPage() {
   if (categories.isPending) return <div className="py-20 text-center"><Spinner /></div>;
   return (
     <div className="space-y-[var(--section-gap)] py-6">
-      <h1 className="text-display font-black">All categories</h1>
+      <h1 className="text-display font-black">{word("categories.allCategories")}</h1>
       {tree.map((dept) => (
         <section key={dept.id}>
           <h2 className="mb-4 text-section font-extrabold">{dept.name}</h2>
