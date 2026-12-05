@@ -16,6 +16,9 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { EmptyState, NotForRole, PageHead, StatGrid, Tag, Toolbar } from "@/components/page-head";
+// signals build (0181, point 215): the real buying beside each profile item.
+import { ProfileItemReal } from "@/components/real-figures";
+import { ExtensionStatsFilter } from "@/extension";
 import { SettingChanges } from "@/components/setting-changes";
 import { supabase } from "@/lib/supabase";
 import { isAdmin, useAuth } from "@/stores/auth";
@@ -113,6 +116,7 @@ export function B2bHomePage() {
         sub={<>What an average business of each type buys, how often and in which packs. Every profile is an <b>estimate</b>: a business&rsquo;s Home follows it
           until its first delivered Business order, then its own buying (fixed rules, not AI). Admins edit; every change is logged.</>}
         tags={<Tag tone="cream">Estimate</Tag>}
+        actions={<ExtensionStatsFilter report="realFigures" />}
       />
       {!d ? (q.error ? <p className="text-sm text-danger-ink">{b2bHomeProblems(q.error)[0]}</p> : <Spinner />) : (
         <>
@@ -168,7 +172,7 @@ function ProfileView({ p, storeName }: { p: B2bProfile; storeName: string | null
             <tr key={`${i.label}-${n}`} className="border-b border-line-soft align-top last:border-0">
               <td className="px-2 py-2 font-semibold">{i.label}</td>
               <td className="px-2 py-2 text-xs">{i.words.join(", ")}</td>
-              <td className="px-2 py-2 text-xs">{profileItemWords(i)}</td>
+              <td className="px-2 py-2 text-xs">{profileItemWords(i)}<ProfileItemReal businessType={p.business_type} n={n + 1} /></td>
               <td className="px-2 py-2 text-xs">{f ? `${f.name} ${f.unit_label} × ${f.quantity}` : <span className="text-muted">Not found at this shop</span>}</td>
             </tr>
           );

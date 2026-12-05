@@ -3,6 +3,8 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { Card, Spinner } from "@/components/ui";
+// signals build (0181, point 215): marks an estimate still in use.
+import { GuessMark } from "@/components/real-figures";
 import { describeError, pricing, qk } from "@/lib/api";
 import { formatInr } from "@ration/shared";
 
@@ -43,6 +45,7 @@ export function OrderProfitCard({ orderId }: { orderId: string }) {
               : "No rider pay on this order (yet)."}
           />
           {p.bag_cost ? <Line label="Bags' cost" value={p.bag_cost} minus /> : null}
+          {p.bag_cost ? <GuessMark uses={["bag_cost"]} /> : null}
           <div className="border-t border-line-soft pt-1"><Line label="True profit" value={p.profit} strong /></div>
           <p className="text-xs text-muted">{p.tip ? `The tip (${formatInr(p.tip)}) goes to the rider in full. ` : ""}The payment fee is not counted yet.{p.delivered_at ? "" : " The order is not delivered yet: the figures can still change."}</p>
         </div>

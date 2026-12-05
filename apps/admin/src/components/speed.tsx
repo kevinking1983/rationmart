@@ -21,12 +21,18 @@ export const SPEED_SETTINGS_KEY = ["speed-settings"] as const;
 export function SpeedTargetsCard() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: SPEED_SETTINGS_KEY, queryFn: speed.settings });
-  const [typed, setTyped] = useState<Partial<Record<SpeedTargetKey | "report" | "purge", string>>>({});
+  // signals build (0181): + the two trigger lines and the fewest samples.
+  type TypedKey = SpeedTargetKey | "report" | "purge" | "repeat" | "share" | "samples";
+  const [typed, setTyped] = useState<Partial<Record<TypedKey, string>>>({});
   const save = useMutation({
     mutationFn: async () => {
       let out: SpeedSettings | null = null;
-      for (const [key, text] of Object.entries(typed) as [SpeedTargetKey | "report" | "purge", string][]) {
-        if (key === "purge") {
+      for (const [key, text] of Object.entries(typed) as [TypedKey, string][]) {
+        if (key === "repeat" || key === "share" || key === "samples") {
+          const n = Number(text.trim().replace(/[%,]/g, ""));
+          if (!Number.isInteger(n)) throw new Error("BAD_VALUE");
+          out = await speed.setSignals(key === "repeat" ? { repeatSearchPct: n } : key === "share" ? { placeOrderSharePct: n } : { signalMinSamples: n });
+        } else if (key === "purge") {
           const n = Number(text.trim());
           if (!Number.isInteger(n)) throw new Error("BAD_VALUE");
           out = await speed.set({ purgeAlertMinutes: n });
@@ -42,6 +48,7 @@ export function SpeedTargetsCard() {
       if (v) qc.setQueryData(SPEED_SETTINGS_KEY, v);
       setTyped({});
       void qc.invalidateQueries({ queryKey: ["speed-report"] });
+      void qc.invalidateQueries({ queryKey: ["speed-signals"] });
     },
   });
   if (!q.data) return null;
@@ -75,6 +82,21 @@ export function SpeedTargetsCard() {
             A changed product or category page still saved at Cloudflare after this long shows an alert. Without a Cloudflare API token in production&apos;s settings there is no purge:
             every saved page simply expires after 5 minutes.
           </p>
+        </div>
+      </div>
+      {/* signals build (0181, point 214): the signals' trigger lines (Reports > Speed, Signals). */}
+      <div className="mt-4 grid gap-x-4 gap-y-2 border-t border-line pt-3 sm:grid-cols-3">
+        <div>
+          <Field label="Repeated searches: line (%)" inputMode="numeric" value={typed.repeat ?? String(s.repeat_search_pct)} onChange={(e) => setTyped({ ...typed, repeat: e.target.value })} />
+          <p className="mt-0.5 text-[11px] text-muted">The same words at the same store within a minute, as a share of the week&apos;s searches. At or above it: time to merge them (point 27).</p>
+        </div>
+        <div>
+          <Field label="Place-order's share of checkout: line (%)" inputMode="numeric" value={typed.share ?? String(s.place_order_share_pct)} onChange={(e) => setTyped({ ...typed, share: e.target.value })} />
+          <p className="mt-0.5 text-[11px] text-muted">Place-order&apos;s middle time against checkout to payment&apos;s. At or above it: time for fewer trips inside place-order (point 26 B).</p>
+        </div>
+        <div>
+          <Field label="Fewest samples before a signal counts" inputMode="numeric" value={typed.samples ?? String(s.signal_min_samples)} onChange={(e) => setTyped({ ...typed, samples: e.target.value })} />
+          <p className="mt-0.5 text-[11px] text-muted">Searches in the week, and timings of each kind, below this: too little to judge, no alert.</p>
         </div>
       </div>
       <div className="mt-3 flex items-center gap-3">

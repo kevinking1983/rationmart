@@ -27,6 +27,8 @@ import { createReportsNextApi } from "@ration/api";
 import { createTaxInvoiceApi } from "@ration/api";
 // speed build (0152): Settings > Speed targets, Reports > Speed, the catalogue purge alert.
 import { createSpeedApi } from "@ration/api";
+// signals build (0181): real figures beside the estimates.
+import { createRealFiguresApi } from "@ration/api";
 
 import { describeBannedGoodsError } from "./banned-goods";
 import { supabase } from "./supabase";
@@ -315,3 +317,7 @@ export const speed = createSpeedApi(supabase);
 
 // b2bbill build (0155): the GST tax invoice of a B2B order (download on the order page) and the shop's invoice details.
 export const taxInvoices = createTaxInvoiceApi(supabase);
+
+// signals build (0181, point 215): real figures beside the estimates ("Use the real figure", logged under the
+// person), the reports' guess marks and the bag purchases.
+export const realFigures = createRealFiguresApi(supabase);

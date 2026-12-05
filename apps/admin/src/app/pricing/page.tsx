@@ -10,6 +10,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { useDialog } from "@/components/dialog";
+// signals build (0181): real figures beside the stop cost and the bags' cost, and the bag purchases.
+import { BagCostReal, BagPurchasesCard, StopCostReal } from "@/components/real-figures";
+import { ExtensionStatsFilter } from "@/extension";
 import { EmptyState, NotForRole, PageHead, Tag } from "@/components/page-head";
 import { SettingChanges } from "@/components/setting-changes";
 import { Button, Card, Checkbox, Field, Select, Spinner } from "@/components/ui";
@@ -41,6 +44,7 @@ export default function PricingPage() {
         crumbs={["Admin"]}
         title="Pricing and margins"
         sub="The fees, minimums and costs that shape every order's margin. City-wide, with a store's own value where one is set. Each value says “to review” until your price review."
+        actions={<ExtensionStatsFilter report="realFigures" />}
       />
       {q.error ? <p className="text-sm text-danger-ink">{describePricingError(q.error)}</p> : null}
       {!data ? <Spinner /> : (
@@ -49,6 +53,7 @@ export default function PricingPage() {
           {PRICING_SECTIONS.map((sec) => (
             <SectionCard key={sec.key} section={sec.key} title={sec.title} sub={sec.sub} data={data} />
           ))}
+          <BagPurchasesCard />
         </>
       )}
     </div>
@@ -205,6 +210,8 @@ function SectionCard({ section, title, sub, data }: { section: PricingSection; t
               <span className="min-w-0">
                 <span className="font-semibold">{v.label}</span>
                 {v.hint ? <span className="block text-xs text-muted">{v.hint}</span> : null}
+                {/* signals build (0181, point 215): the real figure beside the two estimates. */}
+                {v.key === "morning.stop_cost" ? <StopCostReal after={refresh} /> : v.key === "shared.bag_cost" ? <BagCostReal after={refresh} /> : null}
                 {v.overrides.length ? (
                   <span className="mt-1 flex flex-wrap gap-2">
                     {v.overrides.map((o) => (

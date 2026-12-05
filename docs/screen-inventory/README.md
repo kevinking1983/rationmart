@@ -54,3 +54,8 @@ the business's standing order screens and Pay now for a billed prepaid standing 
 ## 5 Dec 2026, Vegetarian home (build veg, 0180)
 "My home is vegetarian" in What RationMart remembers (app, website), how Home, categories and the rest follow it, and
 the Settings card Vegetarian home: `veg-5dec.md`.
+<!-- signals build (0181) -->
+## 5 Dec 2026, signals and real figures (as built, signals build)
+Reports › Speed's Signals card, the signals' lines in Speed targets, the speed-signal alerts on the Dashboard, the
+real figures beside the four estimates ("Use the real figure"), Bag purchases, Settings › Real figures and the
+"Uses a guess" marks on the reports: `signals-5dec.md`.

@@ -538,6 +538,9 @@ jobs:
       # veg build (0180, point 136): "My home is vegetarian": non-veg at the bottom or hidden in categories, search, Home, suggestions, the smart monthly list and reminders; no veg mark counts as non-veg except on shelves without food; not at B2B shops.
       - name: Vegetarian home (0180, veg)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/veg-home.sql
+      # signals build (0181): the "must watch" signals and their alerts; real figures beside the estimates.
+      - name: Signals and real figures (0181)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/signals.sql
 
   e2e:
     name: End-to-end on the open-source stack

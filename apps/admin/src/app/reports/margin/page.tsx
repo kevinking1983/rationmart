@@ -10,6 +10,8 @@ import { EmptyState, NotForRole, PageHead, StatGrid, Toolbar } from "@/component
 import { Button, Card, Field, Select, Spinner, Stat, Table } from "@/components/ui";
 import { downloadCsv } from "@/lib/csv";
 import { ExtensionStatsFilter, useStatsSource } from "@/extension";
+// signals build (0181, point 215): marks an estimate still in use.
+import { GuessMark } from "@/components/real-figures";
 import { admin, describeError, qk, reports } from "@/lib/api";
 import { useUrlFilters } from "@/lib/url-filters";
 import { isAdmin, useAuth } from "@/stores/auth";
@@ -46,6 +48,7 @@ export default function MarginPage() {
         <div className="w-40"><Field label="To" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
         <div className="w-56"><Select label="Location" value={storeId} onChange={(e) => setStoreId(e.target.value)}><option value="">All locations</option>{(stores.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}</Select></div>
       </Toolbar>
+      <GuessMark uses={["bag_cost"]} />
       {rep.error ? <p className="text-sm text-danger-ink">{describeError(rep.error)}</p> : null}
       {!r ? <Spinner /> : (
         <>
