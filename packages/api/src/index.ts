@@ -121,3 +121,5 @@ export * from "./b2bHome";
 export * from "./checkoutReady";
 // b2bbill build (0155): the GST tax invoice of a B2B order (download, the shop's invoice details).
 export * from "./taxInvoice";
+// standing build (0173): standing orders seen ahead (the Console's and the partner's board) and the on/off switch.
+export * from "./standingBoard";

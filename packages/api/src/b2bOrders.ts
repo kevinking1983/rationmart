@@ -307,8 +307,10 @@ export interface StandingDate {
   closes_at: string;
   state: StandingDateState;
   items: number;
-  /** The amount at today's prices (or as the evening message said, once sent). */
+  /** An estimate at today's prices (or the order's total at the cut-off, once sent); the bill once billed. */
   amount: number;
+  /** standing build (0173): the bill is made (just before the order left, at the prices then). */
+  billed?: boolean;
   /** This date's own list, when changed for this date only. */
   own_list: StandingLine[] | null;
   order_id: string | null;
@@ -344,6 +346,8 @@ export interface StandingMine {
   message_at: string;
   /** The first date a new standing order can start. */
   open_from: string;
+  /** standing build (0173): false while RationMart has standing orders turned off (none made, none new). */
+  standing_on?: boolean;
   standing: StandingOrder[];
 }
 
@@ -396,7 +400,8 @@ export const listAmount = (lines: readonly StandingLine[], priceOf: (productId: 
 export const standingDateNote = (d: StandingDate, cutoff: string): string => {
   switch (d.state) {
     case "sent":
-      return "Sent to the shop. It can no longer be changed here.";
+      // standing build (0173): the bill is made as it leaves the shop, at the prices then.
+      return d.billed ? "Billed as it left the shop." : "Sent to the shop. The bill is made when it leaves, at the prices then.";
     case "problem":
       return d.problem ?? "This day could not be sent to the shop.";
     case "skipped":
@@ -431,6 +436,8 @@ export const describeStandingError = (e: unknown): string => {
   if (/STORE_CLOSED/.test(m)) return "This shop is not taking orders right now.";
   if (/BAD_DATE/.test(m)) return "Choose a date after today.";
   if (/NOT_FOUND/.test(m)) return "This standing order was not found.";
+  // standing build (0173): Settings > Standing orders is off.
+  if (/STANDING_OFF/.test(m)) return "Standing orders are paused for now. You can set one up when they restart.";
   if (/UNAUTHENTICATED/.test(m)) return "Please log in again.";
   return m || "Could not save. Check your internet connection and try again.";
 };
@@ -530,9 +537,17 @@ export const B2B_BUY_AGAIN_TITLE = "Kitchen basics, a tap away.";
 
 /** The standing order setup's promise, with the cut-off from the settings. */
 export const standingPromise = (cutoff: string): string =>
-  `It comes every week unless you skip it. The evening before, we send the day's amount: change or skip it by ${clockWords(cutoff)}. Pause or stop any time from the standing order page.`;
+  `It comes every week unless you skip it. The evening before, we send the day's estimate: change or skip it by ${clockWords(cutoff)}. Pause or stop any time from the standing order page.`;
 
-export const STANDING_PRICES_NOTE = "Each order is made at that day's prices, with that day's bill.";
+// standing build (0173): billed just before dispatch, at the prices then; amounts before that are estimates.
+export const STANDING_PRICES_NOTE = "Amounts are estimates at today's prices. The bill is made just before the order leaves the shop, at the prices then.";
+
+/** standing build (0173): shown while standing orders are turned off (Settings > Standing orders). */
+export const STANDING_OFF_NOTE = "Standing orders are paused for now. Nothing new goes to the shop; an order already sent still comes. We'll message you when they restart.";
+
+/** standing build (0173): a date's amount words, "About ₹1,842 (estimate)" until the bill, then "₹1,860 (bill)". */
+export const standingAmountWords = (amount: number | null | undefined, billed: boolean | null | undefined): string =>
+  amount == null ? "" : billed ? `${rupees(amount)} (bill)` : `About ${rupees(amount)} (estimate)`;
 
 /** The not-here-yet texts (before the login and GSTIN gate). */
 export const notHereYetText = (area: string | null | undefined): string =>
@@ -542,4 +557,4 @@ export const businessJoinedText = (area: string | null | undefined): string =>
 
 /** Account › Notifications: the Business messages (an order message the business waits for, always on). */
 export const BUSINESS_MESSAGES_LINE =
-  "Your standing order's amount the evening before (change or skip it until the cut-off), and your Business orders' updates. Always on: they are your own orders.";
+  "Your standing order's estimate the evening before (change or skip it until the cut-off), and your Business orders' updates. Always on: they are your own orders.";

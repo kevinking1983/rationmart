@@ -90,6 +90,12 @@ export interface Order {
   deliver_to?: string | null;
   /** b2border (0151): made from a standing order. */
   standing_order_id?: string | null;
+  /** standing build (0173): the total when made at the cut-off, an estimate; the bill is made as it leaves the shop. */
+  standing_estimate?: number | null;
+  /** standing build (0173): when its bill was made (at the prices as it left); null while still an estimate. */
+  standing_billed_at?: string | null;
+  /** standing build (0173): a prepaid standing order, paid online once billed, or at the door. */
+  standing_prepaid?: boolean | null;
   /** Deadline for the next step (retailer confirmation, customer review, payment). */
   respond_by?: string | null;
   /** B2B photo order billed by total: the retailer's own bill, in the order-photos bucket. */
@@ -106,7 +112,7 @@ export interface Order {
 }
 
 export const ORDER_COLUMNS =
-  "id, order_number, user_id, store_id, status, payment_method, subtotal, discount, delivery_fee, handling_fee, tip, total, coupon_code, promised_at, delivered_at, cancelled_at, cancel_reason, rider_id, customer_note, channel, slot_start, slot_end, business_snapshot, deliver_from, deliver_to, standing_order_id, respond_by, bill_photo_path, photo_request_id, wallet_paid, for_whom, address_snapshot, created_at, order_items(id, product_id, name, unit_label, image_url, quantity, unit_price, mrp, line_total, original_quantity, change, substitute_for)";
+  "id, order_number, user_id, store_id, status, payment_method, subtotal, discount, delivery_fee, handling_fee, tip, total, coupon_code, promised_at, delivered_at, cancelled_at, cancel_reason, rider_id, customer_note, channel, slot_start, slot_end, business_snapshot, deliver_from, deliver_to, standing_order_id, standing_estimate, standing_billed_at, standing_prepaid, respond_by, bill_photo_path, photo_request_id, wallet_paid, for_whom, address_snapshot, created_at, order_items(id, product_id, name, unit_label, image_url, quantity, unit_price, mrp, line_total, original_quantity, change, substitute_for)";
 
 export interface PlaceOrderInput {
   store_id: string;
