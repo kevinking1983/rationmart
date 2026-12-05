@@ -41,3 +41,7 @@ before/after tables, with where they differ from the boards: `built-4dec.md`. No
 the next mockups: **Console › Settings › Business Home** (the starting profiles per type of business). Also not drawn
 (no mockups were planned): Reports › Speed and the other speed and checkout additions listed there. Small additions
 are marked "4 Dec 2026 build" in `console-operations.md` (menu) and `console-reports-settings.md` (Settings).
+
+## 5 Dec 2026, standing orders seen ahead (as built, standing build)
+Ops › Standing orders, the partner's Standing orders, Settings › Standing orders (on or off), the estimate words on
+the business's standing order screens and Pay now for a billed prepaid standing order: `standing-5dec.md`.

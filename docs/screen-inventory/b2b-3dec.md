@@ -81,7 +81,9 @@ New. Opens from the Home card (**Set one up** / **See the week ›**), Account �
   **Change this week**, **Skip this one**, **Undo skip**, **Edit for good**; each day's **Change**; the change dialog
   **Only this Monday** / **Every Monday**, **Save**, **Cancel**; **Pause** (dialog **Pause**, **Cancel**), **Stop**
   (dialog **Yes, stop it**, **Keep it**); delivered orders **Tax invoice ›**.
-- It comes unless skipped; each order is made at that day's prices with that day's bill.
+- It comes unless skipped; each order is made at that day's prices with that day's bill. (5 Dec 2026, standing build:
+  the amounts are estimates until the bill is made just before the order leaves the shop, and the message reads
+  "Monday's order: about ₹18,420"; see `standing-5dec.md`.)
 - Inventory: set up 27 buttons · 2 links · 6 inputs · 2 tabs; the weeks 14 buttons · 3 links · 2 inputs; website 37
   buttons · 3 links · 7 inputs · 2 tabs.
 
