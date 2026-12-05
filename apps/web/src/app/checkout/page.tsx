@@ -1,5 +1,6 @@
 "use client";
 
+import { EMPTY_NOTE, fillNote, noteToSave, saveNoteDefault, savedNoteOf, type DeliveryNote } from "@ration/api";
 import { OrderError, cartIssuesBlock, newOrderTry, closedNotice, codBlockedText, deliveryPromise, floorLiftLine, honestPromise, openingSoonLine, describeForOthersError, describeOrderError, firstName, formatSlot, forWhomOfKind, gstinValid, PAYMENT_FAILED_MESSAGE, PaymentFailedError, priceChangedTotal, ridersPaused, settlePayment, shopOrderPromise, slotLabel, storeIdOf, walletSplit, type Address, type ForWhom, type PlaceOrderResult } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -16,7 +17,6 @@ import { receiverProblem } from "@/components/checkout/checkoutRules";
 import { EMPTY_RECEIVER, NewAddressQuestion, receiverAddress, WhoForRow, WhoForSheet, type Receiver } from "@/components/checkout/WhoFor";
 import { useLocationModal } from "@/components/location/LocationModal";
 import { OpeningSoonNotice, useOpeningSoonOn } from "@/components/location/OpeningSoon";
-import { SubstitutionChoice } from "@/components/preferences/SubstitutionChoice";
 import { InviteOnlyNotice, useSectionStatus } from "@/components/sections/sections";
 import { Button, Card } from "@/components/ui";
 import { analytics } from "@/lib/analytics";
@@ -112,6 +112,25 @@ export default function CheckoutPage() {
   const addresses = useQuery({ queryKey: queryKeys.addresses(userId), queryFn: addressesApi.list, enabled: !!userId });
   const addressId = location?.addressId ?? null;
   const current: Address | undefined = addresses.data?.find((a) => a.id === addressId);
+  // checkout build (0176, point 127): the saved address's delivery note and tiles fill in the
+  // instructions when it is chosen (read from the account); a change is for this order unless
+  // "Save for next time at this address" is ticked (ticked by default while nothing is saved yet).
+  // Business orders have their own note for the shop: not filled.
+  const [notesFor, setNotesFor] = useState<string | null>(null);
+  const [savedNote, setSavedNote] = useState<DeliveryNote>(EMPTY_NOTE);
+  const [saveNote, setSaveNote] = useState<boolean | null>(null);
+  if (!b2b && current && notesFor !== current.id) {
+    // Adjusting state while rendering when the address changes (React's own pattern, no extra render pass).
+    const next = savedNoteOf(current);
+    const filled = fillNote(savedNote, { note: typedNote, tiles: ticked }, next);
+    setNotesFor(current.id);
+    setSavedNote(next);
+    setTicked(filled.tiles as Instruction[]);
+    setTypedNote(filled.note);
+    setSaveNote(null);
+  }
+  const notesHere = !b2b && !!current && notesFor === current.id;
+  const saveDefault = notesHere ? saveNoteDefault(savedNote, { note: typedNote, tiles: ticked }) : null;
   const [sheet, setSheet] = useState(false);
   const [receiver, setReceiver] = useState<Receiver>(EMPTY_RECEIVER);
   // Someone else, not saved: their address is made fresh at each try at placing the order, from
@@ -305,6 +324,13 @@ export default function CheckoutPage() {
       // address), so this try's one-time address was never used: remove it. When it was used, the
       // order already removed it and this does nothing.
       if (made) void addressesApi.remove(made).catch(() => undefined);
+      // checkout build (0176, point 127): the note kept with the saved address when asked (or saved
+      // once, the first time); a change for this order only leaves the address as it was.
+      if (!made && notesHere && deliverTo === notesFor) {
+        const now = { note: typedNote, tiles: ticked };
+        const keep = noteToSave(savedNote, now, saveNote ?? saveNoteDefault(savedNote, now));
+        if (keep) void addressesApi.saveDeliveryNote(deliverTo, keep).catch(() => undefined);
+      }
       if (result.checkout) {
         // The order exists now. Paid: done. Failed or cancelled: the server closed it (nothing was
         // taken) and the cart stays for another try. Not sure yet: never place it again from here;
@@ -529,7 +555,8 @@ export default function CheckoutPage() {
                 }} />
               {/* Side by side on a laptop (the mockup), one under the other on a phone and a tablet. */}
               <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-2 lg:items-start">
-                <DeliveryInstructions ticked={ticked} onToggle={(i) => setTicked((t) => (t.includes(i) ? t.filter((x) => x !== i) : [...t, i]))} typed={typedNote} onType={setTypedNote} />
+                <DeliveryInstructions ticked={ticked} onToggle={(i) => setTicked((t) => (t.includes(i) ? t.filter((x) => x !== i) : [...t, i]))} typed={typedNote} onType={setTypedNote}
+                  save={!notesHere || sentTo ? undefined : { fromAddress: saveDefault === null && (!!savedNote.note || savedNote.tiles.length > 0), show: saveDefault !== null, on: saveNote ?? !!saveDefault, onChange: setSaveNote }} />
                 <TipCard tip={tip} onTip={setTip} max={MAX_TIP} />
               </div>
               {rules.bag_fee > 0 ? (
@@ -543,7 +570,6 @@ export default function CheckoutPage() {
                   </label>
                 </Card>
               ) : null}
-              <Card><SubstitutionChoice /></Card>
             </>
           )}
           {b2b ? (

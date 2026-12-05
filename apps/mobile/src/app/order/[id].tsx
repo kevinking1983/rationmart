@@ -25,7 +25,7 @@ import { reorder } from "@/components/orders/reorder";
 import { isActive, STATUS_LABEL } from "@/components/orders/status";
 import { Timeline } from "@/components/orders/Timeline";
 import { Button, Screen, Tag, Typography } from "@/components/ui";
-import { b2bApi, orderWindowWords } from "@/lib/api/b2b";
+import { b2bApi, orderWindowWords, STANDING_BILL_PAY_TEXT, standingBillPayable } from "@/lib/api/b2b";
 import { browseApi } from "@/lib/api/browse";
 import { useMyDues } from "@/lib/api/door";
 import { coerceOrderError, ordersApi, type OrderItem } from "@/lib/api/orders";
@@ -253,6 +253,15 @@ export default function OrderScreen() {
             <View style={[s.card, s.highlight]}>
               <Typography variant="heading" weight="heavy">Payment due</Typography>
               <Typography variant="label" tone="muted">Your order is confirmed. Pay {formatInr(amountDue(o))}{o.wallet_paid ? ` (${formatInr(o.wallet_paid)} is paid from your RationMart wallet)` : ""}{o.respond_by ? ` by ${time(o.respond_by)}` : ""} to keep it.</Typography>
+              <Button title={`Pay now · ${formatInr(amountDue(o))}`} fullWidth loading={pay.isPending} onPress={() => pay.mutate()} style={{ marginTop: 8 }} />
+            </View>
+          ) : null}
+
+          {/* standing build (0173): a prepaid standing order's bill, made as it left the shop. */}
+          {standingBillPayable(o) ? (
+            <View style={[s.card, s.highlight]}>
+              <Typography variant="heading" weight="heavy">Your bill: {formatInr(amountDue(o))}</Typography>
+              <Typography variant="label" tone="muted">{STANDING_BILL_PAY_TEXT}</Typography>
               <Button title={`Pay now · ${formatInr(amountDue(o))}`} fullWidth loading={pay.isPending} onPress={() => pay.mutate()} style={{ marginTop: 8 }} />
             </View>
           ) : null}

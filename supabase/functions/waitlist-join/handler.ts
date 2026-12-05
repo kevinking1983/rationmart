@@ -15,8 +15,11 @@
  * b2border build (0151): business: true (the Business section's "No business delivery here yet") joins the
  * area's business list, with the business name and type when given (both optional).
  *
+ * waitlist build (0175, point 132): the app sends its spot on the map (required: SPOT_REQUIRED without it) and,
+ * when the person allowed notifications, its notification token (push_token) for the one "We're now open".
+ *
  * Answers 200 { status: "joined" | "already" }; 429 { error: "DAILY_LIMIT" }; 400 { error: CODE } for
- * a refusal (CONSENT_REQUIRED, NAME_REQUIRED, INVALID_PHONE, AREA_REQUIRED, ALREADY_SERVED, BAD_REQUEST,
+ * a refusal (CONSENT_REQUIRED, NAME_REQUIRED, INVALID_PHONE, AREA_REQUIRED, SPOT_REQUIRED, ALREADY_SERVED, BAD_REQUEST,
  * or captcha_failed for the human check).
  */
 import { HUMAN_CHECK_REFUSED } from "../login-code/handler.ts";
@@ -36,6 +39,8 @@ export interface JoinArgs {
   p_business?: boolean;
   p_business_name?: string | null;
   p_business_type?: string | null;
+  /** waitlist build (0175): the app's notification token, sent only by the app when notifications are allowed. */
+  p_push_token?: string | null;
 }
 
 /** What the handler needs (the tests pass fakes). */
@@ -87,6 +92,8 @@ export const handleWaitlistJoin = async (deps: WaitlistDeps, body: unknown, ip: 
       ...(b.business === true
         ? { p_business: true, p_business_name: str(b.business_name, 120).trim() || null, p_business_type: str(b.business_type, 40).trim() || null }
         : {}),
+      // waitlist build (0175, point 132): "We're now open" also as an app notification (the app's token).
+      ...(from === "app" && typeof b.push_token === "string" && b.push_token.trim() ? { p_push_token: str(b.push_token, 300).trim() } : {}),
     });
   } catch (e) {
     const message = e && typeof e === "object" && "message" in e ? String((e as { message: unknown }).message) : String(e);

@@ -194,7 +194,7 @@ export const functionsEnv = ({ profile, settings: S, secrets, features: f, urls 
   ...(S.GEMINI_API_KEY ? { GEMINI_API_KEY: S.GEMINI_API_KEY } : {}),
   ...(S.GEMINI_PRICES ? { GEMINI_PRICES: S.GEMINI_PRICES } : {}),
   ...(S.ANTHROPIC_API_KEY ? { ANTHROPIC_API_KEY: S.ANTHROPIC_API_KEY } : {}),
-  // Inventory > Market prices: Agmarknet mandi prices through data.gov.in (a free key); without it only the DCA retail report is read.
+  // Inventory > Market prices and the automatic B2B prices (b2b-prices, 0174): Agmarknet mandi prices through data.gov.in (a free key); without it only the DCA retail report is read.
   ...(S.DATA_GOV_IN_API_KEY ? { DATA_GOV_IN_API_KEY: S.DATA_GOV_IN_API_KEY } : {}),
   // Online payments: Cashfree (it signs webhooks with the secret key) and Razorpay, each only with its keys.
   ...(f.cashfree
@@ -499,7 +499,9 @@ export const startStack = async (sys, { beforeMigrations = null } = {}) => {
  * Console's no-rider alert). The two-day plan, the morning jobs and the B2B jobs (0068, 0144, 0151; once
  * scheduled only by their migrations) and, nightly, the timed jobs' own run history older than 14 days
  * cleared (runner build, 0164: P4). Every minute, "We're now open" by SMS to the waitlist once its text is
- * ready (customer build, 0166: R36).
+ * ready (customer build, 0166: R36). Hourly, the automatic B2B prices while the owner's switch is On
+ * (b2bprice build, 0174). Every 10 minutes, the cash alerts (cash build, 0171: handovers not done or
+ * confirmed in time, riders above the cash limit, stores above their alert amount).
  * Scheduling again replaces the jobs of the same
  * name, so a start never doubles them.
  */
@@ -519,6 +521,8 @@ select public.schedule_rider_assign_job();
 select public.schedule_delivery_jobs();
 select public.schedule_cron_history_job();
 select public.schedule_waitlist_sms_job();
+select public.schedule_b2b_prices_job();
+select public.schedule_cash_checks_job();
 `;
 export const scheduleJobs = (profile) => {
   try {

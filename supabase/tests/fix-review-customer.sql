@@ -5,6 +5,13 @@
 -- Everything here is rolled back.
 \set ON_ERROR_STOP on
 begin;
+-- waitlist build (0175, point 132): the household list is told by location when a store opens, no longer
+-- queued by area name; these SMS checks queue it as the rule would (pg_temp.queue_area).
+create function pg_temp.queue_area(p_area text) returns integer language sql as $q$
+  with q as (update public.open_waitlist set open_message = 'queued', open_queued_at = now()
+              where area_key = core.open_waitlist_area_key(p_area) and not for_business and open_message is null returning 1)
+  select count(*)::integer from q;
+$q$;
 do $$
 declare
   v_admin uuid := (select id from public.profiles where phone = '919999900099');
@@ -25,14 +32,14 @@ begin
   -- Ravi joined Kondapur first and Gachibowli last; 30 other numbers joined Kondapur in between, so his
   -- two sign-ups sit more than a batch of 25 apart in the queue. Ravi is also on a business list.
   insert into public.open_waitlist (name, phone, area, source) values ('Ravi', '919876500001', 'Kondapur', 'web');
-  if public.admin_open_waitlist_queue('Kondapur') <> 1 then raise exception 'queue Ravi'; end if;
+  if pg_temp.queue_area('Kondapur') <> 1 then raise exception 'queue Ravi'; end if;
   for i in 1..30 loop
     insert into public.open_waitlist (name, phone, area, source) values ('Person ' || i, '91977' || lpad(i::text, 7, '0'), 'Madhapur', 'web');
   end loop;
   update public.open_waitlist set open_message = 'queued', open_queued_at = now() - interval '1 minute' where area = 'Madhapur';
   update public.open_waitlist set open_queued_at = now() - interval '2 minutes' where phone = '919876500001';
   insert into public.open_waitlist (name, phone, area, source) values ('Ravi', '919876500001', 'Gachibowli', 'app');
-  if public.admin_open_waitlist_queue('Gachibowli') <> 1 then raise exception 'queue Ravi again'; end if;
+  if pg_temp.queue_area('Gachibowli') <> 1 then raise exception 'queue Ravi again'; end if;
   insert into public.open_waitlist (name, phone, area, source, for_business) values ('Ravi', '919876500001', 'Kondapur', 'web', true);
   if public.admin_open_waitlist_queue('Kondapur', true) <> 1 then raise exception 'queue Ravi''s business'; end if;
 
@@ -54,7 +61,7 @@ begin
 
   -- A sign-up queued while Ravi's SMS was on the way: marked sent with the others, so no second SMS.
   insert into public.open_waitlist (name, phone, area, source) values ('Ravi', '919876500001', 'Kothaguda', 'web');
-  if public.admin_open_waitlist_queue('Kothaguda') <> 1 then raise exception 'queue Kothaguda'; end if;
+  if pg_temp.queue_area('Kothaguda') <> 1 then raise exception 'queue Kothaguda'; end if;
   v_n := public.open_waitlist_sms_sent(jsonb_build_array(jsonb_build_object('ids', v_ravi->'ids', 'result', 'sent')));
   if v_n <> 3 or exists (select 1 from public.open_waitlist where phone = '919876500001' and not for_business and open_message <> 'sent') then
     raise exception 'Ravi''s other sign-ups not marked sent (%)', v_n;
@@ -72,8 +79,8 @@ begin
   -- rides along with a newer one (capped, never an error).
   delete from public.open_waitlist where not for_business;
   insert into public.open_waitlist (name, phone, area, source) values ('Sita', '919876500002', 'Kondapur', 'web'), ('Sita', '919876500002', 'Gachibowli', 'web');
-  perform public.admin_open_waitlist_queue('Kondapur');
-  perform public.admin_open_waitlist_queue('Gachibowli');
+  perform pg_temp.queue_area('Kondapur');
+  perform pg_temp.queue_area('Gachibowli');
   update public.open_waitlist set open_tries = 10, open_tried_at = now() - interval '2 hours' where phone = '919876500002' and area = 'Kondapur';
   v_batch := core.open_waitlist_sms_due('waitlist_open', 25);
   if jsonb_array_length(coalesce(v_batch, '[]')) <> 1 or jsonb_array_length(v_batch->0->'ids') <> 2 then raise exception 'Sita: %', v_batch; end if;

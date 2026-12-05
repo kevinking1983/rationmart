@@ -41,3 +41,12 @@ before/after tables, with where they differ from the boards: `built-4dec.md`. No
 the next mockups: **Console › Settings › Business Home** (the starting profiles per type of business). Also not drawn
 (no mockups were planned): Reports › Speed and the other speed and checkout additions listed there. Small additions
 are marked "4 Dec 2026 build" in `console-operations.md` (menu) and `console-reports-settings.md` (Settings).
+
+<!-- whatif build (0177) -->
+5 Dec 2026, build "whatif": Reports › What-if in place (the morning prices, carry-bag price and van minimum tried; "how
+sure" beside each assumption; "What moves this answer most"): `built-5dec-whatif.md`.
+## 5 Dec 2026, automatic B2B prices (build b2bprice, 0174)
+The new Inventory › B2B prices page and the Settings card Automatic B2B prices: `b2bprice-5dec.md`.
+## 5 Dec 2026, standing orders seen ahead (as built, standing build)
+Ops › Standing orders, the partner's Standing orders, Settings › Standing orders (on or off), the estimate words on
+the business's standing order screens and Pay now for a billed prepaid standing order: `standing-5dec.md`.

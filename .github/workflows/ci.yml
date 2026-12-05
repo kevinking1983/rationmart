@@ -123,6 +123,14 @@ jobs:
       - name: The Razorpay webhook (build pay)
         working-directory: supabase/functions
         run: deno test --allow-env razorpay-webhook/
+      # b2bprice build (0174): automatic B2B prices read the sources with the service key only, never pass the data.gov.in key on, and hand each area's rates to the database.
+      - name: Automatic B2B prices, reading the sources (b2bprice)
+        working-directory: supabase/functions
+        run: deno check b2b-prices/index.ts && deno test --allow-env b2b-prices/
+      # standing build (0173): pay-order takes a standing order's bill while it is on its way.
+      - name: Pay order (standing build)
+        working-directory: supabase/functions
+        run: deno test --allow-env pay-order/
 
   vision:
     name: Vision service (its logic, with fake models)
@@ -506,6 +514,27 @@ jobs:
       # fixer rvmoney (0167): a refund paid by transfer stays so; no retry of a refund Cashfree cancelled; extra refunds alert and are asked about; a failed refund holds the deletion; a morning checkout paid with another amount closes.
       - name: Money review fixes (0167, fixer rvmoney)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/fix-review-money.sql
+      # whatif build (0177, review points 131 and 212): What-if's "how sure" per assumption, the van minimum, carry bags and morning prices it reads.
+      - name: What-if ranges and every Pricing value (0177, build whatif)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/whatif.sql
+      # transfer build (0172): transfer sheets on the way, at neither place for ordering, confirmed line by line; gaps for an admin.
+      - name: Stock transfers on the way (0172, transfer)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/transfer.sql
+      # checkout build (0176): delivery notes kept with the address; out of stock while packing: flagged, called, replaced or refunded, no swap without a call.
+      - name: Delivery notes with the address and out of stock while packing (0176, build checkout)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/checkout-notes-calls.sql
+      # b2bprice build (0174): automatic B2B prices from practice source prices: Off frozen, the formula, MRP capped, cost raised, a >30% jump held (accept, reject, typed), a stale source keeps the last price, every change logged.
+      - name: Automatic B2B prices (b2bprice)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/b2bprice.sql
+      # waitlist build (0175, point 132): "We're now open" by location when a store opens: a spot for every app sign-up; only the household app sign-ups inside are told, once; SMS skipped and logged without its DLT template ID; every send logged.
+      - name: Waitlist told by location (0175, waitlist build)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/waitlist-location.sql
+      # cash build (0171): the rider confirms each handover, the store hands cash to the admin who confirms it, the cash alerts, pausing a rider above the limit.
+      - name: Rider cash confirmed at every hand (0171, build cash)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/cash.sql
+      # standing build (0173, point 130): standing orders seen ahead by staff and the shop, billed just before dispatch, the on/off switch.
+      - name: Standing orders seen ahead, billed at dispatch, on or off (0173, standing)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/standing.sql
 
   e2e:
     name: End-to-end on the open-source stack

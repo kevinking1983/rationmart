@@ -164,6 +164,14 @@ export interface CashHandover {
   created_at: string;
   received_by: string;
   corrections: { old_amount: number; new_amount: number; reason: string; by: string; at: string }[];
+  /** cash build (0171): the rider's answer (null: recorded before riders confirmed handovers). */
+  rider_match?: "waiting" | "confirmed" | "mismatch" | null;
+  rider_amount?: number | null;
+  rider_store_ok?: boolean | null;
+  rider_note?: string | null;
+  checked_at?: string | null;
+  check_note?: string | null;
+  checked_by?: string | null;
 }
 
 export interface ProductImportRow {
@@ -325,6 +333,8 @@ export interface PickFailureRow {
   store_id: string;
   product_id: string;
   order_id: string | null;
+  /** checkout build (0176): cant_find, or out_of_stock (found out of stock while packing; the customer was called). */
+  kind: "cant_find" | "out_of_stock";
   note: string | null;
   created_at: string;
   products: { name: string; unit_label: string; item_code: string | null } | null;
@@ -769,7 +779,7 @@ export const createAdminApi = (client: Client) => ({
       return (data ?? []) as unknown as StockCheckRow[];
     },
     openReports: async (storeId: string): Promise<PickFailureRow[]> => {
-      const { data, error } = await client.from("pick_failures").select("id, store_id, product_id, order_id, note, created_at, products(name, unit_label, item_code)").eq("store_id", storeId).is("resolved_at", null).order("created_at", { ascending: false }).limit(200);
+      const { data, error } = await client.from("pick_failures").select("id, store_id, product_id, order_id, kind, note, created_at, products(name, unit_label, item_code)").eq("store_id", storeId).is("resolved_at", null).order("created_at", { ascending: false }).limit(200);
       if (error) throw error;
       return (data ?? []) as unknown as PickFailureRow[];
     },

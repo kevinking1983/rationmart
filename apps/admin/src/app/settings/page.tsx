@@ -9,11 +9,16 @@ import { AppDownloadSettingsCard } from "@/components/app-download";
 import { BannedGoodsSettingsCard } from "@/components/banned-goods";
 import { CatalogSettingsCard } from "@/components/browse";
 import { CloudServerSettingsCard } from "@/components/cloud-server";
+// cash build (0171): the rider cash limit, the store alert amount and the two handover times.
+import { CashRulesCard } from "@/components/cash";
 // discover build (0118): the home rows (on or off, minimums, combo names).
 import { HomeRowsSettingsCard } from "@/components/home-rows";
 import { MorningSettingsCard } from "@/components/morning";
 // b2border build (0151): Business orders (standing orders' 7 pm message and 9 pm cut-off, checkout's delivery times).
 import { B2bOrdersSettingsCard } from "@/components/b2b-orders";
+import { B2bAutoPricesSettingsCard } from "@/components/b2b-prices";
+// standing build (0173).
+import { StandingSwitchCard } from "@/components/standing-board";
 // b2bhome build (0154): Business Home (its words and numbers; the starting profiles per type of business).
 import { B2bHomeSettingsCard } from "@/components/b2b-home";
 import { LoginCodesCard, MissingItemsCard, PaymentOptionsCard, StockLevelSettingsCard, SupportLimitsCard, WalletCreditCard } from "@/components/console-controls";
@@ -159,6 +164,8 @@ export default function SettingsPage() {
         { id: "morning-deliveries", title: "Morning deliveries", el: <MorningSettingsCard /> },
         // b2border build (0151): the evening message, the cut-off and the delivery times offered at checkout.
         { id: "business-orders", title: "Business orders", el: <B2bOrdersSettingsCard /> },
+        // standing build (0173): standing orders on or off.
+        { id: "standing-orders", title: "Standing orders", el: <StandingSwitchCard /> },
       ],
     },
     {
@@ -192,13 +199,17 @@ export default function SettingsPage() {
     {
       id: "money",
       title: "Prices and money",
-      hint: "Price limits, how customers pay, and the wallet.",
+      hint: "Price limits, how customers pay, the wallet and rider cash.",
       cards: [
         { id: "prices", title: "Price guard limits, staffing and price areas", el: <PricingSettingsCard /> },
+        // b2bprice build (0174): the wholesale shops' prices from government sources (On / Off, how often, the move held, the formula per group).
+        { id: "b2b-auto-prices", title: "Automatic B2B prices", el: <B2bAutoPricesSettingsCard /> },
         { id: "payment-options", title: "Payment options", el: <PaymentOptionsCard /> },
         // Settings > Wallet (0114, wallet build): On / Off for customers, logged.
         { id: "wallet", title: "Wallet", el: <WalletSwitchCard />, pair: true },
         { id: "wallet-credit", title: "Wallet credit by admins", el: <WalletCreditCard />, pair: true },
+        // cash build (0171): rider cash limit, store alert amount, handover times (also on Riders > Delivery rules).
+        { id: "rider-cash", title: "Rider cash", el: <CashRulesCard admin={admin} /> },
       ],
     },
     {

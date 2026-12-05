@@ -45,7 +45,7 @@ export function StoreOpsSettingsCard() {
   );
 }
 
-/** Dashboard > Alerts: packed cold orders waiting, orders without a rider (0156), unpaid standing orders of businesses with dues (0162), and the road-map engine being off (2-day plans). */
+/** Dashboard > Alerts: packed cold orders waiting, orders without a rider (0156), unpaid standing orders of businesses with dues (0162), the road-map engine being off (2-day plans), and transfer lines received short (0172). */
 export function StoreOpsAlerts({ alerts, onSeen, busy }: { alerts: ConsoleAlert[]; onSeen: (id: string) => void; busy: boolean }) {
   const all = alerts as (Omit<ConsoleAlert, "kind"> & { kind: string })[];
   const road = all.filter((a) => a.kind === "road_map");
@@ -56,9 +56,22 @@ export function StoreOpsAlerts({ alerts, onSeen, busy }: { alerts: ConsoleAlert[
   const dues = all.filter((a) => a.kind === "b2b_dues");
   // money build (0161): refunds the gateway could not make (admins); they close once settled.
   const refunds = all.filter((a) => a.kind === "refund_failed");
-  if (!road.length && !cold.length && !riderless.length && !dues.length && !refunds.length) return null;
+  // transfer build (0172): transfer lines the receiving store counted short (admins); they close once settled.
+  const gaps = all.filter((a) => a.kind === "transfer_gap");
+  if (!road.length && !cold.length && !riderless.length && !dues.length && !refunds.length && !gaps.length) return null;
   return (
     <div className="space-y-2">
+      {gaps.length ? (
+        <div className="rounded-lg bg-cream p-2">
+          <b>{gaps.length === 1 ? "A transfer arrived short" : `${gaps.length} transfer lines arrived short`}.</b>{" "}
+          {gaps.slice(0, 5).map((a, i) => {
+            const d = a.details as { transfer_number?: string; gap?: number; from?: string };
+            return <span key={a.id}>{i ? ", " : ""}{a.name ?? "An item"}: {d.gap ?? "?"} short on {d.transfer_number} ({d.from ?? "?"} → {a.store_name ?? "?"})</span>;
+          })}
+          {gaps.length > 5 ? ` and ${gaps.length - 5} more` : ""}. Nothing changes until you settle each one.{" "}
+          <Link href="/stock/transfers?view=gaps" className="font-semibold text-primary-ink">Settle gaps</Link>
+        </div>
+      ) : null}
       {refunds.length ? (
         <div className="rounded-lg bg-danger-tint p-2">
           <b>{refunds.length === 1 ? "A refund failed" : `${refunds.length} refunds failed`}.</b> The customer is still owed the money:{" "}

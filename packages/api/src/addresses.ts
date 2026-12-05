@@ -29,13 +29,20 @@ export interface Address {
   /** heavy build (0150): the floor (0 ground, 1 to 30) and whether the building has a lift; null on addresses saved before. */
   floor: number | null;
   lift: boolean | null;
+  /**
+   * checkout build (0176, point 127): the note for the delivery partner and the ticked instruction
+   * tiles, saved with the address on the server (never on the phone); checkout fills them in.
+   * Null and [] on addresses saved before.
+   */
+  delivery_note: string | null;
+  delivery_tiles: string[];
 }
 
 /** Who-it-is-for fields are optional: an address without them is the customer's own, saved. */
-export type AddressInput = Omit<Address, "id" | "user_id" | "created_at" | "kind" | "for_name" | "saved" | "location_request_id" | "floor" | "lift"> &
-  Partial<Pick<Address, "kind" | "for_name" | "saved" | "location_request_id" | "floor" | "lift">>;
+export type AddressInput = Omit<Address, "id" | "user_id" | "created_at" | "kind" | "for_name" | "saved" | "location_request_id" | "floor" | "lift" | "delivery_note" | "delivery_tiles"> &
+  Partial<Pick<Address, "kind" | "for_name" | "saved" | "location_request_id" | "floor" | "lift" | "delivery_note" | "delivery_tiles">>;
 
-const COLUMNS = "id, user_id, label, recipient_name, recipient_phone, line1, line2, landmark, city, state, pincode, lat, lng, is_default, created_at, kind, for_name, saved, location_request_id, floor, lift";
+const COLUMNS = "id, user_id, label, recipient_name, recipient_phone, line1, line2, landmark, city, state, pincode, lat, lng, is_default, created_at, kind, for_name, saved, location_request_id, floor, lift, delivery_note, delivery_tiles";
 // customer build: the regenerated database types have 0120's columns, so the table is typed again.
 const table = (client: Client) => client.from("addresses");
 
@@ -61,6 +68,12 @@ export const createAddressesApi = (client: Client) => ({
     const { data, error } = await table(client).update(input as never).eq("id", id).select(COLUMNS).single();
     if (error) throw error;
     return data as unknown as Address;
+  },
+
+  /** checkout build (0176): keep the delivery note and tiles with the address for next time (blank note: none). */
+  saveDeliveryNote: async (id: string, note: { note: string; tiles: readonly string[] }): Promise<void> => {
+    const { error } = await table(client).update({ delivery_note: note.note.trim().slice(0, 200) || null, delivery_tiles: [...note.tiles] } as never).eq("id", id);
+    if (error) throw error;
   },
 
   remove: async (id: string): Promise<void> => {

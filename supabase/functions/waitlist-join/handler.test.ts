@@ -104,3 +104,18 @@ Deno.test("the business list: the tag, with the business name and type when give
   await handleWaitlistJoin(deps, { ...form, from: "app", business: "yes" }, null);
   assertEquals("p_business" in joins[2], false);
 });
+
+// waitlist build (0175, point 132): the app's notification token goes with its sign-up; the website's never.
+Deno.test("the app's notification token is passed on; the website's is dropped; the database's SPOT_REQUIRED comes back", async () => {
+  const app = fake();
+  await handleWaitlistJoin(app.deps, { ...form, from: "app", device: "install-abcdef", lat: 17.4, lng: 78.3, push_token: " ExponentPushToken[abc] " }, null);
+  assertEquals(app.joins[0].p_push_token, "ExponentPushToken[abc]");
+  const none = fake();
+  await handleWaitlistJoin(none.deps, { ...form, from: "app", device: "install-abcdef", lat: 17.4, lng: 78.3, push_token: "   " }, null);
+  assertEquals("p_push_token" in none.joins[0], false);
+  const web = fake({ checkOn: false });
+  await handleWaitlistJoin(web.deps, { ...form, from: "web", push_token: "ExponentPushToken[abc]" }, null);
+  assertEquals("p_push_token" in web.joins[0], false);
+  const spot = fake({ throws: "SPOT_REQUIRED" });
+  assertEquals(await handleWaitlistJoin(spot.deps, { ...form, from: "app", device: "install-abcdef" }, null), { status: 400, body: { error: "SPOT_REQUIRED" } });
+});

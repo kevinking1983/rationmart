@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Switch, View } from "react-native";
 
-import { SubstitutionChoice } from "@/components/preferences/SubstitutionChoice";
+import { RunsOut } from "@/components/preferences/RunsOut";
 import { Button, Screen, Typography } from "@/components/ui";
 import { radius, spacing } from "@/constants/theme";
 import { preferencesApi } from "@/lib/api/preferences";
@@ -41,20 +41,9 @@ export default function MemoryScreen() {
       <ScrollView contentContainerStyle={styles.scroll}>
         <Typography tone="muted">These are the only things RationMart keeps about how you shop. Change or delete them any time.</Typography>
 
+        {/* checkout build (0176, point 135): no choice any more; the store always calls first. */}
         <View style={styles.card}>
-          <SubstitutionChoice title="If an item in your order runs out" />
-          <View style={styles.row}>
-            <View style={{ flex: 1 }}>
-              <Typography variant="label" weight="semibold">Price limit for a replacement</Typography>
-              <Typography variant="caption" tone="muted">Up to {current.max_price_increase_pct} % more than the item it replaces</Typography>
-            </View>
-            <Button title="−" size="sm" variant="secondary" onPress={() => save.mutate({ ...current, max_price_increase_pct: Math.max(0, current.max_price_increase_pct - 5) })} accessibilityLabel="Lower the price limit" />
-            <Button title="+" size="sm" variant="secondary" onPress={() => save.mutate({ ...current, max_price_increase_pct: Math.min(50, current.max_price_increase_pct + 5) })} accessibilityLabel="Raise the price limit" />
-          </View>
-          <View style={styles.row}>
-            <Typography variant="label" weight="semibold" style={{ flex: 1 }}>Same brand only</Typography>
-            <Switch value={current.same_brand_only} onValueChange={(v) => save.mutate({ ...current, same_brand_only: v })} accessibilityLabel="Replace only with the same brand" />
-          </View>
+          <RunsOut />
         </View>
 
         <View style={styles.card}>
@@ -65,15 +54,19 @@ export default function MemoryScreen() {
           </View>
         </View>
 
-        <View style={styles.card}>
-          <Typography variant="heading">Items never to replace</Typography>
-          {m?.never_substitute.length ? m.never_substitute.map((p) => (
-            <View key={p.product_id} style={styles.row}>
-              <Typography variant="label" style={{ flex: 1 }}>{p.name} <Typography variant="caption" tone="muted">· {p.unit_label}</Typography></Typography>
-              <Button title="Remove" size="sm" variant="ghost" onPress={() => unpin.mutate(p.product_id)} />
-            </View>
-          )) : <Typography variant="caption" tone="muted">None. On a product page, choose &quot;Never replace this item&quot;.</Typography>}
-        </View>
+        {/* checkout build (0176): kept from the old choice, shown only while some remain, so they can be removed. */}
+        {m?.never_substitute.length ? (
+          <View style={styles.card}>
+            <Typography variant="heading">Items never to replace</Typography>
+            <Typography variant="caption" tone="muted">Saved before: the store now calls you before replacing anything.</Typography>
+            {m.never_substitute.map((p) => (
+              <View key={p.product_id} style={styles.row}>
+                <Typography variant="label" style={{ flex: 1 }}>{p.name} <Typography variant="caption" tone="muted">· {p.unit_label}</Typography></Typography>
+                <Button title="Remove" size="sm" variant="ghost" onPress={() => unpin.mutate(p.product_id)} />
+              </View>
+            ))}
+          </View>
+        ) : null}
 
         <View style={styles.card}>
           <Typography variant="heading">Suggest together</Typography>

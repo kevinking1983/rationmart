@@ -9,7 +9,7 @@ Each mockup in this folder is drawn from the list below; the line at the bottom 
   `/assistant`; support agents only the desk; shop partners only `/partner/…`. Most pages also say "Only admins …" if
   reached otherwise. Shop partners have their own listing, categories and stock pages (group d).
 - **Menu.** Console 1's admin menu (`ADMIN_NAV` in `shell.tsx`): an untitled first group of 33 items (Dashboard … Delivery
-  rules, which holds Inventory, Registers, Low-stock levels, Default lists, Stock register, Batches and expiry, Stock
+  rules, which holds Inventory, Registers, Low-stock levels, Default lists, Stock register, Transfers, Batches and expiry, Stock
   checks, Products, To review, Sizes, Loose stock leeway, Product links, Product requests, Categories, Dishes, Festivals,
   Coupons, Banners, Sections), then Ops, Buying, Reports, Admin (holds "Words, plan and freshness" = `/rules`), Support.
   Console 2 inserts the owner's groups before Admin. The mockups draw this real menu and the Shell's top bar (View as,
@@ -165,12 +165,28 @@ Who: admin (Shell). 1. Page head. 2. Card: **Location** (dark stores, godowns), 
 Enter picks a single match; drop-down rows pick). Picked: strip with Stock, Reserved, Available, **Rack** input (saves on
 leaving), **Show all products**. 3. Product picked: three forms. **Record goods in or out**: **What happened** (Intake,
 Return, Outtake, Damage), **Quantity**, **Reference**, intake: **Unit cost**, **Batch / lot no.**, **Expiry date**, cold
-item: **Arrived cold?** (Yes / No: refuse it), **Note**, **Record**. **Transfer to another location**: **To**,
-**Quantity**, **Note**, **Transfer** (or "no other location"). **Physical count**: text, **Counted**, **Note**, **Save
-count**. 4. No product picked: **In stock here (N)** table Product, Rack, Stock, Held for orders, Available, **Change
+item: **Arrived cold?** (Yes / No: refuse it), **Note**, **Record**. **Send to another location** (transfer build, 0172:
+a one-line transfer sheet, on the way until the other place confirms it; link **Transfers**): **To**, **Quantity**,
+**Note**, **Send** (or "no other location"). **Physical count**: text, **Counted**, **Note**, **Save count**. Page head
+action **Transfers** → `/stock/transfers`. 4. No product picked: **In stock here (N)** table Product, Rack, Stock, Held for orders, Available, **Change
 stock** (first 200). 5. **History** table (Date, Product, Kind, Change, Stock after, Reference with Influx ID, cost and
 "taken from", Note); latest 200.
 Counts: **6 buttons · 0 links · 16 inputs · 0 tabs.**
+
+### 6a. Transfers: `/stock/transfers` · `app/stock/transfers/page.tsx` (transfer build, 0172, review point 129)
+Who: admins (every place) and store staff (sheets to and from their locations; menu item for both). 1. Page head
+(crumb **Stock register**), admins: **Send a sheet** / **Close**. 2. **Send a transfer sheet** card (admins): **From**,
+**To** (dark stores and godowns), **Add a product** (name, item ID or barcode; only what the sending place has; drop-down
+rows with stock here and held for orders), lines table Product, Here now, **Send** quantity input ("Takes stock held for
+open orders"), **Remove**; **Note (optional)**; **Send sheet (N products)**. 3. Tabs **On the way · With gaps (N) ·
+Received · All**; **Place** select; link **Stock register**. 4. One card per sheet: number, from → to, sent when and by
+whom, units, note, ticket; tags "On the way N h" / "Received", "N gaps"; **Show / Hide**. Lines table Product, Batches
+(code, expiry, units), Sent, Received (by whom, when), Gap. Receiving staff (or an admin) on a sheet on the way:
+"Confirm what arrived": per line **Received** input, **All N arrived**; **Everything arrived**, **Note (optional)**,
+**Confirm N lines**. A line short and not settled (admins): **Settle the gap of N** (Lost or damaged on the way / Found:
+it is at the receiving store / Went back to the sender), **Reason**, **Settle**. **Log (N)** disclosure. Empty texts per
+tab. Dashboard > Alerts: "A transfer arrived short" with **Settle gaps** → `/stock/transfers?view=gaps`.
+Counts: **9 buttons · 3 links · 9 inputs · 4 tabs.**
 
 ### 7. Batches and expiry: `/stock/batches` · `app/stock/batches/page.tsx`
 Who: admin. 1. Page head. 2. Filters: **Location** (dark stores, godowns, auto-stock shops), **Show** (Expiring or
@@ -183,7 +199,8 @@ Left (held), Status, Received, **Trace / act**. Empty texts per view.
 Counts: **6 buttons · 1 link · 5 inputs · 0 tabs.**
 
 ### 8. Stock checks: `/stock/checks` · `app/stock/checks/page.tsx`
-Who: admin (Shell). 1. Page head with **Location** select. 2. **"Can't find" reports (N)**: item code, name, note, link
+Who: admin (Shell). 1. Page head with **Location** select. 2. **To recount from packing (N)** (checkout build, 0176): item code, name,
+a tag **Out of stock while packing** (recorded with the call to the customer) or **Can't find**, note, link
 **order** → `/orders/[id]`, when, **Checked**; empty text; help. 3. **Count these first** table: Item, Rack, Stock, Can't
 find, Corrections (30 d), Moves (7 d), Last counted, Expiring (7 d) (fixed score, not AI).
 Counts: **1 button · 1 link · 1 input · 0 tabs.**
@@ -310,7 +327,11 @@ tag), On the list, Waiting, Queued, Sent, Last joined, per area **Download** and
 may add a day**, **Numbers one internet address may add a day**, **Save**, **Last changes ▾** (with **All changes to this
 setting ›**). **Remove a number (the person asked)**: **Mobile number**, **Remove** (confirm); disclosure **What admins
 did (n)**.
-Counts: **7 buttons · 2 links · 4 inputs · 0 tabs** (per-row buttons counted once).
+(waitlist build, 0175: household areas no longer have **Queue "We're now open"**: the line "Told when a store opens near
+each spot" instead, and the counts of website and no-spot sign-ups; business lists keep their button. **Joined today**
+gains a Spot column. A note "SMS not ready" with link **Settings > SMS messages** while the DLT template ID or sender ID is
+missing. New card **We're now open: sends** (the last 100: when, store, list, app or SMS, result, the number's last 4).)
+Counts: **7 buttons · 3 links · 4 inputs · 0 tabs** (per-row buttons counted once; the business queue button stays).
 
 ### 20. Words, plan and freshness: `/rules` · `app/rules/page.tsx` (menu group Admin)
 Who: admin. Fixed rules, not AI. 1. **Customer words**: **Customer's word**, **Language**, **Means**, **Show as name**,

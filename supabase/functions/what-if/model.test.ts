@@ -3,6 +3,7 @@ import { assert, assertAlmostEquals, assertEquals, assertRejects } from "jsr:@st
 import { HttpError } from "../_shared/http.ts";
 import { type DbInputs, handleWhatIf } from "./handler.ts";
 import {
+  averageMorningFee,
   type Assumptions,
   type B2BChange,
   b2bApplies,
@@ -12,12 +13,19 @@ import {
   lateShare,
   type ModelInput,
   MODEL_VERSION,
+  morningFee,
+  type MorningValues,
+  NO_RANGE,
   poisson,
   readChange,
   rng,
   shareBelow,
   simulate,
   type StoreIn,
+  sureKeys,
+  sureSpan,
+  triangular,
+  withAssumption,
   withoutFeeGst,
 } from "./model.ts";
 
@@ -117,10 +125,10 @@ Deno.test("extra riders where riders are short: more on time, at a cost", () => 
   // A busy store: 2,000 households and 4 riders an hour.
   const busy = { ...SEED, customers_per_area: { dark_store: 2000, godown: 5000, stores: {} }, riders_per_hour: 4 };
   const r = simulate(input({ type: "riders", store_id: STORES[0].id, from_hour: 17, to_hour: 22, extra: 3 }, { assumptions: busy }));
-  assert(r.on_time.mid > r.on_time.now, `on time ${JSON.stringify(r.on_time)}`);
+  assert(r.on_time!.mid > r.on_time!.now, `on time ${JSON.stringify(r.on_time)}`);
   // Nothing short: extra riders only cost money.
   const calm = simulate(input({ type: "riders", store_id: STORES[0].id, from_hour: 10, to_hour: 12, extra: 1 }));
-  assertEquals(calm.on_time.mid, calm.on_time.now);
+  assertEquals(calm.on_time!.mid, calm.on_time!.now);
   assert(calm.profit!.mid < calm.profit!.now);
 });
 
@@ -250,7 +258,7 @@ Deno.test("B2B: a higher minimum or fee loses one-off orders, only where we deli
 
 Deno.test("B2B: more standing orders, fewer lost below the minimum and better on time", () => {
   const more = simulate(b2bInput(b2b({ standing_share: 80 })));
-  assert(more.on_time.mid > more.on_time.now, `on time ${more.on_time.mid} vs ${more.on_time.now}`);
+  assert(more.on_time!.mid > more.on_time!.now, `on time ${more.on_time!.mid} vs ${more.on_time!.now}`);
   assert(more.lost_orders.mid < more.lost_orders.now);
 });
 
@@ -303,5 +311,178 @@ Deno.test("fees count without their GST in the profit", () => {
   assertEquals(withoutFeeGst(11800), 10000);
   assertEquals(withoutFeeGst(0), 0);
   assertAlmostEquals(withoutFeeGst(3000), 2542.37, 0.01);
-  assertEquals(MODEL_VERSION, "3");
+  assertEquals(MODEL_VERSION, "4");
+});
+
+// ---------------------------------------------------------------------------------------------
+// whatif build (0177): every value on Pricing and margins (point 212) and how sure (point 131).
+// All on the default seed: the same input gives the same answer.
+// ---------------------------------------------------------------------------------------------
+const NEW_SEED: Assumptions = {
+  ...SEED,
+  van_nearby_share: 30,
+  bag_price_sensitivity: 3,
+  morning_households: 2,
+  morning_days_per_week: 5,
+  morning_value: { low: 8000, high: 16000 },
+  morning_booking_mix: { "7": 25, "10": 25, "14": 25, "30": 25 },
+  morning_stop_real: 2000,
+};
+const MORNING: MorningValues = { stop_cost: 2000, margin_pct: 25, free_from_deliveries: 30, break_even_override: 0 };
+const GODOWN_FEES = { min_order: 49900, small_cart_fee: 0, small_cart_below: 0, delivery_fee: 0, free_delivery_from: 0, van_min_order: 29900 };
+const NEW_STORES: StoreIn[] = [
+  { ...STORES[0], bag_fee: 500, morning: { ...MORNING, on: true } },
+  { ...STORES[1], bag_fee: 500, morning: { ...MORNING, on: false } },
+  { ...STORES[2], fees: GODOWN_FEES, bag_fee: 500 },
+];
+const NEW_REAL = { ...REAL, morning: { values: MORNING, cost_rate: 0.12, unknown_cost_margin_pct: 20 } };
+const newInput = (change: ModelInput["change"], over: Partial<ModelInput> = {}): ModelInput => ({
+  assumptions: NEW_SEED, real: NEW_REAL, stores: NEW_STORES, change, weeks: 200, ...over,
+});
+
+Deno.test("morning fee: the same steps as core.morning_fee and the test set's mornings", () => {
+  // The test set's feeFor (ration-test generate.mjs) at a 12 % margin: need 2,500, break-even ₹210.
+  const feeFor = (value: number, deliveries: number, rate: number) => {
+    const breakEven = Math.ceil(2500 / rate / 1000) * 1000;
+    if (deliveries >= 30 || value >= breakEven) return 0;
+    const m = Math.floor(value * rate);
+    if (m >= 2500) return 0;
+    return Math.min(Math.ceil((Math.max(0, 2000 - m) + 500) / 500) * 500, 2500);
+  };
+  for (const value of [3000, 8000, 12000, 15000, 20000, 21000, 40000]) {
+    for (const d of [7, 10, 14, 30]) assertEquals(morningFee(value, d, MORNING, 0.12, 20), feeFor(value, d, 0.12), `${value} x ${d}`);
+  }
+  assertEquals(morningFee(10000, 10, MORNING, 0.12, 20), 1500); // margin ₹12: gap ₹8 + ₹5 = ₹13, rounded up to ₹15
+  assertEquals(morningFee(10000, 30, MORNING, 0.12, 20), 0); // free for 30+ deliveries
+  assertEquals(morningFee(10000, null, MORNING, 0.12, 20), 1500); // an add-on day: no loyalty rule
+  // No cost known: the setting for unknown costs (20 %): break-even ₹130.
+  assertEquals(morningFee(13000, 7, MORNING, null, 20), 0);
+  assertEquals(morningFee(12000, 7, MORNING, null, 20), 500);
+  // The override: break-even at it, the rate need / override.
+  assertEquals(morningFee(15000, 7, { ...MORNING, break_even_override: 15000 }, 0.12, 20), 0);
+  assertEquals(morningFee(10000, 7, { ...MORNING, break_even_override: 15000 }, 0.12, 20), 1000);
+  // A lower stop cost: a lower fee.
+  assert(morningFee(10000, 10, { ...MORNING, stop_cost: 1000 }, 0.12, 20) < morningFee(10000, 10, MORNING, 0.12, 20));
+  assert(averageMorningFee(NEW_SEED, { ...MORNING, free_from_deliveries: 7 }, 0.12, 20) === 0);
+});
+
+Deno.test("morning deliveries: today's values give today's figures; free from 7 deliveries brings more mornings, less fee", () => {
+  const same = simulate(newInput({ type: "morning", store_id: null, values: { stop_cost: 2000 } }));
+  assertEquals(same.section, "morning");
+  assertEquals(same.on_time, null);
+  assertEquals(same.stores, [NEW_STORES[0].id]); // only the dark store taking bookings
+  assertEquals(same.orders.mid, same.orders.now);
+  assertEquals(same.profit!.mid, same.profit!.now);
+  // 1,000 households x 2 % x 5 mornings: about 100 mornings a week.
+  assert(same.orders.mid > 70 && same.orders.mid < 130, `mornings ${same.orders.mid}`);
+  assertEquals(simulate(newInput({ type: "morning", store_id: null, values: { stop_cost: 2000 } })), same);
+  const free = simulate(newInput({ type: "morning", store_id: null, values: { free_from_deliveries: 7 } }));
+  assertEquals(free.fee!.mid, 0);
+  assert(free.fee!.now > 0);
+  assert(free.orders.mid >= free.orders.now, `mornings ${free.orders.mid} vs ${free.orders.now}`);
+  const dearer = simulate(newInput({ type: "morning", store_id: NEW_STORES[0].id, values: { stop_cost: 4000 } }));
+  assert(dearer.fee!.mid > dearer.fee!.now);
+});
+
+Deno.test("the 2-day van minimum: a lower one loses fewer orders; nobody near a van, nothing changes", () => {
+  const two = (values: Record<string, number>, a: Assumptions = NEW_SEED) =>
+    simulate(newInput({ type: "fees", section: "two_day", store_id: null, values }, { assumptions: { ...a, basket_two_day: { low: 30000, high: 90000 } } }));
+  const lower = two({ van_min_order: 9900 });
+  assert(lower.lost_orders.mid < lower.lost_orders.now, `lost ${JSON.stringify(lower.lost_orders)}`);
+  assert(lower.orders.mid > lower.orders.now);
+  const nobody = two({ van_min_order: 9900 }, { ...NEW_SEED, van_nearby_share: 0 });
+  assertEquals(nobody.orders.mid, nobody.orders.now);
+  assertEquals(nobody.lost_orders.mid, nobody.lost_orders.now);
+});
+
+Deno.test("the carry-bag price: the same orders; ₹10 a bag keeps fewer bags and more money (bags cost us nothing yet)", () => {
+  const r = simulate(newInput({ type: "bags", store_id: null, bag_fee: 1000 }));
+  assertEquals(r.orders.mid, r.orders.now);
+  assert(r.profit!.mid > r.profit!.now, `profit ${JSON.stringify(r.profit)}`);
+  assertEquals(r.stores.length, 3);
+  const same = simulate(newInput({ type: "bags", store_id: null, bag_fee: 500 }));
+  assertEquals(same.profit!.mid, same.profit!.now);
+  // Bags that cost us more than they bring: free bags lose money.
+  const free = simulate(newInput({ type: "bags", store_id: STORES[0].id, bag_fee: 0 }, { real: { ...NEW_REAL, bag_cost: 300 } }));
+  assert(free.profit!.mid < free.profit!.now);
+  assertEquals(free.stores, [STORES[0].id]);
+});
+
+Deno.test("how sure: the triangular draw, the range stretched to take the value in", () => {
+  assertEquals(triangular(0, 1, 2, 4), 1);
+  assertEquals(triangular(1, 1, 2, 4), 4);
+  assertAlmostEquals(triangular(1 / 3, 1, 2, 4), 2, 1e-9); // the mode sits a third of the way
+  assertEquals(triangular(0.5, 3, 3, 3), 3);
+  assertEquals(sureSpan(SEED, "fee_sensitivity", { from: 1, to: 6 }), { lo: 1, mode: 3, hi: 6 });
+  assertEquals(sureSpan(SEED, "fee_sensitivity", { from: 4, to: 6 }), { lo: 3, mode: 3, hi: 6 });
+  assertEquals(sureSpan(SEED, "customers_per_area", { from: 80, to: 130 }), { lo: 0.8, mode: 1, hi: 1.3 });
+  const scaled = withAssumption({ ...SEED, customers_per_area: { dark_store: 1000, godown: 5000, stores: { x: 200 } } }, "customers_per_area", 1.5);
+  assertEquals(scaled.customers_per_area, { dark_store: 1500, godown: 7500, stores: { x: 300 } });
+  assertEquals(NO_RANGE.includes("order_hours"), true);
+  const keys = sureKeys(input({ type: "fees", section: "ten_min", store_id: null, values: { delivery_fee: 2500 } }, {
+    sure: { order_hours: { from: 1, to: 2 }, fee_sensitivity: { from: 1, to: 6 }, late_loss: { from: 2, to: 1 }, nonsense: { from: 1, to: 2 }, basket_ten_min: { from: 90, to: 110 } },
+  }));
+  assertEquals(keys, ["basket_ten_min", "fee_sensitivity"]);
+});
+
+Deno.test("how sure: the result range includes it, and the answer's movers come ranked", () => {
+  const change = { type: "fees" as const, section: "ten_min" as const, store_id: null, values: { delivery_fee: 2000 } };
+  const exact = simulate(input(change));
+  assertEquals(exact.drivers, undefined);
+  const sure = { customers_per_area: { from: 60, to: 140 }, fee_sensitivity: { from: 1, to: 6 }, late_loss: { from: 0.4, to: 0.6 } };
+  const unsure = simulate(input(change, { sure }));
+  assertEquals(simulate(input(change, { sure })), unsure); // seeded
+  assertEquals(unsure.unsure, ["customers_per_area", "fee_sensitivity", "late_loss"]);
+  assert(unsure.profit!.high - unsure.profit!.low > exact.profit!.high - exact.profit!.low, `${JSON.stringify(unsure.profit)} vs ${JSON.stringify(exact.profit)}`);
+  assert(unsure.orders.high - unsure.orders.low > exact.orders.high - exact.orders.low);
+  const d = unsure.drivers!;
+  assertEquals(d.length, 3);
+  // Households move profit most (40 % either way); more households, more profit.
+  assertEquals(d[0].key, "customers_per_area");
+  assertEquals([d[0].from, d[0].to], [60, 140]);
+  assert(d[0].at_to > d[0].at_from);
+  for (let i = 1; i < d.length; i++) assert(Math.abs(d[i - 1].at_to - d[i - 1].at_from) >= Math.abs(d[i].at_to - d[i].at_from));
+  // B2B: the answer is the shops' sales.
+  const b = simulate(b2bInput(b2b({ values: { delivery_fee: 6000 } }), { sure: { basket_b2b: { from: 80, to: 120 } } }));
+  assertEquals(b.drivers!.map((x) => x.key), ["basket_b2b"]);
+  assert(b.drivers![0].at_to > b.drivers![0].at_from);
+  // Morning deliveries too.
+  const m = simulate(newInput({ type: "morning", store_id: null, values: { stop_cost: 2500 } }, { sure: { morning_households: { from: 1, to: 4 } } }));
+  assertEquals(m.drivers![0].key, "morning_households");
+});
+
+Deno.test("whatif build: changes the function accepts and refuses", () => {
+  assertEquals(readChange({ type: "fees", section: "two_day", store_id: null, values: { van_min_order: 24900 } }), { type: "fees", section: "two_day", store_id: null, values: { van_min_order: 24900 } });
+  assertEquals(readChange({ type: "fees", section: "ten_min", values: { van_min_order: 24900 } }), null);
+  assertEquals(readChange({ type: "morning", values: { stop_cost: 2500, free_from_deliveries: 20 } }), { type: "morning", store_id: null, values: { stop_cost: 2500, free_from_deliveries: 20 } });
+  assertEquals(readChange({ type: "morning", values: {} }), null);
+  assertEquals(readChange({ type: "morning", values: { free_from_deliveries: 61 } }), null);
+  assertEquals(readChange({ type: "morning", values: { fee: 100 } }), null);
+  assertEquals(readChange({ type: "bags", bag_fee: 700 }), { type: "bags", store_id: null, bag_fee: 700 });
+  assertEquals(readChange({ type: "bags", bag_fee: 20000 }), null);
+  assertEquals(readChange({ type: "bags" }), null);
+});
+
+Deno.test("whatif build: the request reads how sure and the new values, and needs a store taking mornings", async () => {
+  const db: DbInputs = {
+    ...DB,
+    assumptions: Object.entries(NEW_SEED).map(([key, value]) => ({ key, value, source: "test_set", sure: key === "fee_sensitivity" ? { from: 1, to: 6 } : null })),
+    real: { ...DB.real, morning: { stop_cost: 2000, margin_pct: 25, free_from_deliveries: 30, break_even_override: null, cost_rate: null, unknown_cost_margin_pct: 20 } },
+    stores: NEW_STORES.map((s) => ({ id: s.id, name: s.name, kind: s.kind, fees: { ...s.fees }, bag_fee: 500, morning: s.morning ? { ...s.morning, break_even_override: null } : null })),
+  };
+  const seen: Record<string, unknown>[] = [];
+  const deps = (x: DbInputs) => ({ begin: () => Promise.resolve(null), inputs: () => Promise.resolve(x), record: (run: unknown) => (seen.push(run as Record<string, unknown>), Promise.resolve("rec-3")) });
+  const out = await handleWhatIf({ change: { type: "morning", values: { free_from_deliveries: 14 } }, weeks: 50, label: "morning free from 14" }, deps(db));
+  assertEquals(out.results.section, "morning");
+  assertEquals(out.results.unsure, ["fee_sensitivity"]);
+  const summary = (seen[0] as { p_input_summary: { inputs: { assumptions: Record<string, { sure?: unknown }> } } }).p_input_summary;
+  assertEquals(summary.inputs.assumptions.fee_sensitivity.sure, { from: 1, to: 6 });
+  assertEquals(summary.inputs.assumptions.late_loss.sure, undefined);
+  const bags = await handleWhatIf({ change: { type: "bags", bag_fee: 700 }, weeks: 50, label: "bags ₹7" }, deps(db));
+  assertEquals(bags.results.stores.length, 3);
+  await assertRejects(
+    () => handleWhatIf({ change: { type: "morning", store_id: STORES[1].id, values: { stop_cost: 2500 } }, weeks: 50, label: "x" }, deps(db)),
+    HttpError,
+    "morning bookings",
+  );
 });

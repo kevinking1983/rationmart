@@ -165,7 +165,14 @@
     "0167_fix_review_money.sql": "f540c0f755098353d89919fa62c866a89c48c14cc8f816428fedbbc9dbedf818",
     "0168_fix_review_ops.sql": "244ff332c3a920f566410840cbf32591a1551035866e87f9af4d305851be0dc0",
     "0169_fix_review_console.sql": "54904dd1e8566529669ed9fb2fdc1e1bd3f258e628fc60989a44050dbc463811",
-    "0170_fix_review_customer.sql": "c20b85ef2e04cba99dcfdb40993bcd5da7cec91e668904a4d7a8193138899898"
+    "0170_fix_review_customer.sql": "c20b85ef2e04cba99dcfdb40993bcd5da7cec91e668904a4d7a8193138899898",
+    "0171_rider_cash_confirm.sql": "b45f45f2d4ea8b4fade6b39e88f06debdadc7c8335118a6d68c1ab260010bf0d",
+    "0172_stock_transfers.sql": "c2f0cccd6d3bd85cf5550ed97494f59b99eadafec7f28725269786ca5e7ac7ed",
+    "0173_standing_orders_ahead.sql": "92f5deae67f97b0fbbbc5e0df2bec20f4f731f8c8276fa9cb067b5fd21bd97f2",
+    "0174_b2b_auto_prices.sql": "d3effd09d517403d4797926616460060351d94297d065d646eb292da8ea0ea9c",
+    "0175_waitlist_open_by_location.sql": "a0e3b125e9ba39611396b624f402d099f24c7b2838fa867fe571f416d1923b03",
+    "0176_checkout_notes_packing_calls.sql": "3823cc5590fb052024cf310e8a7665fd0d000a5a04533f4eae16d1083d808ddd",
+    "0177_whatif_ranges.sql": "a0a317ce61a3808bcefcf2c0efc38c2c1f4c9751e08f31891772e921d39604b1"
   },
   "accepted_edits": {
     "0060_rider_tabs.sql": [

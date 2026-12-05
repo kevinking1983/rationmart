@@ -191,6 +191,35 @@ export const fetchCashfreePayments = async (c: CashfreeConfig, orderId: string, 
   return Array.isArray(body) ? (body as CashfreePayment[]) : [];
 };
 
+/**
+ * checkout build (point 133): pay by UPI straight from the app. Cashfree's "Order Pay" call with the
+ * UPI "link" channel answers the UPI intent links for a payment session; the app opens the general
+ * one (upi://pay?..., the amount filled in) and the phone shows its own chooser of UPI apps. The
+ * payment is then confirmed the same way as on Cashfree's page (the webhook, verify-payment).
+ * The call needs only the payment session (no secret key is sent). Null when Cashfree gives no
+ * usable link (UPI intent not turned on for the account, or the session closed): the app then
+ * opens Cashfree's page as before.
+ */
+export const cashfreeUpiIntent = async (c: CashfreeConfig, paymentSessionId: string, f: Fetch = fetch): Promise<string | null> => {
+  const res = await f(`${c.baseUrl}/orders/sessions`, {
+    method: "POST",
+    headers: { "x-api-version": CASHFREE_API_VERSION, "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ payment_session_id: paymentSessionId, payment_method: { upi: { channel: "link" } } }),
+  });
+  if (!res.ok) {
+    await res.body?.cancel();
+    return null;
+  }
+  return upiIntentLink(await res.json().catch(() => null));
+};
+
+/** The general UPI link from an Order Pay answer: only a upi://pay link (never another scheme or a web page). */
+export const upiIntentLink = (body: unknown): string | null => {
+  const payload = (body as { data?: { payload?: Record<string, unknown> } } | null)?.data?.payload;
+  const link = typeof payload?.default === "string" ? payload.default.trim() : "";
+  return /^upi:\/\/pay\?/i.test(link) && link.length <= 2000 ? link : null;
+};
+
 /** Stops a Cashfree order from taking any payment (best effort: a paid order cannot be stopped). */
 export const terminateCashfreeOrder = async (c: CashfreeConfig, orderId: string, f: Fetch = fetch): Promise<boolean> => {
   const res = await f(`${c.baseUrl}/orders/${encodeURIComponent(orderId)}`, {

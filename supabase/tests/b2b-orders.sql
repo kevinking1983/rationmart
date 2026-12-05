@@ -1,9 +1,9 @@
 -- B2B ordering at the highest level (0151, b2border build): the business form, the delivery times inside the
 -- receiving hours, the B2B checkout (coupons with B2B as an audience, the wallet, paying online at once only
 -- where the shop accepts at once), "Order these again", standing orders (setting up, skip, change this week or
--- for good, pause, stop, the 7 pm amount and the 9 pm cut-off in India time, the order made at 9 pm, the bill at
--- the delivery day's prices, a prepaid order unpaid by the delivery day paid at the door), the business
--- waitlist and who may call what. Everything is rolled back.
+-- for good, pause, stop, the 7 pm amount and the 9 pm cut-off in India time, the order made at 9 pm; since 0173
+-- (standing build) the bill is made just before dispatch at the prices then, and a prepaid one pays online then or
+-- at the door: standing.sql), the business waitlist and who may call what. Everything is rolled back.
 \set ON_ERROR_STOP on
 begin;
 
@@ -293,31 +293,33 @@ begin
   perform pg_temp.act(null, null);
   -- Made once.
   if (core.run_b2b_jobs(pg_temp.ist((v_d - 1)::text || ' 21:05'))->>'made')::int <> 0 then raise exception 'made once'; end if;
-  -- Prepaid: online from now until the delivery day.
+  -- standing (0173): a prepaid standing order goes to the shop at once, paid at the door unless paid online when
+  -- its bill is made (just before dispatch); every order keeps its total from the cut-off as the estimate.
   select o.* into v_order from public.orders o join public.standing_order_days d on d.order_id = o.id where d.standing_order_id = v_pre_id and d.on_date = v_d;
-  if v_order.status <> 'pending_payment' or v_order.respond_by < v_order.deliver_from then raise exception 'prepaid waits for the payment: %', to_jsonb(v_order); end if;
-  -- The third is paid online overnight (as the webhook records it).
+  if v_order.status <> 'placed' or v_order.payment_method <> 'cod' or not v_order.standing_prepaid or v_order.standing_estimate <> v_order.total then
+    raise exception 'prepaid goes to the shop, at the door unless paid online when billed: %', to_jsonb(v_order);
+  end if;
   select o.* into v_order from public.orders o join public.standing_order_days d on d.order_id = o.id where d.standing_order_id = v_paid_id and d.on_date = v_d;
-  update public.payments set status = 'captured', provider = 'cashfree', provider_payment_id = 'cf_test_b2b', provider_order_id = 'cfo_test_b2b'
-   where order_id = v_order.id and status = 'created';
-  update public.orders set status = 'placed' where id = v_order.id;
+  if v_order.status <> 'placed' or exists (select 1 from public.payments where order_id = v_order.id and public.is_gateway(provider)) then
+    raise exception 'nothing to pay online before the bill: %', to_jsonb(v_order);
+  end if;
 
-  -- The delivery day: the bill at the day's prices; a prepaid order still unpaid is paid at the door; one paid keeps what was paid.
+  -- The delivery day's first job no longer re-prices: the bill waits for dispatch (standing.sql).
   update public.products set price = 117000 where id = v_rice;
   update public.products set price = 190000 where id = v_oil;
   v_n := (core.run_b2b_jobs(pg_temp.ist(v_d::text || ' 00:05'))->>'day_start')::int;
   if v_n <> 3 then raise exception 'the delivery day''s step: %', v_n; end if;
   select o.* into v_order from public.orders o join public.standing_order_days d on d.order_id = o.id where d.standing_order_id = v_so_id and d.on_date = v_d;
-  if v_order.subtotal <> 2 * 117000 + 190000 or (select amount from public.payments where order_id = v_order.id and status = 'created') <> v_order.total then
-    raise exception 'the bill at the delivery day''s prices: %', to_jsonb(v_order);
+  if v_order.subtotal <> 2 * 116000 + 195000 or v_order.standing_billed_at is not null then
+    raise exception 'still the estimate until it leaves: %', to_jsonb(v_order);
   end if;
-  select o.* into v_order from public.orders o join public.standing_order_days d on d.order_id = o.id where d.standing_order_id = v_pre_id and d.on_date = v_d;
-  if v_order.status <> 'placed' or v_order.payment_method <> 'cod' or v_order.subtotal <> 2 * 117000
-     or (select amount from public.payments where order_id = v_order.id and provider = 'cod' and status = 'created') <> 2 * 117000 then
-    raise exception 'prepaid unpaid by delivery: paid at the door: %', to_jsonb(v_order);
+  -- It leaves: the bill at the prices now.
+  perform public.advance_order(v_order.id, 'picked_up', v_admin, null);
+  select * into v_order from public.orders where id = v_order.id;
+  if v_order.subtotal <> 2 * 117000 + 190000 or v_order.standing_billed_at is null or v_order.standing_estimate <> 2 * 116000 + 195000
+     or (select amount from public.payments where order_id = v_order.id and status = 'created') <> v_order.total then
+    raise exception 'the bill at the prices as it leaves: %', to_jsonb(v_order);
   end if;
-  select o.* into v_order from public.orders o join public.standing_order_days d on d.order_id = o.id where d.standing_order_id = v_paid_id and d.on_date = v_d;
-  if v_order.subtotal <> 195000 then raise exception 'paid online keeps what was paid: %', to_jsonb(v_order); end if;
   if (core.run_b2b_jobs(pg_temp.ist(v_d::text || ' 00:10'))->>'day_start')::int <> 0 then raise exception 'the delivery day''s step runs once'; end if;
   -- Thursday: the order uses this week's own list.
   perform core.run_b2b_jobs(pg_temp.ist((v_d + 2)::text || ' 21:00'));
@@ -360,8 +362,8 @@ begin
   if public.waitlist_join_open('Ramesh', '9848022731', 'Kondapur', 25.5, 89.0, '500084', 'app', 'device-b2b-0001', null, true, true, null, null)->>'status' <> 'already' then
     raise exception 'already on the business list';
   end if;
-  -- The same number on the household list of the area is its own entry.
-  if public.waitlist_join_open('Ramesh', '9848022731', 'Kondapur', null, null, null, 'app', 'device-b2b-0001', null, true)->>'status' <> 'joined' then
+  -- The same number on the household list of the area is its own entry (waitlist, 0175: with its spot, as every app sign-up).
+  if public.waitlist_join_open('Ramesh', '9848022731', 'Kondapur', 48.5, 11.5, null, 'app', 'device-b2b-0001', null, true)->>'status' <> 'joined' then
     raise exception 'the household list is separate';
   end if;
   v_msg := pg_temp.refusal($q$select public.waitlist_join_open('Sita', '9848022732', 'Market', 24.0, 89.001, null, 'app', 'device-b2b-0002', null, true, true, null, null)$q$);

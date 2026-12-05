@@ -74,3 +74,33 @@ test("honest while Opening soon: the claim, or Opening soon in the city", () => 
   assert.equal(O.honestPromise({ on: false, city: "Hyderabad", areas: [] }, "Delivery in 10–15 min"), "Delivery in 10–15 min");
   assert.equal(O.honestPromise(null, "In 10 minutes"), "In 10 minutes");
 });
+
+// waitlist build (0175, review point 132): told by location when a store opens.
+test("the app's notification token goes with an app sign-up only; SPOT_REQUIRED has its words", async () => {
+  const c = client({ data: { status: "joined" }, error: null });
+  await W.joinOpenWaitlist(c, { ...form, lat: 17.4, lng: 78.3, push_token: "ExponentPushToken[x]" }, { from: "app", device: "install-1" });
+  assert.equal(c.calls[0][1].push_token, "ExponentPushToken[x]");
+  await W.joinOpenWaitlist(c, { ...form, push_token: "ExponentPushToken[x]" }, { from: "web", device: "browser-1" });
+  assert.equal("push_token" in c.calls[1][1], false);
+  await W.joinOpenWaitlist(c, form, { from: "app", device: "install-1" });
+  assert.equal("push_token" in c.calls[2][1], false);
+  assert.match(W.describeOpenWaitlistError(new W.OpenWaitlistError("SPOT_REQUIRED")), /spot on the map/);
+  assert.match(W.describeOpenWaitlistAdminError({ message: "BY_LOCATION" }), /by location/);
+});
+
+test("the website's list says it sends nothing; the app's says how it tells", () => {
+  assert.match(W.openWaitlistDoneWeb("joined", "Kondapur"), /join the list in the RationMart app/);
+  assert.equal(W.openWaitlistDoneWeb("already", "Kondapur"), "You're already on the list for Kondapur.");
+  assert.match(W.OPEN_WAITLIST_PRIVACY_WEB, /sends no messages/);
+  for (const t of [W.OPEN_WAITLIST_CONSENT_WEB, W.OPEN_WAITLIST_PRIVACY_WEB, W.OPEN_WAITLIST_WEB_NOTE, W.OPEN_WAITLIST_SPOT_FIRST, W.openWaitlistDoneWeb("joined", "X")]) {
+    assert.equal(t.includes("!"), false, t);
+  }
+});
+
+test("the download: the spot, the store that told them, the app notification and the SMS", () => {
+  const rows = W.openWaitlistCsv([{ id: "1", name: "Ravi", phone: "919876543210", area: "Kondapur", pincode: null, lat: 17.4, lng: 78.3, source: "app", created_at: "2026-12-03T10:00:00Z",
+    open_message: "sent", open_queued_at: "2026-12-05T10:00:00Z", open_sent_at: "2026-12-05T10:01:00Z", store_name: "RationMart Kondapur", push_state: "sent", sms_skipped: true }]);
+  assert.deepEqual(rows[0].slice(9, 13), ["spot", "told_by_store", "app_notification", "sms"]);
+  assert.deepEqual(rows[1].slice(9, 13), ["yes", "RationMart Kondapur", "sent", "skipped"]);
+  assert.deepEqual(rows[0].slice(-2), ["business", "business_type"]);
+});

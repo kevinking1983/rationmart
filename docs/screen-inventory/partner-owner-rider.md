@@ -8,7 +8,7 @@ Read from the code on 28 Nov 2026 (sunproj main and ration-owner). Each screen l
 - Files: `apps/admin/src/components/shell.tsx (Gate, PARTNER_NAV, ShopPicker, SoundsButton)`
 - Who: shop owner and staff (role partner); admins with "View as: B2B shop (owner)"
 - Parts:
-  - Left menu "RationMart Partner": (no title) Dashboard, Orders, Photo orders; PRODUCTS Listing and prices, Categories, Stock register; SHOP Team, Delivery partners, Hours and pauses, Alert check, Complaints charged, Shop settings
+  - Left menu "RationMart Partner": (no title) Dashboard, Orders, Photo orders, Standing orders (5 Dec 2026, standing build: `standing-5dec.md`); PRODUCTS Listing and prices, Categories, Stock register; SHOP Team, Delivery partners, Hours and pauses, Alert check, Complaints charged, Shop settings
   - Menu footer: name, role, Log out
   - Top bar: Shop picker (more than one shop; admins always, highlighted), Turn on sounds / Sounds on
   - Phones: the menu becomes a row of pill links in the top bar (same 12 links)
@@ -1037,11 +1037,12 @@ Count: 3 buttons · 0 links · 1 inputs · 0 tabs
 
 ### Delivery app · Deliveries  (`Rider-Deliveries.dc.html`)
 - Route: `(tabs)/index`
-- Files: `apps/rider/src/app/(tabs)/index.tsx; components/PhoneChecks.tsx, TodayCard.tsx, OrderTile.tsx`
+- Files: `apps/rider/src/app/(tabs)/index.tsx; components/PhoneChecks.tsx, CashCard.tsx, TodayCard.tsx, OrderTile.tsx`
 - Who: delivery partners: RATION riders and shop delivery partners (role rider)
 - Sections, in order:
   1. Top bar: Hello, name; You are online / offline (Going online…); keep-the-app-open line; the online switch; problem card (location consent, blocked, other)
   2. Phone checks: Notifications are off; Turn off fake-location apps; Get orders with the phone locked (battery)
+  2a. Cash (cash build, 0171; only when there is something): “You are paused from new orders” (when an admin paused them: when, the reason, cash held and the limit, orders already with them carry on, talk to the admin); “Confirm your cash handovers”: each handover the store recorded (amount, store, when, received by) with Yes, that's right / Not right (amount handed over, At the store switch, note, Send to the admin, Back)
   3. Today: Delivered today, Tips today, Collected today
   4. Next stop and Cash today (fixed sentences, no AI; read aloud)
   5. Your deliveries (n in hand): order tiles (number, collect or prepaid, status, for-someone-else tag, address, items, tip, time)
@@ -1060,8 +1061,15 @@ Count: 3 buttons · 0 links · 1 inputs · 0 tabs
 | 9 | button | Order tile (per delivery) | opens the order | always |
 | 10 | button | Go online |  | offline, nothing in hand |
 | 11 | button | Try again |  | load error |
+| 12 | button | Yes, that's right (per handover) | confirms the store's amount and store | a handover to confirm |
+| 13 | button | Not right (per handover) | opens the amount, store and note | a handover to confirm |
+| 14 | input | Amount you handed over (₹) |  | Not right open |
+| 15 | input | At the store switch |  | Not right open |
+| 16 | input | Note (optional) |  | Not right open |
+| 17 | button | Send to the admin | shows as "Doesn't match" for an admin; nothing changes by itself | Not right open |
+| 18 | button | Back |  | Not right open |
 
-Count: 10 buttons · 0 links · 1 inputs · 0 tabs
+Count: 14 buttons · 0 links · 4 inputs · 0 tabs
 
 ### Delivery app · Route  (`Rider-Route.dc.html`)
 - Route: `(tabs)/route`
@@ -1088,7 +1096,7 @@ Count: 3 buttons · 1 links · 0 inputs · 0 tabs
 - Who: delivery partners: RATION riders and shop delivery partners (role rider)
 - Sections, in order:
   1. Top bar: Available for pickup, why the list is what it is, n orders waiting
-  2. Error card
+  2. Error card; “You are paused from new orders” (cash build, 0171: an admin paused them for cash above the limit; the reason; talk to the admin), with no orders offered
   3. Each order: pick up from (kind), distance, store, drop distance, pincode, time, order, items, tip, collect or prepaid; Accept delivery (no customer details)
   4. Farther orders count; empty; error
 

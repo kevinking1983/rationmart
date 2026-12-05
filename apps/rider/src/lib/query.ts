@@ -21,4 +21,6 @@ export const queryKeys = {
   schedule: ["rider-schedule"] as const,
   // morning build (0144).
   mornings: ["rider-mornings"] as const,
+  // cash build (0171): the pause and the handovers to confirm.
+  cash: ["rider-cash"] as const,
 };

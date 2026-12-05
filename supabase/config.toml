@@ -170,3 +170,8 @@ verify_jwt = false
 # database with the service key (it checks the key itself).
 [functions.assign-riders]
 verify_jwt = false
+
+# b2bprice build (0174): automatic B2B prices, started by the database (the hourly job, the Console's
+# "Read the sources now") with the service key (it checks the key itself).
+[functions.b2b-prices]
+verify_jwt = false

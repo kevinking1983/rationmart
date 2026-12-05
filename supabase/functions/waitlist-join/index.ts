@@ -1,5 +1,5 @@
 /**
- * POST /waitlist-join  Body: { name, phone, area, lat?, lng?, pincode?, consent, from: "web" | "app", device, token? }
+ * POST /waitlist-join  Body: { name, phone, area, lat?, lng?, pincode?, consent, from: "web" | "app", device, token?, push_token? }
  * The waitlist without a login (0139, waitlist build): see handler.ts. Called with the app key before
  * anybody is logged in (verify_jwt off in config.toml); the database function it calls takes only the
  * service key.

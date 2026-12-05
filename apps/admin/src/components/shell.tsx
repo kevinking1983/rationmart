@@ -44,7 +44,11 @@ const CONSOLE_NAV: NavGroup[] = [
       ["/inventory/registers", "Registers"],
       ["/inventory/levels", "Low-stock levels"],
       ["/inventory/default-lists", "Default lists"],
+      // b2bprice build (0174): the wholesale shops' prices from government sources, the moves waiting, the backup line.
+      ["/inventory/b2b-prices", "B2B prices"],
       ["/stock", "Stock register"],
+      // transfer build (0172): transfer sheets on the way, confirmed by the receiving store.
+      ["/stock/transfers", "Transfers"],
       ["/stock/batches", "Batches and expiry"],
       ["/stock/checks", "Stock checks"],
       ["/products", "Products"],
@@ -86,6 +90,8 @@ const CONSOLE_NAV: NavGroup[] = [
       // morning build (0144): morning deliveries' bookings and tomorrow's pick list.
       ["/ops/morning", "Morning deliveries"],
       ["/ops/morning/pick-list", "Morning pick list"],
+      // standing build (0173): every standing order and the coming 8 weeks.
+      ["/ops/standing", "Standing orders"],
     ],
   },
 ];
@@ -111,10 +117,12 @@ const STAFF_NAV: NavGroup[] = [
       ["/ops/morning/pick-list", "Morning pick list"],
       // freshness build (0130): store staff throw out spoiled or expired stock at their locations.
       ["/inventory/throw-out", "Throw out"],
+      // transfer build (0172): store staff confirm what arrived on a transfer sheet, line by line.
+      ["/stock/transfers", "Transfers"],
     ],
   },
 ];
-const STAFF_PATHS = /^\/($|orders(\/|$)|ops\/|store-support(\/|$)|assistant$|inventory\/throw-out$)/;
+const STAFF_PATHS = /^\/($|orders(\/|$)|ops\/|store-support(\/|$)|assistant$|inventory\/throw-out$|stock\/transfers$)/;
 
 /** Admins also work the Support desk and decide the refunds that need a second person. */
 const ADMIN_NAV: NavGroup[] = [
@@ -209,6 +217,8 @@ const PARTNER_NAV: NavGroup[] = [
       ["/partner/dashboard", "Dashboard"],
       ["/partner", "Orders"],
       ["/partner/photo-orders", "Photo orders"],
+      // standing build (0173): the shop's standing orders and the coming 8 weeks.
+      ["/partner/standing", "Standing orders"],
     ],
   },
   {

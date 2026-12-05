@@ -93,7 +93,7 @@ Razorpay is the backup gateway and is Off today (Cashfree is the main one).
 1. Nothing to set by hand. Every start of a system stores the functions address and the service key in Vault
    (`public.set_notify_config`), serves the edge functions (no deploy step) and schedules the timed jobs again
    (`schedule_background_jobs`, `schedule_delivery_jobs`, the clean-up of the jobs' history and the rest).
-2. Check the jobs: `select jobname, schedule, active from cron.job order by jobname;`. Expect 22 (times in UTC;
+2. Check the jobs: `select jobname, schedule, active from cron.job order by jobname;`. Expect 23 (times in UTC;
    India is 5:30 ahead):
 
    | Every | Jobs |
@@ -101,7 +101,7 @@ Razorpay is the backup gateway and is Off today (Cashfree is the main one).
    | minute | `ration-rider-offers`, `ration-rider-assign`, `ration-order-wait`, `ration-store-ops`, `ration-home-packages`, `ration-catalog-purge`, `ration-waitlist-sms` |
    | 5 minutes | `ration-payments-worker`, `ration-expire-proposals`, `ration-morning-jobs`, `ration-b2b-jobs` |
    | 10 minutes | `ration-expire-unpaid`, `ration-notifier`, `ration-two-day-plan` |
-   | hour | `ration-account-deletions` (minute 23) |
+   | hour | `ration-account-deletions` (minute 23), `ration-b2b-prices` (minute 13; does nothing while the automatic B2B prices are Off) |
    | day | `ration-housekeeping` (03:17), `ration-stock-levels` (20:37), `ration-analytics-nightly` (20:07), `ration-discover-nightly` (20:52), `ration-cron-history` (21:41, keeps 14 days of the jobs' run history) |
    | week (Sunday) | `ration-shelf-guide-weekly` and `ration-speed-weekly` (21:47) |
 
@@ -1290,3 +1290,28 @@ Settings > Price guard limits, staffing and price areas changes the numbers.
 
 CI: `supabase/tests/prices.sql`, `ai-assist/price_rules_test.ts`, `ai-assist/market_prices_test.ts`
 (against saved sample responses in `ai-assist/samples/`, laid out as the sources publish them).
+
+**4. Automatic B2B prices (b2bprice build, 0174; a fixed rule, not AI).** Console > Settings > Prices and money >
+**Automatic B2B prices**: On / Off (Off by default; Off freezes every B2B price as it is, and only a person changes
+it), how often the sources are read (every hour by default) and the move held for a person (30% by default); one
+formula per group (the source: Agmarknet mandi price or DCA retail price; the margin % on its price per kg or litre;
+the rounding). Starting groups: vegetables at the mandi price + 25%, staples at the retail price + 0%, both to the
+rupee. While On, the timed job `ration-b2b-prices` (hourly, minute 13) starts the `b2b-prices` function, which reads
+the same two sources as Market prices above (the same addresses, still **unverified**: check both once) for every
+price area that has a wholesale shop with an automatic item, and the database applies the rule:
+- automatic items: a wholesale shop's listed loose or unbranded item whose name and size match a commodity of a group
+  (as Market prices matches them); every other B2B item is on the **backup line**, priced by hand (Console >
+  Inventory > B2B prices > Backup line);
+- never above MRP (capped), never below the last cost (raised to it); an item whose cost is above its MRP is held;
+- a move of more than the setting in one fetch is held: **Accept**, **Reject** (the old price stays) or **Type the
+  price** (for that moment only; the next fetch carries on from it, checked against it). A newer fetch replaces a
+  held move;
+- a source that has not updated: the last price stays (also one a person typed), shown with the source's date;
+- every change is in `price_changes` with `rule = 'b2b_auto_prices'` (no person) or under the person, with the held
+  move (`b2b_hold_id`). The page credits the sources (Government Open Data License - India).
+The data.gov.in key is the same `DATA_GOV_IN_API_KEY` as above, typed by the owner into the server's settings file
+(never in a chat, the code or the docs). The page shows only whether the last run had it (Present / Missing).
+**Read the sources now** asks for one run whether the switch is On or Off (Off: the rates are kept, no price
+changes). Check a run: `select * from public.b2b_price_runs order by asked_at desc limit 5;`. CI:
+`supabase/tests/b2bprice.sql` (practice source prices: a >30% jump, a stale source, a price over MRP and one below
+cost), `b2b-prices/run.test.ts`.

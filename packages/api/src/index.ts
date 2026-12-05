@@ -16,6 +16,8 @@ export * from "./prices";
 export * from "./stores";
 export * from "./storeControl";
 export * from "./addresses";
+// checkout build (0176, point 127): the delivery note and tiles kept with the address.
+export * from "./deliveryNotes";
 export * from "./coupons";
 export * from "./orders";
 /** "Buy again": what the customer ordered before, at today's price and stock (0083). */
@@ -121,3 +123,8 @@ export * from "./b2bHome";
 export * from "./checkoutReady";
 // b2bbill build (0155): the GST tax invoice of a B2B order (download, the shop's invoice details).
 export * from "./taxInvoice";
+// cash build (0171): rider cash confirmed at every hand (the rider's confirmation, the store's handing to the admin,
+// the cash alerts' words, pausing a rider above the limit, Settings > Cash).
+export * from "./cash";
+// standing build (0173): standing orders seen ahead (the Console's and the partner's board) and the on/off switch.
+export * from "./standingBoard";

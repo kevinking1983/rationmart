@@ -4,7 +4,7 @@ import { DEFAULT_PREFERENCES } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 
-import { SubstitutionChoice } from "@/components/preferences/SubstitutionChoice";
+import { RunsOut } from "@/components/preferences/RunsOut";
 import { PageHead } from "@/components/account/parts";
 import { Button, Card, Spinner } from "@/components/ui";
 import { preferencesApi, queryKeys } from "@/lib/api";
@@ -37,24 +37,18 @@ export default function MemoryPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-4 py-6">
       <PageHead title="What RationMart remembers" sub="These are the only things RationMart keeps about how you shop. Change or delete them any time." back="/account" />
-      <Card>
-        <SubstitutionChoice title="If an item in your order runs out" />
-        <div className="mt-4 flex flex-wrap items-center gap-3 text-body">
-          <label htmlFor="limit" className="font-semibold">Price limit for a replacement</label>
-          <select id="limit" value={current.max_price_increase_pct} onChange={(e) => save.mutate({ ...current, max_price_increase_pct: Number(e.target.value) })} className="h-9 rounded-lg border border-line bg-card px-2 text-ink">
-            {[0, 5, 10, 15, 20, 30, 50].map((n) => <option key={n} value={n}>{n === 0 ? "Not more than the item" : `Up to ${n} % more`}</option>)}
-          </select>
-          <label className="flex items-center gap-2"><input type="checkbox" className="h-4 w-4 accent-primary" checked={current.same_brand_only} onChange={(e) => save.mutate({ ...current, same_brand_only: e.target.checked })} />Same brand only</label>
-        </div>
-      </Card>
-      <Card>
-        <h2 className="text-card-title font-extrabold">Items never to replace</h2>
-        {m?.never_substitute.length ? (
+      {/* checkout build (0176, point 135): no choice any more; the store always calls first. */}
+      <Card><RunsOut /></Card>
+      {/* Kept from the old choice, shown only while some remain, so they can be removed. */}
+      {m?.never_substitute.length ? (
+        <Card>
+          <h2 className="text-card-title font-extrabold">Items never to replace</h2>
+          <p className="mt-1 text-caption text-muted">Saved before: the store now calls you before replacing anything.</p>
           <ul className="mt-2 divide-y divide-line-soft text-body">
             {m.never_substitute.map((p) => <li key={p.product_id} className="flex items-center justify-between py-2"><span>{p.name} <span className="text-muted">· {p.unit_label}</span></span><button className="text-caption text-danger-ink" onClick={() => unpin.mutate(p.product_id)}>Remove</button></li>)}
           </ul>
-        ) : <p className="mt-1 text-body text-muted">None. On a product page, tick &quot;Never replace this item&quot;.</p>}
-      </Card>
+        </Card>
+      ) : null}
       <Card>
         <h2 className="text-card-title font-extrabold">Suggest together</h2>
         {m?.pairings?.length ? (

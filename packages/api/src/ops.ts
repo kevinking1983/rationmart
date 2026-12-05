@@ -14,7 +14,7 @@ export * from "./opsRules";
  * batch to take first, the next stop, today's cash) in fixed sentences (opsPhrases.ts). The AI only
  * reads a spoken or typed command; the app then shows a card, the person confirms, and the normal
  * function runs as them. Substitutes and stock checks are suggestions labelled AI with Accept / Edit
- * / Reject; Accept runs staff_substitute_item or create_store_ticket as the packer, then decide().
+ * / Reject; Accept runs staff_packing_out_of_stock (after the call, 0176) or create_store_ticket as the packer, then decide().
  */
 
 export interface PickBatch {
@@ -220,7 +220,8 @@ export const describeOpsError = (e: unknown): string => {
     AI_TOO_FAST: "Too many requests at once. Wait a moment.",
   };
   const key = Object.keys(map).find((k) => m.startsWith(k));
-  if (m.startsWith("CUSTOMER_CHOICE:")) return `Not within the customer's choice: ${m.slice(16)}. Tick "The customer agreed on the phone" after calling them.`;
+  // checkout build (0176): no swap without a call; the call is recorded with "The customer said".
+  if (m.startsWith("CUSTOMER_CHOICE:")) return "Call the customer first, then record what they said.";
   if (m.startsWith("OUT_OF_STOCK:")) return `Not enough of ${m.slice(13)} in stock.`;
   // At the door (0073): arrival, the wait and the calls before "customer not answering".
   return key ? map[key] : describeDoorError(m);

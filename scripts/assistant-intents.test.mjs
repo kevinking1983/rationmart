@@ -298,9 +298,10 @@ test("confirm cards: coupon, address, substitution, language, rating, pairing, c
   const home = I.chooseIn(x.r.card, 0);
   assert.equal(home.edited, true);
   assert.equal(home.change.address.id, "a1");
-  x = await run("substitution_preference", { substitution: "replace_similar" });
-  assert.equal(x.r.card.rows[0], "When an item is out of stock at packing: replace it with a similar item. Save this?");
-  assert.deepEqual(x.done, [["savePreferences", { substitution_mode: "replace_similar", max_price_increase_pct: 10, same_brand_only: false, personal_suggestions: true }]]);
+  // checkout build (0176, point 135): no choice to save any more; the assistant says the store calls first.
+  const sub = await I.resolve("en", read("substitution_preference", [], { substitution: "replace_similar" }), "r", data);
+  assert.equal(sub.card.kind, "info");
+  assert.match(sub.card.rows[0], /^If an item runs out while packing, the store calls you first/);
   // English only until the language upgrade (OFFERED_LANGUAGES, 25 Nov 2026): another language is not
   // offered (the assistant did not understand), and the choices list English alone.
   const other = await I.resolve("en", read("change_language", [], { language: "ta" }), "r", data);

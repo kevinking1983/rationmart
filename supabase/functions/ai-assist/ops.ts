@@ -14,10 +14,10 @@
  * rider_advance_order, rider_complete_delivery...), and the decision is recorded with ai_decide.
  *
  * Substitutes and stock checks are suggestions a person decides on, recorded (kept) even though
- * fixed rules make them: the options come from substitution_options (the customer's choice, as
- * before, then similar items in stock that need the customer's agreement on the phone), and a
+ * fixed rules make them: the options come from substitution_options (linked items, then similar
+ * items in stock; each only with the customer's yes on the call, 0176), and a
  * stock check compares the packer's count with what RATION expects on the shelf. Accept runs
- * staff_substitute_item or create_store_ticket as the packer; stock never changes from here.
+ * staff_packing_out_of_stock or create_store_ticket as the packer; stock never changes from here.
  */
 import { HttpError } from "../_shared/http.ts";
 import { languageOf } from "./order.ts";
@@ -82,16 +82,19 @@ type PickLine = {
   unit_label: string; quantity: number; item_code: string | null; bin: string | null; in_stock: number; reserved: number; packed_elsewhere: number; expected_on_shelf: number;
 };
 
-/** Substitutes for an item that is out: the customer's choice first, then similar items in stock (phone agreement needed). */
+/**
+ * Substitutes for an item that is out: linked pack sizes and brands first, then similar items in stock.
+ * checkout build (0176, point 135): every one needs the customer's yes on the call; the packer records
+ * what they said (staff_packing_out_of_stock), never a swap without a call.
+ */
 const substitutes = async ({ call, body }: ShopCtx): Promise<Outcome> => {
   const itemId = idOf(body.order_item_id);
   if (!itemId) throw new HttpError(400, "BAD_REQUEST");
   const options = await call<SubOption[]>("substitution_options", { p_order_item_id: itemId });
   const suggestions = options.slice(0, 6).map((o) => ({
     product_id: o.product_id, item_code: o.item_code, name: o.name, unit_label: o.unit_label, unit_price: o.unit_price, available: o.available, kind: o.kind,
-    // Within the customer's choice: Accept replaces it. Otherwise only after a call where the customer agrees.
-    needs_call: !o.allowed,
-    why: o.allowed ? (o.kind === "pack_size" ? "Another pack size, within the customer's choice" : "Within the customer's choice") : o.why,
+    needs_call: true,
+    why: o.why ?? (o.kind === "pack_size" ? "Another pack size: only if the customer agrees on the call" : "Only if the customer agrees on the call"),
   }));
   return {
     subjectType: "substitution",

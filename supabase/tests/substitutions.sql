@@ -1,5 +1,6 @@
--- Runs after the other tests. Product links, customers' substitution choices, staff substitutions
--- within those limits, and the customer's own view of what RATION remembers.
+-- Runs after the other tests. Product links, staff substitutions, and the customer's own view of what
+-- RATION remembers. checkout build (0176, point 135): the customer's old choice no longer counts and no
+-- item is swapped without a call (the call itself: checkout-notes-calls.sql).
 \set ON_ERROR_STOP on
 do $$
 declare
@@ -27,29 +28,29 @@ begin
   perform public.staff_record_stock(v_store, v_alt, 'intake', 20, 'test');
   update public.inventory set price_override = v_milk_price, listed = true where store_id = v_store and product_id = v_alt;
 
-  -- The customer's choice: replace with a similar item, up to 10 % more
+  -- An old choice still saved (replace with a similar item, up to 10 % more) is not copied any more
   insert into public.customer_preferences (user_id, substitution_mode, max_price_increase_pct) values (v_user, 'replace_similar', 10)
   on conflict (user_id) do update set substitution_mode = 'replace_similar', max_price_increase_pct = 10, same_brand_only = false;
   v_order := (public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_milk, 'quantity', 2)), 'cod')->>'order_id')::uuid;
-  if (select substitution_pref->>'mode' from public.orders where id = v_order) <> 'replace_similar' then raise exception 'choice not kept on the order'; end if;
+  if (select substitution_pref->>'mode' from public.orders where id = v_order) <> 'call_me' then raise exception 'a new order is always call me (0176)'; end if;
   v_line := (select id from public.order_items where order_id = v_order);
-  if not (select allowed from public.substitution_options(v_line) o where o.product_id = v_alt) then raise exception 'the equivalent should be allowed'; end if;
+  if not (select allowed from public.substitution_options(v_line) o where o.product_id = v_alt) then raise exception 'the equivalent should be offered first'; end if;
 
-  v_res := public.staff_substitute_item(v_line, v_alt);
+  v_res := public.staff_substitute_item(v_line, v_alt, true);
   if (select quantity::text || '/' || change from public.order_items where id = v_line) <> '0/removed'
      or (select quantity from public.order_items where order_id = v_order and substitute_for = v_line and product_id = v_alt) <> 2
      or (select subtotal from public.orders where id = v_order) <> v_milk_price * 2 then
     raise exception 'substitution not made: %', v_res;
   end if;
-  if not exists (select 1 from public.substitution_events where order_id = v_order and substitute_product_id = v_alt and mode = 'replace_similar') then raise exception 'substitution not logged'; end if;
+  if not exists (select 1 from public.substitution_events where order_id = v_order and substitute_product_id = v_alt and mode = 'call_me' and agreed_by_call) then raise exception 'substitution not logged'; end if;
   begin
-    perform public.staff_substitute_item(v_line, v_alt);
+    perform public.staff_substitute_item(v_line, v_alt, true);
     raise exception 'expected INVALID_TRANSITION';
   exception when others then
     if sqlerrm <> 'INVALID_TRANSITION' then raise; end if;
   end;
 
-  -- "Call me": not without the customer's agreement; "never replace": not allowed at all
+  -- Not without the customer's agreement on the call (0176: whatever the old choice)
   update public.customer_preferences set substitution_mode = 'call_me' where user_id = v_user;
   v_order := (public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_milk, 'quantity', 1)), 'cod')->>'order_id')::uuid;
   v_line := (select id from public.order_items where order_id = v_order);
@@ -57,16 +58,13 @@ begin
     perform public.staff_substitute_item(v_line, v_alt);
     raise exception 'expected CUSTOMER_CHOICE';
   exception when others then
-    if sqlerrm not like 'CUSTOMER_CHOICE:%' then raise; end if;
+    if sqlerrm <> 'CUSTOMER_CHOICE:Call the customer first' then raise; end if;
   end;
   perform public.staff_substitute_item(v_line, v_alt, true);
   if not exists (select 1 from public.substitution_events where order_id = v_order and agreed_by_call) then raise exception 'agreed substitution not logged'; end if;
+  -- An old "never replace" mark stays in What RATION remembers (the customer can remove it).
   insert into public.customer_product_prefs (user_id, product_id) values (v_user, v_milk);
   update public.customer_preferences set substitution_mode = 'replace_similar' where user_id = v_user;
-  v_order := (public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_milk, 'quantity', 1)), 'cod')->>'order_id')::uuid;
-  if (select allowed from public.substitution_options((select id from public.order_items where order_id = v_order)) o where o.product_id = v_alt) then
-    raise exception 'never-replace should block substitution';
-  end if;
 
   -- What RATION remembers: the customer sees and deletes it
   perform set_config('request.jwt.claim.sub', v_user::text, true);

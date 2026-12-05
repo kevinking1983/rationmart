@@ -304,6 +304,10 @@ test("every start switches on the database's timetable: refunds, unpaid-order sw
   assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_speed_jobs\(\);/);
   // checkout build (0156): the riders for waiting orders, every minute (the retry and the no-rider alert).
   assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_rider_assign_job\(\);/);
+  // b2bprice build (0174): the automatic B2B prices, hourly (it does nothing while the owner's switch is Off).
+  assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_b2b_prices_job\(\);/);
+  // cash build (0171): the cash alerts, every 10 minutes.
+  assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_cash_checks_job\(\);/);
 });
 
 // runner build (0164): the two-day plan, the morning jobs and the B2B jobs were scheduled only by their
@@ -316,9 +320,10 @@ test("every timed job a migration schedules is scheduled again at every start, b
   for (const f of files) {
     const text = fs.readFileSync(path.join(dir, f), "utf8");
     for (const m of text.matchAll(/cron\.schedule\(\s*'([^']+)'/g)) jobs.add(m[1]);
-    for (const m of text.matchAll(/create or replace function public\.(schedule_[a-z_]+)\(\)[\s\S]*?\n\$\$;/g)) latest[m[1]] = m[0];
+    // (b2bprice, 0174: names may hold digits, schedule_b2b_prices_job.)
+    for (const m of text.matchAll(/create or replace function public\.(schedule_[a-z0-9_]+)\(\)[\s\S]*?\n\$\$;/g)) latest[m[1]] = m[0];
   }
-  const called = [...SCHEDULE_JOBS_SQL.matchAll(/select public\.(schedule_[a-z_]+)\(\);/g)].map((m) => m[1]);
+  const called = [...SCHEDULE_JOBS_SQL.matchAll(/select public\.(schedule_[a-z0-9_]+)\(\);/g)].map((m) => m[1]);
   for (const fn of called) assert.ok(latest[fn], `${fn} is defined in a migration`);
   const atStart = new Set(called.flatMap((fn) => [...latest[fn].matchAll(/cron\.schedule\(\s*'([^']+)'/g)].map((m) => m[1])));
   const missing = [...jobs].filter((j) => !atStart.has(j));

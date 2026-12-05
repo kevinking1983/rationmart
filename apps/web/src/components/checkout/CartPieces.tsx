@@ -219,7 +219,14 @@ export function Coupons({ coupons, applied, error, onApply, onRemove, onCode }: 
 
 export { INSTRUCTIONS, orderNote, type Instruction } from "./checkoutRules";
 
-export function DeliveryInstructions({ ticked, onToggle, typed, onType }: { ticked: readonly Instruction[]; onToggle: (i: Instruction) => void; typed: string; onType: (t: string) => void }) {
+/**
+ * The delivery instructions. checkout build (0176, point 127): `save` with a saved address: the note
+ * and tiles came from it (fromAddress), and "Save for next time at this address" when they differ.
+ */
+export function DeliveryInstructions({ ticked, onToggle, typed, onType, save }: {
+  ticked: readonly Instruction[]; onToggle: (i: Instruction) => void; typed: string; onType: (t: string) => void;
+  save?: { fromAddress: boolean; show: boolean; on: boolean; onChange: (on: boolean) => void };
+}) {
   return (
     <section className={`${box} p-4`} aria-labelledby="instructions">
       <h2 id="instructions" className="text-section font-extrabold">Delivery instructions</h2>
@@ -238,6 +245,13 @@ export function DeliveryInstructions({ ticked, onToggle, typed, onType }: { tick
       <div className="mt-3">
         <TextField name="note" aria-label="Anything else for the delivery partner" placeholder="Anything else? e.g. Second floor, blue gate" value={typed} onChange={(e) => onType(e.target.value)} maxLength={160} />
       </div>
+      {save?.fromAddress ? <p className="mt-2 text-caption text-muted">Saved with this address. Change them here for this order.</p> : null}
+      {save?.show ? (
+        <label className="mt-2 flex cursor-pointer items-center gap-2 text-caption text-ink">
+          <input type="checkbox" className="h-4 w-4 accent-primary" checked={save.on} onChange={(e) => save.onChange(e.target.checked)} />
+          Save for next time at this address
+        </label>
+      ) : null}
     </section>
   );
 }
@@ -284,7 +298,7 @@ export function RefundsNote() {
       <h2 id="refunds" className="text-card-title font-extrabold">Cancelling and refunds</h2>
       <p className="mt-1 text-caption text-muted">
         Your order goes to the store to be packed as soon as you place it, so it can&apos;t be cancelled. If the store doesn&apos;t accept it in time, you can cancel it on the order page for a full refund.
-        Something missing or not fresh? Open the order and choose Get help with this order. Refunds go back to how you paid.
+        If something runs out while packing, the store calls you first. Something missing or not fresh? Open the order and choose Get help with this order. Refunds go back to how you paid.
       </p>
     </section>
   );

@@ -14,14 +14,14 @@ Read from the code of `/home/user/sunproj` (main checkout, 28 Nov 2026). Paths a
 | Console · Orders · At the door | `/orders/door` | 6 | 5 | 1 | 0 |
 | Console · Orders · Check items log | `/orders/checks` | 0 | 2 | 3 | 0 |
 | Console · Ops · Photo orders | `/ops/photo-orders` | 16 | 2 | 12 | 0 |
-| Console · Ops · Cash and UPI | `/ops/cash` | 2 | 0 | 4 | 0 |
+| Console · Ops · Cash and UPI | `/ops/cash` | 9 | 1 | 10 | 0 |
 | Console · Ops · Packing | `/ops/packing` | 0 | 2 | 0 | 0 |
 | Console · Ops · 2-day plan | `/ops/two-day` | 2 | 4 | 4 | 0 |
 | Console · Ops · 2-day slots | `/ops/two-day/calendar` | 1 | 5 | 2 | 0 |
 | Console · Ops · Shelf guide | `/ops/shelves` | 7 | 2 | 16 | 2 |
 | Console · Riders · Riders and tabs | `/riders` | 12 | 8 | 21 | 2 |
 | Console · Riders · Roster (2 day) | `/riders/roster` | 5 | 2 | 4 | 0 |
-| Console · Riders · Delivery rules | `/riders/rules` | 16 | 6 | 52 | 0 |
+| Console · Riders · Delivery rules | `/riders/rules` | 20 | 6 | 56 | 0 |
 | Console · Reports · Control room | `/control-room` | 0 | 3 | 0 | 0 |
 | Console · Store support · Tickets | `/store-support` | 0 | 3 | 0 | 0 |
 | Console · Store support · Ticket | `/store-support/[id]` | 1 | 2 | 2 | 0 |
@@ -44,6 +44,7 @@ Drawn on every mockup (menu and header) and, for the banners, once on the Dashbo
 
 - **Admin (“View as: Admin”):** untitled group: Dashboard, Orders, Failed deliveries, At the door, Check items log, Inventory, Registers, Low-stock levels, Default lists, Stock register, Batches and expiry, Stock checks, Products, To review, Sizes, Loose stock leeway, Product links, Product requests, Categories, Dishes, Festivals, Coupons, Banners, Stores, Store open/close and busy log, Shop clawbacks, Sections, People, Wallet credit, Account deletions, Riders and tabs, Roster (2 day), Delivery rules · **Ops:** Photo orders, Cash and UPI, Packing, 2-day plan, 2-day slots, Shelf guide · **Buying:** Reorder suggestions, Purchase orders, Suppliers, Supplier claims, Supplier scorecard · **Reports:** Control room, Profit by location, Stock health, Unmet customer demand, Usage and returning customers, Payments, Login codes, Ask your data (AI), Assistant (AI), Forecast (AI), Alerts (AI) · **Admin:** Company, AI features, AI scorecard, AI reports, Words, plan and freshness, Settings, Settings changes · **Support:** Inbox, New ticket, Approvals (gold badge with the number waiting), Agents. In Console 2 the Owner and Books groups come before Admin.
 - **New links, 3 Dec 2026 set (mock31):** Main › **Morning page** (first; admins land on it), Main › **Area waitlist** (after Sections), Ops › **Morning deliveries**, Ops › **Morning pick list** (both also for store staff, their stores), Reports › **Store scorecard**, Reports › **What-if**, Admin › **Notifications**, Admin › **Pricing and margins**. Details: `next-pause-3dec.md`.
+- **5 Dec 2026, standing build:** new link Ops › **Standing orders** (0173, admins). Details: `standing-5dec.md`.
 - **4 Dec 2026 build:** new link Reports › **Speed** (0152). A folded group now shows its title and **Show N ›**; open, its links are a list with **Show less**; the page's group always open; an opened group stays open in that browser; Console 2's Owner and Books stay open (0150). New banner for admins when a catalogue refresh is late (0152); the ringer also rings "No rider yet" (0156). Details: `built-4dec.md`.
 - **Store staff:** Dashboard, Orders, Photo orders, Cash and UPI, Store support, Assistant (AI), Packing, 2-day plan, 2-day slots, Shelf guide. (They may also open any /orders/… address and /ops/…, /store-support/…, /assistant.)
 - **Support agent:** Inbox, New ticket, Orders (= /orders/history), At the door, Assistant (AI). (They may also open any /orders/[id] address.)
@@ -84,7 +85,7 @@ Drawn on every mockup (menu and header) and, for the banners, once on the Dashbo
 2. Console 2 owner banner (owner only).
 3. Six number tiles: Active orders (mint when any), Orders today, Revenue today, Delivered today, Low stock lines (cream when any; 5 or fewer left), Customers. Skeletons while loading. Refreshes every 30 s.
 4. Failed deliveries today line (when the figures include it): count, value served with no income; link for admins.
-5. Alerts card (admins and store staff, only while alerts are open): login-code alerts (admins), road-map engine off, cold items waiting (order links), low-stock items (name, size, store code, left, level). Each closes itself; Seen marks it read.
+5. Alerts card (admins and store staff, only while alerts are open): login-code alerts (admins), road-map engine off, cold items waiting (order links), low-stock items (name, size, store code, left, level). Each closes itself; Seen marks it read. Cash (cash build, 0171; admins): a handover not done or not confirmed in time (rider to store, store to admin), a rider above the cash limit, a store above its alert amount; a “Cash and UPI” link; Seen on each.
 6. Live orders card: the 8 newest active orders (order number, status, items · address, total, time). Refreshes every 15 s. Empty state.
 
 **Buttons (4):**
@@ -146,20 +147,20 @@ Drawn on every mockup (menu and header) and, for the banners, once on the Dashbo
 - **Files:** app/orders/[id]/page.tsx; components/packer-assistant.tsx, check-items.tsx, substitute.tsx, order-bill.tsx, order-notes.tsx, door.tsx (OrderDoorCard), riders-app.tsx (OrderRetripCard), home-rows.tsx (OrderFeedbackCard), order-receiver.tsx; Console 2: ExtensionOrderPanel
 - **Who opens it:** Store staff and admins act; support agents read (Notes and rating for them too). Partners: no.
 - **Mockup drawn for:** store staff (the staff menu)
-- **Counts:** 30 buttons · 5 links · 16 inputs · 2 tabs
+- **Counts:** 35 buttons · 5 links · 14 inputs · 2 tabs
 
 **Sections, in order (as drawn):**
 
 1. Page head: crumb link Orders, title “Order #…”, tags: status, Failed delivery (when), For someone else / For their family (when), Placed date.
 2. Failed-delivery banner (when): reason, goods, approved time, value, money given back, ticket link, note.
 3. Packer assistant (AI, while packing, staff, feature on): progress line, pick list (rack, name, size × qty, weigh tag, batch to take first, near expiry), command box, heard line (AI badge when the AI read it), message, confirm card, Substitutes (AI) and Stock check (AI) suggestions.
-4. Items: each line with rack (packing), cold tag (“pick last”), weigh tag (loose), Can’t find / Out of stock?, ticket-change pill, line total; substitute panel under a line; “changed through a ticket” box with Original order; customer’s substitution choice.
+4. Items: each line with rack (packing), cold tag (“pick last”), weigh tag (loose), Can’t find / Out of stock?, ticket-change pill, line total; call panel under a line (out of stock while packing: call the customer, record what they said; checkout build, 0176); “changed through a ticket” box with Original order; the packing hint (the store calls the customer first, no swap without a call).
 5. Check items (staff, when required or B2B): mode, camera, scan box, items without barcode, answer line, each line with checked/qty, cold bag tick, short pick, recount.
 6. Bill (as the customer sees it): header, items, charges, total, savings, payment, refunds and credits, GST by rate, notes, seller.
 7. Timeline: each status with time and note.
 8. Right column: Who receives it / Customer (receiver block, customer page link for admins, phones, address, note) · Notes (private) · Customer’s rating (delivered) · Actions (staff) · At the door · Re-trip for a heavy load · Console 2 Owner card.
 
-**Buttons (30):**
+**Buttons (35):**
 
 1. “Undo”: pick list: Picked / Undo ticks the line on this device *(shown when: packer)*
 2. “Toor Dal”: pick list line: reads that item aloud (goTo) *(shown when: packer)*
@@ -168,16 +169,21 @@ Drawn on every mockup (menu and header) and, for the banners, once on the Dashbo
 5. “Read item”: reads the current item aloud *(shown when: packer)*
 6. “Yes”: confirm card: runs the normal action as the packer and records the decision *(shown when: after a command that changes something)*
 7. “No”: confirm card: cancels (recorded as rejected) *(shown when: confirm card)*
-8. “Reject all”: Substitutes (AI): none taken *(shown when: after out of stock)*
-9. “Accept”: Substitutes (AI): replaces with the first suggestion through the normal substitution *(shown when: Substitutes)*
-10. “Use this instead”: Substitutes (AI): replaces with another suggestion (recorded as edited) *(shown when: Substitutes, 2nd+ option)*
+8. “Close”: Substitutes (AI): closes them, nothing recorded (the suggestion recorded as rejected) *(shown when: after out of stock)*
+9. “Accept: they chose this”: Substitutes (AI): the customer chose the first suggestion on the call; asks “Record it” / “Back”, then records the call (staff_packing_out_of_stock) as the packer *(shown when: Substitutes)*
+10. “They chose this instead”: Substitutes (AI): another suggestion chosen on the call (recorded as edited) *(shown when: Substitutes, 2nd+ option)*
+10a. “Refunded” / “No answer”: Substitutes (AI): the customer wants their money back / did not answer: the item is left out and refunded (suggestion rejected) *(shown when: Substitutes)*
 11. “Accept: send to store support”: Stock check (AI): opens the store ticket “Stock shown is wrong” as the packer (“Send edited” when changed) *(shown when: a count that differs)*
 12. “Reject”: Stock check (AI): no ticket *(shown when: Stock check)*
 13. “Can't find”: asks to confirm, reports the item to Stock checks (stock unchanged); then “Reported” *(shown when: packing, staff)*
-14. “Out of stock?”: opens the substitute panel under the line *(shown when: packing, staff, line not already substituted)*
-15. “Replace”: substitute panel: replaces with a linked item in stock (disabled outside the customer’s choice unless agreed) *(shown when: substitute panel)*
-16. “Record short pick”: substitute panel: records how many were found; prepaid difference refunded *(shown when: substitute panel)*
-17. “Close”: closes the substitute panel *(shown when: substitute panel)*
+14. “Out of stock?”: opens the call panel under the line (step 1: call the customer, the phone is a tel: link; step 2: record what they said) *(shown when: packing, staff, line not already substituted)*
+15. “Replace with this”: call panel: the customer chose this item in stock on the call *(shown when: call panel, an item to offer)*
+15a. “Refunded”: call panel: the customer wants their money back *(shown when: call panel)*
+15b. “No answer”: call panel: left out and refunded *(shown when: call panel)*
+15c. “Record it”: call panel: records the answer picked, logged under the executive: flags the item for a recount (Stock checks), replaces it (staff_substitute_item) or leaves it out (staff_short_pick, a prepaid order’s money back at once) *(shown when: an answer picked)*
+15d. “Back”: call panel: picks another answer *(shown when: an answer picked)*
+16. “Record short pick”: call panel: only some on the shelf: records how many were found (1 to one less than ordered); prepaid difference refunded *(shown when: call panel, more than one ordered)*
+17. “Close”: closes the call panel *(shown when: call panel)*
 18. “Original order”: shows/hides the order as placed (“Hide”) *(shown when: a ticket changed the order)*
 19. “Use the camera”: opens the camera scanner (“Hide camera”) *(shown when: check items, browser reads barcodes)*
 20. “Check”: checks the scanned/typed code *(shown when: check items)*
@@ -200,15 +206,13 @@ Drawn on every mockup (menu and header) and, for the banners, once on the Dashbo
 4. “map”: door event → map at that point *(shown when: event has a location)*
 5. “Dues”: penalty line → /orders/door *(shown when: a penalty exists)*
 
-**Inputs (fields, selects, checkboxes, radios, text areas, files) (16):**
+**Inputs (fields, selects, checkboxes, radios, text areas, files) (14):**
 
 1. “English”: packer language select *(shown when: more than one language offered (hidden today: English only))*
 2. “Speak”: packer: read aloud on/off (checkbox) *(shown when: packer)*
 3. “only 2 here”: packer command box (placeholder “Type or say a command”) *(shown when: packer)*
-4. “The customer agreed on the phone”: Substitutes (AI): allows a choice outside the customer’s rule *(shown when: Substitutes)*
 5. “Packer counted 2”: Stock check (AI): the ticket text, editable *(shown when: Stock check)*
-6. “The customer agreed on the phone”: substitute panel: allows Replace outside the choice *(shown when: substitute panel)*
-7. “No replacement: found”: substitute panel: how many were found *(shown when: substitute panel)*
+7. “How many … were found”: call panel: only some on the shelf: how many were found *(shown when: call panel, more than one ordered)*
 8. “Barcode or item code”: scan box (scanner types + Enter) *(shown when: check items)*
 9. “Count”: units counted *(shown when: count mode)*
 10. “Items without a barcode”: select of lines without barcode *(shown when: lines without barcode)*
@@ -438,10 +442,10 @@ Drawn on every mockup (menu and header) and, for the banners, once on the Dashbo
 ## Console · Ops · Cash and UPI
 
 - **Route:** `/ops/cash`  ·  **Mockup:** `Ops-Cash.dc.html`
-- **Files:** app/ops/cash/page.tsx
+- **Files:** app/ops/cash/page.tsx; components/cash.tsx (cash build, 0171)
 - **Who opens it:** Store staff (their locations), admins.
 - **Mockup drawn for:** store staff (the staff menu)
-- **Counts:** 2 buttons · 0 links · 4 inputs · 0 tabs
+- **Counts:** 9 buttons · 1 links · 10 inputs · 0 tabs
 
 **Sections, in order (as drawn):**
 
@@ -450,17 +454,41 @@ Drawn on every mockup (menu and header) and, for the banners, once on the Dashbo
 3. “Handover recorded” message.
 4. Table per rider: Rider (+ phone), Orders, Cash, UPI, Handed over, Still due (colour), action; an open row shows the handover form; Total row. Empty state.
 
-**Buttons (2):**
+New (cash build, 0171, review point 128; not in the mockup):
+
+5. “Needs a look” (admins, only when there is something): handovers the rider answered differently (“Doesn't match”: the store's amount and store against the rider's, with the rider's note), each with Mark checked; and handovers not confirmed by the rider yet (red when older than the rider's handover time). Nothing changes by itself.
+6. On each handover in the rider's day list: the rider's answer as a badge (Waiting for the rider / Confirmed by the rider / Doesn't match), with the rider's amount and note, and the check note when an admin marked it checked.
+7. “Cash at the stores” (staff for their locations, admins for all): per store, Received from riders, Handed to the admin (with what is not confirmed yet), Still at the store (red above the alert amount or when older than the store's handover time); the form “Handed to the admin” for the chosen location; the list of the store's records with their badge (Waiting / Confirmed / Doesn't match), the admin's answer and late flag; admins confirm with “I took it” (another amount needs a note). The person who recorded it cannot confirm it.
+8. “Riders' cash now” (admins): each rider's cash held, the part older than the handover time, above the limit (red), paused (by whom, why); Pause (only above the limit, with a reason the rider sees) and Unpause; a link to the limits on Delivery rules.
+
+**Buttons (9):**
 
 1. “Record handover”: row: opens the handover form (then “Close”) *(shown when: today’s sheet at one location)*
 2. “Record handover”: form: records the cash handed over *(shown when: form open)*
+3. “Mark checked” / “Close”: Needs a look: opens the note *(shown when: admins, a mismatch)*
+4. “Mark checked”: saves what was found *(shown when: note open)*
+5. “Record handed to the admin”: Cash at the stores *(shown when: one location chosen)*
+6. “I took it” / “Close”: opens the admin's confirmation *(shown when: admins, not answered, recorded by someone else)*
+7. “Confirm”: saves the amount taken *(shown when: confirmation open)*
+8. “Pause” / “Unpause” / “Close”: Riders' cash now: opens the reason *(shown when: admins; Pause only above the limit)*
+9. “Pause” / “Unpause”: saves it *(shown when: reason open)*
 
-**Inputs (fields, selects, checkboxes, radios, text areas, files) (4):**
+**Links (1):**
+
+1. “Limits and times”: → /riders/rules *(Riders' cash now)*
+
+**Inputs (fields, selects, checkboxes, radios, text areas, files) (10):**
 
 1. “Location”: select (All locations or one)
 2. “Day”: date (max today)
 3. “Amount (₹)”: defaults to what is due *(shown when: form open)*
 4. “Note”: text *(shown when: form open)*
+5. “What you found”: Mark checked note *(shown when: note open)*
+6. “Handed to the admin (₹)”: placeholder what is at the store *(shown when: one location chosen)*
+7. “Note”: handed to the admin *(shown when: one location chosen)*
+8. “I took (₹)”: defaults to the store's amount *(shown when: confirmation open)*
+9. “Note (needed if the amount differs)” *(shown when: confirmation open)*
+10. “Reason (the rider sees it)” / “Note (optional)”: pause or unpause *(shown when: reason open)*
 
 ## Console · Ops · Packing
 
@@ -726,10 +754,10 @@ Drawn on every mockup (menu and header) and, for the banners, once on the Dashbo
 ## Console · Riders · Delivery rules
 
 - **Route:** `/riders/rules`  ·  **Mockup:** `Riders-Rules.dc.html`
-- **Files:** app/riders/rules/page.tsx; components/busy.tsx (BusyRulesCard), door.tsx (DoorRulesCard), riders-app.tsx (RiderRulesCard), setting-changes.tsx
+- **Files:** app/riders/rules/page.tsx; components/busy.tsx (BusyRulesCard), door.tsx (DoorRulesCard), riders-app.tsx (RiderRulesCard), cash.tsx (CashRulesCard, cash build), setting-changes.tsx
 - **Who opens it:** Admins only (the shell sends store staff and support home).
 - **Mockup drawn for:** an admin (the admin menu)
-- **Counts:** 16 buttons · 6 links · 52 inputs · 0 tabs
+- **Counts:** 20 buttons · 6 links · 56 inputs · 0 tabs
 
 **Sections, in order (as drawn):**
 
@@ -739,8 +767,9 @@ Drawn on every mockup (menu and header) and, for the banners, once on the Dashbo
 4. At the door (own Change): B2B code tick; groups Arriving and waiting, Delivery code, Penalty and cash on delivery, Rider help; Save/Cancel; last changed; Last changes.
 5. Riders (own Change, admins only): 4 numbers with hints; Save/Cancel; last changed; Last changes.
 6. Layout change: the three own-Change cards sit in a second column.
+7. Rider cash (cash build, 0171; own Change, admins; the same card as Settings › Prices and money › Rider cash): Rider cash limit, Rider hands cash to a store within (hours), Store hands rider cash to the admin within (hours), Alert when a store's uncollected cash passes (₹), each with its hint; Save/Cancel; Last changes (settings log “Cash rules”).
 
-**Buttons (16):**
+**Buttons (20):**
 
 1. “Change rules”: opens the five cards for editing *(shown when: admins)*
 2. “Save rules”: saves them *(shown when: editing)*
@@ -758,6 +787,10 @@ Drawn on every mockup (menu and header) and, for the banners, once on the Dashbo
 14. “Last changes”: busy rule log
 15. “Last changes”: door rules log
 16. “Last changes”: rider rules log
+17. “Change”: cash rules: edit *(shown when: admins)*
+18. “Save”: cash rules: save *(shown when: editing)*
+19. “Cancel”: cash rules: leave *(shown when: editing)*
+20. “Last changes”: cash rules log
 
 **Links (6):**
 
@@ -768,7 +801,7 @@ Drawn on every mockup (menu and header) and, for the banners, once on the Dashbo
 5. “All changes to this setting”: door rules
 6. “All changes to this setting”: rider rules
 
-**Inputs (fields, selects, checkboxes, radios, text areas, files) (52):**
+**Inputs (fields, selects, checkboxes, radios, text areas, files) (56):**
 
 1. “Bike, most weight (kg)”: number / time
 2. “Bike, drops per 3 hours”: number / time
@@ -822,6 +855,10 @@ Drawn on every mockup (menu and header) and, for the banners, once on the Dashbo
 50. “Seconds to accept an order given automatically (s)”: whole number
 51. “Re-trip: weight above the vehicle's limit by (%)”: whole number
 52. “Customers can rate a delivery for (days)”: whole number
+53. “Rider cash limit (₹)” *(cash rules, editing)*
+54. “Rider hands cash to a store within (hours)” *(cash rules, editing)*
+55. “Store hands rider cash to the admin within (hours)” *(cash rules, editing)*
+56. “Alert when a store's uncollected cash passes (₹)” *(cash rules, editing)*
 
 ## Console · Reports · Control room
 

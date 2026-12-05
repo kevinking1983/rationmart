@@ -20,7 +20,7 @@ import { OrderFeedbackCard } from "@/components/home-rows";
 import { PackerAssistant } from "@/components/packer-assistant";
 import { ReceiverLine, receiverOf } from "@/components/order-receiver";
 import { EmptyState, LinkButton, PageHead, Tag } from "@/components/page-head";
-import { SubstitutePanel, prefText } from "@/components/substitute";
+import { SubstitutePanel } from "@/components/substitute";
 import { Badge, Button, Card, Spinner, fmtDate } from "@/components/ui";
 import { ExtensionOrderPanel } from "@/extension";
 import { admin, describeError, qk } from "@/lib/api";
@@ -165,7 +165,7 @@ export default function AdminOrderPage() {
                   {changes.length ? <span className="ml-auto rounded-full bg-cream px-2 py-0.5 text-xs text-gold-ink">{changes.map((c) => `${c.from} → ${c.to} · ticket ${c.ticket}`).join("; ")}</span> : null}
                   <span>{formatInr(i.line_total)}</span>
                 </li>
-                {replacing === i.id ? <li><SubstitutePanel orderId={id} itemId={i.id} name={i.name} quantity={i.quantity} pref={o.substitution_pref as never} onClose={() => setReplacing(null)} /></li> : null}
+                {replacing === i.id ? <li><SubstitutePanel orderId={id} itemId={i.id} name={i.name} quantity={i.quantity} phone={customer?.phone ?? null} onClose={() => setReplacing(null)} /></li> : null}
                 </Fragment>
               );
             })}
@@ -184,7 +184,8 @@ export default function AdminOrderPage() {
               ) : null}
             </div>
           ) : null}
-          {packing ? <p className="mt-2 text-xs text-muted">If an item is out of stock, the customer chose: <b>{prefText(o.substitution_pref as never)}</b>.</p> : null}
+          {/* checkout build (0176, point 135): no customer choice any more; out of stock means a call first. */}
+          {packing ? <p className="mt-2 text-xs text-muted">If an item is out of stock: call the customer first, then record what they said (Out of stock?).</p> : null}
         </Card>
         {canAct && check.data && (check.data.required || check.data.channel === "b2b") ? <CheckItemsCard check={check.data} onChanged={refresh} /> : null}
         <OrderBillCard orderId={id} />
