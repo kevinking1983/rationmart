@@ -21,6 +21,16 @@ jobs:
       - run: npm ci
       - run: npm run typecheck --workspaces --if-present
       - run: node --test "scripts/system/*.test.mjs" "scripts/*.test.mjs" "scripts/ai/*.test.mjs"
+      # testsets build (point 208): the completeness checks; each fails the build when a feature is left
+      # half-done (scripts/completeness/, read from the code, no database needed).
+      - name: Completeness, Console 2's real-figures filter on every report or list page (point 208)
+        run: node --test scripts/completeness/real-figures.test.mjs
+      - name: Completeness, every setting has a Console card and a settings-log label (point 208)
+        run: node --test scripts/completeness/settings.test.mjs
+      - name: Completeness, every Console page has a way in (point 208)
+        run: node --test scripts/completeness/ways-in.test.mjs
+      - name: Completeness, every feature has a test (point 208)
+        run: node --test scripts/completeness/tested.test.mjs
       - run: npm run lint -w @ration/mobile
       - run: npm run lint -w @ration/rider
       - run: npm run lint -w @ration/web
