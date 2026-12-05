@@ -336,9 +336,10 @@ begin
 end;
 $$;
 
--- As 0162, with (standing, 0173): nothing is made while standing orders are off; every standing order is made to
--- pay at the door (a prepaid one pays online when its bill is made, or at the door), so the shop packs it at
--- once; and the order keeps its total as the estimate and whether it is prepaid.
+-- As 0162, with (standing, 0173): nothing is made while standing orders are off; a standing order is made to pay
+-- at the door (a prepaid one pays online when its bill is made, or at the door), so the shop packs it at once
+-- (a prepaid one of a business with open dues: online, as before); and the order keeps its total as the estimate
+-- and whether it is prepaid.
 create or replace function core.standing_make(p_now timestamptz)
 returns integer language plpgsql security definer set search_path = public as $$
 declare
@@ -391,8 +392,11 @@ begin
       if jsonb_array_length(v_lines) = 0 then
         raise exception 'OUT_OF_STOCK' using errcode = 'P0001';
       end if;
-      -- standing (0173): at the door; a prepaid one is offered online payment when its bill is made.
-      v_order := core.b2b_create_order(s.user_id, s.store_id, s.address_id, v_lines, 'cod'::public.payment_method,
+      -- standing (0173): at the door; a prepaid one is offered online payment when its bill is made. A prepaid one of
+      -- a business with open dues (paying at the door is off for it) waits for its online payment as before (b2bfix
+      -- M8: online before its delivery time, at the cut-off's prices; the bill then keeps what was paid).
+      v_order := core.b2b_create_order(s.user_id, s.store_id, s.address_id, v_lines,
+                                       (case when s.payment = 'prepaid' and core.cod_blocked(s.user_id) then 'upi' else 'cod' end)::public.payment_method,
                                        null, null, false, v_from, v_to, s.id);
       update public.orders set standing_estimate = total, standing_prepaid = (s.payment = 'prepaid') where id = v_order;
     exception when others then

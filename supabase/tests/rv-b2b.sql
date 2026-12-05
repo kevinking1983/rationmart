@@ -1,6 +1,6 @@
 -- Reviewer rv-b2b (0157): standing orders and the tax invoice.
--- 1. The delivery day's prices keep each line's taxable value and tax with its amount, so the GST tax invoice
---    (and the CA's sales register) add up.
+-- 1. The bill's prices (since 0173 made as the order leaves) keep each line's taxable value and tax with its
+--    amount, so the GST tax invoice (and the CA's sales register) add up.
 -- 2. A prepaid standing order at a shop that confirms stock first, confirmed on the delivery day (after the
 --    day's step), is paid at the door, not left waiting for an online payment that cancels it.
 -- 3. A change for good or "Start again now" after a date's cut-off does not make an order for that date.
@@ -75,19 +75,25 @@ begin
   if (select count(*) from public.standing_order_days where standing_order_id in (v_so, v_pre_eve, v_pre) and on_date = v_d and order_id is not null) <> 3 then
     raise exception 'three orders made at 9 pm: %', (select jsonb_agg(to_jsonb(d)) from public.standing_order_days d where d.on_date = v_d);
   end if;
-  -- The shop confirms one of the prepaid ones that evening: it waits for the online payment (until the delivery day).
+  -- The shop confirms one of the prepaid ones that evening. standing (0173): a prepaid standing order pays online when
+  -- its bill is made (as it leaves) or at the door, so it goes to be packed at once.
   v_o := (select order_id from public.standing_order_days where standing_order_id = v_pre_eve and on_date = v_d);
   perform pg_temp.act(v_staff, 'authenticated');
   perform public.partner_review_order(v_o);
   perform pg_temp.act(null, null);
-  if (select status from public.orders where id = v_o) <> 'pending_payment' then raise exception 'confirmed the evening before: waits for the payment'; end if;
+  if (select (status, payment_method) from public.orders where id = v_o) is distinct from ('placed'::public.order_status, 'cod'::public.payment_method) then
+    raise exception 'confirmed the evening before: to be packed, paid at the door unless paid online when billed';
+  end if;
 
-  -- ============================================================ 1. The delivery day's prices keep the tax split with the amount
+  -- ============================================================ 1. The bill's prices keep the tax split with the amount
+  -- standing (0173): the bill is made as the order leaves, at the prices then.
   update public.products set price = 120000 where id = v_rava;
   update public.products set price = 199000 where id = v_oil;
   perform core.run_b2b_jobs(pg_temp.ist(v_d::text || ' 00:05'));
   select o.* into v_order from public.orders o join public.standing_order_days d on d.order_id = o.id where d.standing_order_id = v_so and d.on_date = v_d;
-  if v_order.subtotal <> 2 * 120000 + 199000 then raise exception 'the bill at the delivery day''s prices: %', v_order.subtotal; end if;
+  perform public.advance_order(v_order.id, 'picked_up', null, null);
+  select * into v_order from public.orders where id = v_order.id;
+  if v_order.subtotal <> 2 * 120000 + 199000 then raise exception 'the bill at the prices as it leaves: %', v_order.subtotal; end if;
   if exists (select 1 from public.order_items i where i.order_id = v_order.id
               and (i.taxable_value <> round(i.line_total * 100.0 / (100 + i.gst_rate))::bigint or i.taxable_value + i.tax_amount <> i.line_total)) then
     raise exception 'each line''s taxable value and tax follow its new amount: %',
@@ -105,9 +111,9 @@ begin
   end if;
 
   -- ============================================================ 2. Prepaid, confirmed on the delivery day: paid at the door
-  -- The one confirmed the evening before was still unpaid at the day's step: paid at the door (as 0151).
+  -- The one confirmed the evening before stays to be paid at the door (or online when billed).
   if (select (status, payment_method) from public.orders where id = v_o) is distinct from ('placed'::public.order_status, 'cod'::public.payment_method) then
-    raise exception 'confirmed the evening before, unpaid by the delivery day: at the door';
+    raise exception 'confirmed the evening before: at the door';
   end if;
   -- The other one is confirmed by the shop on the morning itself, after the day's step.
   v_o := (select order_id from public.standing_order_days where standing_order_id = v_pre and on_date = v_d);
