@@ -494,6 +494,9 @@ jobs:
       # customer build (0166): "We're now open" by SMS, a waitlist push that reached nobody waits again, one list per area however typed, veg replacements.
       - name: Customer fixes (0166; waitlist messages, area spellings, veg replacements)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/fix-customer.sql
+      # rvcust (0170, review of the customer build): a number on several lists gets one "We're now open" SMS, whichever batch its sign-ups fall in.
+      - name: Customer review fixes (0170; one waitlist SMS per number across batches)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/fix-review-customer.sql
 
   e2e:
     name: End-to-end on the open-source stack
