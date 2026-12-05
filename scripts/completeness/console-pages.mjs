@@ -92,7 +92,7 @@ export const OTHER_FILTERABLE_CORES = {
   report_stock_fixes: "a part of the stock registers' cores",
   report_stock_lines_build: "a part of the stock registers' cores",
   report_analytics_alerts_core: "Reports > Alerts, which still counts every order (COUNTS_EVERY_ORDER)",
-  books_sale_lines: "Console 2's Books (always real figures)",
+  books_sale_lines: "a part of the Books' sales register and GST summary (Console 2's Books)",
   books_sales_register: "Console 2's Books (always real figures)",
   books_gst_summary: "Console 2's Books (always real figures)",
   books_payments: "Console 2's Books (always real figures)",
