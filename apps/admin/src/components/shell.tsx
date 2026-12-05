@@ -86,6 +86,8 @@ const CONSOLE_NAV: NavGroup[] = [
       // morning build (0144): morning deliveries' bookings and tomorrow's pick list.
       ["/ops/morning", "Morning deliveries"],
       ["/ops/morning/pick-list", "Morning pick list"],
+      // standing build (0173): every standing order and the coming 8 weeks.
+      ["/ops/standing", "Standing orders"],
     ],
   },
 ];
@@ -209,6 +211,8 @@ const PARTNER_NAV: NavGroup[] = [
       ["/partner/dashboard", "Dashboard"],
       ["/partner", "Orders"],
       ["/partner/photo-orders", "Photo orders"],
+      // standing build (0173): the shop's standing orders and the coming 8 weeks.
+      ["/partner/standing", "Standing orders"],
     ],
   },
   {

@@ -14,6 +14,8 @@ import { HomeRowsSettingsCard } from "@/components/home-rows";
 import { MorningSettingsCard } from "@/components/morning";
 // b2border build (0151): Business orders (standing orders' 7 pm message and 9 pm cut-off, checkout's delivery times).
 import { B2bOrdersSettingsCard } from "@/components/b2b-orders";
+// standing build (0173).
+import { StandingSwitchCard } from "@/components/standing-board";
 // b2bhome build (0154): Business Home (its words and numbers; the starting profiles per type of business).
 import { B2bHomeSettingsCard } from "@/components/b2b-home";
 import { LoginCodesCard, MissingItemsCard, PaymentOptionsCard, StockLevelSettingsCard, SupportLimitsCard, WalletCreditCard } from "@/components/console-controls";
@@ -159,6 +161,8 @@ export default function SettingsPage() {
         { id: "morning-deliveries", title: "Morning deliveries", el: <MorningSettingsCard /> },
         // b2border build (0151): the evening message, the cut-off and the delivery times offered at checkout.
         { id: "business-orders", title: "Business orders", el: <B2bOrdersSettingsCard /> },
+        // standing build (0173): standing orders on or off.
+        { id: "standing-orders", title: "Standing orders", el: <StandingSwitchCard /> },
       ],
     },
     {
