@@ -208,9 +208,10 @@ const privacy = (c: Company): LegalSection[] => [
     id: "waitlist",
     heading: "The waitlist (before we deliver to you)",
     body: [
-      "Before we deliver in your area you can join our waitlist on the website or in the app without an account: you give your name, your mobile number and your area, and tick that we may message you.",
-      "We use them only to send you one message when we open in that area. We do not use them for anything else, and we do not share them except with our SMS provider to send that message.",
-      "We delete your name and number when you ask us to (write to us from Help or by e-mail), once we have sent you that message, and in any case within 12 months. To stop people adding numbers that are not theirs, we also keep a scrambled record of which phone, computer or internet connection added a number, for 2 days.",
+      "Before we deliver in your area you can join our waitlist on the website or in the app without an account: you give your name, your mobile number and your area, and tick the box. In the app you also choose your spot on the map and, if you allow notifications, the app gives us your phone's notification token.",
+      // waitlist build (0175, review point 132): told by location in the app; the website's list sends nothing.
+      "In the app, we use them only to tell you once when a store opens near your spot: an app notification and an SMS. On the website, the list sends no messages: we use it only to plan where to open next. We do not use them for anything else, and we do not share them except with our SMS provider and the app notification service to send that message.",
+      "We delete your name, number, spot and notification token when you ask us to (write to us from Help or by e-mail), once we have sent you that message, and in any case within 12 months. To stop people adding numbers that are not theirs, we also keep a scrambled record of which phone, computer or internet connection added a number, for 2 days.",
     ],
   },
   // b2bbill build (0155): business data, drafted for the lawyer's review.
@@ -255,7 +256,7 @@ const privacy = (c: Company): LegalSection[] => [
       "Bills, payments, refunds and wallet records: 8 years, as Indian tax and accounts law requires, even after you delete your account.",
       "Help requests: kept with the order they are about.",
       "Usage records: up to 13 months. An address you asked us to tell you about (when we start delivering there): up to 12 months.",
-      "The waitlist: your name and number until we tell you we are open in your area, until you ask us to delete them, or at most 12 months.",
+      "The waitlist: your name, number, spot and notification token until we tell you we are open near you, until you ask us to delete them, or at most 12 months.",
       "Rider positions and door records of a delivery: kept with the order.",
     ],
   },

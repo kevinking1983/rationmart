@@ -1,14 +1,14 @@
 "use client";
 
 import {
-  OPEN_WAITLIST_CONSENT,
+  OPEN_WAITLIST_CONSENT_WEB,
   OPEN_WAITLIST_OTHER_AREA,
-  OPEN_WAITLIST_PRIVACY,
+  OPEN_WAITLIST_PRIVACY_WEB,
   describeOpenWaitlistError,
   humanCheckOn,
   joinOpenWaitlist,
   matchPlannedArea,
-  openWaitlistDone,
+  openWaitlistDoneWeb,
   waitlistPhone,
   type OpenWaitlistResult,
 } from "@ration/api";
@@ -49,6 +49,9 @@ export const browserId = (): string => {
  * area; the "are you human?" check while it is on; no login and no SMS. Each number once per area.
  * at: the place the visitor chose, when they did (it picks the planned area its name mentions).
  * Starts as one "Join the list" button, so the notice it sits in stays small on every page.
+ * waitlist build (0175, review point 132): the website stays minimal (the owner): the spot stays optional and
+ * its list sends nothing (no SMS cost); it helps choose where to open next, and its words say so. The app's
+ * list (with a spot) is told when a store opens.
  */
 export function OpenWaitlistForm({ at }: { at?: { lat: number; lng: number; label?: string; pincode?: string } | null }) {
   const [open, setOpen] = useState(false);
@@ -83,7 +86,7 @@ function JoinForm({ at }: { at?: { lat: number; lng: number; label?: string; pin
   if (done) {
     return (
       <div className="mt-2 space-y-1 text-ink" aria-live="polite">
-        <p className="font-semibold">{openWaitlistDone(done.result, done.area)}</p>
+        <p className="font-semibold">{openWaitlistDoneWeb(done.result, done.area)}</p>
         <button type="button" className="cursor-pointer text-caption font-bold text-primary-ink underline" onClick={() => { setDone(null); setPhone(""); setName(""); setConsent(false); join.reset(); }}>
           Add another number
         </button>
@@ -118,11 +121,11 @@ function JoinForm({ at }: { at?: { lat: number; lng: number; label?: string; pin
       ) : null}
       <label className="flex items-start gap-2">
         <input type="checkbox" className="mt-1 h-4 w-4 accent-primary" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-        <span>{OPEN_WAITLIST_CONSENT}</span>
+        <span>{OPEN_WAITLIST_CONSENT_WEB}</span>
       </label>
-      {tried && !consent ? <p className="text-caption text-danger-ink">Tick the box to say we may message you once.</p> : null}
+      {tried && !consent ? <p className="text-caption text-danger-ink">Tick the box to join the list.</p> : null}
       <p className="text-caption text-muted">
-        {OPEN_WAITLIST_PRIVACY} <Link href="/privacy#waitlist" className="font-semibold text-primary-ink underline">Privacy notice</Link>
+        {OPEN_WAITLIST_PRIVACY_WEB} <Link href="/privacy#waitlist" className="font-semibold text-primary-ink underline">Privacy notice</Link>
       </p>
       {checkOn ? <HumanCheck siteKey={env.turnstileSiteKey} onToken={setToken} resetKey={checkRun} action="waitlist" className="min-h-[65px]" /> : null}
       <Button type="submit" size="sm" loading={join.isPending} disabled={checkOn && !token}>Join the list</Button>
