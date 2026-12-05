@@ -81,9 +81,11 @@ export const linesAt = <L extends MovableLine>(
       : p.available <= 0
         ? { ...line, name: p.name, price: p.price, mrp: p.mrp, available: 0, issue: "out_of_stock" }
         : { ...line, name: p.name, price: p.price, mrp: p.mrp, available: p.available, quantity: Math.min(line.quantity, p.available), issue: null,
-            // customer build (R44): cut to what the store has: remember what was asked for, so the cart can say so;
-            // forgotten once the store has that many again (the customer can add them back).
-            cutFrom: line.quantity > p.available ? (line.cutFrom ?? line.quantity) : line.cutFrom && line.cutFrom > p.available ? line.cutFrom : null };
+            // customer build (R44): cut to what the store has: remember what was asked for, so the cart can say so.
+            // rvcust (review finding 3): forgotten as soon as the store has more than the cart holds (not only
+            // once it has all that was asked for), so the note never says "The store has 3" when it has 4; the
+            // quantity is not raised by itself (the customer can add them back), as when the stock is all back.
+            cutFrom: line.quantity > p.available ? (line.cutFrom ?? line.quantity) : line.cutFrom && line.quantity >= p.available ? line.cutFrom : null };
     changed ||= next.price !== line.price || next.mrp !== line.mrp || next.available !== line.available || next.name !== line.name
       || next.quantity !== line.quantity || (next.issue ?? null) !== (line.issue ?? null) || (next.cutFrom ?? null) !== (line.cutFrom ?? null);
     out[id] = next;
@@ -103,7 +105,8 @@ export const cartLineIssueText = (line: Pick<MovableLine, "available" | "issue">
  * for: exactly what happened), or null. "The store has 3 of these now, so your cart has 3 (you added 5)."
  */
 export const cartLineCutText = (line: Pick<MovableLine, "quantity" | "available" | "cutFrom">): string | null =>
-  line.available > 0 && line.cutFrom && line.cutFrom > line.quantity
+  // rvcust (finding 3): said only while the store has exactly what the cart holds (what the words say).
+  line.available > 0 && line.available <= line.quantity && line.cutFrom && line.cutFrom > line.quantity
     ? `The store has ${line.quantity} of ${line.quantity === 1 ? "this" : "these"} now, so your cart has ${line.quantity} (you added ${line.cutFrom}).`
     : null;
 

@@ -6,7 +6,7 @@
 // and the microphone text names the wake word Mira. Run: node --test scripts/fix-customer.test.mjs
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { register } from "node:module";
+import { createRequire, register } from "node:module";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -27,6 +27,8 @@ const C = await import("../packages/api/src/catalog.ts");
 const F = await import("../packages/api/src/forOthers.ts");
 const PS = await import("../packages/shared/src/phoneSafe.ts");
 const L = await import("../packages/shared/src/legal.ts");
+// rvcust: the login service as the apps and the website have it (supabase-js), to test the order of its events.
+const { GoTrueClient } = createRequire(path.join(root, "package.json"))("@supabase/auth-js");
 
 const product = (id, available, extra = {}) => ({ id, name: `Item ${id}`, price: 100, mrp: 120, available, listed: true, orderable: true, ...extra });
 const line = (productId, quantity, extra = {}) => ({ productId, name: `Item ${productId}`, price: 100, mrp: 120, quantity, available: 50, issue: null, ...extra });
@@ -79,7 +81,8 @@ test("b2 apps: the server ending a login cleans up like Log out; the website dro
   assert.equal(PS.endedByServer("TOKEN_REFRESHED", true, false), false);
   for (const f of ["apps/mobile/src/stores/auth.ts", "apps/web/src/stores/auth.ts"]) {
     const src = read(f);
-    assert.match(src, /endedByServer\(event, !!get\(\)\.session, signingOut\)/, f);
+    // rvcust (review finding 1): through cleanUpWhenServerEnds, set up when the file loads (tested below).
+    assert.match(src, /cleanUpWhenServerEnds\(supabase\.auth, \{/, f);
     assert.match(src, /signingOut = true;/, f);
   }
   assert.match(read("apps/web/src/components/providers.tsx"), /prev\.status === "signed_in" && s\.status === "signed_out"\) client\.clear\(\)/);
@@ -144,4 +147,129 @@ test("r1: the Android microphone text names the wake word Mira (needs the next s
   const cfg = read("apps/mobile/app.config.js");
   assert.doesNotMatch(cfg, /Hey RationMart|Hey RATION/);
   assert.match(cfg, /say \\"Mira\\" if you switched it on/);
+});
+
+// ---------------------------------------------------------------------------------------------------
+// Fixer "rvcust" (5 Dec 2026): the review of the customer build, findings 1, 3 and 4 (finding 2 is in
+// supabase/tests/fix-review-customer.sql).
+// ---------------------------------------------------------------------------------------------------
+
+/** A supabase-js login client with a saved login whose access key ran out; the server refuses its refresh key (revoked). */
+const refusedAtStart = ({ saved = true } = {}) => {
+  const KEY = "sb-test-auth-token";
+  const stored = new Map(saved ? [[KEY, JSON.stringify({ access_token: "a", refresh_token: "r", token_type: "bearer", expires_in: 3600,
+    expires_at: Math.floor(Date.now() / 1000) - 60, user: { id: "u1", aud: "authenticated" } })]] : []);
+  const storage = { getItem: async (k) => stored.get(k) ?? null, setItem: async (k, v) => void stored.set(k, v), removeItem: async (k) => void stored.delete(k) };
+  const fetch = async () => {
+    await new Promise((r) => setTimeout(r, 20));
+    return new Response(JSON.stringify({ code: 400, error_code: "refresh_token_not_found", msg: "Invalid Refresh Token" }), { status: 400, headers: { "content-type": "application/json" } });
+  };
+  return { client: new GoTrueClient({ url: "http://auth.test/auth/v1", storageKey: KEY, storage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false, fetch }), stored, KEY };
+};
+
+/** The auth stores' state and clean-up as they are wired (the app's and the website's stores/auth.ts). */
+const storeModel = () => {
+  const s = { state: { session: null, status: "loading" }, signingOut: false, cleanUps: [] };
+  return { s, wiring: { state: () => s.state, signingOut: () => s.signingOut, cleanUp: () => s.cleanUps.push({ ...s.state }) } };
+};
+
+test("rvcust finding 1: a saved login the server refuses at start-up is cleaned up, though the store is still loading", async (t) => {
+  t.mock.method(console, "warn", () => undefined);
+  t.mock.method(console, "error", () => undefined);
+  // supabase-js's order: its one "signed out" comes before getSession() answers (the store still loading,
+  // no session): the old rule (a session in the store) missed it; still loading now counts.
+  const { client, stored, KEY } = refusedAtStart();
+  const { s, wiring } = storeModel();
+  const seen = [];
+  PS.cleanUpWhenServerEnds(client, wiring);
+  client.onAuthStateChange((event) => seen.push(`${event}:${PS.endedByServer(event, !!s.state.session, false)}`));
+  const { data } = await client.getSession();
+  s.state = { session: data.session, status: data.session ? "signed_in" : "signed_out" };
+  assert.deepEqual(seen.slice(0, 1), ["SIGNED_OUT:false"], "the old rule did not clean up");
+  assert.equal(stored.has(KEY), false, "supabase-js removed the saved login");
+  assert.equal(s.cleanUps.length, 1, "cleaned up once");
+  assert.equal(s.cleanUps[0].status, "loading");
+  client.stopAutoRefresh();
+});
+
+test("rvcust finding 1: a listener added after start-up never hears that \"signed out\": the clean-up listens from the store file's load", async (t) => {
+  t.mock.method(console, "warn", () => undefined);
+  t.mock.method(console, "error", () => undefined);
+  const { client } = refusedAtStart();
+  await client.initialize();
+  const late = [];
+  client.onAuthStateChange((event) => late.push(event));
+  await client.getSession();
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(late, ["INITIAL_SESSION"], "initialise() can run too late to hear it");
+  client.stopAutoRefresh();
+  // So both stores set it up at the file's top level, not inside initialise().
+  for (const f of ["apps/mobile/src/stores/auth.ts", "apps/web/src/stores/auth.ts"]) {
+    const src = read(f);
+    const store = src.slice(src.indexOf("export const useAuth"), src.indexOf("\n}));") + 5);
+    const after = src.slice(src.indexOf("\n}));") + 5);
+    assert.doesNotMatch(store, /endedByServer|cleanUpWhenServerEnds/, `${f}: not inside the store`);
+    assert.doesNotMatch(store.slice(store.indexOf("initialise:"), store.indexOf("refreshProfile:")), /clearAccountFrom/, `${f}: not inside initialise()`);
+    assert.match(after, /cleanUpWhenServerEnds\(supabase\.auth, \{\n\s+state: \(\) => useAuth\.getState\(\),\n\s+signingOut: \(\) => signingOut,/, f);
+    assert.match(after, /useAuth\.setState\(\{ session: null, profile: null, status: "signed_out" \}\)/, f);
+  }
+  assert.match(read("apps/web/src/stores/auth.ts"), /if \(typeof window !== "undefined"\) \{\n\s+cleanUpWhenServerEnds/, "the website: in the browser only");
+});
+
+test("rvcust finding 1: no clean-up for a visitor, for the person's own Log out, or for other events", async (t) => {
+  t.mock.method(console, "warn", () => undefined);
+  t.mock.method(console, "error", () => undefined);
+  // A visitor (no saved login): supabase-js says no "signed out" at all.
+  const visitor = refusedAtStart({ saved: false });
+  const v = storeModel();
+  PS.cleanUpWhenServerEnds(visitor.client, v.wiring);
+  await visitor.client.getSession();
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(v.s.cleanUps.length, 0);
+  visitor.client.stopAutoRefresh();
+  // The rule itself.
+  assert.equal(PS.hadLogin({ session: null, status: "loading" }), true);
+  assert.equal(PS.hadLogin({ session: { user: {} }, status: "signed_in" }), true);
+  assert.equal(PS.hadLogin({ session: null, status: "signed_out" }), false);
+  const calls = [];
+  const fake = { onAuthStateChange: (cb) => calls.push(cb) };
+  const m = storeModel();
+  PS.cleanUpWhenServerEnds(fake, m.wiring);
+  m.s.state = { session: { user: {} }, status: "signed_in" };
+  m.s.signingOut = true;
+  calls[0]("SIGNED_OUT");
+  m.s.signingOut = false;
+  calls[0]("TOKEN_REFRESHED");
+  assert.equal(m.s.cleanUps.length, 0, "Log out cleans up itself; a refresh is no sign-out");
+  calls[0]("SIGNED_OUT");
+  assert.equal(m.s.cleanUps.length, 1, "the server ending a login later still cleans up");
+});
+
+test("rvcust finding 3: the cut note never names fewer than the store has", () => {
+  const cut = E.linesAt({ a: line("a", 5) }, [product("a", 3)]).lines;
+  assert.equal(E.cartLineCutText(cut.a), "The store has 3 of these now, so your cart has 3 (you added 5).");
+  // The store has 4 now (still fewer than asked for): the cart's 3 is no longer the store's limit, so
+  // the note goes (it said "The store has 3"); the quantity is not raised by itself.
+  const more = E.linesAt(cut, [product("a", 4)]);
+  assert.equal(more.changed, true);
+  assert.equal(more.lines.a.quantity, 3);
+  assert.equal(more.lines.a.cutFrom, null);
+  assert.equal(E.cartLineCutText(more.lines.a), null);
+  // A line saved with a stale note says nothing untrue either.
+  assert.equal(E.cartLineCutText({ quantity: 3, available: 4, cutFrom: 5 }), null);
+  // Cut again below the cart: the note is back, from what the cart held.
+  const less = E.linesAt(more.lines, [product("a", 2)]).lines;
+  assert.equal(E.cartLineCutText(less.a), "The store has 2 of these now, so your cart has 2 (you added 3).");
+});
+
+test("rvcust finding 4: the website's changed answer keeps the area, city, state and pincode", () => {
+  const form = read("apps/web/src/components/forOthers/WhereAnswer.tsx");
+  // Named when the form opens (as the app), only while the pin is still the earlier one...
+  assert.match(form, /void maps\.reverseGeocode\(earlier\)\.then\(/);
+  assert.match(form, /cur && unnamed\(cur\) && cur\.lat === earlier\.lat && cur\.lng === earlier\.lng \? \{ \.\.\.named, \.\.\.earlier \} : cur/);
+  // ...and at the latest when it is sent (the lookup had not answered), as the app does.
+  assert.match(form, /const named = unnamed\(place\) \? await maps\.reverseGeocode\(place\)\.catch\(\(\) => place\) : place;/);
+  for (const k of ["city", "state", "pincode"]) assert.match(form, new RegExp(`${k}: named\\.${k} \\|\\| null`));
+  assert.match(form, /area: named\.line1 \|\| null/);
+  assert.match(read("apps/mobile/src/app/where/[token].tsx"), /void maps\.reverseGeocode\(earlier\)\.then\(setPlace\)/, "the app does the same");
 });

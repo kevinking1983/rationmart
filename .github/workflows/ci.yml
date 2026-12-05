@@ -500,6 +500,9 @@ jobs:
       # rvconsole fixer (0169, review of 0165): a rider's deletion can be finished, redaction keeps product text, an empty model empties it, admin-typed models come back.
       - name: Console review fixes (0169, fixer rvconsole)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/fix-review-console.sql
+      # rvcust (0170, review of the customer build): a number on several lists gets one "We're now open" SMS, whichever batch its sign-ups fall in.
+      - name: Customer review fixes (0170; one waitlist SMS per number across batches)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/fix-review-customer.sql
 
   e2e:
     name: End-to-end on the open-source stack
