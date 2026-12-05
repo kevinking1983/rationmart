@@ -28,12 +28,14 @@ export const runTag = (): string => crypto.randomBytes(8).readBigUInt64BE().toSt
 /**
  * Runs a plant (journey-plants.ts) on the stack's database and returns the JSON it prints. The database runs
  * in Docker (supabase_db_ration, as npm run oss:start makes it), so psql runs there with the SQL on stdin, as
- * scripts/oss-start.mjs does; E2E_DB_URL runs a local psql against another database instead.
+ * scripts/oss-start.mjs does, as supabase_admin: rows written as the stores leave them, with the triggers off
+ * (session_replication_role), need the superuser (as scripts/system/stack.mjs and ration-test's push do).
+ * E2E_DB_URL runs a local psql against another database instead (a superuser's URL).
  */
 export const plant = <T = Record<string, unknown>>(sql: string): T => {
   const flags = ["-v", "ON_ERROR_STOP=1", "-At", "-q"];
   const url = process.env.E2E_DB_URL;
-  const [cmd, args] = url ? ["psql", [url, ...flags]] : ["docker", ["exec", "-i", "supabase_db_ration", "psql", "-U", "postgres", "-d", "postgres", ...flags]];
+  const [cmd, args] = url ? ["psql", [url, ...flags]] : ["docker", ["exec", "-i", "supabase_db_ration", "psql", "-U", "supabase_admin", "-d", "postgres", ...flags]];
   let out: string;
   try {
     out = execFileSync(cmd, args, { input: sql, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"], timeout: 60_000 });

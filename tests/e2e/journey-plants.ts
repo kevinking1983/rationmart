@@ -7,7 +7,7 @@
 // database built from the migrations and seeds. Each plant:
 // * makes its own stores, people and items with the run's tag in their names (a retry or a second run never
 //   meets the first one's rows), far from the seeded stores (lat 23-26, lng 70-89: nobody's address is there);
-// * runs as the database's owner in one psql session, like the SQL tests (supabase/tests), and ends by
+// * runs as the database's superuser in one psql session, like the SQL tests (supabase/tests), and ends by
 //   printing one line of JSON with the ids and numbers the journey needs.
 // Phone numbers of people who never log in are random 9170xxxxxxxx numbers; the people who log in are made
 // through Auth by the journey itself (console-helpers.ts, ensurePerson) and their ids passed in here.
