@@ -3,7 +3,7 @@
 | Function | Auth | Purpose |
 |---|---|---|
 | `place-order` | user JWT | Transactional order placement; opens the gateway's order for online methods (Cashfree, or Razorpay as the backup) |
-| `pay-order` | user JWT | Pays for an order waiting for payment; reopens an open Cashfree checkout instead of making a second one |
+| `pay-order` | user JWT | Pays for an order waiting for payment; reopens an open Cashfree checkout instead of making a second one. For the Android app's "Pay with any UPI app" it also answers Cashfree's UPI link (`upi://pay` only; no secret sent), or nothing when Cashfree refuses, and the app then opens the Cashfree page (0176). A billed prepaid standing order is paid here too (0173) |
 | `pay-dues` | user JWT | Dues (a penalty for a failed delivery the refund did not cover): opens or reopens the Cashfree checkout (`start`) and records what went through (`check`); Cashfree only |
 | `verify-payment` | user JWT | On return from checkout: Cashfree, asks Cashfree and records what went through (paid, pending, failed); Razorpay, verifies the checkout signature |
 | `payment-options` | user JWT | What checkout may offer, from the server's keys (online on or off, which gateway); never a key |
@@ -12,9 +12,9 @@
 | `cancel-order` | user JWT | Once ordered is ordered: only closes the customer's own order whose online payment never completed at checkout (stock released); anything else is refused with ORDER_CANNOT_BE_CANCELLED |
 | `payments-worker` | service role key | Sends queued refunds to the gateway that took the money (Cashfree or Razorpay) with retries; refunds the extra money in `extra_payments` (paid twice, short or with no order); asks the gateway about refunds left "submitted" over 6 hours; settles online orders left unpaid for 30 minutes after the payment started; called by the database |
 | `send-sms` | hook secret | Supabase Auth Send-SMS hook delivering OTPs through MSG91 |
-| `notify-order` | service role key | Order status pushes to customers (and "Your delivery partner is here" on arrival) and assignment alerts to riders, called by the database |
+| `notify-order` | service role key | Order status pushes to customers (and "Your delivery partner is here" on arrival) and assignment alerts to riders, called by the database; also "We're now open" as an app notification to the waitlist sign-ups inside a store's area when it opens (0175), and a standing order's bill and the "Standing orders are paused / back" messages (0173) |
 | `delivery-eta` | share link or user JWT | The time on the live map (livemap, 0140): "About 6 min · 1.8 km by road" from the road map (`OSRM_URL`, through the drops the rider makes first), or the distance only when it does not answer within 5 s; cached briefly per route. A share link needs no login (the website); an order needs its customer, an admin or the store's staff |
-| `what-if` | user JWT (admins) | Reports > What-if (reports, 0142; B2B shops b2bbill, 0155): tries a change on a seeded simulation of the stores' customers (model.ts, documented there) and stores the ranges as a run and an AI recommendation. Estimates only; like `ai-assist` it holds no service key and runs as the database role `ai_service`, which may only read its inputs and write its runs |
+| `what-if` | user JWT (admins) | Reports > What-if (reports, 0142; B2B shops b2bbill, 0155): tries a change on a seeded simulation of the stores' customers (model.ts, documented there; model version 4 since 0177: "how sure" per assumption, what moves the answer most, the morning prices, van minimum and carry-bag price) and stores the ranges as a run and an AI recommendation. Estimates only; like `ai-assist` it holds no service key and runs as the database role `ai_service`, which may only read its inputs and write its runs |
 | `tax-invoice` | user JWT (the buyer, the shop's staff, support, admins) | The GST tax invoice of a delivered B2B order as a PDF (b2bbill, 0155): `public.tax_invoice` with the asking person's own login decides who may read it; `as: "pdf"` answers the file (website, Console), `as: "link"` keeps it in the private bucket `tax-invoices` and answers a link that works for 5 minutes (the app). The PDF is written by hand (pdf.ts, standard fonts, no packages) |
 | `ai-assist` | user JWT | The AI features (support reply drafts, shopping list to cart, supplier bill reader, ask your data, and the shopping assistant: what the customer wants as one intent with its slots, voice ordering, AI search, product photos). Suggestions only; tries the local model (Ollama), Gemini and Claude in each feature's order; runs as the database role `ai_service`, never with the service key |
 | `add-person` | user JWT (the owner; a shop's owner or staff for their own shop) | Adds a person by phone with a role: makes the phone login if needed, sets role, name and location. If the role step is refused, the new login is deleted again. On production (`TESTER_CODES=off`) no fixed code is queued and the Console says login codes by text are not on yet |
@@ -48,7 +48,7 @@ signature or key; the service-key check (`_shared/serviceKey.ts`) never matches 
 "undefined".
 
 The database calls the functions itself through pg_net. Every start stores the functions address and the service
-key in Vault (`public.set_notify_config`), so nothing is set by hand. pg_cron runs 23 timed jobs (named `ration-...`,
+key in Vault (`public.set_notify_config`), so nothing is set by hand. pg_cron runs 25 timed jobs (named `ration-...`,
 listed in `docs/RUNBOOK.md`), among them `ration-payments-worker` every 5 minutes. A refund that fails six times is
 marked `failed`, raises a `refund_failed` Console alert and is listed on Console > Support > Failed refunds, where an
 admin tries it again or records it as paid by bank or UPI transfer.

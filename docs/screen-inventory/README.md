@@ -1,4 +1,4 @@
-# Screen inventory (28 Nov 2026)
+# Screen inventory (28 Nov 2026, with the builds to 6 Dec 2026)
 
 Every control on every Console, shop partner, Console 2 and delivery app screen today, taken from the code. The mockups (Design canvas, rows under the customer screens) are drawn from these lists; the layout build is checked against them so no button disappears.
 
@@ -42,9 +42,26 @@ the next mockups: **Console › Settings › Business Home** (the starting profi
 (no mockups were planned): Reports › Speed and the other speed and checkout additions listed there. Small additions
 are marked "4 Dec 2026 build" in `console-operations.md` (menu) and `console-reports-settings.md` (Settings).
 
-<!-- whatif build (0177) -->
-5 Dec 2026, build "whatif": Reports › What-if in place (the morning prices, carry-bag price and van minimum tried; "how
-sure" beside each assumption; "What moves this answer most"): `built-5dec-whatif.md`.
+## 5 Dec 2026, the evening pause's builds in the existing lists (0171, 0172, 0175, 0176)
+No board of their own; each build changed the lists in place:
+- **Rider cash (cash, 0171):** Ops › Cash and UPI (the rider's answers, Needs a look, Cash at the stores, Riders' cash
+  now), Dashboard › Alerts (cash alerts), Settings › Prices and money › Rider cash and Delivery rules › Rider cash in
+  `console-operations.md` and `console-reports-settings.md`; the delivery app's cash card and paused notice in
+  `partner-owner-rider.md`.
+- **Stock transfers (transfer, 0172):** Stock › Transfers (section 6a) and the Stock register's "Send to another
+  location" in `console-stock-catalogue.md`.
+- **"We're now open" by location (waitlist, 0175):** Area waitlist in `console-stock-catalogue.md`; the app's map spot
+  and the website's list words in `opening-and-login.md`.
+- **Out of stock while packing (checkout, 0176):** the packing panel's call and the recount list in
+  `console-operations.md` and `console-stock-catalogue.md`. The delivery notes and Pay with any UPI app are customer
+  screens (no list here).
+- **The review (rv-ops):** the Support inbox's overdue view, in `needs-5dec.md`.
+- **Screen words (point 141):** no change on any screen; the words now come from one list
+  (`packages/shared/src/words/en.ts`, `docs/design-system.md`).
+
+## 5 Dec 2026, What-if (build whatif, 0177)
+Reports › What-if in place (the morning prices, carry-bag price and van minimum tried; "how sure" beside each
+assumption; "What moves this answer most"): `built-5dec-whatif.md`.
 ## 5 Dec 2026, automatic B2B prices (build b2bprice, 0174)
 The new Inventory › B2B prices page and the Settings card Automatic B2B prices: `b2bprice-5dec.md`.
 ## 5 Dec 2026, standing orders seen ahead (as built, standing build)

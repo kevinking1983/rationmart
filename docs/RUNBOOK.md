@@ -93,16 +93,16 @@ Razorpay is the backup gateway and is Off today (Cashfree is the main one).
 1. Nothing to set by hand. Every start of a system stores the functions address and the service key in Vault
    (`public.set_notify_config`), serves the edge functions (no deploy step) and schedules the timed jobs again
    (`schedule_background_jobs`, `schedule_delivery_jobs`, the clean-up of the jobs' history and the rest).
-2. Check the jobs: `select jobname, schedule, active from cron.job order by jobname;`. Expect 23 (times in UTC;
+2. Check the jobs: `select jobname, schedule, active from cron.job order by jobname;`. Expect 25 (times in UTC;
    India is 5:30 ahead):
 
    | Every | Jobs |
    | --- | --- |
    | minute | `ration-rider-offers`, `ration-rider-assign`, `ration-order-wait`, `ration-store-ops`, `ration-home-packages`, `ration-catalog-purge`, `ration-waitlist-sms` |
    | 5 minutes | `ration-payments-worker`, `ration-expire-proposals`, `ration-morning-jobs`, `ration-b2b-jobs` |
-   | 10 minutes | `ration-expire-unpaid`, `ration-notifier`, `ration-two-day-plan` |
+   | 10 minutes | `ration-expire-unpaid`, `ration-notifier`, `ration-two-day-plan`, `ration-cash-checks` (the rider cash alerts, 0171) |
    | hour | `ration-account-deletions` (minute 23), `ration-b2b-prices` (minute 13; does nothing while the automatic B2B prices are Off) |
-   | day | `ration-housekeeping` (03:17), `ration-stock-levels` (20:37), `ration-analytics-nightly` (20:07), `ration-discover-nightly` (20:52), `ration-cron-history` (21:41, keeps 14 days of the jobs' run history) |
+   | day | `ration-housekeeping` (03:17), `ration-stock-levels` (20:37), `ration-analytics-nightly` (20:07), `ration-discover-nightly` (20:52), `ration-cron-history` (21:41, keeps 14 days of the jobs' run history), `ration-speed-signals` (18:11, 23:41 in India: opens an admin alert for each speed signal crossed, 0181) |
    | week (Sunday) | `ration-shelf-guide-weekly` and `ration-speed-weekly` (21:47) |
 
 3. Refunds that failed six times need a person. They raise a `refund_failed` Console alert (it rings for admins) and

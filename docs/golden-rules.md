@@ -205,6 +205,7 @@ The owner's decision (step 2) is the gate: builders and reviewers never decide f
 | One migration per build; old migrations are never edited; a function is replaced from its latest definition | Nov | build briefs |
 | No new npm packages or native modules: apps change by over-the-air update only; anything needing a store build is listed | 28 Nov | build briefs, scripts/phone-safe.test.mjs |
 | Browser tests are fixed properly, never by waiting longer or skipping | 25 Nov | docs/TODO.md |
+| Each new feature comes with its browser journey: a test that does what a person does on the screen; a new Console page is not finished until a journey visits it (from review point 213 as the owner scheduled it on 5 Dec: each new feature from now on comes with its journey) | 5 Dec (point 213) | tests/e2e/README.md, docs/next-level-review.md |
 | Photo workflows propose changes as pull requests tested by CI, never straight into main | Nov | docs/production/go-live.md |
 | Applications are honest ("about to start"); Play Console answers are prepared just before applying | 26, 30 Nov | docs/TODO.md |
 | Owner documents never invent a decision, price, date or step, and never include secrets or personal details | 25 Nov | docs/final-todo/BRIEF.md |
@@ -302,6 +303,8 @@ The rules live in eight places; the strongest are the ones the code itself enfor
 | A payment is never placed twice | the idempotency key on place-order | packages/api/src/orders.ts |
 | A filed month is locked | the database refuses changes | ration-owner |
 | Never-pushed tables stay in production | the NEVER and KEEP lists of the push | ration-test push/scope.mjs |
+| Completeness (point 208, 5 Dec): a page with order figures has Console 2's real-figures filter, every setting has its Console card and log label, every Console page has a way in, every feature has a test | the completeness checks fail the build; the lists of known gaps may only shrink | scripts/completeness, ci.yml |
+| Screen words live in one list (point 141, 5 Dec) | a check fails when a screen writes a word itself | packages/shared/src/words/en.ts, scripts/words.test.mjs |
 | Production needs ORDER\_NUMBER\_KEY and its own keys | the start refuses without them | scripts/system/stack.mjs |
 
 ### The documents
@@ -309,7 +312,7 @@ The rules live in eight places; the strongest are the ones the code itself enfor
 | Document | What it holds |
 | --- | --- |
 | CLAUDE.md | the two company rules; every builder reads it first |
-| docs/design-system.md | words rule (section 8), value first, never empty, never untrue, dark mode |
+| docs/design-system.md | words rule (section 8) and where the screen words live (point 141), value first, never empty, never untrue, dark mode |
 | docs/TODO.md | every decision with its date; the golden rules for documents, To-discuss, long builds; the pooler permission |
 | docs/next-level-review.md | the review points and the 2-4 Dec decisions (phone rule, words rule, caching, payments) |
 | docs/to-discuss.md and docs/walkthrough.md | discuss-first, the owner's tags, open questions |
