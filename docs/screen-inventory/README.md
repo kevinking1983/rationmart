@@ -41,3 +41,6 @@ before/after tables, with where they differ from the boards: `built-4dec.md`. No
 the next mockups: **Console › Settings › Business Home** (the starting profiles per type of business). Also not drawn
 (no mockups were planned): Reports › Speed and the other speed and checkout additions listed there. Small additions
 are marked "4 Dec 2026 build" in `console-operations.md` (menu) and `console-reports-settings.md` (Settings).
+
+## 5 Dec 2026, automatic B2B prices (build b2bprice, 0174)
+The new Inventory › B2B prices page and the Settings card Automatic B2B prices: `b2bprice-5dec.md`.
