@@ -7,7 +7,8 @@
  * Market prices: ai-assist/market_prices.ts fetchQuotes, the DCA retail report and Agmarknet through
  * data.gov.in), then handed to b2b_auto_prices_ingest, which keeps the rates and runs the rule while the switch
  * is On. The data.gov.in key comes from the server's environment (DATA_GOV_IN_API_KEY); only whether it is
- * there is passed on, never the key, and the source addresses recorded carry no key.
+ * there is passed on, never the key, and the source addresses recorded carry no key. Both source addresses
+ * are market_prices.ts's, as the government publishes them: unverified (RUNBOOK, Prices).
  */
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { isServiceCall } from "../_shared/serviceKey.ts";

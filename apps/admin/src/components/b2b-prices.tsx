@@ -428,13 +428,13 @@ function Sources({ d }: { d: B2bAutoPrices }) {
                 <td className="px-2 py-2 font-bold">{inr(r.price)} a {r.per}</td>
                 <td className="px-2 py-2">{dayWords(r.price_date)} <span className="text-xs text-muted">{ageWords(r.price_date, d.today)}</span></td>
                 <td className="px-2 py-2 text-xs">{r.area_name}: {r.place}{r.places > 1 ? ` (middle of ${r.places} markets)` : ""}</td>
-                <td className="px-2 py-2 text-xs">{r.source_url ? <a href={r.source_url} target="_blank" rel="noreferrer" className="font-bold text-primary-ink hover:underline">Source ›</a> : null}</td>
+                <td className="px-2 py-2 text-xs">{r.source_url ? <a href={r.source_url} target="_blank" rel="noreferrer" className="font-bold text-primary-ink hover:underline" title="Address unverified">Source (unverified) ›</a> : null}</td>
               </tr>
             ))}
           </Table>
         ) : <div className="px-4"><EmptyState compact title="No government prices read yet." hint="They show after the first reading (Read the sources now, or the hourly reading while automatic prices are on)." /></div>}
         <Credit className="px-4 pt-3" />
-        <p className="px-4 pt-1 text-[11px] text-muted">The source addresses are as the government publishes them and are not checked yet (RUNBOOK, Prices).</p>
+        <p className="px-4 pt-1 text-[11px] text-muted">Source addresses: unverified. They are as the government publishes them and are not checked yet (RUNBOOK, Prices).</p>
       </Card>
       <Card title="Readings" flush>
         {d.runs.length ? (
