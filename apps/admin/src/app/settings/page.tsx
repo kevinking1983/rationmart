@@ -9,6 +9,8 @@ import { AppDownloadSettingsCard } from "@/components/app-download";
 import { BannedGoodsSettingsCard } from "@/components/banned-goods";
 import { CatalogSettingsCard } from "@/components/browse";
 import { CloudServerSettingsCard } from "@/components/cloud-server";
+// cash build (0171): the rider cash limit, the store alert amount and the two handover times.
+import { CashRulesCard } from "@/components/cash";
 // discover build (0118): the home rows (on or off, minimums, combo names).
 import { HomeRowsSettingsCard } from "@/components/home-rows";
 import { MorningSettingsCard } from "@/components/morning";
@@ -192,13 +194,15 @@ export default function SettingsPage() {
     {
       id: "money",
       title: "Prices and money",
-      hint: "Price limits, how customers pay, and the wallet.",
+      hint: "Price limits, how customers pay, the wallet and rider cash.",
       cards: [
         { id: "prices", title: "Price guard limits, staffing and price areas", el: <PricingSettingsCard /> },
         { id: "payment-options", title: "Payment options", el: <PaymentOptionsCard /> },
         // Settings > Wallet (0114, wallet build): On / Off for customers, logged.
         { id: "wallet", title: "Wallet", el: <WalletSwitchCard />, pair: true },
         { id: "wallet-credit", title: "Wallet credit by admins", el: <WalletCreditCard />, pair: true },
+        // cash build (0171): rider cash limit, store alert amount, handover times (also on Riders > Delivery rules).
+        { id: "rider-cash", title: "Rider cash", el: <CashRulesCard admin={admin} /> },
       ],
     },
     {

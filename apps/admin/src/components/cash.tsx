@@ -314,7 +314,7 @@ export function CashRulesCard({ admin }: { admin: boolean }) {
   const r = rules.data;
   const shown = (row: (typeof RULE_ROWS)[number]) => (r ? (row.money ? formatInr(r[row.key]) : `${r[row.key]} hours`) : "");
   return (
-    <Card title="Cash" actions={r && !edit ? <Button size="sm" variant="secondary" onClick={() => setEdit(Object.fromEntries(RULE_ROWS.map((x) => [x.key, x.money ? String(r[x.key] / 100) : String(r[x.key])])) as Record<RuleKey, string>)}>Change</Button> : null}>
+    <Card title="Rider cash" actions={r && !edit ? <Button size="sm" variant="secondary" onClick={() => setEdit(Object.fromEntries(RULE_ROWS.map((x) => [x.key, x.money ? String(r[x.key] / 100) : String(r[x.key])])) as Record<RuleKey, string>)}>Change</Button> : null}>
       {rules.isLoading ? <Spinner /> : rules.error ? <p className="text-sm text-danger-ink">{cashError(rules.error)}</p> : r ? (
         <div className="space-y-3">
           {RULE_ROWS.map((row) => (

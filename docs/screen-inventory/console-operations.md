@@ -763,7 +763,7 @@ New (cash build, 0171, review point 128; not in the mockup):
 4. At the door (own Change): B2B code tick; groups Arriving and waiting, Delivery code, Penalty and cash on delivery, Rider help; Save/Cancel; last changed; Last changes.
 5. Riders (own Change, admins only): 4 numbers with hints; Save/Cancel; last changed; Last changes.
 6. Layout change: the three own-Change cards sit in a second column.
-7. Cash (cash build, 0171; own Change, admins): Rider cash limit, Rider hands cash to a store within (hours), Store hands rider cash to the admin within (hours), Alert when a store's uncollected cash passes (₹), each with its hint; Save/Cancel; Last changes (settings log “Cash rules”).
+7. Rider cash (cash build, 0171; own Change, admins; the same card as Settings › Prices and money › Rider cash): Rider cash limit, Rider hands cash to a store within (hours), Store hands rider cash to the admin within (hours), Alert when a store's uncollected cash passes (₹), each with its hint; Save/Cancel; Last changes (settings log “Cash rules”).
 
 **Buttons (20):**
 
