@@ -98,7 +98,8 @@ test("checkout screens use the theme, never the old light-only colours", () => {
   for (const dir of ["cart", "checkout", "orders", "forOthers"]) {
     for (const f of fs.readdirSync(path.join(comps, dir))) if (/\.tsx$/.test(f)) files.push(path.join(comps, dir, f));
   }
-  files.push(path.join(comps, "preferences", "SubstitutionChoice.tsx"), path.join(comps, "preferences", "NeverReplace.tsx"));
+  // checkout build (0176, point 135): the "runs out while packing" choice is gone; its card says the store calls.
+  files.push(path.join(comps, "preferences", "RunsOut.tsx"));
   for (const f of files) {
     const src = fs.readFileSync(f, "utf8");
     assert.doesNotMatch(src, /import \{[^}]*\bcolors\b[^}]*\} from "@\/constants\/theme"/, `${path.relative(appDir, f)} imports the old colours`);
