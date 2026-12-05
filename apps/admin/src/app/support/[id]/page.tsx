@@ -766,7 +766,7 @@ const STOCK_KINDS: { kind: StockAction; label: string; hint: string }[] = [
   { kind: "damage", label: "Damaged or expired", hint: "Takes off stock" },
   { kind: "outtake", label: "Sent out (to supplier)", hint: "Takes off stock" },
   { kind: "stock_left", label: "Stock left (after a count)", hint: "An admin approves it; the difference is recorded as stock lost or found" },
-  { kind: "transfer", label: "Move to another location", hint: "Takes off here, adds there" },
+  { kind: "transfer", label: "Move to another location", hint: "Takes off here now; adds there when its staff confirm it (Stock › Transfers)" },
 ];
 
 type Product = { id: string; name: string; unit_label: string };
@@ -850,7 +850,9 @@ function StockCard({ data, me, isAdminUser, onDone }: { data: TicketData; me: st
       const held = stock.data?.reserved ?? 0;
       setDone(refused
         ? `Refused: it did not arrive cold, so nothing entered stock (${product?.name} is still ${after}). The ticket notes why; ask the supplier to replace it.`
-        : `Done: ${product?.name} is now ${after} in stock.${f.kind !== "transfer" && after < held ? ` Open orders hold ${held}, so some of them cannot be filled: tell the store which ones.` : ""}`);
+        // transfer build (0172): a move is a one-line transfer sheet, on the way until the other place confirms it.
+        : f.kind === "transfer" ? `Sent: ${product?.name} is now ${after} here. It is on the way until the other place's staff confirm it (Stock › Transfers).`
+        : `Done: ${product?.name} is now ${after} in stock.${after < held ? ` Open orders hold ${held}, so some of them cannot be filled: tell the store which ones.` : ""}`);
       setF({ ...f, quantity: "", note: "", reference: "", cost: "", cold: "" });
       void qc.invalidateQueries({ queryKey: ["stock-at"] });
       onDone();
