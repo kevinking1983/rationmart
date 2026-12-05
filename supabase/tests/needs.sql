@@ -59,7 +59,7 @@ begin
   insert into public.stores (name, code, address, lat, lng, service_radius_m, kind, delivery_fee, free_delivery_above, min_order_amount)
   values ('Needs Other Store', 'NDS2', 'Market', 23.40, 77.50, 3000, 'godown', 0, 0, 0) returning id into v_other;
   insert into public.stores (name, code, address, lat, lng, service_radius_m, kind, delivery_fee, free_delivery_above, min_order_amount)
-  values ('Needs Quiet Store', 'NDS3', 'Market', 23.10, 77.30, 3000, 'dark_store', 0, 0, 0) returning id into v_empty;
+  values ('Needs Quiet Store', 'NDS3', 'Market', 23.10, 77.30, 3000, 'godown', 0, 0, 0) returning id into v_empty;
   insert into public.store_members (store_id, user_id, role) values (v_store, v_staff, 'staff');
   insert into public.addresses (user_id, line1, city, state, pincode, lat, lng)
   values (v_user, '1 Needs Lane', 'Bhopal', 'Madhya Pradesh', '462001', 23.26, 77.41) returning id into v_addr;
@@ -105,7 +105,9 @@ begin
   insert into public.pick_failures (store_id, product_id, order_id, kind, created_at) values (v_store, v_p, v_o, 'out_of_stock', now() - interval '2 hours');
 
   -- ---- Stores
-  insert into public.store_busy_now (store_id, state, since) values (v_store, 'paused_busy', now() - interval '25 minutes')
+  -- The busy rule On, no rider online at the dark store: paused for new 10-minute orders, written 25 minutes ago.
+  update public.busy_rules set is_on = true;
+  insert into public.store_busy_now (store_id, state, since) values (v_store, 'paused_no_riders', now() - interval '25 minutes')
   on conflict (store_id) do update set state = excluded.state, since = excluded.since;
 
   -- ---- Checks (they belong to no store)

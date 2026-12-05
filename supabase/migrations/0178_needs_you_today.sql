@@ -176,9 +176,12 @@ begin
   end if;
 
   -- ===================================================================== Stores
-  select count(*), min(b.since) into n, v_oldest
-    from public.store_busy_now b
-   where b.state in ('paused_busy', 'paused_no_riders') and (p_store_id is null or b.store_id = p_store_id);
+  -- Paused now by the busy rule, worked out as the Store log's busy section shows it (core.store_busy; the last
+  -- written state can be stale until something asks again). Since when: the last written change, when it is this.
+  select count(*), min(case when w.state = b.state then w.since end) into n, v_oldest
+    from public.stores s cross join lateral core.store_busy(s.id) b
+    left join public.store_busy_now w on w.store_id = s.id
+   where s.kind = 'dark_store' and b.state in ('paused_busy', 'paused_no_riders') and (p_store_id is null or s.id = p_store_id);
   if n > 0 then
     v_lines := v_lines || jsonb_build_object('group', 'stores', 'key', 'paused_stores', 'count', n, 'oldest_at', v_oldest,
                                              'href', '/stores/log?view=paused' || coalesce('&store=' || p_store_id, '') || '#busy');
