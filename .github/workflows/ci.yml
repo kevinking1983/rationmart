@@ -506,6 +506,9 @@ jobs:
       # fixer rvmoney (0167): a refund paid by transfer stays so; no retry of a refund Cashfree cancelled; extra refunds alert and are asked about; a failed refund holds the deletion; a morning checkout paid with another amount closes.
       - name: Money review fixes (0167, fixer rvmoney)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/fix-review-money.sql
+      # cash build (0171): the rider confirms each handover, the store hands cash to the admin who confirms it, the cash alerts, pausing a rider above the limit.
+      - name: Rider cash confirmed at every hand (0171, build cash)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/cash.sql
 
   e2e:
     name: End-to-end on the open-source stack
