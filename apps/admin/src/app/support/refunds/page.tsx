@@ -9,7 +9,7 @@ import { useDialog } from "@/components/dialog";
 import { EmptyState, NotForRole, PageHead } from "@/components/page-head";
 import { Button, Card, Spinner, Table, fmtDate } from "@/components/ui";
 import { describeError } from "@/lib/api";
-import { describeFailedRefundError, failedRefunds, failedRefundsKey, type FailedRefund } from "@/lib/failed-refunds";
+import { describeFailedRefundError, failedRefunds, failedRefundsKey, NO_RETRY, type FailedRefund } from "@/lib/failed-refunds";
 import { isAdmin, useAuth } from "@/stores/auth";
 
 const SETTLED: Record<string, string> = { paid_outside: "Paid by transfer", pending: "Tried again", processing: "Tried again", submitted: "Tried again", processed: "Tried again: done", failed: "Failed again" };
@@ -81,6 +81,7 @@ export default function FailedRefundsPage() {
                         {r.can_retry ? <Button size="sm" loading={retry.isPending && retry.variables?.id === r.id} onClick={() => void onRetry(r)}>Try again</Button> : null}
                         <Button size="sm" variant="secondary" loading={paid.isPending && paid.variables?.r.id === r.id} onClick={() => void onPaid(r)}>Paid by transfer</Button>
                       </div>
+                      {!r.can_retry && r.no_retry && NO_RETRY[r.no_retry] ? <p className="mt-1 text-xs text-muted">{NO_RETRY[r.no_retry]}</p> : null}
                     </td>
                   </tr>
                 ))}
