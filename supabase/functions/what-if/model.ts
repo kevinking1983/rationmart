@@ -45,9 +45,32 @@
  *     day before, so their late share is half.
  * Results: orders, average basket, sales (items and fees the shops take a week) and on time. No profit:
  * the margin on a B2B order is the shop's, not ours, until the marketplace's terms say otherwise.
+ *
+ * Every value on Pricing and margins (whatif build, 0177; review point 212):
+ *  - The 2-day van minimum: van_nearby_share % of 2-day orders fall in a slot where a van already passes
+ *    nearby; for them the van minimum replaces the minimum order.
+ *  - The carry-bag price (each store's own, else city-wide): bag_share % keep the bags ticked at today's
+ *    price, bag_price_sensitivity points fewer for each Rs 1 more (more for each Rs 1 less). Orders do not
+ *    change (the bags are a choice at checkout, not a fee to order).
+ *  - Morning deliveries (simulateMorning): per dark store taking bookings, a week:
+ *     1. Bookings running = households x morning_households % x the week's swing x the fee effect
+ *        (fee_sensitivity per Rs 10 more a morning on average), a Poisson draw.
+ *     2. Each: its length from morning_booking_mix, its value a morning from morning_value; the fee as
+ *        core.morning_fee works it out (morningFee, the same steps: break-even from the stop cost and the
+ *        small margin, the override, free for long bookings); morning_days_per_week mornings each.
+ *     3. Profit a morning: the value x the margin on the morning items (real costs, else the setting for
+ *        unknown costs), plus the fee without its GST, less what a stop really costs (morning_stop_real).
+ *    Results: mornings a week, the average morning, profit, the average fee a morning. No on time.
+ *
+ * How sure (whatif build, 0177; review point 131): an assumption may carry "how sure: from ... to ..." (a plain
+ * number: in its unit; several numbers: % of each). Each simulated week then draws it within its range
+ * (triangular: most likely at the value, the range stretched to take the value in), the same draws for the
+ * change and for today, so the 8-in-10 range includes how unsure the guesses are. "What moves this answer
+ * most" (drivers): each such assumption alone at its from and at its to, the others at their values (no
+ * draws), the middle of the answer (profit; B2B: sales) over the same simulated weeks; ranked by the gap.
  */
 
-export const MODEL_VERSION = "3"; // 2: B2B (b2bbill build, 0155); 3: profit without GST (money build, 0161)
+export const MODEL_VERSION = "4"; // 2: B2B (b2bbill build, 0155); 3: profit without GST (money build, 0161); 4: how sure, morning, bags, van (whatif, 0177)
 export const SERVICE = "whatif-sim";
 
 export interface Fees {
@@ -56,6 +79,23 @@ export interface Fees {
   small_cart_below: number;
   delivery_fee: number;
   free_delivery_from: number;
+  /** 2-day: the minimum in a slot where a van already passes nearby (whatif build, 0177); absent elsewhere. */
+  van_min_order?: number | null;
+}
+
+/** Pricing and margins' morning delivery values (whatif build, 0177). break_even_override 0: worked out from costs. */
+export interface MorningValues {
+  stop_cost: number;
+  margin_pct: number;
+  free_from_deliveries: number;
+  break_even_override: number;
+}
+export const MORNING_FIELDS = ["stop_cost", "margin_pct", "free_from_deliveries", "break_even_override"] as const;
+
+/** How sure an assumption is (whatif build, 0177): a plain number's range in its unit; several numbers: % of each. */
+export interface Sure {
+  from: number;
+  to: number;
 }
 
 export interface Assumptions {
@@ -85,6 +125,14 @@ export interface Assumptions {
   b2b_orders_per_week?: Record<string, number>;
   basket_b2b?: { low: number; high: number };
   standing_share?: number;
+  // whatif build (0177): the van minimum, the carry-bag price and morning deliveries.
+  van_nearby_share?: number;
+  bag_price_sensitivity?: number;
+  morning_households?: number;
+  morning_days_per_week?: number;
+  morning_value?: { low: number; high: number };
+  morning_booking_mix?: Record<string, number>;
+  morning_stop_real?: number;
 }
 
 export interface StoreIn {
@@ -92,6 +140,10 @@ export interface StoreIn {
   name: string;
   kind: "dark_store" | "godown";
   fees: Fees;
+  /** whatif build (0177): the store's carry-bag price (else Real.bag_fee). */
+  bag_fee?: number;
+  /** whatif build (0177): a dark store's morning values and whether it takes bookings. */
+  morning?: (MorningValues & { on: boolean }) | null;
 }
 
 export interface Real {
@@ -103,6 +155,8 @@ export interface Real {
   costed_lines: number;
   /** The saved businesses by type (b2bbill build, 0155): the mix B2B orders a week are weighed with. */
   b2b_types?: Record<string, number>;
+  /** Morning deliveries (whatif build, 0177): city-wide values, the morning items' margin from costs (null: none known). */
+  morning?: { values: MorningValues; cost_rate: number | null; unknown_cost_margin_pct: number };
 }
 
 /** A B2B shop (b2bbill build, 0155). self_delivery: it delivers itself and keeps its own minimum and fee. */
@@ -127,7 +181,10 @@ export type Change =
   | { type: "riders"; store_id: string | null; from_hour: number; to_hour: number; extra: number }
   | { type: "new_store"; name: string; households: number; riders: number }
   | { type: "prices"; category_id: string; category_name: string; pct: number; share: number | null }
-  | B2BChange;
+  | B2BChange
+  // whatif build (0177): the morning delivery prices and the carry-bag price (all stores, or one).
+  | { type: "morning"; store_id: string | null; values: Partial<MorningValues> }
+  | { type: "bags"; store_id: string | null; bag_fee: number };
 
 export interface ModelInput {
   assumptions: Assumptions;
@@ -138,6 +195,8 @@ export interface ModelInput {
   change: Change;
   weeks: number;
   seed?: number;
+  /** How sure (whatif build, 0177): the ranges of the assumptions that have one. */
+  sure?: Record<string, Sure>;
 }
 
 export interface Range {
@@ -147,20 +206,35 @@ export interface Range {
   now: number;
 }
 
+/** One line of "What moves this answer most": the answer's middle with the assumption at its from and at its to. */
+export interface Driver {
+  key: string;
+  from: number;
+  to: number;
+  at_from: number;
+  at_to: number;
+}
+
 export interface ModelResult {
   orders: Range;
   basket: Range;
   /** null for B2B: the margin is the shop's (see sales). */
   profit: Range | null;
-  on_time: Range;
+  /** null for morning deliveries (whatif build, 0177): planned rounds before 7 am, not simulated. */
+  on_time: Range | null;
   /** Orders lost a week (below the minimum, not topped up), middle. */
   lost_orders: { mid: number; now: number };
   stores: string[];
   weeks: number;
   margin_source: "real" | "assumption" | null;
   /** B2B (b2bbill build, 0155): the section, and items and fees the shops take a week. */
-  section?: "b2b";
+  section?: "b2b" | "morning";
   sales?: Range;
+  /** Morning deliveries (whatif build, 0177): the fee paid a morning on average. */
+  fee?: Range;
+  /** How sure (whatif build, 0177): the assumptions drawn within their range, and what moves the answer most. */
+  unsure?: string[];
+  drivers?: Driver[];
 }
 
 /** What we keep of a fee that includes 18 % GST (the bill's rate for delivery, small cart and bags). */
@@ -257,6 +331,7 @@ interface Area {
   fees: Fees;
   riders: number[]; // per hour
   newStore: boolean;
+  bagFee: number; // whatif build (0177): the carry-bag price here
 }
 
 interface Scenario {
@@ -276,8 +351,16 @@ export const scopeOf = (input: ModelInput): StoreIn[] => {
   }
   if (c.type === "riders") return input.stores.filter((s) => s.kind === "dark_store" && (!c.store_id || s.id === c.store_id));
   if (c.type === "new_store") return input.stores.filter((s) => s.kind === "dark_store");
-  if (c.type === "b2b") return [];
+  if (c.type === "b2b" || c.type === "morning") return [];
+  if (c.type === "bags") return input.stores.filter((s) => !c.store_id || s.id === c.store_id);
   return input.stores;
+};
+
+/** The dark stores taking morning bookings a morning change is tried on (whatif build, 0177). */
+export const morningStoresOf = (input: ModelInput): StoreIn[] => {
+  const c = input.change;
+  if (c.type !== "morning") return [];
+  return input.stores.filter((s) => s.kind === "dark_store" && s.morning?.on === true && (!c.store_id || s.id === c.store_id));
 };
 
 /** The B2B shops a B2B change is tried on (all, or the one chosen). */
@@ -300,12 +383,14 @@ const build = (input: ModelInput, tried: boolean): Scenario => {
     const fees = tried && c.type === "fees" ? { ...s.fees, ...Object.fromEntries(Object.entries(c.values).filter(([, v]) => typeof v === "number")) } : s.fees;
     const extra = (h: number) =>
       tried && c.type === "riders" && (!c.store_id || c.store_id === s.id) && h >= c.from_hour && h < c.to_hour ? c.extra : 0;
-    return { id: s.id, ten: s.kind === "dark_store", households: householdsFor(a, s), fees: fees as Fees, riders: ridersFor(extra), newStore: false };
+    // whatif build (0177): a tried carry-bag price where the change applies, else the store's own (or city-wide).
+    const bagFee = tried && c.type === "bags" && (!c.store_id || c.store_id === s.id) ? c.bag_fee : s.bag_fee ?? input.real.bag_fee;
+    return { id: s.id, ten: s.kind === "dark_store", households: householdsFor(a, s), fees: fees as Fees, riders: ridersFor(extra), newStore: false, bagFee };
   });
   if (tried && c.type === "new_store") {
     // A new dark store's area: the city-wide 10-minute values (the first dark store's, or none).
     const fees = input.stores.find((s) => s.kind === "dark_store")?.fees ?? { min_order: 0, small_cart_fee: 0, small_cart_below: 0, delivery_fee: 0, free_delivery_from: 0 };
-    areas.push({ id: "new", ten: true, households: c.households, fees, riders: hours.map((w) => (w > 0 ? c.riders : 0)), newStore: true });
+    areas.push({ id: "new", ten: true, households: c.households, fees, riders: hours.map((w) => (w > 0 ? c.riders : 0)), newStore: true, bagFee: input.real.bag_fee });
   }
   const extraRiderHours = tried && c.type === "riders"
     ? Math.max(0, c.to_hour - c.from_hour) * c.extra * 7 * (c.store_id ? 1 : scopeOf(input).length)
@@ -369,6 +454,8 @@ const simulateWeek = (input: ModelInput, sc: Scenario, base: Scenario, r: () => 
     if (area.newStore) profit -= a.store_week_cost;
     const { mu, sigma } = basketShape(shape);
     const f = area.fees;
+    // whatif build (0177): bags kept at this price, against today's price here.
+    const bagShare = Math.max(0, Math.min(100, a.bag_share - ((a.bag_price_sensitivity ?? 0) * (area.bagFee - was.bagFee)) / 100));
     const perHour = area.ten ? Array.from({ length: 24 }, (_, h) => lateShare((n / 7) * ((a.order_hours[h] ?? 0) / hoursTotal), area.riders[h], a.rider_deliveries_per_hour, a.on_time_base)) : [];
     for (let i = 0; i < n; i++) {
       let b = Math.exp(mu + sigma * normal(r));
@@ -380,8 +467,11 @@ const simulateWeek = (input: ModelInput, sc: Scenario, base: Scenario, r: () => 
         itemProfit *= nb / b;
         b = nb;
       };
-      if (f.min_order > 0 && b < f.min_order) {
-        if (r() < a.minimum_top_up / 100) topUp(f.min_order);
+      // whatif build (0177): a 2-day order in a slot where a van already passes nearby has the van minimum.
+      let min = f.min_order;
+      if (!area.ten && typeof f.van_min_order === "number" && r() < (a.van_nearby_share ?? 0) / 100) min = f.van_min_order;
+      if (min > 0 && b < min) {
+        if (r() < a.minimum_top_up / 100) topUp(min);
         else {
           lost++;
           continue;
@@ -396,11 +486,11 @@ const simulateWeek = (input: ModelInput, sc: Scenario, base: Scenario, r: () => 
         else fees += f.small_cart_fee;
       }
       if (f.free_delivery_from <= 0 || b < f.free_delivery_from) fees += f.delivery_fee;
-      const bags = r() < a.bag_share / 100;
+      const bags = r() < bagShare / 100;
       const km = (0.4 + 2 * r()) * (a.distance_km / 1.4);
       const rider = input.real.rider_pay.per_drop + input.real.rider_pay.per_km * km;
       // money build (0161, R4): fees and the bag charge without the GST we pass on.
-      profit += itemProfit + withoutFeeGst(fees) + (bags ? withoutFeeGst(input.real.bag_fee) - input.real.bag_cost : 0) - rider;
+      profit += itemProfit + withoutFeeGst(fees) + (bags ? withoutFeeGst(area.bagFee) - input.real.bag_cost : 0) - rider;
       items += b;
       orders++;
       if (area.ten) {
@@ -418,37 +508,290 @@ const simulateWeek = (input: ModelInput, sc: Scenario, base: Scenario, r: () => 
   return { orders, basket: orders ? items / orders : 0, profit, onTime: timed ? ((timed - late) * 100) / timed : 100, lost };
 };
 
+// ---------------------------------------------------------------------------------------------
+// How sure (whatif build, 0177; review point 131): see the top of the file.
+// ---------------------------------------------------------------------------------------------
+
+/** Assumptions with no "how sure": a pattern whose scale changes nothing. */
+export const NO_RANGE: readonly string[] = ["order_hours", "morning_booking_mix"];
+
+const scaled = (v: unknown, f: number): unknown =>
+  typeof v === "number" ? v * f : v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, scaled(x, f)])) : v;
+
+/** The assumptions drawn within their range in this input: those with a usable range, in a fixed order. */
+export const sureKeys = (input: ModelInput): string[] => {
+  const a = input.assumptions as unknown as Record<string, unknown>;
+  return Object.entries(input.sure ?? {})
+    .filter(([k, x]) =>
+      !NO_RANGE.includes(k) && a[k] !== undefined && x && Number.isFinite(x.from) && Number.isFinite(x.to) && x.from >= 0 && x.to >= x.from &&
+      (typeof a[k] === "number" || (typeof a[k] === "object" && !Array.isArray(a[k]))))
+    .map(([k]) => k)
+    .sort();
+};
+
+/**
+ * An assumption's range as the model moves it: a plain number from..to (in its unit), most likely at its value;
+ * several numbers as a factor on each (from/100 .. to/100, most likely 1). Stretched to take the value in.
+ */
+export const sureSpan = (a: Assumptions, key: string, s: Sure): { lo: number; mode: number; hi: number } => {
+  const v = (a as unknown as Record<string, unknown>)[key];
+  if (typeof v === "number") return { lo: Math.min(s.from, v), mode: v, hi: Math.max(s.to, v) };
+  return { lo: Math.min(s.from / 100, 1), mode: 1, hi: Math.max(s.to / 100, 1) };
+};
+
+/** The assumptions with one moved: a plain number set to x, several numbers each times x. */
+export const withAssumption = (a: Assumptions, key: string, x: number): Assumptions => {
+  const v = (a as unknown as Record<string, unknown>)[key];
+  return { ...a, [key]: typeof v === "number" ? x : scaled(v, x) } as Assumptions;
+};
+
+/** The triangular distribution's value at u (0..1): lo..hi, most likely at mode. */
+export const triangular = (u: number, lo: number, mode: number, hi: number): number => {
+  if (hi <= lo) return lo;
+  const c = (mode - lo) / (hi - lo);
+  return u < c ? lo + Math.sqrt(u * (hi - lo) * (mode - lo)) : hi - Math.sqrt((1 - u) * (hi - lo) * (hi - mode));
+};
+
+/** One simulated week's assumptions: each with a range drawn within it (its own random stream). */
+export const drawAssumptions = (a: Assumptions, keys: string[], sure: Record<string, Sure>, r: () => number): Assumptions =>
+  keys.reduce((acc, k) => {
+    const { lo, mode, hi } = sureSpan(a, k, sure[k]);
+    return withAssumption(acc, k, triangular(r(), lo, mode, hi));
+  }, a);
+
+type Figures = Record<string, number>;
+/** One simulated week of a kind of change: the tried figures and (unless only those are asked) today's. */
+type Week = (input: ModelInput, seed: number, triedOnly: boolean) => { t: Figures; b: Figures | null };
+
+const quantileOf = (xs: Figures[], k: string, q: number) => quantile(xs.map((x) => x[k]), q);
+const whole = (x: number) => Math.round(x);
+const money = (x: number) => Math.round(x / 100) * 100; // whole rupees
+const pct = (x: number) => Math.round(x * 10) / 10;
+
+/** The weeks for the ranges: each week its own draw of the unsure assumptions, the same for both sides. */
+const runWeeks = (input: ModelInput, weeks: number, week: Week) => {
+  const seed = input.seed ?? 20261203;
+  const keys = sureKeys(input);
+  const t: Figures[] = [];
+  const b: Figures[] = [];
+  for (let w = 0; w < weeks; w++) {
+    const inp = keys.length ? { ...input, assumptions: drawAssumptions(input.assumptions, keys, input.sure ?? {}, rng((seed ^ 0x2545f491) + w * 7919)) } : input;
+    const x = week(inp, seed + w * 7919, false);
+    t.push(x.t);
+    b.push(x.b ?? x.t);
+  }
+  const range = (k: string, round: (x: number) => number): Range => ({
+    low: round(quantileOf(t, k, 0.1)),
+    mid: round(quantileOf(t, k, 0.5)),
+    high: round(quantileOf(t, k, 0.9)),
+    now: round(quantileOf(b, k, 0.5)),
+  });
+  return { keys, range, lost: { mid: whole(quantileOf(t, "lost", 0.5)), now: whole(quantileOf(b, "lost", 0.5)) } };
+};
+
+/**
+ * "What moves this answer most": each unsure assumption alone at the ends of its range (the others at their
+ * values), the answer's middle over the first weeks (at most 50; fewer when many are unsure), the same weeks
+ * for each, so the gap is the assumption, not luck. Biggest gap first.
+ */
+export const driversOf = (input: ModelInput, weeks: number, week: Week, answer: string): Driver[] => {
+  const keys = sureKeys(input);
+  if (!keys.length) return [];
+  const seed = input.seed ?? 20261203;
+  const dw = Math.max(10, Math.min(50, weeks, Math.floor(400 / keys.length)));
+  const at = (key: string, x: number) => {
+    const inp = { ...input, assumptions: withAssumption(input.assumptions, key, x) };
+    const xs: number[] = [];
+    for (let w = 0; w < dw; w++) xs.push(week(inp, seed + w * 7919, true).t[answer]);
+    return money(quantile(xs, 0.5));
+  };
+  return keys
+    .map((key) => {
+      const { lo, hi } = sureSpan(input.assumptions, key, input.sure![key]);
+      const plain = typeof (input.assumptions as unknown as Record<string, unknown>)[key] === "number";
+      return { key, from: plain ? lo : Math.round(lo * 1000) / 10, to: plain ? hi : Math.round(hi * 1000) / 10, at_from: at(key, lo), at_to: at(key, hi) };
+    })
+    .sort((x, y) => Math.abs(y.at_to - y.at_from) - Math.abs(x.at_to - x.at_from) || x.key.localeCompare(y.key));
+};
+
+const weeksOf = (input: ModelInput) => Math.max(10, Math.min(2000, Math.round(input.weeks)));
+
+/** Delivery values, riders, a new store, a group's prices, carry bags: one week of the stores' customers. */
+const storesWeek: Week = (input, seed, triedOnly) => {
+  const tried = build(input, true);
+  const today = build(input, false);
+  const t = simulateWeek(input, tried, today, rng(seed));
+  return { t: { ...t }, b: triedOnly ? null : { ...simulateWeek(input, today, today, rng(seed)) } };
+};
+
 /** Runs the tried change and today's values over the same simulated weeks. */
 export const simulate = (input: ModelInput): ModelResult => {
   if (input.change.type === "b2b") return simulateB2B(input, input.change);
-  const weeks = Math.max(10, Math.min(2000, Math.round(input.weeks)));
-  const tried = build(input, true);
-  const today = build(input, false);
-  const seed = input.seed ?? 20261203;
-  const t: WeekFigures[] = [];
-  const b: WeekFigures[] = [];
-  for (let w = 0; w < weeks; w++) {
-    t.push(simulateWeek(input, tried, today, rng(seed + w * 7919)));
-    b.push(simulateWeek(input, today, today, rng(seed + w * 7919)));
-  }
-  const range = (k: keyof WeekFigures, round: (x: number) => number): Range => ({
-    low: round(quantile(t.map((x) => x[k]), 0.1)),
-    mid: round(quantile(t.map((x) => x[k]), 0.5)),
-    high: round(quantile(t.map((x) => x[k]), 0.9)),
-    now: round(quantile(b.map((x) => x[k]), 0.5)),
-  });
-  const whole = (x: number) => Math.round(x);
-  const money = (x: number) => Math.round(x / 100) * 100; // whole rupees
-  const pct = (x: number) => Math.round(x * 10) / 10;
+  if (input.change.type === "morning") return simulateMorning(input);
+  const weeks = weeksOf(input);
+  const { keys, range, lost } = runWeeks(input, weeks, storesWeek);
   return {
     orders: range("orders", whole),
     basket: range("basket", money),
     profit: range("profit", money),
     on_time: range("onTime", pct),
-    lost_orders: { mid: whole(quantile(t.map((x) => x.lost), 0.5)), now: whole(quantile(b.map((x) => x.lost), 0.5)) },
-    stores: [...tried.areas.map((x) => x.id)],
+    lost_orders: lost,
+    stores: [...build(input, true).areas.map((x) => x.id)],
     weeks,
     margin_source: input.real.costed_lines >= REAL_MARGIN_LINES && input.real.margin_pct !== null ? "real" : "assumption",
+    ...(keys.length ? { unsure: keys, drivers: driversOf(input, weeks, storesWeek, "profit") } : {}),
+  };
+};
+
+// ---------------------------------------------------------------------------------------------
+// Morning deliveries (whatif build, 0177; review point 212): see the top of the file.
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * The delivery fee for one morning of this value in a booking of this many deliveries, as core.morning_fee
+ * (0144) with core.morning_break_even (0161) works it out: need = the stop cost plus the small margin (a % of
+ * it, rounded up); the rate is need / override when an override is set, else the morning items' margin from
+ * costs, else the setting for unknown costs; free from free_from_deliveries, or from the break-even value
+ * (need / rate rounded up to Rs 10), or when the margin covers need; otherwise the gap plus the small margin,
+ * rounded up to Rs 5, never more than need.
+ */
+export const morningFee = (value: number, deliveries: number | null, v: MorningValues, costRate: number | null, unknownPct: number): number => {
+  const stop = Math.max(0, v.stop_cost);
+  const small = Math.ceil((stop * v.margin_pct) / 100);
+  const need = stop + small;
+  let rate: number;
+  let be: number;
+  if (v.break_even_override > 0) {
+    be = v.break_even_override;
+    rate = need / v.break_even_override;
+  } else {
+    rate = costRate !== null && costRate > 0 ? costRate : unknownPct / 100;
+    be = need === 0 ? 0 : rate > 0 ? Math.ceil(need / rate / 1000) * 1000 : Infinity;
+  }
+  rate = Math.round(rate * 10000) / 10000; // as the break-even's answer carries it
+  if (deliveries !== null && deliveries >= v.free_from_deliveries) return 0;
+  if (value >= be) return 0;
+  const m = Math.floor(value * rate);
+  if (m >= need) return 0;
+  return Math.min(Math.ceil((Math.max(0, stop - m) + small) / 500) * 500, need);
+};
+
+/** The booking lengths and their weights (from morning_booking_mix; 7, 10, 14, 30 alike when absent). */
+const bookingMix = (a: Assumptions): [number, number][] => {
+  const mix = Object.entries(a.morning_booking_mix ?? { "7": 25, "10": 25, "14": 25, "30": 25 })
+    .map(([k, w]) => [Number(k), Number(w)] as [number, number])
+    .filter(([n, w]) => Number.isFinite(n) && n > 0 && w > 0);
+  return mix.length ? mix : [[7, 1]];
+};
+
+interface MorningArea {
+  id: string;
+  households: number;
+  today: MorningValues;
+  tried: MorningValues;
+}
+
+const morningAreas = (input: ModelInput): MorningArea[] => {
+  const c = input.change;
+  const city = input.real.morning?.values ?? { stop_cost: 0, margin_pct: 0, free_from_deliveries: 30, break_even_override: 0 };
+  return morningStoresOf(input).map((s) => {
+    const m = s.morning;
+    const today: MorningValues = m
+      ? { stop_cost: m.stop_cost, margin_pct: m.margin_pct, free_from_deliveries: m.free_from_deliveries, break_even_override: m.break_even_override }
+      : city;
+    const values = c.type === "morning" ? Object.fromEntries(Object.entries(c.values).filter(([, v]) => typeof v === "number")) : {};
+    return { id: s.id, households: householdsFor(input.assumptions, s), today, tried: { ...today, ...values } };
+  });
+};
+
+/** The fee a morning pays on average (a fixed sample of values and booking lengths, the same every time). */
+export const averageMorningFee = (a: Assumptions, v: MorningValues, costRate: number | null, unknownPct: number): number => {
+  const r = rng(424242);
+  const mix = bookingMix(a);
+  const total = mix.reduce((x, [, w]) => x + w, 0);
+  const { mu, sigma } = basketShape(a.morning_value ?? { low: 8000, high: 16000 });
+  let sum = 0;
+  const n = 400;
+  for (let i = 0; i < n; i++) {
+    const value = Math.exp(mu + sigma * normal(r));
+    let u = r() * total;
+    let len = mix[mix.length - 1][0];
+    for (const [d, w] of mix) {
+      if (u < w) {
+        len = d;
+        break;
+      }
+      u -= w;
+    }
+    sum += morningFee(value, len, v, costRate, unknownPct);
+  }
+  return sum / n;
+};
+
+const morningOne = (input: ModelInput, areas: MorningArea[], tried: boolean, r: () => number): Figures => {
+  const a = input.assumptions;
+  const m = input.real.morning;
+  const costRate = m?.cost_rate ?? null;
+  const unknownPct = m?.unknown_cost_margin_pct ?? 20;
+  // The margin we keep on the items: real costs, else the setting for unknown costs.
+  const rate = costRate !== null && costRate > 0 ? costRate : unknownPct / 100;
+  const days = Math.max(0, Math.min(7, a.morning_days_per_week ?? 5));
+  const stopReal = a.morning_stop_real ?? 2000;
+  const mix = bookingMix(a);
+  const total = mix.reduce((x, [, w]) => x + w, 0);
+  const { mu, sigma } = basketShape(a.morning_value ?? { low: 8000, high: 16000 });
+  const swing = Math.exp(0.08 * normal(r));
+  let mornings = 0;
+  let items = 0;
+  let fees = 0;
+  let profit = 0;
+  for (const area of areas) {
+    const v = tried ? area.tried : area.today;
+    const feeDelta = averageMorningFee(a, v, costRate, unknownPct) - averageMorningFee(a, area.today, costRate, unknownPct);
+    const feeFactor = Math.max(0, Math.pow(1 - a.fee_sensitivity / 100, feeDelta / 1000));
+    const bookings = poisson(r, area.households * ((a.morning_households ?? 0) / 100) * swing * feeFactor);
+    for (let i = 0; i < bookings; i++) {
+      let u = r() * total;
+      let len = mix[mix.length - 1][0];
+      for (const [d, w] of mix) {
+        if (u < w) {
+          len = d;
+          break;
+        }
+        u -= w;
+      }
+      const value = Math.exp(mu + sigma * normal(r));
+      const fee = morningFee(value, len, v, costRate, unknownPct);
+      mornings += days;
+      items += value * days;
+      fees += fee * days;
+      profit += days * (value * rate + withoutFeeGst(fee) - stopReal);
+    }
+  }
+  return { orders: mornings, basket: mornings ? items / mornings : 0, profit, fee: mornings ? fees / mornings : 0, lost: 0 };
+};
+
+const morningWeek: Week = (input, seed, triedOnly) => {
+  const areas = morningAreas(input);
+  return { t: morningOne(input, areas, true, rng(seed)), b: triedOnly ? null : morningOne(input, areas, false, rng(seed)) };
+};
+
+/** A change to the morning delivery prices, tried and today's over the same simulated weeks. */
+export const simulateMorning = (input: ModelInput): ModelResult => {
+  const weeks = weeksOf(input);
+  const { keys, range } = runWeeks(input, weeks, morningWeek);
+  return {
+    section: "morning",
+    orders: range("orders", whole),
+    basket: range("basket", money),
+    profit: range("profit", money),
+    fee: range("fee", (x) => Math.round(x)),
+    on_time: null,
+    lost_orders: { mid: 0, now: 0 },
+    stores: morningAreas(input).map((x) => x.id),
+    weeks,
+    margin_source: input.real.morning?.cost_rate ? "real" : "assumption",
+    ...(keys.length ? { unsure: keys, drivers: driversOf(input, weeks, morningWeek, "profit") } : {}),
   };
 };
 
@@ -535,27 +878,17 @@ const simulateB2BWeek = (input: ModelInput, sc: B2BScenario, r: () => number): B
   return { orders, basket: orders ? items / orders : 0, sales, onTime: orders ? ((orders - lateCount) * 100) / orders : 100, lost };
 };
 
+const b2bWeek: Week = (input, seed, triedOnly) => {
+  const c = input.change as B2BChange;
+  const t = simulateB2BWeek(input, buildB2B(input, c, true), rng(seed));
+  return { t: { ...t }, b: triedOnly ? null : { ...simulateB2BWeek(input, buildB2B(input, c, false), rng(seed)) } };
+};
+
 /** The B2B change tried and today's values over the same simulated weeks. */
 export const simulateB2B = (input: ModelInput, c: B2BChange): ModelResult => {
-  const weeks = Math.max(10, Math.min(2000, Math.round(input.weeks)));
-  const tried = buildB2B(input, c, true);
-  const today = buildB2B(input, c, false);
-  const seed = input.seed ?? 20261203;
-  const t: B2BWeek[] = [];
-  const b: B2BWeek[] = [];
-  for (let w = 0; w < weeks; w++) {
-    t.push(simulateB2BWeek(input, tried, rng(seed + w * 7919)));
-    b.push(simulateB2BWeek(input, today, rng(seed + w * 7919)));
-  }
-  const range = (k: keyof B2BWeek, round: (x: number) => number): Range => ({
-    low: round(quantile(t.map((x) => x[k]), 0.1)),
-    mid: round(quantile(t.map((x) => x[k]), 0.5)),
-    high: round(quantile(t.map((x) => x[k]), 0.9)),
-    now: round(quantile(b.map((x) => x[k]), 0.5)),
-  });
-  const whole = (x: number) => Math.round(x);
-  const money = (x: number) => Math.round(x / 100) * 100;
-  const pct = (x: number) => Math.round(x * 10) / 10;
+  const inp = { ...input, change: c };
+  const weeks = weeksOf(inp);
+  const { keys, range, lost } = runWeeks(inp, weeks, b2bWeek);
   return {
     section: "b2b",
     orders: range("orders", whole),
@@ -563,10 +896,12 @@ export const simulateB2B = (input: ModelInput, c: B2BChange): ModelResult => {
     sales: range("sales", money),
     profit: null,
     on_time: range("onTime", pct),
-    lost_orders: { mid: whole(quantile(t.map((x) => x.lost), 0.5)), now: whole(quantile(b.map((x) => x.lost), 0.5)) },
-    stores: tried.shops.map((x) => x.id),
+    lost_orders: lost,
+    stores: buildB2B(inp, c, true).shops.map((x) => x.id),
     weeks,
     margin_source: null,
+    // whatif build (0177): for B2B the answer is the shops' sales (no profit of ours yet).
+    ...(keys.length ? { unsure: keys, drivers: driversOf(inp, weeks, b2bWeek, "sales") } : {}),
   };
 };
 
@@ -586,6 +921,12 @@ export const readChange = (raw: unknown): Change | null => {
       const n = num(v[k], 0, 10_000_000);
       if (n === null) return null;
       values[k] = Math.round(n);
+    }
+    // whatif build (0177): the van minimum, 2-day only.
+    if (v.van_min_order !== undefined && v.van_min_order !== null) {
+      const n = num(v.van_min_order, 0, 10_000_000);
+      if (n === null || section !== "two_day") return null;
+      values.van_min_order = Math.round(n);
     }
     if (!section || store === undefined || !Object.keys(values).length) return null;
     return { type: "fees", section, store_id: store, values };
@@ -638,6 +979,29 @@ export const readChange = (raw: unknown): Change | null => {
     if (c.standing_share !== null && c.standing_share !== undefined && standing === null) return null;
     if (store === undefined || (!Object.keys(values).length && !group && standing === null)) return null;
     return { type: "b2b", store_id: store, values, group, standing_share: standing };
+  }
+  if (c.type === "morning") {
+    // whatif build (0177): any of the morning delivery prices, within what Pricing and margins allows.
+    const store = id(c.store_id);
+    const v = (c.values ?? {}) as Record<string, unknown>;
+    const max: Record<(typeof MORNING_FIELDS)[number], number> = { stop_cost: 100000, margin_pct: 500, free_from_deliveries: 60, break_even_override: 1000000 };
+    const values: Partial<MorningValues> = {};
+    if (Object.keys(v).some((k) => !(MORNING_FIELDS as readonly string[]).includes(k))) return null;
+    for (const k of MORNING_FIELDS) {
+      if (v[k] === undefined || v[k] === null) continue;
+      const n = num(v[k], 0, max[k]);
+      if (n === null) return null;
+      values[k] = k === "margin_pct" ? n : Math.round(n);
+    }
+    if (store === undefined || !Object.keys(values).length) return null;
+    return { type: "morning", store_id: store, values };
+  }
+  if (c.type === "bags") {
+    // whatif build (0177): the carry-bag price (Pricing and margins allows up to Rs 100).
+    const store = id(c.store_id);
+    const fee = num(c.bag_fee, 0, 10000);
+    if (store === undefined || fee === null) return null;
+    return { type: "bags", store_id: store, bag_fee: Math.round(fee) };
   }
   return null;
 };
