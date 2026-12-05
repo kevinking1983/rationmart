@@ -561,6 +561,9 @@ jobs:
       # opsreports build (0179, points 142 and 143): the 2-day plan's pick list, bag labels and load sheets with their checks; the online log, "reached the store" (never a pickup) and the rider scorecard.
       - name: 2-day sheets, rider scorecard and online log (0179, opsreports)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/opsreports.sql
+      # rv-customer review (0184): a website waitlist sign-up that joins again in the app is told when a store opens near the app's spot.
+      - name: Waitlist joined again in the app (0184, rv-customer)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-customer.sql
 
   e2e:
     name: End-to-end on the open-source stack
