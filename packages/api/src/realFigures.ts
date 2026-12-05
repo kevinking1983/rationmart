@@ -93,6 +93,8 @@ export interface RealFigures {
   bag_cost?: BagCostFigure;
   profiles?: { business_type: string; label: string; items: ProfileItemFigure[] }[];
   shelf_life?: ShelfLifeFigure[];
+  /** Console 2 only: the lists its filter used, passed back to "Use the real figure" so it checks the same figure. */
+  lists?: RealFigureLists | null;
 }
 
 /** Which values in use are still guesses (the reports mark them). */
