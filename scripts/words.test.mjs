@@ -76,7 +76,7 @@ test("the list is plain data: readable keys, each line once", () => {
 });
 
 test("word() gives exactly what a template literal gave", async () => {
-  const { word } = await import("../packages/shared/src/words/index.ts");
+  const { word } = await import("../packages/shared/src/words.ts");
   const keys = Object.keys(en).filter((k) => placeholders(en[k]).length);
   const plain = Object.keys(en).find((k) => !placeholders(en[k]).length);
   if (plain) assert.equal(word(plain), en[plain]);

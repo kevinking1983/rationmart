@@ -14,6 +14,7 @@ import { coerceOrderError, ordersApi } from "@/lib/api/orders";
 import { queryKeys } from "@/lib/query";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
+import { word } from "@ration/shared/src/words";
 
 /**
  * The "Order again" tab: Buy again first (the customer's regulars, one tap each), photo orders
@@ -31,7 +32,7 @@ export default function OrdersScreen() {
   const cancelPhoto = useMutation({
     mutationFn: b2bApi.cancelPhotoRequest,
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.photoRequests(userId) }),
-    onError: (e) => Alert.alert("Could not withdraw", coerceOrderError(e)),
+    onError: (e) => Alert.alert(word("orders.couldNotWithdraw"), coerceOrderError(e)),
   });
   // Only the pull gesture shows the spinner (background refetches stay silent).
   const [pulling, setPulling] = useState(false);
@@ -45,8 +46,8 @@ export default function OrdersScreen() {
   if (!userId) {
     return (
       <Screen padded={false}>
-        <Typography variant="title" style={s.title} accessibilityRole="header">Order again</Typography>
-        <LoginPrompt icon="receipt-outline" title="Your orders live here" body="Log in to see your orders, buy your regulars again in one tap and follow a delivery live." reason="Log in to see your orders." />
+        <Typography variant="title" style={s.title} accessibilityRole="header">{word("common.orderAgain")}</Typography>
+        <LoginPrompt icon="receipt-outline" title={word("orders.yourOrdersLiveHere")} body={word("orders.logInToSee")} reason={word("orders.logInToSeeYour")} />
         <CartBar inTabs />
       </Screen>
     );
@@ -55,14 +56,14 @@ export default function OrdersScreen() {
   const list = orders.data ?? [];
   return (
     <Screen padded={false}>
-      <Typography variant="title" style={s.title} accessibilityRole="header">Order again</Typography>
+      <Typography variant="title" style={s.title} accessibilityRole="header">{word("common.orderAgain")}</Typography>
       {orders.isLoading ? (
-        <ActivityIndicator color={c.primaryInk} style={{ marginTop: 24 }} accessibilityLabel="Loading" />
+        <ActivityIndicator color={c.primaryInk} style={{ marginTop: 24 }} accessibilityLabel={word("common.loading")} />
       ) : orders.isError ? (
         <View style={s.empty}>
-          <Typography variant="heading">Could not load your orders</Typography>
-          <Typography tone="muted" center>Check your internet connection and try again.</Typography>
-          <Button title="Try again" onPress={() => void refresh()} />
+          <Typography variant="heading">{word("orders.couldNotLoadYour")}</Typography>
+          <Typography tone="muted" center>{word("common.checkYourInternetConnection")}</Typography>
+          <Button title={word("common.tryAgain")} onPress={() => void refresh()} />
         </View>
       ) : (
         <FlatList
@@ -81,36 +82,36 @@ export default function OrdersScreen() {
                     <View key={p.id} style={s.photo}>
                       <Ionicons name="document-text-outline" size={22} color={c.primaryInk} />
                       <Typography variant="label" style={{ flex: 1 }}>
-                        <Typography variant="label" weight="heavy">Photo order</Typography> · we are building your bill ({new Date(p.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}). You will be asked to accept it here.
+                        <Typography variant="label" weight="heavy">{word("common.photoOrder")}</Typography>{word("common.weAreBuildingYour")}{new Date(p.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}{word("common.youWillBeAsked")}
                       </Typography>
                       <Pressable
                         hitSlop={12}
                         accessibilityRole="button"
-                        accessibilityLabel="Withdraw this photo request"
+                        accessibilityLabel={word("orders.withdrawThisPhotoRequest")}
                         disabled={cancelPhoto.isPending}
                         onPress={() =>
-                          Alert.alert("Withdraw this photo request?", "The shop has not made a bill from it yet, so nothing was ordered.", [
-                            { text: "Keep it", style: "cancel" },
-                            { text: "Withdraw", style: "destructive", onPress: () => cancelPhoto.mutate(p.id) },
+                          Alert.alert(word("orders.withdrawThisPhotoRequest2"), word("orders.theShopHasNot"), [
+                            { text: word("common.keepIt"), style: "cancel" },
+                            { text: word("common.withdraw"), style: "destructive", onPress: () => cancelPhoto.mutate(p.id) },
                           ])
                         }
                       >
-                        <Typography variant="label" tone="danger" weight="semibold">Withdraw</Typography>
+                        <Typography variant="label" tone="danger" weight="semibold">{word("common.withdraw")}</Typography>
                       </Pressable>
                     </View>
                   ))}
                 </View>
               ) : null}
-              {list.length ? <SectionHead title="Your orders" subtitle="Follow one, or order it again" /> : null}
+              {list.length ? <SectionHead title={word("common.yourOrders")} subtitle={word("orders.followOneOrOrder")} /> : null}
             </View>
           }
           ListEmptyComponent={
             pending.length ? undefined : (
               <View style={s.empty}>
                 <Ionicons name="receipt-outline" size={56} color={c.mintInk} />
-                <Typography variant="heading">No orders yet</Typography>
-                <Typography tone="muted" center>Your orders and their live status will show up here, ready to order again in one tap.</Typography>
-                <Button title="Start shopping" onPress={() => router.navigate("/(tabs)")} />
+                <Typography variant="heading">{word("common.noOrdersYet")}</Typography>
+                <Typography tone="muted" center>{word("orders.yourOrdersAndTheir")}</Typography>
+                <Button title={word("common.startShopping")} onPress={() => router.navigate("/(tabs)")} />
               </View>
             )
           }

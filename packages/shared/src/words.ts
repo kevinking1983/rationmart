@@ -2,7 +2,7 @@
 // Hindi later only need the list translated. English is the only language shown today.
 // word("area.key") gives the words; a line with a value inside has {name} in the list and is filled from
 // the second argument, giving exactly the text the screen wrote before: word("cart.items", { count }).
-import { en } from "./en";
+import { en } from "./words/en";
 
 export type WordKey = keyof typeof en;
 

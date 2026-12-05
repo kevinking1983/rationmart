@@ -13,6 +13,7 @@ import { supabase } from "@/lib/supabase";
 import { useLightStatusBar } from "@/lib/statusBar";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 /**
  * The login screen, at /login (never "/"): the shop's home screen ((tabs)/index) is "/", so a
@@ -44,7 +45,7 @@ export default function PhoneScreen() {
     if (loading) return;
     const e164 = normaliseIndianMobile(phone);
     if (!e164) {
-      setError("Enter a valid 10-digit Indian mobile number");
+      setError(word("common.enterAValid10"));
       return;
     }
     setError(null);
@@ -65,7 +66,7 @@ export default function PhoneScreen() {
   const haveCode = () => {
     const e164 = normaliseIndianMobile(phone);
     if (!e164) {
-      setError("Enter a valid 10-digit Indian mobile number");
+      setError(word("common.enterAValid10"));
       return;
     }
     setError(null);
@@ -75,7 +76,7 @@ export default function PhoneScreen() {
   return (
     <Screen background={c.primaryDark} keyboard scroll padded={false} style={styles.scroll}>
       {canClose ? (
-        <Pressable onPress={close} hitSlop={12} style={styles.close} accessibilityRole="button" accessibilityLabel="Not now, back to the shop">
+        <Pressable onPress={close} hitSlop={12} style={styles.close} accessibilityRole="button" accessibilityLabel={word("login.notNowBackTo")}>
           <Ionicons name="close" size={26} color={c.onPrimary} />
         </Pressable>
       ) : null}
@@ -83,18 +84,18 @@ export default function PhoneScreen() {
         <View style={styles.brandRow}>
           {/* The trademark coin as it is (no frame, nothing on top); the padding is its clear space. */}
           <View style={styles.coinSpace}>
-            <Image source={require("../../../assets/images/logo.png")} style={styles.logo} contentFit="contain" accessibilityLabel="RationMart" />
+            <Image source={require("../../../assets/images/logo.png")} style={styles.logo} contentFit="contain" accessibilityLabel={word("common.rationmart")} />
           </View>
           <View style={styles.brandText}>
-            <Typography variant="title" tone="onPrimary" weight="black" style={styles.wordmark}>RationMart</Typography>
+            <Typography variant="title" tone="onPrimary" weight="black" style={styles.wordmark}>{word("common.rationmart")}</Typography>
             {/* Honest while Opening soon (waitlist build). */}
-            <Typography variant="body" tone="onPrimaryMuted">{soon?.on ? `Groceries and daily essentials. ${openingSoonLine(soon)}.` : "Groceries and daily essentials, delivered in minutes."}</Typography>
+            <Typography variant="body" tone="onPrimaryMuted">{soon?.on ? word("login.groceriesAndDailyEssentials2", { soon: openingSoonLine(soon) }) : word("login.groceriesAndDailyEssentials")}</Typography>
           </View>
         </View>
         {/* The ration slip: the two promises, as on the opening animation. */}
-        <View style={styles.slip} accessible accessibilityLabel="Daily needs in minutes. Monthly ration in two days.">
-          <Text style={[styles.slipLine, styles.slipGreen]}>Daily needs in minutes.</Text>
-          <Text style={[styles.slipLine, styles.slipGold]}>Monthly ration in two days.</Text>
+        <View style={styles.slip} accessible accessibilityLabel={word("login.dailyNeedsInMinutesMonthly")}>
+          <Text style={[styles.slipLine, styles.slipGreen]}>{word("login.dailyNeedsInMinutes")}</Text>
+          <Text style={[styles.slipLine, styles.slipGold]}>{word("login.monthlyRationInTwo")}</Text>
         </View>
       </View>
       <View style={styles.sheet}>
@@ -104,10 +105,10 @@ export default function PhoneScreen() {
             <Typography variant="label" style={styles.reasonText}>{reason}</Typography>
           </View>
         ) : null}
-        <Typography variant="title" accessibilityRole="header">Log in or sign up</Typography>
-        <Typography variant="body" tone="muted" style={styles.intro}>{"We'll send a 6-digit code by SMS."}</Typography>
+        <Typography variant="title" accessibilityRole="header">{word("common.logInOrSign")}</Typography>
+        <Typography variant="body" tone="muted" style={styles.intro}>{word("login.weLlSendA")}</Typography>
         <TextField
-          label="Mobile number"
+          label={word("common.mobileNumber")}
           prefix={<Text style={styles.prefix}>+91</Text>}
           keyboardType="number-pad"
           textContentType="telephoneNumber"
@@ -127,10 +128,10 @@ export default function PhoneScreen() {
         />
         <View style={styles.info}>
           <Ionicons name="chatbox-ellipses-outline" size={18} color={c.mintInk} />
-          <Typography variant="caption" style={styles.infoText}>The code comes by SMS to this number. Your number is your login: no password to remember.</Typography>
+          <Typography variant="caption" style={styles.infoText}>{word("login.theCodeComesBy")}</Typography>
         </View>
-        <Button title="Continue" variant="accent" size="lg" fullWidth loading={loading} onPress={submit} style={styles.continue} />
-        <Button title="I already have a code" variant="ghost" fullWidth onPress={haveCode} style={styles.haveCode} />
+        <Button title={word("common.continue")} variant="accent" size="lg" fullWidth loading={loading} onPress={submit} style={styles.continue} />
+        <Button title={word("login.iAlreadyHaveA")} variant="ghost" fullWidth onPress={haveCode} style={styles.haveCode} />
         <LoginFooter />
       </View>
     </Screen>
