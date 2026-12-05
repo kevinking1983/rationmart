@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
+import { BuiltWaitingCard } from "@/components/built-waiting";
 import { AlertsCard } from "@/components/console-controls";
 import { EmptyState, PageHead, StatGrid } from "@/components/page-head";
 import { Badge, Card, Spinner, Stat, fmtTime } from "@/components/ui";
@@ -78,6 +79,8 @@ export default function DashboardPage() {
           <AlertsCard storeId={storeId} />
         </div>
       </div>
+      {/* needs build (0178, point 209): owner and admins: what is built and not running yet (only shows). */}
+      {isAdmin(profile) ? <BuiltWaitingCard /> : null}
     </div>
   );
 }

@@ -14,6 +14,8 @@ import { useMemo, useRef, useState } from "react";
 import { useDialog } from "@/components/dialog";
 import { EmptyState, NotForRole, PageHead, Tabs, Tag } from "@/components/page-head";
 import { AiBadge, Button, Card, Field, Select, Spinner, Table } from "@/components/ui";
+// signals build (0181, point 215): marks an estimate still in use.
+import { GuessMark } from "@/components/real-figures";
 import { pricing, reportsNext } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 
@@ -715,6 +717,7 @@ function Assumptions({ data }: { data: WhatIfInputs }) {
   ];
   return (
     <Card title="Assumptions" sub="Visible and editable. Real numbers where we have them; the rest is the owner's judgement or the test set's patterns, marked “assumption”. After launch, set them from the real orders shown at the end.">
+      <GuessMark uses={["stop_cost", "bag_cost"]} className="mt-2" />
       <ul className="divide-y divide-line-soft">
         {data.assumptions.map((a) => {
           const spec = ASSUMPTIONS.find((x) => x.key === a.key);

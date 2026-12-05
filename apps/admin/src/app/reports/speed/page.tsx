@@ -6,6 +6,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 
 import { EmptyState, NotForRole, PageHead, Tag } from "@/components/page-head";
+// signals build (0181): the three "must watch" signals with their trigger lines.
+import { SpeedSignalsCard } from "@/components/speed-signals";
 import { Button, Card, Spinner, Table, fmtDate } from "@/components/ui";
 import { describeError, speed } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
@@ -138,7 +140,8 @@ function Purge({ r }: { r: SpeedReport }) {
 
 /**
  * Reports > Speed (speed build, 0152; review points 18, 19 and 23's signal): each of the seven targets with
- * this week's slowest 5%, green or red, and its trend; the report pages' times; the week's slowest
+ * this week's slowest 5%, green or red, and its trend; the three signals with their trigger lines (signals build,
+ * 0181, point 214); the report pages' times; the week's slowest
  * database questions; the catalogue purge queue. Plain measurements, no AI. Console 1 = Console 2.
  */
 export default function SpeedPage() {
@@ -154,6 +157,7 @@ export default function SpeedPage() {
       {rep.isLoading ? <Spinner /> : r ? (
         <>
           <Targets r={r} />
+          <SpeedSignalsCard />
           <div className="grid items-start gap-4 xl:grid-cols-2">
             <ReportPages r={r} />
             <Purge r={r} />

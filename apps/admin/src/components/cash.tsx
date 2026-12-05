@@ -48,7 +48,9 @@ export function RiderAnswer({ h }: { h: CashHandover }) {
 }
 
 /** Ops > Cash, admins: handovers that don't match (correct or mark checked) and those still waiting for the rider. */
-export function CashNeedsLook({ storeId }: { storeId: string | null }) {
+/** only (needs build, 0178): "unconfirmed" leaves out the mismatches, for "Needs you today"'s link. */
+export type CashOnly = "unconfirmed" | "over" | null;
+export function CashNeedsLook({ storeId, only = null }: { storeId: string | null; only?: CashOnly }) {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: overviewKey(storeId), queryFn: () => cashApi.overview(storeId) });
   const [checking, setChecking] = useState<string | null>(null);
@@ -62,7 +64,7 @@ export function CashNeedsLook({ storeId }: { storeId: string | null }) {
     onSuccess: () => { setChecking(null); setNote(""); setError(null); void qc.invalidateQueries({ queryKey: [CASH_KEY] }); },
     onError: (e) => setError(e instanceof Error && !("code" in e) && !describeCashError(e) ? e.message : cashError(e)),
   });
-  const mism = q.data?.mismatches ?? [];
+  const mism = only ? [] : q.data?.mismatches ?? [];
   const waiting = q.data?.waiting ?? [];
   const late = waiting.filter((w) => w.late);
   if (!mism.length && !late.length) return null;
@@ -112,7 +114,7 @@ export function CashNeedsLook({ storeId }: { storeId: string | null }) {
 }
 
 /** Ops > Cash, admins: each rider's cash now; above the limit an admin may pause them (with a reason) and unpause. */
-export function RiderCashCard() {
+export function RiderCashCard({ only = null }: { only?: CashOnly }) {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: overviewKey(null), queryFn: () => cashApi.overview(null) });
   const [open, setOpen] = useState<string | null>(null);
@@ -131,7 +133,7 @@ export function RiderCashCard() {
   const unpause = useMutation({ mutationFn: (riderId: string) => cashApi.admin.unpause(riderId, reason.trim() || null), onSuccess: done, onError: fail });
   if (q.isLoading) return <Spinner />;
   if (q.error) return <p className="text-sm text-danger-ink">{cashError(q.error)}</p>;
-  const riders = q.data?.riders ?? [];
+  const riders = (q.data?.riders ?? []).filter((r) => only !== "over" || r.over);
   const limit = q.data?.rules.rider_cash_limit ?? 0;
   return (
     <Card
@@ -171,7 +173,7 @@ export function RiderCashCard() {
 }
 
 /** Ops > Cash: per store, received from riders, handed to the admin, still at the store; the store records handing cash to the admin, an admin confirms. */
-export function StoreCashCard({ storeId, admin }: { storeId: string | null; admin: boolean }) {
+export function StoreCashCard({ storeId, admin, only = null }: { storeId: string | null; admin: boolean; only?: CashOnly }) {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: overviewKey(storeId), queryFn: () => cashApi.overview(storeId) });
   const [amount, setAmount] = useState("");
@@ -204,8 +206,8 @@ export function StoreCashCard({ storeId, admin }: { storeId: string | null; admi
   });
   if (q.isLoading) return <Spinner />;
   if (q.error) return <p className="text-sm text-danger-ink">{cashError(q.error)}</p>;
-  const stores = q.data?.stores ?? [];
-  const list = q.data?.to_admin ?? [];
+  const stores = (q.data?.stores ?? []).filter((s) => only !== "over" || s.over);
+  const list = (q.data?.to_admin ?? []).filter((c) => only === "over" ? false : only === "unconfirmed" ? !c.admin_answered_at && c.late : true);
   const rules = q.data?.rules;
   const here = storeId ? stores.find((s) => s.store_id === storeId) : null;
   return (

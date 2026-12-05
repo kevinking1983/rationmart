@@ -8,6 +8,7 @@ import { BusyRulesCard } from "@/components/busy";
 import { DoorRulesCard } from "@/components/door";
 import { RiderRulesCard } from "@/components/riders-app";
 import { CashRulesCard } from "@/components/cash";
+import { OpsReportRulesCard } from "@/components/rider-report";
 import { SettingChanges } from "@/components/setting-changes";
 import { PageHead } from "@/components/page-head";
 import { Button, Card, Checkbox, Field, Spinner, fmtDate } from "@/components/ui";
@@ -175,6 +176,8 @@ export default function DeliveryRulesPage() {
       <RiderRulesCard admin={admin} />
       {/* cash build (0171): the rider cash limit, the store alert amount and the two handover times. */}
       <CashRulesCard admin={admin} />
+      {/* opsreports build (0179): the "reached the store" distance of the rider scorecard (and the 2-day bag size). */}
+      <OpsReportRulesCard />
       </div>
       </div>
     </div>

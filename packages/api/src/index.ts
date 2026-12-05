@@ -128,3 +128,8 @@ export * from "./taxInvoice";
 export * from "./cash";
 // standing build (0173): standing orders seen ahead (the Console's and the partner's board) and the on/off switch.
 export * from "./standingBoard";
+// signals build (0181): estimates that hand over to real figures (Use the real figure, the guess marks, bag purchases).
+export * from "./realFigures";
+// opsreports build (0179): the 2-day plan's print sheets (pick list, bag labels, load sheets), the rider scorecard
+// and the online log, and their settings (bag size, "reached the store" distance).
+export * from "./opsReports";

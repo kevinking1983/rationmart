@@ -14,9 +14,28 @@ export interface CustomerPreferences {
   refund_to?: "original" | "wallet";
   /** When the customer last chose where refunds go (0114; set by the database, never saved from here). */
   refund_to_set_at?: string | null;
+  /** veg build (0180): "My home is vegetarian": non-veg moved to the bottom, or hidden completely. */
+  veg_home?: VegHome;
 }
 
-export const DEFAULT_PREFERENCES: CustomerPreferences = { substitution_mode: "call_me", max_price_increase_pct: 10, same_brand_only: false, personal_suggestions: true, refund_to: "original" };
+/** veg build (0180, point 136): the Vegetarian home choice (off: not chosen). */
+export type VegHome = "off" | "bottom" | "hide";
+
+/** The same words in the app and on the website (What RationMart remembers). */
+export const VEG_HOME_TITLE = "My home is vegetarian";
+export const VEG_HOME_TEXT = "For Home, categories, search, suggestions, reminders and your smart monthly list.";
+/** The question once it is on, and its two answers (short: they sit side by side in the app). */
+export const VEG_HOME_CHOICE = "Non-veg items";
+export const VEG_HOME_LABEL: Record<Exclude<VegHome, "off">, string> = {
+  bottom: "At the bottom",
+  hide: "Hide completely",
+};
+export const VEG_HOME_NOTE = "Items without a veg mark count as non-veg, except things that aren't food (soap, cleaners, kitchenware).";
+/** A category or search with items hidden by the choice. */
+export const vegHiddenLine = (n: number): string =>
+  `${n} non-veg ${n === 1 ? "item" : "items"} hidden. Your home is set to vegetarian in What RationMart remembers.`;
+
+export const DEFAULT_PREFERENCES: CustomerPreferences = { substitution_mode: "call_me", max_price_increase_pct: 10, same_brand_only: false, personal_suggestions: true, refund_to: "original", veg_home: "off" };
 
 export const REFUND_TO_LABEL: Record<"original" | "wallet", string> = {
   original: "Back to how I paid",
@@ -136,6 +155,7 @@ export const createPreferencesApi = (client: Client) => ({
       personal_suggestions: row.personal_suggestions,
       refund_to: row.refund_to ?? "original",
       refund_to_set_at: row.refund_to_set_at ?? null,
+      veg_home: row.veg_home ?? "off",
     };
   },
   save: async (prefs: CustomerPreferences): Promise<void> => {
@@ -174,6 +194,30 @@ export const createPreferencesApi = (client: Client) => ({
   stockAlerts: async (): Promise<StockAlert[]> => ((await ok(client.rpc("customer_stock_alerts"))) ?? []) as unknown as StockAlert[],
   related: async (storeId: string, productIds: string[], limit = 3): Promise<RelatedItem[]> =>
     ((await ok(client.rpc("assistant_related", { p_store_id: storeId, p_product_ids: productIds.slice(0, 10), p_limit: limit }))) ?? []) as unknown as RelatedItem[],
+});
+
+/** veg build (0180): Settings > Vegetarian home (admins). */
+export interface VegHomeSettings {
+  /** Shelves without food: their unmarked items are not non-veg (soap, cleaners, kitchenware). */
+  no_food: { slug: string; name: string | null; found: boolean }[];
+  updated_at: string;
+  /** Active catalogue products, those without a veg mark, those of them counted as non-veg, and those marked non-veg. */
+  products: number;
+  no_mark: number;
+  no_mark_food: number;
+  non_veg: number;
+  /** Customers who chose each way (counts only). */
+  customers: { bottom: number; hide: number };
+}
+
+// The two functions are newer than the generated database types.
+type VegRpc = (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }>;
+const vegCall = <T>(client: Client, fn: string, args?: Record<string, unknown>): Promise<T> =>
+  ok((client as unknown as { rpc: VegRpc }).rpc(fn, args)) as Promise<T>;
+
+export const createVegHomeAdminApi = (client: Client) => ({
+  settings: () => vegCall<VegHomeSettings>(client, "admin_veg_home_settings"),
+  save: (noFoodSlugs: string[]) => vegCall<VegHomeSettings>(client, "admin_set_veg_home_settings", { p_no_food_slugs: noFoodSlugs }),
 });
 
 /** Staff and admins: product links and substitutions within the customer's choice. */

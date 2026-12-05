@@ -10,6 +10,10 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { useDialog } from "@/components/dialog";
+import { FilterNote } from "@/components/filter-note";
+// signals build (0181): real figures beside the stop cost and the bags' cost, and the bag purchases.
+import { BagCostReal, BagPurchasesCard, StopCostReal } from "@/components/real-figures";
+import { ExtensionStatsFilter } from "@/extension";
 import { EmptyState, NotForRole, PageHead, Tag } from "@/components/page-head";
 import { SettingChanges } from "@/components/setting-changes";
 import { Button, Card, Checkbox, Field, Select, Spinner } from "@/components/ui";
@@ -32,7 +36,9 @@ export default function PricingPage() {
   const q = useQuery({ queryKey: KEY, queryFn: pricing.margins, enabled: adminUser });
   // Values the What-if page sent (pricingProposalHref): shown in a banner, used only after a yes.
   const [proposal, setProposal] = useState<PricingProposal[]>([]);
-  useUrlParams((p) => setProposal(parsePricingProposal(p)));
+  // needs build (0178): "Needs you today" opens this with only the values still "to review".
+  const [toReviewOnly, setToReviewOnly] = useState(false);
+  useUrlParams((p) => { setProposal(parsePricingProposal(p)); setToReviewOnly(p.get("view") === "to_review"); });
   if (!adminUser) return <NotForRole crumbs={["Admin"]} title="Pricing and margins" />;
   const data = q.data;
   return (
@@ -41,14 +47,17 @@ export default function PricingPage() {
         crumbs={["Admin"]}
         title="Pricing and margins"
         sub="The fees, minimums and costs that shape every order's margin. City-wide, with a store's own value where one is set. Each value says “to review” until your price review."
+        actions={<ExtensionStatsFilter report="realFigures" />}
       />
       {q.error ? <p className="text-sm text-danger-ink">{describePricingError(q.error)}</p> : null}
       {!data ? <Spinner /> : (
         <>
           {proposal.length ? <WhatIfBanner data={data} proposal={proposal} onDone={() => setProposal([])} /> : null}
-          {PRICING_SECTIONS.map((sec) => (
-            <SectionCard key={sec.key} section={sec.key} title={sec.title} sub={sec.sub} data={data} />
+          {toReviewOnly ? <FilterNote onClear={() => setToReviewOnly(false)}>the values still to review ({data.values.filter((v) => v.to_review).length}).</FilterNote> : null}
+          {PRICING_SECTIONS.filter((sec) => !toReviewOnly || data.values.some((v) => v.section === sec.key && v.to_review)).map((sec) => (
+            <SectionCard key={sec.key} section={sec.key} title={sec.title} sub={sec.sub} data={data} toReviewOnly={toReviewOnly} />
           ))}
+          <BagPurchasesCard />
         </>
       )}
     </div>
@@ -108,7 +117,7 @@ function WhatIfBanner({ data, proposal, onDone }: { data: PricingMargins; propos
   );
 }
 
-function SectionCard({ section, title, sub, data }: { section: PricingSection; title: string; sub: string; data: PricingMargins }) {
+function SectionCard({ section, title, sub, data, toReviewOnly = false }: { section: PricingSection; title: string; sub: string; data: PricingMargins; toReviewOnly?: boolean }) {
   const qc = useQueryClient();
   const ask = useDialog();
   const values = data.values.filter((v) => v.section === section);
@@ -200,11 +209,13 @@ function SectionCard({ section, title, sub, data }: { section: PricingSection; t
         </div>
       ) : (
         <ul className="divide-y divide-line-soft text-sm">
-          {values.map((v) => (
+          {values.filter((v) => !toReviewOnly || v.to_review).map((v) => (
             <li key={v.key} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-2">
               <span className="min-w-0">
                 <span className="font-semibold">{v.label}</span>
                 {v.hint ? <span className="block text-xs text-muted">{v.hint}</span> : null}
+                {/* signals build (0181, point 215): the real figure beside the two estimates. */}
+                {v.key === "morning.stop_cost" ? <StopCostReal after={refresh} /> : v.key === "shared.bag_cost" ? <BagCostReal after={refresh} /> : null}
                 {v.overrides.length ? (
                   <span className="mt-1 flex flex-wrap gap-2">
                     {v.overrides.map((o) => (

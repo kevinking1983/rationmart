@@ -120,10 +120,17 @@ export const SETTING_LABEL: Record<string, string> = {
   scorecard_targets: "Store scorecard targets",
   // speed build (0152).
   speed_targets: "Speed targets",
-  speed_settings: "Speed (report pages, catalogue purge alert)",
+  speed_settings: "Speed (report pages, catalogue purge alert, signal lines)",
   what_if_assumptions: "What-if assumptions",
   // cash build (0171).
   cash_rules: "Cash (rider cash limit, store alert amount, handover times)",
+  // veg build (0180).
+  veg_home: "Vegetarian home (shelves without food)",
+  // signals build (0181): the real figures' settings and the bag purchases.
+  real_figures: "Real figures (days looked back, the fewest cases)",
+  bag_purchases: "Bag purchases",
+  // opsreports build (0179).
+  ops_report_rules: "2-day bags and the rider report (bag size, reached the store)",
 };
 
 export const settingLabel = (key: string) => SETTING_LABEL[key] ?? key.replace(/_/g, " ");
@@ -191,6 +198,23 @@ const FIELD_LABEL: Record<string, string> = {
   store_alert_amount: "Alert when a store's uncollected cash passes",
   rider_handover_hours: "Rider hands cash to a store within (hours)",
   store_handover_hours: "Store hands rider cash to the admin within (hours)",
+  // veg build (0180).
+  no_food_slugs: "Shelves without food",
+  // signals build (0181).
+  repeat_search_pct: "Repeated searches: line (%)",
+  place_order_share_pct: "Place-order's share of checkout: line (%)",
+  signal_min_samples: "Fewest samples before a signal counts",
+  window_days: "Stop cost and shelf life: days looked back",
+  profile_days: "Business profiles: days looked back",
+  min_orders: "Fewest orders for a real cost",
+  min_businesses: "Fewest businesses for a real profile item",
+  min_batches: "Fewest batches for a real shelf life",
+  bought_on: "Bought on",
+  bags: "Bags",
+  amount: "Paid",
+  // opsreports build (0179).
+  bag_kg: "A 2-day bag holds (kg)",
+  store_reach_m: "Reached the store within (m)",
 };
 
 /** Columns kept in paise: shown in rupees. */
@@ -200,6 +224,8 @@ const MONEY = new Set([
   "company_per_drop", "company_per_km", "company_minimum",
   // cash build (0171).
   "rider_cash_limit", "store_alert_amount",
+  // signals build (0181): a bag purchase's amount.
+  "amount",
 ]);
 
 export const fieldLabel = (key: string): string => {

@@ -130,7 +130,22 @@ export interface HomePersonalPackage {
   banners: Banner[];
   morning_active: boolean;
   savings_month: number;
+  /** veg build (0180): the customer's Vegetarian home choice; null or missing when off. */
+  veg?: HomeVeg | null;
   version: string;
+}
+
+/**
+ * veg build (0180, point 136): "My home is vegetarian". The store's rows are the same for every
+ * customer (the store package), so the customer's package says how to show them: non-veg moved
+ * after the rest, or left out. The database applies the same rule to everything else.
+ */
+export interface HomeVeg {
+  mode: "bottom" | "hide";
+  /** Shelves without food (category slugs, and every shelf under them): no veg mark there is not non-veg. */
+  no_food: string[];
+  /** Shelves (category slugs, any level) whose items here are all non-veg: tiles moved last or left out. */
+  shelves: string[];
 }
 
 export interface HomeUnchanged {
@@ -273,6 +288,55 @@ export const orderItems = <T>(items: T[], order: string[] | undefined): T[] => {
     .map((x) => x.item);
 };
 
+/**
+ * Non-veg for a vegetarian home (the database's core.veg_not): marked non-veg, or no veg mark on a
+ * shelf with food. A card whose shelf is unknown counts as non-veg (safe).
+ */
+export const vegNot = (
+  item: { is_veg?: boolean | null; category_id?: string | null },
+  categories: Pick<Category, "id" | "parent_id" | "slug">[],
+  veg: Pick<HomeVeg, "no_food">,
+): boolean => {
+  if (item.is_veg === true) return false;
+  if (item.is_veg === false) return true;
+  const up = categoryUp(categories, item.category_id);
+  return !up.some((s) => veg.no_food.includes(s));
+};
+
+/** The Vegetarian home choice a customer's package carries (none on a Business package). */
+export const homeVeg = (pkg: unknown): HomeVeg | null => {
+  const v = (pkg as { veg?: HomeVeg | null } | null | undefined)?.veg;
+  return v && (v.mode === "bottom" || v.mode === "hide") ? v : null;
+};
+
+/** Items in their order, the non-veg ones moved after the rest (bottom) or left out (hide). */
+export const vegOrder = <T>(items: T[], isNot: (item: T) => boolean, veg: Pick<HomeVeg, "mode"> | null | undefined): T[] => {
+  if (!veg) return items;
+  const yes = items.filter((i) => !isNot(i));
+  return veg.mode === "hide" ? yes : [...yes, ...items.filter((i) => isNot(i))];
+};
+
+/**
+ * A store row under the customer's choice: product cards, brands (their products; a brand with
+ * none left is left out or moved last) and combos (a combo with any non-veg item counts as non-veg).
+ */
+export const vegPlace = <P extends HomePlace>(place: P, categories: Pick<Category, "id" | "parent_id" | "slug">[], veg: HomeVeg | null | undefined): P => {
+  if (!veg) return place;
+  type Card = { is_veg?: boolean | null; category_id?: string | null };
+  const not = (c: unknown) => vegNot(c as Card, categories, veg);
+  const items = (place.items as unknown[]).map((item) => {
+    const brand = item as { products?: unknown[] };
+    return Array.isArray(brand.products) ? { ...brand, products: vegOrder(brand.products, not, veg) } : item;
+  });
+  const itemNot = (item: unknown): boolean => {
+    const x = item as { products?: unknown[]; items?: unknown[] };
+    if (Array.isArray(x.products)) return x.products.length === 0 || x.products.every(not);
+    if (Array.isArray(x.items)) return x.items.some(not);
+    return not(item);
+  };
+  return { ...place, items: vegOrder(items, itemNot, veg) };
+};
+
 export interface ArrangeOptions {
   easy?: boolean;
   /** Which of our blocks can show here (e.g. morning only where the store takes bookings). */
@@ -293,7 +357,8 @@ export const arrangeHome = (store: HomeStorePackage, personal: HomePersonalPacka
   order.forEach((kind, i) => {
     const own = mine.get(kind);
     const shop = theirs.get(kind);
-    const place = own ?? (shop ? { ...shop, items: orderItems(shop.items, personal?.order?.[kind]) } : null);
+    // veg build (0180): the store's rows follow the customer's Vegetarian home choice (their own rows already do).
+    const place = own ?? (shop ? vegPlace({ ...shop, items: orderItems(shop.items, personal?.order?.[kind]) }, store.categories ?? [], personal?.veg) : null);
     const enough = place && place.items.length >= (own ? 1 : kind === "brands" || kind === "combos" ? Math.min(2, min) : min);
     if (place && enough && !(opts.easy && EASY_HIDES.has(kind))) out.push({ type: "place", place });
     for (const name of OURS_AFTER[i + 1] ?? []) {
@@ -317,9 +382,17 @@ export const findPlace = <T = HomeProduct>(kind: string, ...pkgs: ({ places: Hom
 /** The categories grid: departments and their shelves in the customer's order (the tab keeps its fixed order). */
 export const arrangeCategories = <C extends { slug: string }>(
   departments: (C & { children: C[] })[],
-  personal: Pick<HomePersonalPackage, "category_order" | "tile_order"> | null | undefined,
+  personal: (Pick<HomePersonalPackage, "category_order" | "tile_order"> & Pick<Partial<HomePersonalPackage>, "veg">) | null | undefined,
 ): (C & { children: C[] })[] => {
   if (!personal) return departments;
+  // veg build (0180): shelves with only non-veg here (the server's list, every level) move last, or are left out.
+  const veg = personal.veg;
+  if (veg?.shelves?.length) {
+    const only = new Set(veg.shelves);
+    const isNot = (c: { slug: string }) => only.has(c.slug);
+    const plain = arrangeCategories(departments, { category_order: personal.category_order, tile_order: personal.tile_order });
+    return vegOrder(plain.map((d) => ({ ...d, children: vegOrder(d.children, isNot, veg) })), isNot, veg);
+  }
   const bySlug = (order: string[] | undefined) => {
     const rank = new Map((order ?? []).map((s, i) => [s, i]));
     return <X extends { slug: string }>(a: X, b: X, ia: number, ib: number) =>

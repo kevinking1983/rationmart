@@ -11,6 +11,8 @@ import { CatalogSettingsCard } from "@/components/browse";
 import { CloudServerSettingsCard } from "@/components/cloud-server";
 // cash build (0171): the rider cash limit, the store alert amount and the two handover times.
 import { CashRulesCard } from "@/components/cash";
+// opsreports build (0179).
+import { OpsReportRulesCard } from "@/components/rider-report";
 // discover build (0118): the home rows (on or off, minimums, combo names).
 import { HomeRowsSettingsCard } from "@/components/home-rows";
 import { MorningSettingsCard } from "@/components/morning";
@@ -44,7 +46,11 @@ import { LinkButton, NotForRole, PageHead } from "@/components/page-head";
 import { MorningLevelsCard, ScorecardTargetsCard } from "@/components/report-levels";
 // speed build (0152): the seven speed targets, the report pages' limit, the catalogue purge alert.
 import { SpeedTargetsCard } from "@/components/speed";
+// signals build (0181): how much data a real figure needs before it shows beside its estimate.
+import { RealFiguresSettingsCard } from "@/components/real-figures";
 import { Card, Spinner } from "@/components/ui";
+// veg build (0180): Vegetarian home.
+import { VegHomeSettingsCard } from "@/components/veg-home";
 import { WalletSwitchCard } from "@/components/wallet-switch";
 import { ExtensionSettingsCards, useExtension } from "@/extension";
 import { notThereYet, serverStatus, serverStatusKey } from "@/lib/cloud-server";
@@ -166,6 +172,8 @@ export default function SettingsPage() {
         { id: "business-orders", title: "Business orders", el: <B2bOrdersSettingsCard /> },
         // standing build (0173): standing orders on or off.
         { id: "standing-orders", title: "Standing orders", el: <StandingSwitchCard /> },
+        // opsreports build (0179): the 2-day bag labels' bag size and the rider scorecard's "reached the store" distance.
+        { id: "ops-report-rules", title: "2-day bags and the rider report", el: <OpsReportRulesCard /> },
       ],
     },
     {
@@ -221,6 +229,8 @@ export default function SettingsPage() {
         { id: "home-rows", title: "Home rows", el: <HomeRowsSettingsCard /> },
         // b2bhome build (0154): the Business Home and its starting profiles per type of business.
         { id: "business-home", title: "Business Home", el: <B2bHomeSettingsCard /> },
+        // veg build (0180): "My home is vegetarian" (point 136): the counts and the shelves without food.
+        { id: "vegetarian-home", title: "Vegetarian home", el: <VegHomeSettingsCard /> },
         { id: "ratings", title: "Ratings and the area waitlist", el: <CatalogSettingsCard /> },
         { id: "app-download", title: "App download on the website", el: <AppDownloadSettingsCard /> },
         { id: "login-codes", title: "Login codes", el: <LoginCodesCard /> },
@@ -231,12 +241,14 @@ export default function SettingsPage() {
     {
       id: "reports",
       title: "Reports",
-      hint: "When a morning number turns red, the store scorecard's targets and the speed targets.",
+      hint: "When a morning number turns red, the store scorecard's targets, the speed targets and signals, and when real figures show.",
       cards: [
         { id: "morning-levels", title: "Morning page levels", el: <MorningLevelsCard /> },
         { id: "scorecard-targets", title: "Store scorecard targets", el: <ScorecardTargetsCard /> },
         // speed build (0152): review point 18's targets, shown on Reports > Speed.
         { id: "speed-targets", title: "Speed targets", el: <SpeedTargetsCard /> },
+        // signals build (0181, point 215).
+        { id: "real-figures", title: "Real figures", el: <RealFiguresSettingsCard /> },
       ],
     },
   ];

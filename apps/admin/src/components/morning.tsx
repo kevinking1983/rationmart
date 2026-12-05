@@ -27,6 +27,8 @@ import { supabase } from "@/lib/supabase";
 import { isAdmin, isStaff, useAuth } from "@/stores/auth";
 
 import { Button, Card, Checkbox, Field, Select, Spinner, Stat, Table } from "./ui";
+// signals build (0181).
+import { GuessMark } from "./real-figures";
 
 // morning build (0144): Ops > Morning deliveries (bookings per store, the items on the list), Ops >
 // Morning pick list (tomorrow's bags by round and door) and the settings card in Settings > 2. Orders
@@ -157,6 +159,8 @@ function MorningBody({ v, store }: { v: MorningView; store: string }) {
             ))}
           </Table>
         ) : <EmptyState compact title="No dark store yet" />}
+        {/* signals build (0181): the break-even is worked out from the stop cost. */}
+        <GuessMark uses={["stop_cost"]} className="mt-2" />
       </Card>
 
       <ItemsCard v={v} />

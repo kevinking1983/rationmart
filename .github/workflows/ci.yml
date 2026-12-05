@@ -21,6 +21,16 @@ jobs:
       - run: npm ci
       - run: npm run typecheck --workspaces --if-present
       - run: node --test "scripts/system/*.test.mjs" "scripts/*.test.mjs" "scripts/ai/*.test.mjs"
+      # testsets build (point 208): the completeness checks; each fails the build when a feature is left
+      # half-done (scripts/completeness/, read from the code, no database needed).
+      - name: Completeness, Console 2's real-figures filter on every report or list page (point 208)
+        run: node --test scripts/completeness/real-figures.test.mjs
+      - name: Completeness, every setting has a Console card and a settings-log label (point 208)
+        run: node --test scripts/completeness/settings.test.mjs
+      - name: Completeness, every Console page has a way in (point 208)
+        run: node --test scripts/completeness/ways-in.test.mjs
+      - name: Completeness, every feature has a test (point 208)
+        run: node --test scripts/completeness/tested.test.mjs
       - run: npm run lint -w @ration/mobile
       - run: npm run lint -w @ration/rider
       - run: npm run lint -w @ration/web
@@ -131,6 +141,10 @@ jobs:
       - name: Pay order (standing build)
         working-directory: supabase/functions
         run: deno test --allow-env pay-order/
+      # needs build (0178, point 209): the server's part of "Built, waiting for you": keys only as present or missing, functions deployed, every folder and setting listed.
+      - name: Built, waiting for you, the server's check (needs build)
+        working-directory: supabase/functions
+        run: deno check setup-status/index.ts && deno test --allow-env --allow-read=. setup-status/
 
   vision:
     name: Vision service (its logic, with fake models)
@@ -535,6 +549,18 @@ jobs:
       # standing build (0173, point 130): standing orders seen ahead by staff and the shop, billed just before dispatch, the on/off switch.
       - name: Standing orders seen ahead, billed at dispatch, on or off (0173, standing)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/standing.sql
+      # veg build (0180, point 136): "My home is vegetarian": non-veg at the bottom or hidden in categories, search, Home, suggestions, the smart monthly list and reminders; no veg mark counts as non-veg except on shelves without food; not at B2B shops.
+      - name: Vegetarian home (0180, veg)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/veg-home.sql
+      # signals build (0181): the "must watch" signals and their alerts; real figures beside the estimates.
+      - name: Signals and real figures (0181)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/signals.sql
+      # needs build (0178, points 211 and 209): "Needs you today" grouped with counts, oldest and filtered links per group; "Built, waiting for you" (every settings switch listed, switches Off, AI features Off, timed jobs).
+      - name: Needs you today and Built, waiting for you (0178, needs)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/needs.sql
+      # opsreports build (0179, points 142 and 143): the 2-day plan's pick list, bag labels and load sheets with their checks; the online log, "reached the store" (never a pickup) and the rider scorecard.
+      - name: 2-day sheets, rider scorecard and online log (0179, opsreports)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/opsreports.sql
 
   e2e:
     name: End-to-end on the open-source stack

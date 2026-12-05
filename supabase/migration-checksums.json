@@ -172,7 +172,11 @@
     "0174_b2b_auto_prices.sql": "d3effd09d517403d4797926616460060351d94297d065d646eb292da8ea0ea9c",
     "0175_waitlist_open_by_location.sql": "a0e3b125e9ba39611396b624f402d099f24c7b2838fa867fe571f416d1923b03",
     "0176_checkout_notes_packing_calls.sql": "3823cc5590fb052024cf310e8a7665fd0d000a5a04533f4eae16d1083d808ddd",
-    "0177_whatif_ranges.sql": "a0a317ce61a3808bcefcf2c0efc38c2c1f4c9751e08f31891772e921d39604b1"
+    "0177_whatif_ranges.sql": "a0a317ce61a3808bcefcf2c0efc38c2c1f4c9751e08f31891772e921d39604b1",
+    "0178_needs_you_today.sql": "eecee32aab2f248f6fddd871c542fb437698ae979b826abd09d638622d4730e7",
+    "0179_two_day_sheets_rider_scorecard.sql": "eb1977460f4c7e02ea5d8b5b9425743064086966601f1ee910312aaf3388da97",
+    "0180_vegetarian_home.sql": "f19c4439bebd9f71264274fc2b733c31d0c5f7937b567a01d5f43c4a95adadc8",
+    "0181_signals_real_figures.sql": "2a5e50b41a7d72e0b116a8da5f0e8f1bbf679a0e9df56b8d9a98788c401ac504"
   },
   "accepted_edits": {
     "0060_rider_tabs.sql": [

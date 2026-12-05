@@ -609,6 +609,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"bag_purchases": {
+                  Row: {
+                    "amount": number,"bags": number,"bought_on": string,"id": string,"note": string | null,"recorded_at": string,"recorded_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"bags": number,"bought_on": string,"id"?: string,"note"?: string | null,"recorded_at"?: string,"recorded_by"?: string | null
+                  }
+                  Update: {
+                    "amount"?: number,"bags"?: number,"bought_on"?: string,"id"?: string,"note"?: string | null,"recorded_at"?: string,"recorded_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bag_purchases_recorded_by_fkey"
+      columns: ["recorded_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"banned_goods_hidden": {
                   Row: {
                     "hidden_at": string,"kind": string,"product_id": string,"was_active": boolean,"word": string
@@ -1337,14 +1357,14 @@ isOneToOne: false
                   ]
                 },"customer_preferences": {
                   Row: {
-                    "max_price_increase_pct": number,"personal_suggestions": boolean,"refund_to": string,"refund_to_set_at": string | null,"same_brand_only": boolean,"substitution_mode": string,"updated_at": string,"user_id": string
+                    "max_price_increase_pct": number,"personal_suggestions": boolean,"refund_to": string,"refund_to_set_at": string | null,"same_brand_only": boolean,"substitution_mode": string,"updated_at": string,"user_id": string,"veg_home": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "max_price_increase_pct"?: number,"personal_suggestions"?: boolean,"refund_to"?: string,"refund_to_set_at"?: string | null,"same_brand_only"?: boolean,"substitution_mode"?: string,"updated_at"?: string,"user_id": string
+                    "max_price_increase_pct"?: number,"personal_suggestions"?: boolean,"refund_to"?: string,"refund_to_set_at"?: string | null,"same_brand_only"?: boolean,"substitution_mode"?: string,"updated_at"?: string,"user_id": string,"veg_home"?: string
                   }
                   Update: {
-                    "max_price_increase_pct"?: number,"personal_suggestions"?: boolean,"refund_to"?: string,"refund_to_set_at"?: string | null,"same_brand_only"?: boolean,"substitution_mode"?: string,"updated_at"?: string,"user_id"?: string
+                    "max_price_increase_pct"?: number,"personal_suggestions"?: boolean,"refund_to"?: string,"refund_to_set_at"?: string | null,"same_brand_only"?: boolean,"substitution_mode"?: string,"updated_at"?: string,"user_id"?: string,"veg_home"?: string
                   }
                   Relationships: [
                     {
@@ -3255,6 +3275,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"ops_report_rules": {
+                  Row: {
+                    "bag_kg": number,"id": boolean,"store_reach_m": number,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bag_kg"?: number,"id"?: boolean,"store_reach_m"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "bag_kg"?: number,"id"?: boolean,"store_reach_m"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ops_report_rules_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"order_acks": {
                   Row: {
                     "acked_at": string,"acked_by": string | null,"order_id": string
@@ -4881,6 +4921,46 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"real_figure_settings": {
+                  Row: {
+                    "id": boolean,"min_batches": number,"min_businesses": number,"min_orders": number,"profile_days": number,"updated_at": string,"updated_by": string | null,"window_days": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: boolean,"min_batches"?: number,"min_businesses"?: number,"min_orders"?: number,"profile_days"?: number,"updated_at"?: string,"updated_by"?: string | null,"window_days"?: number
+                  }
+                  Update: {
+                    "id"?: boolean,"min_batches"?: number,"min_businesses"?: number,"min_orders"?: number,"profile_days"?: number,"updated_at"?: string,"updated_by"?: string | null,"window_days"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "real_figure_settings_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"real_figure_uses": {
+                  Row: {
+                    "basis": NonNullable<Json>,"guess": Json | null,"id": number,"key": string,"kind": string,"used_at": string,"used_by": string | null,"value": NonNullable<Json>
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "basis"?: NonNullable<Json>,"guess"?: Json | null,"id"?: never,"key": string,"kind": string,"used_at"?: string,"used_by"?: string | null,"value": NonNullable<Json>
+                  }
+                  Update: {
+                    "basis"?: NonNullable<Json>,"guess"?: Json | null,"id"?: never,"key"?: string,"kind"?: string,"used_at"?: string,"used_by"?: string | null,"value"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "real_figure_uses_used_by_fkey"
+      columns: ["used_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"referral_rewards_owed": {
                   Row: {
                     "amount": number,"created_at": string,"friend_id": string,"order_id": string,"paid_at": string | null,"referrer_id": string
@@ -5103,6 +5183,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"rider_online_log": {
+                  Row: {
+                    "at": string,"id": number,"online": boolean,"rider_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at"?: string,"id"?: never,"online": boolean,"rider_id": string
+                  }
+                  Update: {
+                    "at"?: string,"id"?: never,"online"?: boolean,"rider_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "rider_online_log_rider_id_fkey"
+      columns: ["rider_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"rider_pay_rates": {
                   Row: {
                     "company_minimum": number,"company_per_drop": number,"company_per_km": number,"id": boolean,"own_minimum": number,"own_per_drop": number,"own_per_km": number,"road_factor": number,"updated_at": string,"updated_by": string | null
@@ -5210,6 +5310,38 @@ isOneToOne: false
       columns: ["rider_id"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"rider_store_arrivals": {
+                  Row: {
+                    "distance_m": number,"order_id": string,"reached_at": string,"rider_id": string,"store_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "distance_m": number,"order_id": string,"reached_at"?: string,"rider_id": string,"store_id": string
+                  }
+                  Update: {
+                    "distance_m"?: number,"order_id"?: string,"reached_at"?: string,"rider_id"?: string,"store_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "rider_store_arrivals_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: true
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "rider_store_arrivals_rider_id_fkey"
+      columns: ["rider_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "rider_store_arrivals_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
       referencedColumns: ["id"]
     }
                   ]
@@ -5705,14 +5837,14 @@ isOneToOne: false
                   ]
                 },"speed_settings": {
                   Row: {
-                    "id": boolean,"purge_alert_minutes": number,"report_build_ms": number,"updated_at": string,"updated_by": string | null
+                    "id": boolean,"place_order_share_pct": number,"purge_alert_minutes": number,"repeat_search_pct": number,"report_build_ms": number,"signal_min_samples": number,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: boolean,"purge_alert_minutes"?: number,"report_build_ms"?: number,"updated_at"?: string,"updated_by"?: string | null
+                    "id"?: boolean,"place_order_share_pct"?: number,"purge_alert_minutes"?: number,"repeat_search_pct"?: number,"report_build_ms"?: number,"signal_min_samples"?: number,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "id"?: boolean,"purge_alert_minutes"?: number,"report_build_ms"?: number,"updated_at"?: string,"updated_by"?: string | null
+                    "id"?: boolean,"place_order_share_pct"?: number,"purge_alert_minutes"?: number,"repeat_search_pct"?: number,"report_build_ms"?: number,"signal_min_samples"?: number,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -7177,6 +7309,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"veg_home_settings": {
+                  Row: {
+                    "id": boolean,"no_food_slugs": (string)[],"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: boolean,"no_food_slugs"?: (string)[],"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "id"?: boolean,"no_food_slugs"?: (string)[],"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "veg_home_settings_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"waitlist": {
                   Row: {
                     "channel": string,"created_at": string,"id": string,"lat": number | null,"lng": number | null,"notified_at": string | null,"pincode": string | null,"user_id": string
@@ -7395,6 +7547,9 @@ isOneToOne: false
 "admin_account_deletions":
 { Args: { "p_limit"?: number,"p_status"?: string }; Returns: Json
                            },
+"admin_add_bag_purchase":
+{ Args: { "p_amount": number,"p_bags": number,"p_bought_on": string,"p_note"?: string }; Returns: Json
+                           },
 "admin_add_bill_photo":
 { Args: { "p_path": string,"p_po_id": string }; Returns: string
                            },
@@ -7458,6 +7613,9 @@ isOneToOne: false
                            },
 "admin_backup_lines":
 { Args: { "p_section": string }; Returns: Json
+                           },
+"admin_bag_purchases":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "admin_banned_goods":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -7638,6 +7796,9 @@ isOneToOne: false
 "admin_freshness_settings":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"admin_guess_marks":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "admin_handle_ai_report":
 { Args: { "p_id": string,"p_note"?: string,"p_status": string }; Returns: undefined
                            },
@@ -7694,6 +7855,9 @@ isOneToOne: false
 "admin_morning_view":
 { Args: { "p_store_id"?: string }; Returns: Json
                            },
+"admin_needs_you_today":
+{ Args: { "p_store_id"?: string }; Returns: Json
+                           },
 "admin_notifier":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -7742,6 +7906,9 @@ isOneToOne: false
 "admin_notify_area_waitlist":
 { Args: { "p_store_id": string }; Returns: number
                            },
+"admin_online_log":
+{ Args: { "p_day"?: string,"p_store_id"?: string }; Returns: Json
+                           },
 "admin_open_store":
 { Args: { "p_store_id": string }; Returns: string
                            },
@@ -7758,6 +7925,9 @@ isOneToOne: false
 { Args: { "p_phone": string }; Returns: number
                            },
 "admin_opening_soon":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_ops_report_rules":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "admin_order_door":
@@ -7825,6 +7995,12 @@ isOneToOne: false
 "admin_purchase_receipts":
 { Args: { "p_po_id": string }; Returns: Json
                            },
+"admin_real_figure_settings":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_real_figures":
+{ Args: { "p_parts"?: (string)[] }; Returns: Json
+                           },
 "admin_rebuild_home_packages":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -7851,6 +8027,9 @@ isOneToOne: false
                            },
 "admin_registration_update":
 { Args: { "p_id": string,"p_notes"?: string,"p_number": string,"p_valid_from": string,"p_valid_to": string }; Returns: undefined
+                           },
+"admin_remove_bag_purchase":
+{ Args: { "p_id": string }; Returns: Json
                            },
 "admin_remove_combo_name":
 { Args: { "p_id": number }; Returns: Json
@@ -7901,6 +8080,9 @@ isOneToOne: false
                            },
 "admin_rider_rules":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_rider_scorecard":
+{ Args: { "p_week"?: string }; Returns: Json
                            },
 "admin_rider_tab":
 { Args: { "p_from"?: string,"p_rider_id": string,"p_to"?: string }; Returns: Json
@@ -8019,6 +8201,9 @@ isOneToOne: false
 "admin_set_opening_soon":
 { Args: { "p_areas": (string)[],"p_city": string,"p_on": boolean }; Returns: Json
                            },
+"admin_set_ops_report_rules":
+{ Args: { "p_rules": Json }; Returns: Json
+                           },
 "admin_set_order_wait_rules":
 { Args: { "p_rules": Json }; Returns: Json
                            },
@@ -8036,6 +8221,9 @@ isOneToOne: false
                            },
 "admin_set_purchase_order_status":
 { Args: { "p_id": string,"p_status": string }; Returns: undefined
+                           },
+"admin_set_real_figure_settings":
+{ Args: { "p": Json }; Returns: Json
                            },
 "admin_set_reviewer_logins_on":
 { Args: { "p_on": boolean }; Returns: Json
@@ -8070,6 +8258,9 @@ isOneToOne: false
 "admin_set_store_price_area":
 { Args: { "p_code": string,"p_store_id": string }; Returns: string
                            },
+"admin_set_veg_home_settings":
+{ Args: { "p_no_food_slugs": (string)[] }; Returns: Json
+                           },
 "admin_set_waitlist_limits":
 { Args: { "p_per_device_day": number,"p_per_network_day": number }; Returns: Json
                            },
@@ -8090,6 +8281,9 @@ isOneToOne: false
                            },
 "admin_settle_transfer_gap":
 { Args: { "p_line_id": string,"p_outcome": string,"p_reason": string }; Returns: undefined
+                           },
+"admin_setup_waiting":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "admin_shelf_decide":
 { Args: { "p_decision": string,"p_guide_id": string,"p_note"?: string }; Returns: string
@@ -8163,10 +8357,16 @@ isOneToOne: false
 "admin_speed_set":
 { Args: { "p_purge_alert_minutes"?: number,"p_report_build_ms"?: number }; Returns: Json
                            },
+"admin_speed_set_signals":
+{ Args: { "p_place_order_share_pct"?: number,"p_repeat_search_pct"?: number,"p_signal_min_samples"?: number }; Returns: Json
+                           },
 "admin_speed_set_target":
 { Args: { "p_goal_ms": number,"p_key": string }; Returns: Json
                            },
 "admin_speed_settings":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_speed_signals":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "admin_speed_take_slow_queries":
@@ -8292,6 +8492,12 @@ isOneToOne: false
                            },
 "admin_usage_report":
 { Args: { "p_channel"?: string,"p_from": string,"p_store_id"?: string,"p_to": string }; Returns: Json
+                           },
+"admin_use_real_figure":
+{ Args: { "p_exclude"?: (string)[],"p_key": string,"p_kind": string,"p_only"?: (string)[],"p_value": Json }; Returns: Json
+                           },
+"admin_veg_home_settings":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "admin_waiting_orders":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -9858,6 +10064,9 @@ isOneToOne: false
 "report_morning_core":
 { Args: { "p_day"?: string,"p_exclude"?: (string)[],"p_only"?: (string)[],"p_store_id"?: string }; Returns: Json
                            },
+"report_online_log_core":
+{ Args: { "p_day"?: string,"p_exclude"?: (string)[],"p_only"?: (string)[],"p_store_id"?: string }; Returns: Json
+                           },
 "report_order_passes":
 { Args: { "p_exclude": (string)[],"p_only": (string)[],"p_order_id": string }; Returns: boolean
                            },
@@ -9871,6 +10080,12 @@ isOneToOne: false
 { Args: { "p_as_of"?: string,"p_days"?: number,"p_exclude"?: (string)[],"p_only"?: (string)[],"p_product_id"?: string,"p_store_id": string }; Returns: {
               "changed_on": string,"confidence": string,"days_after": number,"days_before": number,"elasticity": number,"price_after": number,"price_before": number,"price_change_pct": number,"product_id": string,"store_id": string,"units_after": number,"units_before": number,"units_change_pct": number
             }[]
+                           },
+"report_real_figures_core":
+{ Args: { "p_exclude"?: (string)[],"p_only"?: (string)[],"p_parts"?: (string)[] }; Returns: Json
+                           },
+"report_rider_scorecard_core":
+{ Args: { "p_exclude"?: (string)[],"p_only"?: (string)[],"p_week"?: string }; Returns: Json
                            },
 "report_staff_dashboard_core":
 { Args: { "p_exclude"?: (string)[],"p_only"?: (string)[],"p_store_id"?: string }; Returns: Json
@@ -10118,6 +10333,9 @@ isOneToOne: false
                            },
 "run_shelf_guide_weekly":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"run_speed_signals":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "run_speed_weekly":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -10392,6 +10610,9 @@ isOneToOne: false
 "staff_transfers":
 { Args: { "p_store_id"?: string,"p_view"?: string }; Returns: Json
                            },
+"staff_two_day_sheets":
+{ Args: { "p_slot_start": string,"p_store_id": string }; Returns: Json
+                           },
 "stale_unpaid_orders":
 { Args: { "p_limit"?: number,"p_minutes"?: number }; Returns: {
               "created_at": string,"order_id": string,"payment_started_at": string,"provider": string,"provider_order_id": string
@@ -10636,6 +10857,11 @@ isOneToOne: false
                            },
 "upcoming_festival":
 { Args: { "p_store_id"?: string }; Returns: Json
+                           },
+"veg_home_for":
+{ Args: { "p_store_id"?: string }; Returns: {
+              "mode": string,"no_food": (string)[]
+            }[]
                            },
 "waitlist_join_open":
 { Args: { "p_area": string,"p_business"?: boolean,"p_business_name"?: string,"p_business_type"?: string,"p_consent": boolean,"p_device": string,"p_lat": number,"p_lng": number,"p_name": string,"p_network": string,"p_phone": string,"p_pincode": string,"p_push_token"?: string,"p_source": string }; Returns: Json

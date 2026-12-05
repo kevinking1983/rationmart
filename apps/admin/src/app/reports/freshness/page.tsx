@@ -7,6 +7,8 @@ import { useState } from "react";
 
 import { Definitions } from "@/components/definitions";
 import { EmptyState, PageHead } from "@/components/page-head";
+// signals build (0181, point 215): marks an estimate still in use.
+import { GuessMark } from "@/components/real-figures";
 import { Button, Card, Field, Select, Spinner, Stat, Table, fmtDate } from "@/components/ui";
 import { admin, purchasing, qk } from "@/lib/api";
 import { downloadCsv } from "@/lib/csv";
@@ -77,6 +79,7 @@ export default function FreshnessReportPage() {
             {(suppliers.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </Select></div>
         </div>} />
+      <GuessMark uses={["shelf_life"]} />
       {!valid ? <p className="text-sm text-danger-ink">Choose a start date on or before the end date, at most two years apart.</p> : null}
       {rep.error ? <p className="text-sm text-danger-ink">{describeFreshnessError(rep.error)}</p> : null}
       {valid && !r && !rep.error ? <Spinner /> : null}

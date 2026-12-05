@@ -7,10 +7,12 @@ import { useState } from "react";
 
 import { PenaltyFacts } from "@/components/door";
 import { DESTINATION_LABEL, requestSummary, textarea, useDeskRefs } from "@/components/support";
+import { FilterNote } from "@/components/filter-note";
 import { EmptyState, NotForRole, PageHead, Tabs } from "@/components/page-head";
 import { Badge, Button, Card, Field, Spinner, fmtDate, rupees, toPaise } from "@/components/ui";
 import { describeDeskError, desk, qk } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
+import { useUrlFilters } from "@/lib/url-filters";
 import { isAdmin, useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
 
@@ -154,10 +156,13 @@ export default function ApprovalsPage() {
   const refs = useDeskRefs();
   const [tab, setTab] = useState<"pending" | "decided">("pending");
   const [done, setDone] = useState<string | null>(null);
+  // needs build (0178): "Needs you today" opens this with only refund claims or only failed deliveries.
+  const [only, setOnly] = useState<"refunds" | "failed_delivery" | null>(null);
+  useUrlFilters({ view: (v) => { if (v === "refunds" || v === "failed_delivery") setOnly(v); } });
   const pending = useQuery({ queryKey: qk.supportApprovals("pending"), queryFn: () => desk.approvals("pending"), refetchInterval: 30_000, enabled: tab === "pending" });
   const decided = useQuery({ queryKey: qk.supportApprovals("decided"), queryFn: recentDecisions, enabled: tab === "decided" });
   const list = tab === "pending" ? pending : decided;
-  const rows: Row[] = list.data ?? [];
+  const rows: Row[] = (list.data ?? []).filter((a) => tab !== "pending" || !only || (only === "refunds" ? a.kind === "refund" || a.kind === "missing_items" : a.kind === only));
   const waiting = pending.data?.length ?? 0;
 
   const decidedOne = (a: Pick<Approval, "ticket_id" | "details">, message: string) => {
@@ -173,6 +178,7 @@ export default function ApprovalsPage() {
     <div className="max-w-4xl space-y-4">
       <PageHead crumbs={["Support"]} title="Approvals" sub="Refunds that policy says need a second person, and what support asks for from tickets: failed deliveries, missing items and stock left. Approving makes it happen at once; whoever asked cannot approve it." />
       <Tabs label="Approvals" value={tab} onChange={(v) => { setTab(v); if (v === "decided") setDone(null); }} tabs={[{ value: "pending", label: "Pending", count: waiting || null }, { value: "decided", label: "Decided" }]} />
+      {only && tab === "pending" ? <FilterNote onClear={() => setOnly(null)}>{only === "refunds" ? "refund and missing-item claims" : "failed deliveries"} waiting for approval.</FilterNote> : null}
       {done ? <p className="rounded-btn bg-mint px-3 py-2 text-sm text-mint-ink">{done}</p> : null}
       {list.isLoading ? <Spinner /> : list.error ? <p className="text-sm text-danger-ink">{describeDeskError(list.error)}</p> : !rows.length ? (
         <EmptyState title={tab === "pending" ? "Nothing waiting for approval" : "No decisions yet"} hint={tab === "pending" ? "Refunds and requests that need a second person show here." : undefined} />

@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { ROUTE_COLOURS } from "@/components/route-colours";
-import { EmptyState, PageHead } from "@/components/page-head";
+import { EmptyState, LinkButton, PageHead } from "@/components/page-head";
 import { Button, Card, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { describeError } from "@/lib/api";
 import { useWorkLocations } from "@/lib/shop";
@@ -113,6 +113,20 @@ export default function TwoDayPlanPage() {
               {v.plan?.status !== "released" ? <Button variant="secondary" loading={make.isPending} onClick={() => make.mutate()}>{v.plan ? "Make the plan again" : "Make the plan now"}</Button> : null}
               {v.plan?.status === "draft" && v.plan.travel === "osrm" ? <Button loading={release.isPending} onClick={() => release.mutate(v.plan!.id)}>Release to riders now</Button> : null}
             </div>
+            {/* opsreports build (0179, point 142): once the plan is made, its three print sheets (as the morning pick list). */}
+            {v.plan && v.routes.length ? (
+              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line-soft pt-3">
+                <span className="text-sm font-semibold">Print:</span>
+                {(["pick", "labels", "load"] as const).map((sheet) => {
+                  const query = new URLSearchParams({ store: storeId, slot: v.slot_start, sheet }).toString();
+                  return (
+                    <LinkButton key={sheet} size="sm" variant="secondary" href={`/ops/two-day/print?${query}`}>
+                      {sheet === "pick" ? "Pick list" : sheet === "labels" ? "Bag labels" : "Load sheets"}
+                    </LinkButton>
+                  );
+                })}
+              </div>
+            ) : null}
           </Card>
           {message ? <p className={`text-sm ${message.error ? "text-danger-ink" : "text-mint-ink"}`}>{message.text}</p> : null}
           {v.routes.length || v.unplanned.length ? <PlanMap plan={v} /> : null}

@@ -307,6 +307,8 @@ sixth section, Console 2 (its own cards). Counts below are per board; the head a
 
 Settings totals: **75 buttons · 64 links · 110 inputs · 0 tabs.**
 
+**5 Dec 2026, veg build** (not in the totals above): new card **Vegetarian home** in 5. Customers after Business Home: the counts, Shelves without food (chips with ×), Add a shelf without food (select) and **Add**, **Save**, Last changes (0180). Details: `veg-5dec.md`.
+
 **5 Dec 2026, standing build** (not in the totals above): new card **Standing orders** (on or off) after Business orders; Business orders' text says the bill is made just before the order leaves (0173). Details: `standing-5dec.md`.
 
 **4 Dec 2026 build** (not in the totals above): Home rows gains 4 switches, numbers, word lists, the hero by the day and **Rebuild Home now** (0148); new cards **Speed targets** (0152), **Business orders** (0151) and **Business Home** with the new page `/settings/business-home` (0154, not drawn: next mockups); Reports levels gains 5 B2B target rows (0155). Details: `built-4dec.md`.
