@@ -69,4 +69,8 @@ export const UNTESTED_PAGES = [
   "/riders/roster", "/rules", "/settings/business-home", "/stock/batches", "/stock/checks",
   "/stock/transfers", "/store-support/[id]", "/store-support/new", "/store-support", "/stores/clawbacks", "/stores",
   "/support/agents", "/support/approvals", "/support/new", "/waitlist",
+  // rv-customer review (5 Dec 2026): counted as tested only because a test reads a part other pages share too
+  // (lib/csv.ts's CSV writer; the rider-report and browse components); no test reads or visits these pages.
+  "/inventory/default-lists", "/inventory/registers", "/products/import", "/reports/freshness", "/riders/rules", "/sections",
+  "/stores/log",
 ];

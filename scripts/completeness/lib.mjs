@@ -202,10 +202,14 @@ export const pageTester = (tests = testFiles()) => {
   const all = tests.map((t) => t.text).join("\n").replace(/"\s*,\s*"/g, "/");
   const consoleTests = tests.filter((t) => /^tests\/e2e\/console/.test(t.file) || /apps\/admin|"apps",\s*"admin"|CONSOLE_URL/.test(t.text));
   const addresses = [...new Set(consoleTests.flatMap((t) => [...addressesIn(t.text)]))];
+  const shownBy = (file) => [...read(file).matchAll(/from\s+"@\/((?:components|lib)\/[a-z0-9\-/]+)"/g)].map((x) => `${ADMIN}/${x[1]}.ts`);
+  // rv-customer review: a shared part (lib/csv's CSV writer, a card several pages show) tested on its own says
+  // nothing about each page that uses it; only a part no other page imports (the page's own) stands for the page.
+  const pagesShowing = new Map();
+  for (const p of consolePages()) for (const f of new Set(shownBy(p.file))) pagesShowing.set(f, (pagesShowing.get(f) ?? 0) + 1);
   return (page) => {
     if (all.includes(page.file) || addresses.some((a) => reaches(a, page.route))) return true;
-    const shown = [...read(page.file).matchAll(/from\s+"@\/((?:components|lib)\/[a-z0-9\-/]+)"/g)].map((x) => `${ADMIN}/${x[1]}.ts`);
-    return shown.some((f) => all.includes(f));
+    return shownBy(page.file).some((f) => pagesShowing.get(f) === 1 && all.includes(f));
   };
 };
 

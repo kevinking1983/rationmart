@@ -26,6 +26,10 @@ export const FILTERED = {
   "/pricing": ["realFigures"],
   // opsreports build (0179): Reports > Rider scorecard and its online log.
   "/reports/riders": ["riderScorecard", "onlineLog"],
+  // rv-customer review: Settings > Business Home has the "Real numbers" button too (signals build, 0181): its real buying
+  // comes from Business orders. It was listed under NO_ORDER_FIGURES, which the check did not see (the button is in
+  // the component the page shows, components/b2b-home.tsx).
+  "/settings/business-home": ["realFigures"],
 };
 
 /**
@@ -69,7 +73,7 @@ export const ONE_AT_A_TIME = [
 
 /** Pages with no orders or money figures: settings, the catalogue, stock, people's access, AI set-up, signing in. */
 export const NO_ORDER_FIGURES = [
-  "/login", "/settings", "/settings/log", "/settings/business-home", "/company", "/rules", "/sections", "/notifications",
+  "/login", "/settings", "/settings/log", "/company", "/rules", "/sections", "/notifications",
   "/riders/rules", "/stores", "/stores/log", "/waitlist",
   "/products", "/products/import", "/products/leeway", "/products/links", "/products/requests", "/products/review", "/products/sizes",
   "/categories", "/dishes", "/festivals", "/banners",
