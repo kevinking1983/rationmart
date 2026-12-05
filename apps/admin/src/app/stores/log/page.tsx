@@ -4,6 +4,7 @@ import { BUSY_STATE_LABEL, CLOSE_REASONS, STORE_STATE_LABEL, busyReasonLabel, lo
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { FilterNote } from "@/components/filter-note";
 import { EmptyState, NotForRole, PageHead, Toolbar } from "@/components/page-head";
 import { Button, Card, Field, Select, Spinner, Table } from "@/components/ui";
 import { admin, describeError, qk, storeControl } from "@/lib/api";
@@ -22,7 +23,9 @@ export default function StoreLogPage() {
   const [from, setFrom] = useState(() => indiaDaysAgo(6));
   const [to, setTo] = useState(() => indiaDay());
   const [storeId, setStoreId] = useState("");
-  useUrlFilters({ from: setFrom, to: setTo, store: setStoreId });
+  // needs build (0178): "Needs you today" opens this at the busy log with only the paused stores.
+  const [pausedOnly, setPausedOnly] = useState(false);
+  useUrlFilters({ from: setFrom, to: setTo, store: setStoreId, view: (v) => setPausedOnly(v === "paused") });
   const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list, enabled: adminUser });
   const log = useQuery({
     queryKey: ["store-log", storeId, from, to],
@@ -73,7 +76,7 @@ export default function StoreLogPage() {
         </Table></Card>
       )}
       {rows.length >= 5000 ? <p className="text-xs text-muted">Showing the latest 5,000 changes. Pick fewer days or one store to see the rest.</p> : null}
-      <BusySection now={busyNow.data ?? []} rows={busy.data ?? []} loading={busy.isLoading} error={busy.error ?? busyNow.error} storeId={storeId} from={from} to={to} />
+      <BusySection now={busyNow.data ?? []} rows={busy.data ?? []} loading={busy.isLoading} error={busy.error ?? busyNow.error} storeId={storeId} from={from} to={to} pausedOnly={pausedOnly} onShowAll={() => setPausedOnly(false)} />
     </div>
   );
 }
@@ -84,17 +87,18 @@ const busyTone = (state: BusyLogRow["to_state"]) => (state === "normal" ? "text-
  * The busy rule (0081, Delivery rules > When riders are busy): each dark store now, and every time a
  * store's 10-minute promise stretched, paused or went back to normal, with the counts behind it.
  */
-function BusySection({ now, rows, loading, error, storeId, from, to }: {
+function BusySection({ now, rows, loading, error, storeId, from, to, pausedOnly = false, onShowAll }: {
   now: Awaited<ReturnType<typeof storeControl.busyNow>>; rows: BusyLogRow[]; loading: boolean; error: unknown; storeId: string; from: string; to: string;
+  pausedOnly?: boolean; onShowAll?: () => void;
 }) {
-  const shownNow = storeId ? now.filter((n) => n.store_id === storeId) : now;
+  const shownNow = (storeId ? now.filter((n) => n.store_id === storeId) : now).filter((n) => !pausedOnly || n.state === "paused_busy" || n.state === "paused_no_riders");
   const download = () =>
     downloadCsv(`store-busy-log-${from}-to-${to}.csv`, [
       ["Time (India)", "Store", "Code", "From", "To", "Why", "Open orders", "Riders online"],
       ...rows.map((r) => [when(r.at), r.store_name, r.store_code, BUSY_STATE_LABEL[r.from_state], BUSY_STATE_LABEL[r.to_state], busyReasonLabel(r), r.open_orders ?? "", r.riders ?? ""]),
     ]);
   return (
-    <section className="space-y-3 border-t border-line pt-6">
+    <section id="busy" className="scroll-mt-4 space-y-3 border-t border-line pt-6">
       <div className="flex flex-wrap items-end gap-3">
         <div>
           <h2 className="text-xl font-black">Busy log</h2>
@@ -102,6 +106,7 @@ function BusySection({ now, rows, loading, error, storeId, from, to }: {
         </div>
         <Button className="ml-auto" variant="secondary" disabled={!rows.length} onClick={download}>Download CSV</Button>
       </div>
+      {pausedOnly ? <FilterNote onClear={() => onShowAll?.()}>stores paused for new 10-minute orders now.</FilterNote> : null}
       {shownNow.length ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {shownNow.map((n) => (
