@@ -36,7 +36,7 @@ const service = async <T>(pathAndQuery: string, init: { method?: string; body?: 
  * A person with a login and the given role and name: created through Auth's admin API when the
  * number has no account yet (the Console never creates accounts at login), then the profile set.
  */
-export const ensurePerson = async (phone: string, role: "admin" | "rider", fullName: string): Promise<{ id: string; name: string }> => {
+export const ensurePerson = async (phone: string, role: "admin" | "rider" | "partner" | "customer", fullName: string): Promise<{ id: string; name: string }> => {
   const e164 = `91${phone}`;
   const find = () => service<{ id: string }[]>(`/rest/v1/profiles?phone=eq.${e164}&select=id`);
   let [profile] = await find();

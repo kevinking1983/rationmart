@@ -3,6 +3,10 @@
 // a new public function or Console page needs its test. When a test comes for one of these, take it off
 // (the check fails until it is taken off, so the lists only shrink). Point 213 (a browser journey for
 // every built flow) is the planned way to clear the pages.
+// journeys build (point 213): its journeys (tests/e2e/console-money, console-b2b, console-ops) took off /ai,
+// /inventory/b2b-prices, /morning, /notifications, /ops/standing, /partner/dashboard, /partner/standing,
+// /people/[id], /reports/scorecard, /reports/what-if, /settings/business-home, /stock/checks, /stock/transfers
+// and /waitlist.
 
 /** Public functions no test names, by the migration that made them. */
 export const UNTESTED_FUNCTIONS = {
@@ -55,18 +59,16 @@ export const UNTESTED_FUNCTIONS = {
 
 /** Console pages no journey visits and no test names (the page, or a component or lib file it shows). */
 export const UNTESTED_PAGES = [
-  "/ai", "/ai/reports", "/ai/scorecard", "/assistant", "/buying/claims", "/buying/orders",
-  "/buying/scorecard", "/buying/suggestions", "/buying/suppliers", "/company", "/control-room", "/coupons",
-  "/dishes", "/festivals", "/inventory/b2b-prices", "/inventory", "/inventory/throw-out",
-  "/morning", "/notifications", "/ops/morning", "/ops/morning/pick-list", "/ops/packing", "/ops/photo-orders",
-  "/ops/shelves", "/ops/standing", "/ops/two-day/calendar", "/orders/checks",
-  "/orders/failed", "/partner/alert-check", "/partner/categories", "/partner/clawbacks", "/partner/dashboard", "/partner/delivery",
-  "/partner/hours", "/partner/listing", "/partner", "/partner/photo-orders", "/partner/settings", "/partner/standing",
-  "/partner/stock", "/partner/team", "/people/[id]", "/people/deletions", "/people", "/people/wallet",
-  "/pricing", "/products/leeway", "/products/links", "/products/requests", "/products/review", "/products/sizes",
-  "/reports/alerts", "/reports/ask", "/reports/forecast", "/reports/login-codes", "/reports/payments", "/reports/scorecard",
-  "/reports/stock-health", "/reports/unmet-demand", "/reports/usage", "/reports/what-if", "/riders",
-  "/riders/roster", "/rules", "/settings/business-home", "/stock/batches", "/stock/checks",
-  "/stock/transfers", "/store-support/[id]", "/store-support/new", "/store-support", "/stores/clawbacks", "/stores",
-  "/support/agents", "/support/approvals", "/support/new", "/waitlist",
+  "/ai/reports", "/ai/scorecard", "/assistant", "/buying/claims", "/buying/orders", "/buying/scorecard",
+  "/buying/suggestions", "/buying/suppliers", "/company", "/control-room", "/coupons", "/dishes", "/festivals",
+  "/inventory", "/inventory/throw-out", "/ops/morning", "/ops/morning/pick-list", "/ops/packing",
+  "/ops/photo-orders", "/ops/shelves", "/ops/two-day/calendar", "/orders/checks", "/orders/failed",
+  "/partner/alert-check", "/partner/categories", "/partner/clawbacks", "/partner/delivery", "/partner/hours",
+  "/partner/listing", "/partner", "/partner/photo-orders", "/partner/settings", "/partner/stock", "/partner/team",
+  "/people/deletions", "/people", "/people/wallet", "/pricing", "/products/leeway", "/products/links",
+  "/products/requests", "/products/review", "/products/sizes", "/reports/alerts", "/reports/ask",
+  "/reports/forecast", "/reports/login-codes", "/reports/payments", "/reports/stock-health", "/reports/unmet-demand",
+  "/reports/usage", "/riders", "/riders/roster", "/rules", "/stock/batches", "/store-support/[id]",
+  "/store-support/new", "/store-support", "/stores/clawbacks", "/stores", "/support/agents", "/support/approvals",
+  "/support/new",
 ];

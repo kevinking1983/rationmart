@@ -66,6 +66,13 @@ secret = "env(TURNSTILE_SECRET_KEY)"
 919999900003 = "123456"
 919999900004 = "123456"
 919999900005 = "123456"
+# journeys build (point 213), the browser journeys of every built flow (tests/e2e/journey-helpers.ts):
+# 9999900006 the vegetarian home's customer, 9999900007 the partner of the wholesale shop RT01,
+# 9999900008 the rider who confirms a cash handover, 9999900009 the business with a standing order.
+919999900006 = "123456"
+919999900007 = "123456"
+919999900008 = "123456"
+919999900009 = "123456"
 
 # The CLI only switches phone auth on when an SMS provider is enabled, so this block
 # exists purely to flip that switch for local development. The credentials are dummies:
