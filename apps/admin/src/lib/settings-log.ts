@@ -117,6 +117,8 @@ export const SETTING_LABEL: Record<string, string> = {
   speed_targets: "Speed targets",
   speed_settings: "Speed (report pages, catalogue purge alert)",
   what_if_assumptions: "What-if assumptions",
+  // cash build (0171).
+  cash_rules: "Cash (rider cash limit, store alert amount, handover times)",
 };
 
 export const settingLabel = (key: string) => SETTING_LABEL[key] ?? key.replace(/_/g, " ");
@@ -179,6 +181,11 @@ const FIELD_LABEL: Record<string, string> = {
   goal_ms: "Goal (ms)",
   report_build_ms: "Report pages slow above (ms)",
   purge_alert_minutes: "Catalogue purge alert after (minutes)",
+  // cash build (0171).
+  rider_cash_limit: "Rider cash limit",
+  store_alert_amount: "Alert when a store's uncollected cash passes",
+  rider_handover_hours: "Rider hands cash to a store within (hours)",
+  store_handover_hours: "Store hands rider cash to the admin within (hours)",
 };
 
 /** Columns kept in paise: shown in rupees. */
@@ -186,6 +193,8 @@ const MONEY = new Set([
   "max_credit", "confirm_above", "code_cash_above", "code_any_above", "packing_cost", "approval_above", "goodwill_limit",
   "stock_lost_min_value", "rating_band_low", "rating_band_high", "own_per_drop", "own_per_km", "own_minimum",
   "company_per_drop", "company_per_km", "company_minimum",
+  // cash build (0171).
+  "rider_cash_limit", "store_alert_amount",
 ]);
 
 export const fieldLabel = (key: string): string => {

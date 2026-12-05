@@ -240,6 +240,8 @@ export const describeError = (e: unknown): string => {
     ORDER_PICKED_UP: "The order has left the store with its rider: the rider can no longer be changed.",
     RIDER_NOT_FOR_STORE: "That rider does not deliver for this store.",
     NO_CHANGE: "That is the amount already recorded.",
+    // cash build (0171): a rider paused by an admin (cash above the limit) gets no new orders.
+    RIDER_PAUSED: "This rider is paused by an admin (cash above the limit) and cannot get new orders.",
   };
   if (/^ARRIVED_COLD_ASK:/.test(m)) return `${m.slice("ARRIVED_COLD_ASK:".length)} is a cold item: say whether it arrived cold.`;
   const hasRole = /^ALREADY_HAS_ROLE:(\w+)$/.exec(m);

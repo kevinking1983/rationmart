@@ -304,6 +304,8 @@ test("every start switches on the database's timetable: refunds, unpaid-order sw
   assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_speed_jobs\(\);/);
   // checkout build (0156): the riders for waiting orders, every minute (the retry and the no-rider alert).
   assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_rider_assign_job\(\);/);
+  // cash build (0171): the cash alerts, every 10 minutes.
+  assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_cash_checks_job\(\);/);
 });
 
 // runner build (0164): the two-day plan, the morning jobs and the B2B jobs were scheduled only by their

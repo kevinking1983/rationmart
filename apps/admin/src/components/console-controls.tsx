@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
+import { CashAlerts } from "@/components/cash";
 import { StoreOpsAlerts } from "@/components/store-ops";
 import { Button, Card, Checkbox, Field, Spinner, fmtDate, rupees, toPaise } from "@/components/ui";
 import { controls, describeControlError, supportApi, walletCreditLimits } from "@/lib/api";
@@ -37,6 +38,8 @@ export function AlertsCard({ storeId }: { storeId: string | null }) {
         {codes.map((a) => <LoginCodeAlert key={a.id} a={a} onSeen={() => seen.mutate(a.id)} busy={seen.isPending} />)}
         {money.map((a) => <PaymentAlert key={a.id} a={a} onSeen={() => seen.mutate(a.id)} busy={seen.isPending} />)}
         <StoreOpsAlerts alerts={alerts.data} onSeen={(id) => seen.mutate(id)} busy={seen.isPending} />
+        {/* cash build (0171): rider and store cash alerts (admins). */}
+        <CashAlerts alerts={alerts.data} onSeen={(id) => seen.mutate(id)} busy={seen.isPending} />
         {stock.length ? (
           <div>
             <p className="mb-1 text-xs text-muted">Items at or below their low-stock level (worked out from expected sales over the next few days and the supplier&apos;s lead time). Each closes by itself once stock is back above it.</p>

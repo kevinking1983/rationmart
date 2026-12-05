@@ -164,6 +164,14 @@ export interface CashHandover {
   created_at: string;
   received_by: string;
   corrections: { old_amount: number; new_amount: number; reason: string; by: string; at: string }[];
+  /** cash build (0171): the rider's answer (null: recorded before riders confirmed handovers). */
+  rider_match?: "waiting" | "confirmed" | "mismatch" | null;
+  rider_amount?: number | null;
+  rider_store_ok?: boolean | null;
+  rider_note?: string | null;
+  checked_at?: string | null;
+  check_note?: string | null;
+  checked_by?: string | null;
 }
 
 export interface ProductImportRow {
