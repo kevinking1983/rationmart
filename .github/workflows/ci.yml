@@ -564,6 +564,9 @@ jobs:
       # review rv-money2 (0182): a store's rider cash counts from the cash build (0171) on, so older handovers never show as still at the store.
       - name: Store rider cash from the cash build on (0182, rv-money2)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-money2.sql
+      # rv-ops review (0183): stock arriving on a transfer sheet is never refused for what orders hold; the online log counts a rider online only while the app is heard from.
+      - name: Review fixes, stock and operations (0183, rv-ops)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-ops.sql
 
   e2e:
     name: End-to-end on the open-source stack

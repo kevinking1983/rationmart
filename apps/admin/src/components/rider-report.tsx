@@ -173,7 +173,7 @@ function OnlineTable({ v }: { v: OnlineLog }) {
         ))}
       </Table>
       <p className="text-xs text-muted">
-        Riders online: at any time in the hour; on average: their minutes online divided by 60. Riders counted are the store&apos;s own delivery riders and RATION&apos;s shared riders.
+        Riders online: switched online and heard from by the app in the last 10 minutes (as rider assignment counts them), at any time in the hour; on average: their minutes online divided by 60. Riders counted are the store&apos;s own delivery riders and RATION&apos;s shared riders.
         Orders in: placed in that hour (not morning deliveries, which the system makes at night). Bars: green riders, gold orders.
         {v.log_from ? <> The online/offline record started {fmtDate(v.log_from)}; earlier hours show no riders.</> : null}
       </p>
