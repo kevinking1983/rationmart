@@ -63,7 +63,7 @@ export function SizesAddButton({ product, compact, onAdd }: { product: Product; 
           onPress={() => { selectionFeedback(); setOpen(true); }}
           hitSlop={compact ? 8 : 6}
           accessibilityRole="button"
-          accessibilityLabel={word("catalog.chooseASizeOf2", { name: product.name, value: inCart ? word("catalog.inCart", { inCart }) : word("catalog.options2", { length: sizes.length }) })}
+          accessibilityLabel={word("catalog.chooseASizeOf2", { name: product.name, value: inCart ? word("catalog.inCart", { inCart }) : word("catalog.options2", { sizes: sizes.length }) })}
           style={({ pressed }) => [a.base, size, inCart ? a.filled : a.add, { opacity: pressed ? 0.85 : 1 }]}
         >
           {inCart ? <Text style={a.filledText}>{word("catalog.inCart2", { inCart })}</Text> : (

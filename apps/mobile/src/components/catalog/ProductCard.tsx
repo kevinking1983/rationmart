@@ -100,7 +100,7 @@ export function ProductCard({ product, width = 132, fill, localName, tag, saved,
       onPress={() => router.push({ pathname: "/product/[slug]", params: { slug: product.slug } })}
       style={({ pressed }) => [s.card, fill ? { flex: 1 } : { width }, pressed && { opacity: 0.85 }]}
       accessibilityRole="button"
-      accessibilityLabel={`${product.name}${localName ? `, ${localName}` : ""}, ${product.unit_label}, ${sized ? word("catalog.sizesFrom", { length: product.sizes!.length }) : ""}${formatInr(price)}${off > 0 && !sized ? word("catalog.offMrp", { off }) : ""}${out ? word("common.outOfStock") : ""}`}
+      accessibilityLabel={`${product.name}${localName ? `, ${localName}` : ""}, ${product.unit_label}, ${sized ? word("catalog.sizesFrom", { sizes: product.sizes!.length }) : ""}${formatInr(price)}${off > 0 && !sized ? word("catalog.offMrp", { off }) : ""}${out ? word("common.outOfStock") : ""}`}
       accessibilityHint={word("common.opensTheProduct")}
     >
       <View style={s.photo}>

@@ -66,7 +66,7 @@ export function PhotoProgress({ request, storeName, onChanged }: { request: MyPh
   const canReply = request.status === "pending" && request.messages.some((m) => m.from === "store");
   return (
     <Card style={{ gap: 14 }}>
-      <View style={s.steps} accessible accessibilityLabel={word("smart.stepOf", { value: Math.max(at, 0) + 1, length: PHOTO_STEPS.length, label: PHOTO_STEPS[Math.min(Math.max(at, 0), PHOTO_STEPS.length - 1)].label })}>
+      <View style={s.steps} accessible accessibilityLabel={word("smart.stepOf", { value: Math.max(at, 0) + 1, PHOTO_STEPS: PHOTO_STEPS.length, label: PHOTO_STEPS[Math.min(Math.max(at, 0), PHOTO_STEPS.length - 1)].label })}>
         {PHOTO_STEPS.map((x, i) => (
           <View key={x.key} style={s.step}>
             <View style={[s.bar, at > i || request.step === "done" ? s.done : at === i ? s.now : null]} />

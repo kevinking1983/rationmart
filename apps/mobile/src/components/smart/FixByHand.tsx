@@ -116,7 +116,7 @@ export function FixByHand({ storeId, lines, onLines, onAdd, adding }: {
         <Button title={word("common.add2")} size="sm" variant="secondary" loading={find.isPending && find.variables?.n == null} onPress={() => find.mutate({ n: null, words: extra })} />
       </View>
       {find.isError ? <Typography variant="caption" tone="danger">{describeAiError(find.error)}</Typography> : null}
-      <Button title={ready.length ? word("smart.addItemToCart", { length: ready.length, value: ready.length === 1 ? "" : word("common.s") }) : word("smart.chooseAtLeastOne")} disabled={!ready.length} loading={adding} onPress={onAdd} style={{ marginTop: 10 }}
+      <Button title={ready.length ? word("smart.addItemToCart", { ready: ready.length, value: ready.length === 1 ? "" : word("common.s") }) : word("smart.chooseAtLeastOne")} disabled={!ready.length} loading={adding} onPress={onAdd} style={{ marginTop: 10 }}
         accessibilityHint={word("smart.addsYourListTo")} />
     </View>
   );

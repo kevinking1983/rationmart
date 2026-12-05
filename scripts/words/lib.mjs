@@ -137,9 +137,11 @@ function enclosingFunction(n) {
 }
 
 // The name a value inside a template gets in the list's {name} (count, total, name ...).
-function baseName(e) {
+export function baseName(e) {
   if (ts.isIdentifier(e)) return e.text;
-  if (ts.isPropertyAccessExpression(e)) return e.name.text;
+  // lines.length -> lines; city.toUpperCase() -> city
+  if (ts.isPropertyAccessExpression(e)) return e.name.text === "length" ? baseName(e.expression) : e.name.text;
+  if (ts.isCallExpression(e) && !e.arguments.length && ts.isPropertyAccessExpression(e.expression)) return baseName(e.expression.expression);
   if (ts.isParenthesizedExpression(e) || ts.isNonNullExpression(e) || ts.isAsExpression(e)) return baseName(e.expression);
   if (ts.isCallExpression(e)) return e.arguments.length ? baseName(e.arguments[0]) : baseName(e.expression);
   if (ts.isElementAccessExpression(e)) return baseName(e.expression);

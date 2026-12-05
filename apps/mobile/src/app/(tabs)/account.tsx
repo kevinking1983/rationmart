@@ -269,7 +269,7 @@ export default function AccountScreen() {
               icon="repeat-outline"
               title={word("account.standingOrders")}
               subtitle={word("account.theSameOrderOn")}
-              value={standing.data?.standing.length ? word("account.active", { length: standing.data.standing.length }) : null}
+              value={standing.data?.standing.length ? word("account.active", { standing: standing.data.standing.length }) : null}
               onPress={() => router.push("/account/standing")}
             />
           ) : null}

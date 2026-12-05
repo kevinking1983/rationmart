@@ -90,7 +90,7 @@ export default function TrackScreen() {
         <ScrollView contentContainerStyle={[s.scroll, { paddingBottom: 24 + insets.bottom }]}>
           <View style={s.hero}>
             <Typography variant="small" weight="heavy" tone="goldOnGreen" style={{ letterSpacing: 0.6 }}>
-              {o.from_first_name ? word("track.from", { toUpperCase: o.from_first_name.toUpperCase() }) : word("common.aDeliveryForYou")}
+              {o.from_first_name ? word("track.from", { from_first_name: o.from_first_name.toUpperCase() }) : word("common.aDeliveryForYou")}
             </Typography>
             <Typography variant="title" tone="onPrimary">{STATUS_LABEL[status] ?? word("common.onItsWay")}</Typography>
             {when ? <Typography variant="label" tone="onPrimaryMuted">{when}</Typography> : null}

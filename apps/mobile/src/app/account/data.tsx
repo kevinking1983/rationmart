@@ -55,7 +55,7 @@ export default function YourDataScreen() {
           {fam?.household || fam?.lines_added.length ? (
             <SettingRow
               title={word("common.familyCart")}
-              subtitle={fam.household ? word("account.youReYouAdded", { value: fam.household.role === "payer" ? word("account.theOneWhoPays") : word("account.aMember"), length: fam.lines_added.length, value2: fam.lines_added.length === 1 ? word("common.item3") : word("common.items2") }) : word("account.itemsYouAdded", { length: fam.lines_added.length })}
+              subtitle={fam.household ? word("account.youReYouAdded", { value: fam.household.role === "payer" ? word("account.theOneWhoPays") : word("account.aMember"), lines_added: fam.lines_added.length, value2: fam.lines_added.length === 1 ? word("common.item3") : word("common.items2") }) : word("account.itemsYouAdded", { lines_added: fam.lines_added.length })}
               onPress={() => router.push("/family")}
             />
           ) : null}

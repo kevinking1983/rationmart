@@ -193,7 +193,7 @@ export function Coupons({ coupons, applied, error, onApply, onRemove, onCode }: 
       <div className="flex items-end justify-between gap-3">
         <div>
           <h2 id="offers" className="text-card-title font-extrabold">{word("common.offersAndCoupons")}</h2>
-          <p className="text-caption text-muted">{applied ? word("checkout.isApplied", { applied }) : coupons.length ? word("checkout.thisCart", { length: coupons.length, value: coupons.length === 1 ? word("common.couponFits") : word("common.couponsFit") }) : word("checkout.haveACouponCode")}</p>
+          <p className="text-caption text-muted">{applied ? word("checkout.isApplied", { applied }) : coupons.length ? word("checkout.thisCart", { coupons: coupons.length, value: coupons.length === 1 ? word("common.couponFits") : word("common.couponsFit") }) : word("checkout.haveACouponCode")}</p>
         </div>
         {applied ? <button type="button" className="cursor-pointer text-label font-extrabold text-primary-ink hover:underline" onClick={onRemove}>{word("common.remove")}</button>
           : <button type="button" className="cursor-pointer text-label font-extrabold text-primary-ink hover:underline" onClick={() => setTyping((t) => !t)}>{typing ? word("common.close") : word("checkout.enterACode")}</button>}

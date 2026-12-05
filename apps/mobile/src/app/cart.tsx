@@ -448,7 +448,7 @@ export default function CartScreen() {
 
   const shareCart = () => {
     const list = lines.filter((l) => l.available > 0).map((l) => `• ${l.quantity} × ${l.name} ${l.unit_label}`).join("\n");
-    void Share.share({ message: word("cart.myRationmartCartTotal", { length: lines.length, value: lines.length === 1 ? word("common.item3") : word("common.items2"), list, total: formatInr(bill.total) }) }).catch(() => undefined);
+    void Share.share({ message: word("cart.myRationmartCartTotal", { lines: lines.length, value: lines.length === 1 ? word("common.item3") : word("common.items2"), list, total: formatInr(bill.total) }) }).catch(() => undefined);
   };
 
   if (lines.length === 0) {

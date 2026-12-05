@@ -300,7 +300,7 @@ function PatternSheet({ open, b, cutoff, onClose, onDone, onError }: { open: boo
   const label = patternLabel(days);
   const sw = useMutation({ mutationFn: () => morningApi.customer.switchPattern(b.id, days), onSuccess: (r) => onDone(`Switched to ${label.toLowerCase()}. New dates: ${r.dates.map(morningDate).join(", ")}.`), onError });
   return (
-    <Sheet open={open} onClose={onClose} title={word("account.switchPattern")} subtitle={word("account.byTheCountStays", { cutoff: morningClockText(cutoff), length: moving.length })}
+    <Sheet open={open} onClose={onClose} title={word("account.switchPattern")} subtitle={word("account.byTheCountStays", { cutoff: morningClockText(cutoff), moving: moving.length })}
       footer={<Button full disabled={!days.length || !moving.length} loading={sw.isPending} onClick={() => sw.mutate()}>{word("account.switchTo")}{label.toLowerCase() || "…"}</Button>}>
       <div className="flex flex-wrap gap-2">{MORNING_PATTERNS.map((p) => <Chip key={p.key} selected={patternLabel(p.days) === label} onClick={() => setDays(p.days)}>{p.label}</Chip>)}</div>
       <div className="mt-2 flex flex-wrap gap-2">{ALL_WEEKDAYS.map((d) => <Chip key={d} selected={days.includes(d)} onClick={() => setDays(days.includes(d) ? days.filter((x) => x !== d) : [...days, d].sort())}>{WEEKDAY_SHORT[d]}</Chip>)}</div>

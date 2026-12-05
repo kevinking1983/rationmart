@@ -93,7 +93,7 @@ export function NotHereYet() {
           <View style={s.row}>
             <Ionicons name="checkmark-circle" size={20} color={c.primaryInk} />
             <Typography variant="label" weight="semibold" style={{ flex: 1 }}>
-              {done === "already" ? word("b2b.youReAlreadyOn", { trim: area.trim() }) : businessJoinedText(area)}
+              {done === "already" ? word("b2b.youReAlreadyOn", { area: area.trim() }) : businessJoinedText(area)}
             </Typography>
           </View>
         </View>

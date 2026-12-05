@@ -47,7 +47,7 @@ export function Offers({ coupons, applied, saving, subtotal, error, onApply, onR
   const line = applied
     ? saving > 0 ? word("cart.appliedYouSave", { applied, saving: formatInr(saving) }) : error ?? word("cart.applied2", { applied })
     : fit ? word("cart.thisCart", { fit, value: fit === 1 ? word("common.couponFits") : word("common.couponsFit") })
-    : coupons.length ? word("cart.forYou", { length: coupons.length, value: coupons.length === 1 ? word("cart.offer") : word("cart.offers") })
+    : coupons.length ? word("cart.forYou", { coupons: coupons.length, value: coupons.length === 1 ? word("cart.offer") : word("cart.offers") })
     : word("cart.haveACodeAdd");
   const apply = async (value: string) => {
     if (!value.trim()) return;

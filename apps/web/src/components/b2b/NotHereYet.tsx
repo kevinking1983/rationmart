@@ -95,7 +95,7 @@ export function NotHereYet() {
       <p className="text-body text-muted">{notHereYetText(where)}</p>
       {done ? (
         <Card tone="mint">
-          <p className="font-extrabold text-ink" aria-live="polite">✓ {done === "already" ? word("b2b.youReAlreadyOn", { trim: area.trim() }) : businessJoinedText(area)}</p>
+          <p className="font-extrabold text-ink" aria-live="polite">✓ {done === "already" ? word("b2b.youReAlreadyOn", { area: area.trim() }) : businessJoinedText(area)}</p>
         </Card>
       ) : (
         <Card>

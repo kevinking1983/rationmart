@@ -187,7 +187,7 @@ export default function MorningBookScreen() {
               )}
               {q ? (
                 <Typography variant="caption" tone="muted">
-                  {word("account.your")}{q.dates.length === 1 ? word("account.morning") : word("account.mornings2", { length: q.dates.length })}: {q.dates.slice(0, 12).map(morningDate).join(", ")}{q.dates.length > 12 ? ` … ${morningDate(q.dates[q.dates.length - 1])}` : ""}{word("account.daysNeedNotBe")}
+                  {word("account.your")}{q.dates.length === 1 ? word("account.morning") : word("account.mornings2", { dates: q.dates.length })}: {q.dates.slice(0, 12).map(morningDate).join(", ")}{q.dates.length > 12 ? ` … ${morningDate(q.dates[q.dates.length - 1])}` : ""}{word("account.daysNeedNotBe")}
                 </Typography>
               ) : null}
 

@@ -25,7 +25,7 @@ export function PhotoCarousel({ images, name, size, outOfStock }: { images: stri
         onKeyDown={(e) => { if (e.key === "ArrowRight") { e.preventDefault(); go(index + 1); } if (e.key === "ArrowLeft") { e.preventDefault(); go(index - 1); } }}
         aria-label={word("common.swipeOrUseThe")}>
         {images.map((uri, i) => (
-          <div key={uri} className="w-full shrink-0 snap-center" role="group" aria-roledescription={word("catalog.slide")} aria-label={word("common.photoOf", { value: i + 1, length: images.length })}>
+          <div key={uri} className="w-full shrink-0 snap-center" role="group" aria-roledescription={word("catalog.slide")} aria-label={word("common.photoOf", { value: i + 1, images: images.length })}>
             <ProductImage uri={uri} alt={i === 0 ? name : word("common.photo", { name, value: i + 1 })} size={size} className="max-w-full" outOfStock={outOfStock} eager={i === 0} />
           </div>
         ))}

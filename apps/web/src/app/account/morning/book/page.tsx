@@ -154,7 +154,7 @@ export default function MorningBookPage() {
               <div className="flex flex-wrap gap-2">
                 {first7.map((d, i) => <Chip key={d} selected={d === theStart} onClick={() => setStarts(d)}>{i === 0 && d === o.open_from ? word("account.tomorrow", { d: morningDate(d) }) : morningDate(d)}</Chip>)}
               </div>
-              {q ? <p className="text-caption text-muted">{word("account.your")}{q.dates.length === 1 ? word("account.morning") : word("account.mornings2", { length: q.dates.length })}: {q.dates.map(morningDate).join(", ")}{word("account.daysNeedNotBe")}</p> : null}
+              {q ? <p className="text-caption text-muted">{word("account.your")}{q.dates.length === 1 ? word("account.morning") : word("account.mornings2", { dates: q.dates.length })}: {q.dates.map(morningDate).join(", ")}{word("account.daysNeedNotBe")}</p> : null}
             </section>
 
             <section aria-labelledby="mb-items" className="space-y-2">

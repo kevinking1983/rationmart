@@ -69,7 +69,7 @@ export function Gallery({ images, name, isVeg, outOfStock, tag, actions }: {
         onScroll={(e) => setIndex(Math.round(e.currentTarget.scrollLeft / (e.currentTarget.clientWidth || 1)))}
         onKeyDown={(e) => { if (e.key === "ArrowRight") { e.preventDefault(); go(index + 1); } if (e.key === "ArrowLeft") { e.preventDefault(); go(index - 1); } }}>
         {list.map((uri, i) => (
-          <button key={uri ?? "none"} type="button" onClick={() => uri && setZoom(i)} disabled={!uri} aria-label={uri ? word("product.zoomPhotoOf", { value: i + 1, length: list.length }) : undefined}
+          <button key={uri ?? "none"} type="button" onClick={() => uri && setZoom(i)} disabled={!uri} aria-label={uri ? word("product.zoomPhotoOf", { value: i + 1, list: list.length }) : undefined}
             className="relative aspect-square w-full shrink-0 snap-center cursor-zoom-in disabled:cursor-default">
             <BigPhoto uri={uri} alt={i === 0 ? name : word("common.photo", { name, value: i + 1 })} outOfStock={outOfStock} eager={i === 0} sizes="(min-width: 768px) 45vw, 100vw" />
           </button>

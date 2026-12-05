@@ -94,7 +94,7 @@ function Snap({ storeId, readingOn, onDraft }: { storeId: string; readingOn: boo
         <label htmlFor="photos" className="mt-3 grid min-h-40 cursor-pointer place-items-center rounded-box border-2 border-dashed border-gold bg-cream p-4 text-center">
           <span>
             <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="mx-auto text-gold-ink" aria-hidden><path d="M4 7h3l2-3h6l2 3h3v13H4z" /><circle cx="12" cy="13" r="4" /></svg>
-            <span className="mt-1 block text-card-title font-extrabold">{files.length ? word("photoOrder.photoReady", { length: files.length, value: files.length === 1 ? "" : word("common.s") }) : word("photoOrder.snapOrChooseYour")}</span>
+            <span className="mt-1 block text-card-title font-extrabold">{files.length ? word("photoOrder.photoReady", { files: files.length, value: files.length === 1 ? "" : word("common.s") }) : word("photoOrder.snapOrChooseYour")}</span>
             <span className="block text-caption text-muted">{files.length ? files.map((f) => f.name).join(", ") : word("photoOrder.upToPhotosIn", { MAX_PHOTOS })}</span>
           </span>
           <input id="photos" type="file" accept="image/*" capture="environment" multiple className="sr-only"

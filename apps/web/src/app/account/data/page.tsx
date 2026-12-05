@@ -50,7 +50,7 @@ export default function YourDataPage() {
         <Row href="/account/addresses" title={word("account.addresses")} sub={word("account.yoursYourFamilyS")} />
         <Row href="/account/orders" title={word("account.ordersAndBills")} sub={word("account.keptAsTaxLaw")} />
         <Row href="/account/memory" title={word("common.whatRationmartRemembers")} sub={word("account.yourChoicesSearchesAndWhat")} />
-        <Row href="/family" title={word("common.familyCart")} sub={f?.household ? word("account.youReInA", { members: f.household.members, length: f.lines_added.length, value: f.lines_added.length === 1 ? word("common.item3") : word("common.items2") }) : word("account.notInAFamily")} />
+        <Row href="/family" title={word("common.familyCart")} sub={f?.household ? word("account.youReInA", { members: f.household.members, lines_added: f.lines_added.length, value: f.lines_added.length === 1 ? word("common.item3") : word("common.items2") }) : word("account.notInAFamily")} />
         <Row href="/account/notifications" title={word("account.notifications")} sub={word("account.whatWeMayTell")} />
       </Group>
       <div className="rounded-box border border-line bg-card p-4">

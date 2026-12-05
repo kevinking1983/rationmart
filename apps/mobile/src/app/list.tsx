@@ -215,7 +215,7 @@ export default function ListToCartScreen() {
               {result.output.ai_unavailable ? <Typography variant="caption" tone="gold">{word("common.someLinesCouldNot")}</Typography> : null}
               {error ? <Typography tone="danger" accessibilityLiveRegion="polite">{error}</Typography> : null}
               <View style={s.foot}>
-                <Button title={chosen.length ? word("list.addItem", { length: chosen.length, value: chosen.length === 1 ? "" : word("common.s"), total: formatInr(total) }) : word("list.nothingChosenYet")} disabled={!chosen.length}
+                <Button title={chosen.length ? word("list.addItem", { chosen: chosen.length, value: chosen.length === 1 ? "" : word("common.s"), total: formatInr(total) }) : word("list.nothingChosenYet")} disabled={!chosen.length}
                   loading={addToCart.isPending} onPress={() => { setError(null); addToCart.mutate(); }} style={{ flexGrow: 1 }} />
                 <Button title={word("list.startAgain")} variant="ghost" size="sm" onPress={startAgain} />
               </View>

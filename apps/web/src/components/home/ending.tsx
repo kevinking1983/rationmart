@@ -118,7 +118,7 @@ export function BrandSlip() {
     <section aria-label={word("common.rationmart")} className="relative -mx-4 mt-7 overflow-hidden bg-primary-dark px-[18px] pb-12 pt-9 sm:mx-0 sm:mt-[var(--section-gap)] sm:rounded-tile sm:px-10 lg:pb-[52px] lg:pt-11">
       <svg width="220" height="220" viewBox="0 0 220 220" className="absolute -right-14 -top-12 opacity-10" aria-hidden><circle cx="110" cy="110" r="100" fill="none" stroke="var(--gold)" strokeWidth="2" /><circle cx="110" cy="110" r="78" fill="none" stroke="var(--gold)" strokeWidth="1" /></svg>
       <div className="relative mx-auto max-w-xl -rotate-[1.2deg] sm:max-w-[680px] sm:px-8 sm:pt-7 rounded-b-tile rounded-t-md border-t-[3px] border-dashed border-gold bg-page px-[18px] pb-[18px] pt-[22px] shadow-[0_14px_30px_rgba(0,0,0,.25)]">
-        <p className="text-micro font-extrabold tracking-[0.22em] text-gold-ink">{soon?.on ? word("common.openingSoonIn", { toUpperCase: soon.city.toUpperCase() }) : word("home.yourNeighbourhoodRationReimagined")}</p>
+        <p className="text-micro font-extrabold tracking-[0.22em] text-gold-ink">{soon?.on ? word("common.openingSoonIn", { city: soon.city.toUpperCase() }) : word("home.yourNeighbourhoodRationReimagined")}</p>
         <p className="mt-2.5 text-brand font-black leading-[0.98]">
           <span className="block sm:mr-3.5 sm:inline tracking-[-0.03em] text-primary-ink">{word("common.dailyNeeds")}</span>
           <span className="block italic tracking-[-0.02em] sm:inline text-transparent [-webkit-text-stroke:1.6px_var(--primary-ink)]">{word("common.inMinutes")}</span>

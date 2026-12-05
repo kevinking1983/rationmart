@@ -60,10 +60,10 @@ export function Gallery({ images, name, outOfStock, isVeg, tag, actions }: {
   return (
     <View style={[s.box, { height: height + insets.top, paddingTop: insets.top }]}>
       <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={onScroll}
-        accessibilityLabel={list.length > 1 ? word("product.photosSwipeToSee", { name, length: list.length }) : name}>
+        accessibilityLabel={list.length > 1 ? word("product.photosSwipeToSee", { name, list: list.length }) : name}>
         {list.map((uri, i) => (
           <Pressable key={uri ?? i} onPress={() => uri && setZoom(i)} disabled={!uri} accessibilityRole={uri ? "imagebutton" : undefined}
-            accessibilityLabel={uri ? word("product.photoOfTapTo", { value: i + 1, length: list.length }) : undefined}>
+            accessibilityLabel={uri ? word("product.photoOfTapTo", { value: i + 1, list: list.length }) : undefined}>
             <ProductImage uri={uri} size={width} style={{ width, height, borderRadius: 0 }} outOfStock={outOfStock} />
           </Pressable>
         ))}
@@ -97,7 +97,7 @@ export function Gallery({ images, name, outOfStock, isVeg, tag, actions }: {
             renderItem={({ item, index: i }) => (
               // iOS pinches inside a zoomable ScrollView; Android shows the photo the whole width.
               <ScrollView style={{ width }} maximumZoomScale={3} minimumZoomScale={1} centerContent contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}
-                accessibilityLabel={word("common.photoOf", { value: i + 1, length: images.length })}>
+                accessibilityLabel={word("common.photoOf", { value: i + 1, images: images.length })}>
                 <ProductImage uri={item} size={width} style={{ borderRadius: 0 }} />
               </ScrollView>
             )}

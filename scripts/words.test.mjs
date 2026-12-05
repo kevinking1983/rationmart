@@ -196,3 +196,25 @@ test("inventory: every control word in docs/screen-inventory the screens showed 
   assert.ok(shown.length > 100, `${shown.length} inventory words found on the screens`);
   assert.deepEqual(lost, []);
 });
+
+test("the checks catch planted problems", () => {
+  // The guard: six written words on a made-up screen; code values and list lookups are not words.
+  const screen = `import { word } from "@ration/shared/src/words";
+export function S({ busy, x }) {
+  Alert.alert("Oops");
+  const tabs = [{ key: "home", label: "Wallet" }];
+  return <View className="p-2" accessibilityRole="button"><Ionicons name="close" />
+    <Text>Hello</Text><Button title="Save" />{busy ? "Saving…" : x}
+    <TextInput placeholder={\`Search \${x}\`} /><Text>{word("common.k")}</Text></View>;
+}`;
+  const { sites } = findWords(screen, "apps/web/src/components/S.tsx");
+  assert.deepEqual(sites.map((s) => s.text), ["Oops", "Wallet", "Hello", "Save", "Saving…", "Search {x}"]);
+  // The proof: a word changed by one letter, or moved to another prop, compiles differently.
+  const was = `export const A = () => <Button title="Place order" accessibilityLabel="Pay" />;`;
+  const now = `import { word } from "@ration/shared/src/words";\nexport const A = () => <Button title={word("a.place")} accessibilityLabel={word("a.pay")} />;`;
+  const same = (list) => compiled(was).join("\n") === compiled(inlineWords(now, list)).join("\n");
+  assert.ok(same({ "a.place": "Place order", "a.pay": "Pay" }));
+  assert.ok(!same({ "a.place": "Place Order", "a.pay": "Pay" }), "one letter");
+  assert.ok(!same({ "a.place": "Pay", "a.pay": "Place order" }), "swapped props");
+  assert.ok(!same({ "a.place": "Place order ", "a.pay": "Pay" }), "a space");
+});

@@ -47,7 +47,7 @@ export function ProductRow({ product, localName, onAdd }: { product: Product; lo
       <View style={s.body}>
         <Text style={s.name} numberOfLines={2}>{product.name}</Text>
         {localName ? <Text style={s.local} numberOfLines={1}>{localName}</Text> : null}
-        <Text style={s.size}>{product.unit_label}{sized ? word("catalog.sizes", { length: product.sizes!.length }) : ""}</Text>
+        <Text style={s.size}>{product.unit_label}{sized ? word("catalog.sizes", { sizes: product.sizes!.length }) : ""}</Text>
         <Stars product={product} />
         <View style={s.priceRow}>
           <Text style={s.price}>{sized ? word("catalog.from2", { value: formatInr(product.from_price ?? product.price) }) : formatInr(product.price)}</Text>

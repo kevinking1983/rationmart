@@ -95,7 +95,7 @@ export function WeekPlanner({ storeId }: { storeId: string }) {
             ))}
           </ul>
           <TileButton className="mt-3 !min-h-11 !px-4 !text-body" disabled={!chosen.length} busy={add.isPending} onClick={() => add.mutate()}>
-            {added ? word("cook.addedToYourCart") : chosen.length ? word("cook.add2", { length: chosen.length, value: chosen.length === 1 ? word("common.item3") : word("common.items2"), sum: formatInr(sum) }) : word("common.tickWhatYouNeed")}
+            {added ? word("cook.addedToYourCart") : chosen.length ? word("cook.add2", { chosen: chosen.length, value: chosen.length === 1 ? word("common.item3") : word("common.items2"), sum: formatInr(sum) }) : word("common.tickWhatYouNeed")}
           </TileButton>
         </section>
       ) : null}

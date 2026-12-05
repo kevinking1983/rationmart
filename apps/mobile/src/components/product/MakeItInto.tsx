@@ -96,7 +96,7 @@ function DishSheet({ dish, storeId, onClose }: { dish: DishUsing; storeId: strin
       footer={
         <View style={{ gap: 6 }}>
           {add.error ? <Typography variant="caption" tone="danger">{describeDishesError((add.error as Error).message) ?? (add.error as Error).message}</Typography> : null}
-          <Button title={chosen.length ? word("product.add2", { length: chosen.length, total: formatInr(total) }) : word("product.nothingTicked")} fullWidth disabled={!chosen.length || !storeId} loading={add.isPending} onPress={() => add.mutate()} />
+          <Button title={chosen.length ? word("product.add2", { chosen: chosen.length, total: formatInr(total) }) : word("product.nothingTicked")} fullWidth disabled={!chosen.length || !storeId} loading={add.isPending} onPress={() => add.mutate()} />
         </View>
       }>
       <View style={[s.line, { justifyContent: "space-between" }]}>

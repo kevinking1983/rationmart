@@ -231,7 +231,7 @@ function PatternSheet({ visible, b, cutoff, onClose, onDone, onError }: { visibl
   const label = patternLabel(days);
   const sw = useMutation({ mutationFn: () => morningApi.customer.switchPattern(b.id, days), onSuccess: (r) => onDone(`Switched to ${label.toLowerCase()}. New dates: ${r.dates.map(morningDate).join(", ")}.`), onError });
   return (
-    <Sheet visible={visible} onClose={onClose} title={word("account.switchPattern")} subtitle={word("account.byTheCountStays", { cutoff: morningClockText(cutoff), length: moving.length })}
+    <Sheet visible={visible} onClose={onClose} title={word("account.switchPattern")} subtitle={word("account.byTheCountStays", { cutoff: morningClockText(cutoff), moving: moving.length })}
       footer={<Button title={word("account.switchTo3", { value: label.toLowerCase() || "…" })} fullWidth disabled={!days.length || !moving.length} loading={sw.isPending} onPress={() => sw.mutate()} />}>
       <View style={s.chips}>{MORNING_PATTERNS.map((p) => <Chip key={p.key} label={p.label} selected={patternLabel(p.days) === label} onPress={() => setDays(p.days)} />)}</View>
       <View style={s.chips}>{ALL_WEEKDAYS.map((d) => <Chip key={d} label={WEEKDAY_SHORT[d]} selected={days.includes(d)} onPress={() => setDays(days.includes(d) ? days.filter((x) => x !== d) : [...days, d].sort())} />)}</View>

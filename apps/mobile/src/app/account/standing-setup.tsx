@@ -242,10 +242,10 @@ function Setup({ id, existing }: { id: string | null; existing: StandingOrder | 
                 </Pressable>
               ))}
               {cartHere.length ? (
-                <Button title={word("account.copyMyBusinessCartItems", { length: cartHere.length })} variant="secondary" size="sm" onPress={() => cartHere.forEach((l) => addLine({ product_id: l.productId, name: l.name, unit_label: l.unit_label, image: l.image, price: l.price }, l.quantity))} />
+                <Button title={word("account.copyMyBusinessCartItems", { cartHere: cartHere.length })} variant="secondary" size="sm" onPress={() => cartHere.forEach((l) => addLine({ product_id: l.productId, name: l.name, unit_label: l.unit_label, image: l.image, price: l.price }, l.quantity))} />
               ) : null}
               {pastHere.map((o) => (
-                <Button key={o.id} title={word("account.copyOrderItems", { order_number: o.order_number, length: o.order_items.filter((i) => i.quantity > 0 && i.change !== "removed").length })} variant="ghost" size="sm"
+                <Button key={o.id} title={word("account.copyOrderItems", { order_number: o.order_number, value: o.order_items.filter((i) => i.quantity > 0 && i.change !== "removed").length })} variant="ghost" size="sm"
                   onPress={() => o.order_items.filter((i) => i.quantity > 0 && i.change !== "removed" && i.product_id).forEach((i) => addLine({ product_id: i.product_id, name: i.name, unit_label: i.unit_label, image: i.image_url, price: i.unit_price }, i.quantity))} />
               ))}
             </View>

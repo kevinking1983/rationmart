@@ -88,7 +88,7 @@ export default function BuyAgainScreen() {
             all.length ? (
               <Text style={s.intro}>
                 {stocked.length
-                  ? word("buyAgain.ofYourRegularsIn", { length: stocked.length, value: stocked.length === 1 ? word("common.is") : word("common.are"), name: store.name })
+                  ? word("buyAgain.ofYourRegularsIn", { stocked: stocked.length, value: stocked.length === 1 ? word("common.is") : word("common.are"), name: store.name })
                   : word("buyAgain.noneOfYourRegulars", { name: store.name })}
               </Text>
             ) : undefined
