@@ -50,3 +50,8 @@ The new Inventory › B2B prices page and the Settings card Automatic B2B prices
 ## 5 Dec 2026, standing orders seen ahead (as built, standing build)
 Ops › Standing orders, the partner's Standing orders, Settings › Standing orders (on or off), the estimate words on
 the business's standing order screens and Pay now for a billed prepaid standing order: `standing-5dec.md`.
+<!-- signals build (0181) -->
+## 5 Dec 2026, signals and real figures (as built, signals build)
+Reports › Speed's Signals card, the signals' lines in Speed targets, the speed-signal alerts on the Dashboard, the
+real figures beside the four estimates ("Use the real figure"), Bag purchases, Settings › Real figures and the
+"Uses a guess" marks on the reports: `signals-5dec.md`.

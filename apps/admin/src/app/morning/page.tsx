@@ -9,6 +9,8 @@ import { useState } from "react";
 import { Definitions } from "@/components/definitions";
 import { EmptyState, NotForRole, PageHead } from "@/components/page-head";
 import { Button, Card, Spinner, Table } from "@/components/ui";
+// signals build (0181, point 215): marks an estimate still in use.
+import { GuessMark } from "@/components/real-figures";
 import { ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { admin, describeError, qk, reportsNext, speed } from "@/lib/api";
 import { useUrlFilters } from "@/lib/url-filters";
@@ -89,6 +91,7 @@ export default function MorningPage() {
           ) : null}
           {!storeId && r.per_store.length ? (
             <Card title="Per store, yesterday">
+              <GuessMark uses={["bag_cost"]} className="mb-2" />
               <Table head={["Store", "Orders", "Sales", "True profit", "On time", "Problems", "Wastage", ""]}>
                 {r.per_store.map((s) => (
                   <tr key={s.store_id}>

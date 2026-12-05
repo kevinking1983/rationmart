@@ -44,6 +44,8 @@ import { LinkButton, NotForRole, PageHead } from "@/components/page-head";
 import { MorningLevelsCard, ScorecardTargetsCard } from "@/components/report-levels";
 // speed build (0152): the seven speed targets, the report pages' limit, the catalogue purge alert.
 import { SpeedTargetsCard } from "@/components/speed";
+// signals build (0181): how much data a real figure needs before it shows beside its estimate.
+import { RealFiguresSettingsCard } from "@/components/real-figures";
 import { Card, Spinner } from "@/components/ui";
 import { WalletSwitchCard } from "@/components/wallet-switch";
 import { ExtensionSettingsCards, useExtension } from "@/extension";
@@ -231,12 +233,14 @@ export default function SettingsPage() {
     {
       id: "reports",
       title: "Reports",
-      hint: "When a morning number turns red, the store scorecard's targets and the speed targets.",
+      hint: "When a morning number turns red, the store scorecard's targets, the speed targets and signals, and when real figures show.",
       cards: [
         { id: "morning-levels", title: "Morning page levels", el: <MorningLevelsCard /> },
         { id: "scorecard-targets", title: "Store scorecard targets", el: <ScorecardTargetsCard /> },
         // speed build (0152): review point 18's targets, shown on Reports > Speed.
         { id: "speed-targets", title: "Speed targets", el: <SpeedTargetsCard /> },
+        // signals build (0181, point 215).
+        { id: "real-figures", title: "Real figures", el: <RealFiguresSettingsCard /> },
       ],
     },
   ];

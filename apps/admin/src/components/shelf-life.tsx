@@ -9,6 +9,8 @@ import { admin, describeDetailError, productDetails, qk } from "@/lib/api";
 import { SettingChanges } from "./setting-changes";
 import { AiBadge, Button, Card, Field, Select, fmtDate } from "./ui";
 import { useDialog } from "@/components/dialog";
+// signals build (0181).
+import { ShelfLifeReal } from "@/components/real-figures";
 
 const KEY = ["shelf-life-rules"] as const;
 const CONFIDENCE: Record<string, string> = { high: "sure", medium: "fairly sure", low: "not sure" };
@@ -34,6 +36,8 @@ function Row({ r, onError }: { r: { category_slug: string; category: string | nu
           {Number(days) !== r.days && Number(days) > 0 ? <Button size="sm" loading={save.isPending} onClick={() => save.mutate(Number(days))}>Save</Button> : null}
         </div>
         <span className="text-xs text-muted">{Number(days) > 0 ? bestBefore(Number(days)) : r.best_before}</span>
+        {/* signals build (0181, point 215): the real days from the batches received, and Use the real figure. */}
+        <ShelfLifeReal slug={r.category_slug} after={done} />
       </td>
       <td className="py-2 text-xs">
         {r.source ? (

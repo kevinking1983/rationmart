@@ -16,6 +16,8 @@ import type { ControlRoom, CustomerRow, DashboardStats, FailedDeliveriesReport, 
 import type { ForecastReport, PaymentFigures, UsageArgs, UsageReport } from "@ration/api";
 // reports build (0142).
 import type { MorningReport, ScorecardReport } from "@ration/api";
+// signals build (0181).
+import type { RealFigurePart, RealFigures } from "@ration/api";
 import type { Tables } from "@ration/shared";
 import type { ComponentType } from "react";
 
@@ -90,6 +92,9 @@ export interface StatsReports {
   morning: { args: { storeId: string | null }; result: MorningReport };
   /** Reports > Store scorecard (admin_store_scorecard; core report_store_scorecard_core with p_exclude / p_only). */
   scorecard: { args: { weeks: number; storeId: string | null }; result: ScorecardReport };
+  // signals build (0181):
+  /** Real figures beside the estimates (admin_real_figures; core report_real_figures_core with p_exclude / p_only); the result carries the lists back. */
+  realFigures: { args: { parts: RealFigurePart[] | null }; result: RealFigures };
 }
 
 export type StatsReport = keyof StatsReports;

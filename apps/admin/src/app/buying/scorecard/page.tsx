@@ -6,6 +6,8 @@ import { useState } from "react";
 
 import { EmptyState, NotForRole, PageHead, StatGrid } from "@/components/page-head";
 import { Card, Select, Spinner, Stat, Table, fmtDate } from "@/components/ui";
+// signals build (0181, point 215): marks an estimate still in use.
+import { GuessMark } from "@/components/real-figures";
 import { describeBuyingError, purchasing } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 import type { SupplierScorecard } from "@ration/api";
@@ -29,6 +31,7 @@ export default function SupplierScorecardPage() {
     <div className="space-y-4">
       <PageHead crumbs={["Buying"]} title="Supplier scorecard" sub={<>The cheapest supplier can cost more when deliveries are late, short, rejected or not fresh. Figures come from purchase orders, receipts and throw-outs (<Link href="/reports/freshness" className="font-semibold text-primary-ink">Freshness and wastage</Link>).</>}
         actions={<div className="w-44"><Select label="Period" value={String(days)} onChange={(e) => setDays(Number(e.target.value))}><option value="30">30 days</option><option value="90">90 days</option><option value="180">180 days</option><option value="365">1 year</option></Select></div>} />
+      <GuessMark uses={["shelf_life"]} />
       {card.error ? <p className="text-sm text-danger-ink">{describeBuyingError(card.error)}</p> : null}
       {!c ? <Spinner /> : (
         <>
