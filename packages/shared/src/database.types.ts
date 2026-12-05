@@ -8287,6 +8287,11 @@ isOneToOne: false
               "amount": number,"attempts": number,"id": string,"provider": string,"provider_order_id": string,"provider_payment_id": string
             }[]
                            },
+"claim_submitted_extra_refunds":
+{ Args: { "p_hours"?: number,"p_limit"?: number }; Returns: {
+              "amount": number,"id": string,"provider": string,"provider_order_id": string,"provider_refund_id": string
+            }[]
+                           },
 "claim_submitted_refunds":
 { Args: { "p_hours"?: number,"p_limit"?: number }; Returns: {
               "amount": number,"order_id": string,"payment_id": string,"provider": string,"provider_order_id": string,"provider_payment_id": string,"provider_refund_id": string,"refund_id": string
