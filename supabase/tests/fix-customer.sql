@@ -9,6 +9,13 @@
 -- Everything here is rolled back.
 \set ON_ERROR_STOP on
 begin;
+-- waitlist build (0175, point 132): the household list is told by location when a store opens, no longer
+-- queued by area name; these SMS checks queue it as the rule would (pg_temp.queue_area).
+create function pg_temp.queue_area(p_area text) returns integer language sql as $q$
+  with q as (update public.open_waitlist set open_message = 'queued', open_queued_at = now()
+              where area_key = core.open_waitlist_area_key(p_area) and not for_business and open_message is null returning 1)
+  select count(*)::integer from q;
+$q$;
 do $$
 declare
   v_admin uuid := (select id from public.profiles where phone = '919999900099');
@@ -46,7 +53,7 @@ begin
   insert into public.open_waitlist (name, phone, area, source) values
     ('Ravi', '919876500001', 'Kondapur', 'web'), ('Ravi', '919876500001', 'Gachibowli', 'app'), ('Sita', '919876500002', 'Kondapur', 'web');
   insert into public.open_waitlist (name, phone, area, source, for_business) values ('Anil', '919876500003', 'Kondapur', 'web', true);
-  if public.admin_open_waitlist_queue('Kondapur') <> 2 or public.admin_open_waitlist_queue('Gachibowli') <> 1
+  if pg_temp.queue_area('Kondapur') <> 2 or pg_temp.queue_area('Gachibowli') <> 1
      or public.admin_open_waitlist_queue('Kondapur', true) <> 1 then
     raise exception 'queueing failed';
   end if;
@@ -127,10 +134,10 @@ begin
   if core.open_waitlist_area_key('Kondapur') = core.open_waitlist_area_key('Gachibowli') then raise exception 'two areas made one'; end if;
   v_r := public.waitlist_join_open('Meena', '9876500011', 'Kukatpally', null, null, null, 'web', 'device-fixcust-1', null, true, false, null, null);
   if v_r->>'status' <> 'joined' then raise exception 'join: %', v_r; end if;
-  v_r := public.waitlist_join_open('Meena', '9876500011', 'kukat pally.', null, null, null, 'app', 'device-fixcust-1', null, true, false, null, null);
+  v_r := public.waitlist_join_open('Meena', '9876500011', 'kukat pally.', 48.0, 11.0, null, 'app', 'device-fixcust-1', null, true, false, null, null);
   if v_r->>'status' <> 'already' then raise exception 'the same area typed another way made a second list: %', v_r; end if;
   v_r := public.waitlist_join_open('Ramu', '9876500012', 'KUKAT-PALLY', null, null, null, 'web', 'device-fixcust-2', null, true, false, null, null);
-  if public.admin_open_waitlist_queue('Kukatpally') <> 2 then raise exception '"Queue" left out a sign-up typed another way'; end if;
+  if pg_temp.queue_area('Kukatpally') <> 2 then raise exception '"Queue" left out a sign-up typed another way'; end if;
   if (select count(*) from jsonb_array_elements(public.admin_open_waitlist()->'areas') a where lower(a->>'area') like 'kukat%') <> 1 then
     raise exception 'the Console shows the area twice';
   end if;

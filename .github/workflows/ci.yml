@@ -506,6 +506,9 @@ jobs:
       # fixer rvmoney (0167): a refund paid by transfer stays so; no retry of a refund Cashfree cancelled; extra refunds alert and are asked about; a failed refund holds the deletion; a morning checkout paid with another amount closes.
       - name: Money review fixes (0167, fixer rvmoney)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/fix-review-money.sql
+      # waitlist build (0175, point 132): "We're now open" by location when a store opens: a spot for every app sign-up; only the household app sign-ups inside are told, once; SMS skipped and logged without its DLT template ID; every send logged.
+      - name: Waitlist told by location (0175, waitlist build)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/waitlist-location.sql
 
   e2e:
     name: End-to-end on the open-source stack

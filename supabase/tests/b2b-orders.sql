@@ -360,8 +360,8 @@ begin
   if public.waitlist_join_open('Ramesh', '9848022731', 'Kondapur', 25.5, 89.0, '500084', 'app', 'device-b2b-0001', null, true, true, null, null)->>'status' <> 'already' then
     raise exception 'already on the business list';
   end if;
-  -- The same number on the household list of the area is its own entry.
-  if public.waitlist_join_open('Ramesh', '9848022731', 'Kondapur', null, null, null, 'app', 'device-b2b-0001', null, true)->>'status' <> 'joined' then
+  -- The same number on the household list of the area is its own entry (waitlist, 0175: with its spot, as every app sign-up).
+  if public.waitlist_join_open('Ramesh', '9848022731', 'Kondapur', 48.5, 11.5, null, 'app', 'device-b2b-0001', null, true)->>'status' <> 'joined' then
     raise exception 'the household list is separate';
   end if;
   v_msg := pg_temp.refusal($q$select public.waitlist_join_open('Sita', '9848022732', 'Market', 24.0, 89.001, null, 'app', 'device-b2b-0002', null, true, true, null, null)$q$);
