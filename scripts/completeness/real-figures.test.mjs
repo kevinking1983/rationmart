@@ -45,7 +45,9 @@ test("each page with the filter shows the button for its reports and takes its n
     const page = pages.find((p) => p.route === route);
     const text = read(page.file);
     assert.match(text, /<ExtensionStatsFilter\s+report=/, `${route}: no "Real numbers" button (ExtensionStatsFilter)`);
-    assert.match(text, /useStatsSource\(\)/, `${route}: the button is there but the numbers do not follow it (useStatsSource)`);
+    // The numbers follow the button on the page itself, or in a card the page imports (Pricing and margins' real figures).
+    const cards = [...text.matchAll(/from "@\/components\/([a-z0-9-]+)"/g)].map((m) => read(`apps/admin/src/components/${m[1]}.tsx`));
+    assert.ok([text, ...cards].some((t) => /useStatsSource\(\)/.test(t)), `${route}: the button is there but the numbers do not follow it (useStatsSource)`);
     for (const r of reports) {
       assert.ok(statsReports.includes(r), `${route}: ${r} is not one of StatsReports`);
       assert.ok(text.includes(`"${r}"`), `${route}: does not name its report "${r}"`);

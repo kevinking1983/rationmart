@@ -207,6 +207,7 @@ begin
   if jsonb_array_length(v) <> 2 or v->0->>'note' <> 'Wrong' then raise exception 'real: purchases newest first: %', v; end if;
   v := public.admin_remove_bag_purchase((v->0->>'id')::uuid);
   if jsonb_array_length(v) <> 1 then raise exception 'real: a purchase removed'; end if;
+  if jsonb_array_length(public.admin_bag_purchases()) <> 1 then raise exception 'real: the list reads the same as after the removal'; end if;
   if (select count(*) from public.admin_settings_log where setting = 'bag_purchases' and admin_id = v_admin) <> 3 then
     raise exception 'real: purchases added and removed are logged';
   end if;

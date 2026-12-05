@@ -22,6 +22,8 @@ export const FILTERED = {
   "/reports/payments": ["payments"],
   "/reports/scorecard": ["scorecard"],
   "/reports/usage": ["usage"],
+  // signals build (0181): the "Real numbers" button on Pricing and margins; its real-figure cards follow it.
+  "/pricing": ["realFigures"],
 };
 
 /**
@@ -66,7 +68,7 @@ export const ONE_AT_A_TIME = [
 /** Pages with no orders or money figures: settings, the catalogue, stock, people's access, AI set-up, signing in. */
 export const NO_ORDER_FIGURES = [
   "/login", "/settings", "/settings/log", "/settings/business-home", "/company", "/rules", "/sections", "/notifications",
-  "/pricing", "/riders/rules", "/stores", "/stores/log", "/waitlist",
+  "/riders/rules", "/stores", "/stores/log", "/waitlist",
   "/products", "/products/import", "/products/leeway", "/products/links", "/products/requests", "/products/review", "/products/sizes",
   "/categories", "/dishes", "/festivals", "/banners",
   "/inventory", "/inventory/b2b-prices", "/inventory/default-lists", "/inventory/levels", "/inventory/throw-out",
@@ -98,4 +100,5 @@ export const OTHER_FILTERABLE_CORES = {
   books_payments: "Console 2's Books (always real figures)",
   books_stock_value: "Console 2's Books (always real figures)",
   books_rider_pay: "Console 2's Books (always real figures)",
+  admin_use_real_figure: "Pricing and margins' \"Use the real figure\": works the figure out again with the same lists as the realFigures report",
 };
