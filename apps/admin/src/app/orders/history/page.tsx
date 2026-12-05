@@ -65,7 +65,8 @@ export default function OrderHistoryPage() {
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // b2bbill build (0155): the scorecard's "This shop's orders and log ›" opens this list for the shop's Business orders.
-  useUrlFilters({ store: setStoreId, view: (v) => { if (v === "b2b") setChannel("b2b"); } });
+  // needs build (0178): "Needs you today" opens this with the B2B orders waiting for the shop to confirm.
+  useUrlFilters({ store: setStoreId, view: (v) => { if (v === "b2b" || v === "b2b_waiting") setChannel("b2b"); if (v === "b2b_waiting") setStatus("awaiting_confirmation"); } });
 
   const filters: OrderFilters = {
     q: applied,

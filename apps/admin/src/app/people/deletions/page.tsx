@@ -6,9 +6,11 @@ import { useState } from "react";
 
 import { SettingChanges, settingChangesKey } from "@/components/setting-changes";
 import { useDialog } from "@/components/dialog";
+import { FilterNote } from "@/components/filter-note";
 import { EmptyState, NotForRole, PageHead } from "@/components/page-head";
 import { Badge, Button, Card, Field, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { accounts } from "@/lib/api";
+import { useUrlFilters } from "@/lib/url-filters";
 import { isAdmin, useAuth } from "@/stores/auth";
 
 const STATUS_LABEL: Record<AccountDeletionRow["status"], string> = { waiting: "Waiting", done: "Deleted", cancelled: "Kept (cancelled)" };
@@ -43,6 +45,10 @@ export default function AccountDeletionsPage() {
   const qc = useQueryClient();
   const ask = useDialog();
   const [status, setStatus] = useState<AccountDeletionRow["status"] | "">("waiting");
+  // needs build (0178): "Needs you today" opens this with only the deletions past their date (the hourly job is two
+  // hours late, or something is still open) and the delivery partners' that an admin deletes.
+  const [lateOnly, setLateOnly] = useState(false);
+  useUrlFilters({ view: (v) => { if (v === "late") { setStatus("waiting"); setLateOnly(true); } } });
   const [phone, setPhone] = useState("");
   const [reason, setReason] = useState("");
   const [days, setDays] = useState<string | null>(null);
@@ -67,6 +73,8 @@ export default function AccountDeletionsPage() {
 
   if (!adminUser) return <NotForRole crumbs={[{ label: "People", href: "/people" }]} title="Account deletions" />;
   const data = list.data;
+  const late = (r: AccountDeletionRow) => r.status === "waiting" && (!r.erase_after || new Date(r.erase_after).getTime() < list.dataUpdatedAt - 2 * 3600_000);
+  const requests = (data?.requests ?? []).filter((r) => !lateOnly || late(r));
   return (
     <div className="space-y-4">
       <PageHead crumbs={[{ label: "People", href: "/people" }]} title="Account deletions" sub={<>
@@ -95,6 +103,7 @@ export default function AccountDeletionsPage() {
           <Button className="mt-2" variant="secondary" loading={file.isPending} disabled={phone.replace(/\D/g, "").length < 10} onClick={() => file.mutate()}>File the request</Button>
         </Card>
       </div>
+      {lateOnly ? <FilterNote onClear={() => setLateOnly(false)}>deletions past their date, or waiting for an admin to delete them.</FilterNote> : null}
       <Card title="Requests" actions={
         <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value as AccountDeletionRow["status"] | "")}>
           <option value="waiting">Waiting{data ? ` (${data.counts.waiting})` : ""}</option>
@@ -103,9 +112,9 @@ export default function AccountDeletionsPage() {
           <option value="">All</option>
         </Select>
       }>
-        {list.isLoading ? <Spinner /> : list.error ? <p className="text-sm text-danger-ink">{describeDeletionError(list.error)}</p> : !data?.requests.length ? <EmptyState compact title="No requests here" /> : (
+        {list.isLoading ? <Spinner /> : list.error ? <p className="text-sm text-danger-ink">{describeDeletionError(list.error)}</p> : !requests.length ? <EmptyState compact title="No requests here" /> : (
           <Table head={["Asked", "Who", "From", "Status", "Deleted on", "Notes", ""]}>
-            {data.requests.map((r) => (
+            {requests.map((r) => (
               <tr key={r.id}>
                 <td className="px-3 py-2 text-xs">{fmtDate(r.requested_at)}</td>
                 <td className="px-3 py-2">

@@ -64,7 +64,9 @@ function AtTheDoor() {
         <Stat label="Open dues" value={openDues.data ? formatInr(owed) : "—"} sub={openDues.data ? `${owing} customer${owing === 1 ? "" : "s"}` : undefined} tone={owed ? "cream" : "card"} />
       </StatGrid>
 
+      {/* needs build (0178): "Needs you today" opens the dues here (#dues); open dues show first. */}
       <Card
+        id="dues"
         title="Dues"
         actions={
           <select value={duesStatus ?? ""} onChange={(e) => setDuesStatus((e.target.value || null) as DuesStatus | null)} className="h-8 rounded-lg border border-line bg-card px-2 text-sm" aria-label="Show dues">

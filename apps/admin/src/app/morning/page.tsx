@@ -1,12 +1,13 @@
 "use client";
 
-import { MORNING_NUMBERS, formatMorningValue, morningCompare, morningLevelLine, morningNeedLine, morningWhyLine, type MorningNumber, timedConsoleLoad } from "@ration/api";
+import { MORNING_NUMBERS, formatMorningValue, morningCompare, morningLevelLine, morningWhyLine, type MorningNumber, timedConsoleLoad } from "@ration/api";
 import { formatIndiaDay, formatInr } from "@ration/shared";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
 import { Definitions } from "@/components/definitions";
+import { NeedsYouCard } from "@/components/needs-you";
 import { EmptyState, NotForRole, PageHead } from "@/components/page-head";
 import { Button, Card, Spinner, Table } from "@/components/ui";
 // signals build (0181, point 215): marks an estimate still in use.
@@ -19,7 +20,7 @@ import { isAdmin, useAuth } from "@/stores/auth";
 /**
  * The owner's morning page (reports build, 0142; review point 7): admins land here. Nine numbers for
  * yesterday (an India day) against the same day last week, red only where a number crosses a level set
- * in Settings, with one line on where and when; "Needs you today"; per store with one tap. Plain
+ * in Settings, with one line on where and when; "Needs you today" (grouped, needs build 0178); per store with one tap. Plain
  * figures from the database, no AI. Console 2 shows the same page with its real-figures filter.
  */
 export default function MorningPage() {
@@ -73,22 +74,8 @@ export default function MorningPage() {
               return n ? <NumberTile key={m.key} n={n} label={m.label} sub={m.key === "problems" ? problemParts(r.problems) : m.key === "true_profit" && r.cost_unknown ? `${m.sub}; ${r.cost_unknown} order${r.cost_unknown === 1 ? "" : "s"} with a cost missing` : m.sub} compareDay={r.compare_day} /> : null;
             })}
           </div>
-          {/* Each line shows only when it applies; the card hides when there is nothing. */}
-          {r.needs_you.length ? (
-            <Card title="Needs you today">
-              <ul className="divide-y divide-line-soft text-sm">
-                {r.needs_you.map((n) => {
-                  const line = morningNeedLine(n);
-                  return (
-                    <li key={n.key} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                      <span>{line.text}</span>
-                      <Link href={n.href} className="font-bold text-primary-ink hover:underline">{line.link} ›</Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </Card>
-          ) : null}
+          {/* needs build (0178, point 211): everything waiting for a person, grouped, with links to the filtered lists. */}
+          <NeedsYouCard storeId={storeId || null} />
           {!storeId && r.per_store.length ? (
             <Card title="Per store, yesterday">
               <GuessMark uses={["bag_cost"]} className="mb-2" />
@@ -110,7 +97,7 @@ export default function MorningPage() {
               </Table>
             </Card>
           ) : null}
-          {!r.per_store.length && !r.needs_you.length && r.numbers.every((n) => !n.value) ? (
+          {!r.per_store.length && r.numbers.every((n) => !n.value) ? (
             <EmptyState title="Nothing was delivered yesterday." hint="The numbers fill in from the first delivered order." />
           ) : null}
           <Card title="When a number turns red">

@@ -4,9 +4,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import { FilterNote } from "@/components/filter-note";
 import { EmptyState, PageHead, StatGrid } from "@/components/page-head";
 import { Button, Card, Select, Spinner, Stat, Table, fmtDate } from "@/components/ui";
 import { KIND_LABEL, admin, describeError, qk } from "@/lib/api";
+import { useUrlFilters } from "@/lib/url-filters";
 import { useAuth } from "@/stores/auth";
 
 /**
@@ -20,6 +22,9 @@ export default function StockChecksPage() {
   const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list });
   const locations = useMemo(() => (stores.data ?? []).filter((s) => s.kind !== "retailer"), [stores.data]);
   const [picked, setPicked] = useState("");
+  // needs build (0178): "Needs you today" opens this at a store with only the items found out of stock while packing.
+  const [oosOnly, setOosOnly] = useState(false);
+  useUrlFilters({ store: setPicked, view: (v) => setOosOnly(v === "out_of_stock") });
   const storeId = [picked, globalStore ?? ""].find((id) => locations.some((l) => l.id === id)) ?? locations[0]?.id ?? "";
   const priorities = useQuery({ queryKey: ["stock-checks", storeId], queryFn: () => admin.stockChecks.priorities(storeId), enabled: !!storeId });
   const reports = useQuery({ queryKey: ["pick-failures", storeId], queryFn: () => admin.stockChecks.openReports(storeId), enabled: !!storeId });
@@ -32,6 +37,7 @@ export default function StockChecksPage() {
   if (stores.isLoading) return <Spinner />;
   // console2 build (p30): the mockup's three numbers, from the same two lists.
   const openReports = reports.data?.length ?? 0;
+  const shownReports = (reports.data ?? []).filter((r) => !oosOnly || r.kind === "out_of_stock");
   const toCount = priorities.data?.length ?? 0;
   const expiring = (priorities.data ?? []).reduce((t, p) => t + (p.expiring || 0), 0);
 
@@ -50,10 +56,11 @@ export default function StockChecksPage() {
         </StatGrid>
       ) : null}
 
-      <Card title={`To recount from packing (${reports.data?.length ?? 0})`}>
-        {reports.isLoading ? <Spinner /> : reports.data?.length ? (
+      {oosOnly ? <FilterNote onClear={() => setOosOnly(false)}>items found out of stock while packing, to recount.</FilterNote> : null}
+      <Card title={`To recount from packing (${shownReports.length})`}>
+        {reports.isLoading ? <Spinner /> : shownReports.length ? (
           <ul className="divide-y divide-line-soft text-sm">
-            {reports.data.map((r) => (
+            {shownReports.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-3 py-2">
                 <span className="font-mono text-xs text-muted">{r.products?.item_code}</span>
                 <span className="font-bold">{r.products?.name} <span className="text-muted">· {r.products?.unit_label}</span></span>

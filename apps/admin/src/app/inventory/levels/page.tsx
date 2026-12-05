@@ -8,6 +8,7 @@ import { useMemo, useState } from "react";
 import { EmptyState, NotForRole, PageHead, Toolbar } from "@/components/page-head";
 import { AiBadge, Button, Card, Checkbox, Field, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { admin, controls, describeControlError, qk } from "@/lib/api";
+import { useUrlFilters } from "@/lib/url-filters";
 import { isAdmin, useAuth } from "@/stores/auth";
 
 const BASIS: Record<StockLevelItem["basis"], string> = {
@@ -45,6 +46,8 @@ export default function StockLevelsPage() {
   const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list, enabled: adminUser });
   const locations = useMemo(() => (stores.data ?? []).filter((s) => s.kind === "dark_store" || s.kind === "godown"), [stores.data]);
   const [picked, setPicked] = useState("");
+  // needs build (0178): "Needs you today" opens the store with the most items low (the list shows only those by default).
+  useUrlFilters({ store: setPicked });
   const storeId = locations.some((l) => l.id === picked) ? picked : locations[0]?.id ?? "";
   const [query, setQuery] = useState("");
   const [lowOnly, setLowOnly] = useState(true);

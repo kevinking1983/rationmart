@@ -131,6 +131,10 @@ jobs:
       - name: Pay order (standing build)
         working-directory: supabase/functions
         run: deno test --allow-env pay-order/
+      # needs build (0178, point 209): the server's part of "Built, waiting for you": keys only as present or missing, functions deployed, every folder and setting listed.
+      - name: Built, waiting for you, the server's check (needs build)
+        working-directory: supabase/functions
+        run: deno check setup-status/index.ts && deno test --allow-env --allow-read=. setup-status/
 
   vision:
     name: Vision service (its logic, with fake models)
@@ -541,6 +545,9 @@ jobs:
       # signals build (0181): the "must watch" signals and their alerts; real figures beside the estimates.
       - name: Signals and real figures (0181)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/signals.sql
+      # needs build (0178, points 211 and 209): "Needs you today" grouped with counts, oldest and filtered links per group; "Built, waiting for you" (every settings switch listed, switches Off, AI features Off, timed jobs).
+      - name: Needs you today and Built, waiting for you (0178, needs)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/needs.sql
 
   e2e:
     name: End-to-end on the open-source stack

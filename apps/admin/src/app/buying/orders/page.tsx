@@ -7,10 +7,12 @@ import { useState } from "react";
 import { AiSuggestion, fileToAiImage, useAiFeature } from "@/components/ai";
 import { ProductPicker } from "@/components/product-picker";
 import { useDialog } from "@/components/dialog";
+import { FilterNote } from "@/components/filter-note";
 import { EmptyState, NotForRole, PageHead, StatGrid } from "@/components/page-head";
 import { Badge, Button, Card, Field, Select, Spinner, Stat, Table, fmtDate, rupees, toPaise } from "@/components/ui";
 import { admin, ai, describeBuyingError, purchasing, qk } from "@/lib/api";
 import { productsCold } from "@/lib/store-ops";
+import { useUrlParams } from "@/lib/url-filters";
 import { isAdmin, useAuth } from "@/stores/auth";
 import { formatInr, indiaDay } from "@ration/shared";
 
@@ -333,6 +335,16 @@ export default function PurchaseOrdersPage() {
   const adminUser = isAdmin(useAuth((s) => s.profile));
   const [filter, setFilter] = useState<PurchaseOrderStatus | "open" | "">("open");
   const orders = useQuery({ queryKey: ["purchase-orders", filter], queryFn: () => purchasing.orders.list(filter || undefined), enabled: adminUser });
+  // needs build (0178): "Needs you today" opens this with only the orders due and not received (and one store).
+  const [due, setDue] = useState<{ store: string | null } | null>(null);
+  useUrlParams((q) => {
+    if (q.get("view") !== "due") return;
+    const store = q.get("store");
+    setFilter("open");
+    setDue({ store: store && /^[0-9a-f-]{36}$/i.test(store) ? store : null });
+  });
+  const today = indiaDay();
+  const shown = (orders.data ?? []).filter((o) => !due || ((o.status === "sent" || o.status === "partly_received") && !!o.expected_at && o.expected_at <= today && (!due.store || o.store_id === due.store)));
   const [selected, setSelected] = useState<string | null>(null);
   const [mode, setMode] = useState<"edit" | "receive" | "new" | null>(null);
   const po = useQuery({ queryKey: ["purchase-order", selected], queryFn: () => purchasing.orders.get(selected!), enabled: !!selected });
@@ -359,11 +371,12 @@ export default function PurchaseOrdersPage() {
         <Button onClick={() => { setSelected(null); setMode("new"); toWork(); }}>+ New order</Button>
       </>} />
       {filter === "open" && orders.data?.length ? <OpenNumbers orders={orders.data} /> : null}
-      {orders.isLoading ? <Spinner /> : orders.isSuccess && !orders.data.length ? (
+      {due ? <FilterNote onClear={() => setDue(null)}>supplier orders due (expected today or before) and not received{due.store ? `, at ${shown[0]?.stores?.name ?? "one store"}` : ""}.</FilterNote> : null}
+      {orders.isLoading ? <Spinner /> : orders.isSuccess && !shown.length ? (
         <EmptyState title="No purchase orders here" hint="Start from Reorder suggestions or + New order." />
       ) : (
         <Card title="Purchase orders"><Table head={["Order", "Supplier", "Deliver to", "Status", "Value", "Expected", ""]}>
-          {(orders.data ?? []).map((o) => (
+          {shown.map((o) => (
             <tr key={o.id} className={o.id === selected ? "bg-mint/60" : ""}>
               <td className="px-3 py-2 font-bold">{o.po_number}<span className="block text-xs font-normal text-muted">{fmtDate(o.created_at)}</span></td>
               <td className="px-3 py-2">{o.suppliers?.name}</td>

@@ -59,3 +59,7 @@ the Settings card Vegetarian home: `veg-5dec.md`.
 Reports › Speed's Signals card, the signals' lines in Speed targets, the speed-signal alerts on the Dashboard, the
 real figures beside the four estimates ("Use the real figure"), Bag purchases, Settings › Real figures and the
 "Uses a guess" marks on the reports: `signals-5dec.md`.
+<!-- needs build (0178) -->
+## 5 Dec 2026, Needs you today grouped and Built, waiting for you (build needs, 0178)
+The morning page's grouped Needs you today, the Home card Built, waiting for you, and the lists it opens already
+filtered: `needs-5dec.md`.

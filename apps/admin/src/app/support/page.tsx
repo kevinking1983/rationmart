@@ -7,12 +7,14 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { PRIORITY_LABEL, SOURCE_LABEL, age, useDeskRefs } from "@/components/support";
+import { FilterNote } from "@/components/filter-note";
 import { EmptyState, LinkButton, PageHead, Tabs } from "@/components/page-head";
 import { Badge, Card, Checkbox, Spinner, Table } from "@/components/ui";
 import { admin, describeDeskError, desk, qk, supportApi } from "@/lib/api";
 import { countdown, useNow } from "@/lib/live";
 import { openTooLong } from "@/lib/support-times";
 import { supabase } from "@/lib/supabase";
+import { useUrlFilters } from "@/lib/url-filters";
 import { useAuth } from "@/stores/auth";
 
 type Tab = "open" | "waiting_customer" | "waiting_approval" | "resolved";
@@ -56,6 +58,9 @@ export default function SupportInboxPage() {
   const [tab, setTab] = useState<Tab>("open");
   const [mine, setMine] = useState(false);
   const [kind, setKind] = useState<TicketKind | null>(null);
+  // needs build (0178): "Needs you today" opens this with only the tickets past their first-reply time.
+  const [overdue, setOverdue] = useState(false);
+  useUrlFilters({ view: (v) => { if (v === "overdue") { setTab("open"); setOverdue(true); } } });
   const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list, staleTime: 5 * 60_000 });
   const rules = useQuery({ queryKey: qk.supportSettings, queryFn: supportApi.settings, staleTime: 5 * 60_000 });
   const now = useNow();
@@ -67,7 +72,7 @@ export default function SupportInboxPage() {
     queryFn: () => (tab === "resolved" ? recentlyResolved(assignee, kind) : desk.inbox(statuses, { assignee, kind })),
     refetchInterval: 15_000,
   });
-  const rows = tickets.data ?? [];
+  const rows = (tickets.data ?? []).filter((t) => !overdue || (!t.first_response_at && t.status !== "resolved" && t.status !== "closed" && new Date(t.first_response_due).getTime() <= now));
 
   return (
     <div className="space-y-4">
@@ -83,6 +88,7 @@ export default function SupportInboxPage() {
           <Checkbox label="Mine only" checked={mine} onChange={(e) => setMine(e.target.checked)} />
         </div>
       </div>
+      {overdue ? <FilterNote onClear={() => setOverdue(false)}>tickets past their first-reply time, with no reply yet.</FilterNote> : null}
       {tickets.isLoading ? <Spinner /> : tickets.error ? <p className="text-sm text-danger-ink">{describeDeskError(tickets.error)}</p> : !rows.length ? (
         <EmptyState title={tab === "open" ? "No new or open tickets" : "No tickets here"} hint={tab === "open" ? "New ones appear here automatically." : "Tickets move here as their status changes."} />
       ) : (
