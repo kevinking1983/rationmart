@@ -123,6 +123,10 @@ jobs:
       - name: The Razorpay webhook (build pay)
         working-directory: supabase/functions
         run: deno test --allow-env razorpay-webhook/
+      # standing build (0173): pay-order takes a standing order's bill while it is on its way.
+      - name: Pay order (standing build)
+        working-directory: supabase/functions
+        run: deno test --allow-env pay-order/
 
   vision:
     name: Vision service (its logic, with fake models)

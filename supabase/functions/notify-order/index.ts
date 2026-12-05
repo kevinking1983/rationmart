@@ -11,7 +11,7 @@
  */
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { adminClient } from "../_shared/supabase.ts";
-import { areaOpenMessage, b2bPackMessage, followsOrderUpdates, morningEndsMessage, morningOrderMessage, newOrderMessage, orderMessage, orderUpdatesOn, photoMessage, productAddedMessage, type StandingEvening, standingEveningMessage } from "./messages.ts";
+import { areaOpenMessage, b2bPackMessage, followsOrderUpdates, morningEndsMessage, morningOrderMessage, newOrderMessage, orderMessage, orderUpdatesOn, photoMessage, productAddedMessage, type StandingBill, type StandingEvening, standingBillMessage, standingEveningMessage, standingSwitchMessage } from "./messages.ts";
 import { waitingMessages, type WaitingStage } from "./waiting.ts";
 import { riderAlert, type RiderAlertKind } from "./riderAlert.ts";
 import { sendSms, type SmsKind } from "../_shared/sms.ts";
@@ -114,11 +114,24 @@ interface MorningPayload {
 }
 
 /** b2border build (0151): the evening before a standing order's day (run_b2b_jobs). Sent once per day. */
-interface StandingPayload {
+interface StandingEveningPayload {
   type: "STANDING";
   kind: "evening";
   record: StandingEvening & { standing_order_id: string; user_id: string };
 }
+
+/** standing build (0173): a prepaid standing order's bill as it leaves; standing orders paused or back on. */
+interface StandingBillPayload {
+  type: "STANDING";
+  kind: "bill";
+  record: StandingBill & { user_id: string; order_id: string };
+}
+interface StandingSwitchPayload {
+  type: "STANDING";
+  kind: "paused" | "resumed";
+  record: { user_id: string; day_name?: string | null };
+}
+type StandingPayload = StandingEveningPayload | StandingBillPayload | StandingSwitchPayload;
 
 /** A finished refund (triggers refunds_sms and wallet_refund_sms, migration 0111): "refund done" by SMS. */
 interface SmsPayload {
@@ -260,8 +273,23 @@ Deno.serve(timed("notify-order", async (req) => {
     }
     // b2border build (0151): the standing order's evening message (always sent: the business's own order).
     if (raw.type === "STANDING") {
-      const m = standingEveningMessage(raw.record);
-      return json({ ok: true, sent: await sendTo(adminClient(), raw.record.user_id, m.title, m.body, { standing_order_id: raw.record.standing_order_id, role: "customer" }) });
+      // standing build (0173): the bill of a prepaid one (pay online now, or at the door), and the switch.
+      const st = raw as StandingPayload;
+      switch (st.kind) {
+        case "bill": {
+          const m = standingBillMessage(st.record);
+          return json({ ok: true, sent: await sendTo(adminClient(), st.record.user_id, m.title, m.body, { order_id: st.record.order_id, role: "customer" }) });
+        }
+        case "paused":
+        case "resumed": {
+          const m = standingSwitchMessage(st.kind === "resumed", st.record.day_name);
+          return json({ ok: true, sent: await sendTo(adminClient(), st.record.user_id, m.title, m.body, { role: "customer" }) });
+        }
+        default: {
+          const m = standingEveningMessage(st.record);
+          return json({ ok: true, sent: await sendTo(adminClient(), st.record.user_id, m.title, m.body, { standing_order_id: st.record.standing_order_id, role: "customer" }) });
+        }
+      }
     }
     // customer build (0166, R36): "We're now open" by SMS; what went is reported back.
     if (raw.type === "WAITLIST_SMS") {
