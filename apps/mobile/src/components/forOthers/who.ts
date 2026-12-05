@@ -1,5 +1,7 @@
 import { create } from "zustand";
 
+import { EMPTY_NOTE, type DeliveryNote } from "@ration/api";
+
 import type { DeliveryLocation } from "@/stores/location";
 
 import type { Instruction } from "../cart/checkoutRules";
@@ -53,9 +55,18 @@ interface WhoState {
   oneTime: OneTimeReceiver | null;
   /** Where the customer was before sending to someone else for one time (put back after that order). */
   before: DeliveryLocation | null;
-  /** The note for the delivery partner and the ticked instruction tiles (one order's; never saved). */
+  /**
+   * The note for the delivery partner and the ticked instruction tiles. checkout build (0176, point
+   * 127): filled in from the chosen address's saved ones (read from the server, never kept on the
+   * phone); a change is for this order unless "Save for next time" is ticked.
+   */
   note: string;
   tiles: Instruction[];
+  /** The saved address the note was filled in from, and what it had saved then. */
+  notesFor: string | null;
+  saved: DeliveryNote;
+  /** "Save for next time": the customer's own tick, or null for the default (saveNoteDefault). */
+  saveNote: boolean | null;
   /** The "Is this order for someone else?" question was answered for this point. */
   askedAt: { lat: number; lng: number } | null;
   set: (patch: Partial<Omit<WhoState, "set" | "setDraft" | "reset">>) => void;
@@ -74,8 +85,11 @@ export const useWho = create<WhoState>()((set) => ({
   before: null,
   note: "",
   tiles: [],
+  notesFor: null,
+  saved: EMPTY_NOTE,
+  saveNote: null,
   askedAt: null,
   set: (patch) => set(patch),
   setDraft: (patch) => set((s) => ({ draft: { ...s.draft, ...patch } })),
-  reset: () => set({ open: false, tab: "me", draft: EMPTY_DRAFT, picking: null, oneTime: null, before: null, note: "", tiles: [], askedAt: null }),
+  reset: () => set({ open: false, tab: "me", draft: EMPTY_DRAFT, picking: null, oneTime: null, before: null, note: "", tiles: [], notesFor: null, saved: EMPTY_NOTE, saveNote: null, askedAt: null }),
 }));

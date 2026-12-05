@@ -45,3 +45,17 @@ export const noteToSave = (saved: DeliveryNote, current: DeliveryNote, save: boo
   if (!save || same(saved, current)) return null;
   return { note: current.note.trim().slice(0, 200), tiles: DELIVERY_TILES.filter((t) => current.tiles.includes(t)) };
 };
+
+/** The same note and tiles (spaces around the note and the tiles' order do not count). */
+export const sameNote = same;
+
+/**
+ * What checkout shows when the delivery address becomes `next`: its saved note and tiles; with
+ * nothing saved there, what the customer typed themselves stays (for example the note typed for a
+ * new family address), but a note filled in from the address before is not carried over.
+ */
+export const fillNote = (before: DeliveryNote, current: DeliveryNote, next: DeliveryNote): DeliveryNote => {
+  if (!blank(next)) return { note: next.note, tiles: [...next.tiles] };
+  if (same(before, current)) return { ...EMPTY_NOTE, tiles: [] };
+  return { note: current.note, tiles: [...current.tiles] };
+};

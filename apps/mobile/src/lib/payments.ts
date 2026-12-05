@@ -4,8 +4,13 @@
  * back to the app; the server then says what happened. Razorpay (the switchable backup) uses its
  * native SDK, only in a development or production build (not Expo Go), loaded lazily so the rest
  * of the app runs without it. Whether online payment is offered at all comes from the server.
+ *
+ * checkout build (point 133): "Pay with any UPI app" on Android opens Cashfree's UPI intent link with
+ * the phone's own chooser of UPI apps (no new package: the app's link opener), and comes back to the
+ * app after; the order is then confirmed as from Cashfree's page (webhook, verify-payment).
  */
 import { useQuery } from "@tanstack/react-query";
+import { AppState } from "react-native";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 
@@ -94,3 +99,52 @@ const openCashfree = async (checkout: CashfreeCheckout): Promise<SheetResult> =>
 
 /** Opens the gateway's checkout and answers what happened there (never throws). */
 export const openCheckout = (checkout: PaymentCheckout): Promise<SheetResult> => (isCashfree(checkout) ? openCashfree(checkout) : openRazorpay(checkout));
+
+/**
+ * Resolves when the customer comes back to the app after it went to the background (the UPI app, or
+ * the phone's chooser), or when it never left after a few seconds (nothing opened), or after the
+ * longest a UPI payment waits.
+ */
+const backInApp = (neverLeftMs = 4000, longestMs = 10 * 60_000) => {
+  let left = false;
+  let finish = () => {};
+  const done = new Promise<void>((resolve) => {
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state !== "active") left = true;
+      else if (left) finish();
+    });
+    const never = setTimeout(() => { if (!left) finish(); }, neverLeftMs);
+    const longest = setTimeout(() => finish(), longestMs);
+    finish = () => {
+      sub.remove();
+      clearTimeout(never);
+      clearTimeout(longest);
+      resolve();
+    };
+  });
+  return { done, stop: () => finish() };
+};
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * checkout build (point 133): pay a Cashfree order with any UPI app. The server asks Cashfree for the
+ * UPI intent link of the same Cashfree order (pay-order with upi_intent); the phone opens it with its
+ * own chooser, the amount filled in. Without a link (UPI intent not on for the account, no UPI app on
+ * the phone) Cashfree's page opens as before. Never throws.
+ */
+export const openUpiApp = async (orderId: string, checkout: CashfreeCheckout): Promise<SheetResult> => {
+  const link = await ordersApi.upiLink(orderId);
+  if (!link) return openCashfree(checkout);
+  const back = backInApp();
+  try {
+    await Linking.openURL(link);
+  } catch {
+    back.stop();
+    return openCashfree(checkout);
+  }
+  await back.done;
+  // The UPI app hands back as it sends the payment; Cashfree hears of it a moment later.
+  await wait(2000);
+  return { kind: "cashfree_done" };
+};

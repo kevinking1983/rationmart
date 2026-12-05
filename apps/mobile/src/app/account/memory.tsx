@@ -67,8 +67,6 @@ export default function MemoryScreen() {
             ))}
           </View>
         ) : null}
-          )) : <Typography variant="caption" tone="muted">None. On a product page, choose &quot;Never replace this item&quot;.</Typography>}
-        </View>
 
         <View style={styles.card}>
           <Typography variant="heading">Suggest together</Typography>

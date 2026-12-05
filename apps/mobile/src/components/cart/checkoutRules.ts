@@ -100,3 +100,12 @@ export const whoLine = (a: { kind?: "mine" | "family" | "someone_else" | null; f
   if (a?.kind === "someone_else") return { forOther: true, text: `For ${firstNameOf(a.recipient_name) ?? "someone else"}` };
   return { forOther: false, text: "Me" };
 };
+
+/**
+ * checkout build (next-level review point 133): "Pay with any UPI app" opens Cashfree's UPI intent link
+ * with the phone's own chooser of UPI apps. Android only: there the phone lists every UPI app; an
+ * iPhone opens one app of its own choosing (or none), so it keeps Cashfree's page. Separate GPay,
+ * PhonePe and Paytm buttons wait for the next store build (the app must see which are installed).
+ */
+export const upiAppPay = (o: { os: string; provider: "cashfree" | "razorpay" | null; upiOn: boolean }): boolean =>
+  o.os === "android" && o.provider === "cashfree" && o.upiOn;
