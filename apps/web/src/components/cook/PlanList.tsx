@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { TileButton } from "@/components/home/parts";
 import { addLines } from "@/lib/discover";
+import { word } from "@ration/shared/src/words";
 
 /** The lines a plan ticks to begin with: suggested ones (not at home, not garnish, not a basic). */
 const startTicked = (lines: { label: string; suggested: boolean; product: unknown }[]) => new Set(lines.filter((l) => l.suggested && l.product).map((l) => l.label));
@@ -51,10 +52,10 @@ export function PlanList({ storeId, lines, ticked, toggle }: { storeId: string; 
                 <input type="checkbox" className="h-5 w-5 shrink-0 accent-[var(--primary)]" checked={on} disabled={!can} onChange={() => toggle(l.label)} />
                 <span className="min-w-0 flex-1">
                   <span className="block text-body"><b>{l.amount}</b> {l.label}{l.product && l.product.name.toLowerCase() !== l.label.toLowerCase() ? <span className="text-muted"> · {l.product.name} {l.product.unit_label}{l.quantity && l.quantity > 1 ? ` × ${l.quantity}` : ""}</span> : null}</span>
-                  {l.have ? <span className="block text-small font-bold text-mint-ink">Probably already in your kitchen</span>
-                    : l.basic ? <span className="block text-small text-muted">Most kitchens have this</span>
-                    : l.optional ? <span className="block text-small text-muted">If you like</span> : null}
-                  {!can ? <span className="block text-small text-muted">Not in stock here right now</span> : l.enough === false ? <span className="block text-small text-gold-ink">Fewer left than this needs</span> : null}
+                  {l.have ? <span className="block text-small font-bold text-mint-ink">{word("common.probablyAlreadyInYour")}</span>
+                    : l.basic ? <span className="block text-small text-muted">{word("cook.mostKitchensHaveThis")}</span>
+                    : l.optional ? <span className="block text-small text-muted">{word("cook.ifYouLike")}</span> : null}
+                  {!can ? <span className="block text-small text-muted">{word("cook.notInStockHere")}</span> : l.enough === false ? <span className="block text-small text-gold-ink">{word("cook.fewerLeftThanThis")}</span> : null}
                 </span>
                 {can && l.line_total != null ? <span className="shrink-0 text-body font-extrabold">{formatInr(l.line_total)}</span> : null}
               </label>
@@ -63,7 +64,7 @@ export function PlanList({ storeId, lines, ticked, toggle }: { storeId: string; 
         })}
       </ul>
       <TileButton className="mt-3 !min-h-11 !px-4 !text-body" busy={state === "busy"} disabled={!chosen.length} onClick={() => void add()}>
-        {state === "done" ? "Added to your cart ✓" : chosen.length ? `Add ${chosen.length} ${chosen.length === 1 ? "item" : "items"} · ${formatInr(total)}` : "Tick what you need"}
+        {state === "done" ? word("cook.addedToYourCart") : chosen.length ? word("common.add4", { length: chosen.length, value: chosen.length === 1 ? word("common.item3") : word("common.items2"), total: formatInr(total) }) : word("common.tickWhatYouNeed")}
       </TileButton>
     </>
   );
@@ -73,10 +74,10 @@ export function PlanList({ storeId, lines, ticked, toggle }: { storeId: string; 
 export function PeopleStepper({ value, onChange }: { value: number; onChange: (n: number) => void }) {
   const btn = "grid h-9 w-9 cursor-pointer place-items-center rounded-full text-section font-bold hover:bg-card disabled:opacity-40";
   return (
-    <div className="inline-flex items-center gap-1 rounded-card bg-sunken p-1" role="group" aria-label="People">
-      <button type="button" className={btn} onClick={() => onChange(Math.max(1, value - 1))} disabled={value <= 1} aria-label="One person fewer">−</button>
-      <span className="min-w-[5.5rem] text-center text-label font-extrabold" aria-live="polite">{value} {value === 1 ? "person" : "people"}</span>
-      <button type="button" className={btn} onClick={() => onChange(Math.min(12, value + 1))} disabled={value >= 12} aria-label="One person more">+</button>
+    <div className="inline-flex items-center gap-1 rounded-card bg-sunken p-1" role="group" aria-label={word("common.people")}>
+      <button type="button" className={btn} onClick={() => onChange(Math.max(1, value - 1))} disabled={value <= 1} aria-label={word("cook.onePersonFewer")}>−</button>
+      <span className="min-w-[5.5rem] text-center text-label font-extrabold" aria-live="polite">{value} {value === 1 ? word("common.person") : word("common.people2")}</span>
+      <button type="button" className={btn} onClick={() => onChange(Math.min(12, value + 1))} disabled={value >= 12} aria-label={word("cook.onePersonMore")}>+</button>
     </div>
   );
 }

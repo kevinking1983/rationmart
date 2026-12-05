@@ -17,6 +17,7 @@ import { shareMessage, shareNote, whatsappLink, type ShareResult } from "@/lib/s
 import { useAuth } from "@/stores/auth";
 import { useCart } from "@/stores/cart";
 import { useCatalogSource } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 /**
  * The family cart on the website (0122, docs/family-cart.md; mockup screen 8): everyone at home adds
@@ -67,8 +68,8 @@ function Invite({ payerName, onDone }: { payerName: string; onDone: () => void }
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" loading={invite.isPending} onClick={() => invite.mutate()}><Icon name="share" size={16} />Invite family</Button>
-        {link ? <a href={whatsappLink(familyInviteMessage(payerName, link))} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center rounded-xl px-3 text-label font-extrabold text-primary-ink hover:bg-mint">WhatsApp</a> : null}
+        <Button size="sm" loading={invite.isPending} onClick={() => invite.mutate()}><Icon name="share" size={16} />{word("family.inviteFamily")}</Button>
+        {link ? <a href={whatsappLink(familyInviteMessage(payerName, link))} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center rounded-xl px-3 text-label font-extrabold text-primary-ink hover:bg-mint">{word("common.whatsapp")}</a> : null}
       </div>
       {shareNote(shared) ? <p className="text-caption text-muted" role="status">{shareNote(shared)}</p> : null}
       {invite.isError ? <p className="text-caption text-danger-ink" role="alert">{describeFamilyCartError(invite.error)}</p> : null}
@@ -87,12 +88,12 @@ export function FamilyStart() {
   return (
     <div className="space-y-4">
       <div className="rounded-tile bg-primary-dark p-5 text-on-primary">
-        <p className="text-small font-extrabold uppercase tracking-wide text-gold-on-green">Family cart</p>
-        <p className="mt-1 text-title font-extrabold leading-tight">Everyone at home adds. One person checks and pays.</p>
+        <p className="text-small font-extrabold uppercase tracking-wide text-gold-on-green">{word("common.familyCart")}</p>
+        <p className="mt-1 text-title font-extrabold leading-tight">{word("common.everyoneAtHomeAdds")}</p>
         <ol className="mt-3 space-y-1.5 text-body text-on-primary-muted">
-          <li>1. Invite your family with a link (WhatsApp or any app).</li>
-          <li>2. They add what they need, with a note: “the green one, not the red”.</li>
-          <li>3. You check the list and order it with your own cart.</li>
+          <li>{word("family.n1InviteYourFamily")}</li>
+          <li>{word("family.n2TheyAddWhat")}</li>
+          <li>{word("family.n3YouCheckThe")}</li>
         </ol>
         <div className="mt-4"><Invite payerName={name || "Your family"} onDone={() => void qc.invalidateQueries({ queryKey: familyKey(userId) })} /></div>
       </div>
@@ -102,8 +103,8 @@ export function FamilyStart() {
         if (!code) return setBad(true);
         router.push(`/family/join?code=${encodeURIComponent(code)}`);
       }}>
-        <TextField label="Got an invite link?" name="invite" placeholder="Paste the link here" value={paste} onChange={(e) => { setPaste(e.target.value); setBad(false); }} error={bad ? "That doesn't look like a family cart link." : null} />
-        <Button type="submit" variant="secondary" size="sm" disabled={!paste.trim()}>Open the invite</Button>
+        <TextField label={word("family.gotAnInviteLink")} name="invite" placeholder={word("family.pasteTheLinkHere")} value={paste} onChange={(e) => { setPaste(e.target.value); setBad(false); }} error={bad ? "That doesn't look like a family cart link." : null} />
+        <Button type="submit" variant="secondary" size="sm" disabled={!paste.trim()}>{word("family.openTheInvite")}</Button>
       </form>
     </div>
   );
@@ -134,7 +135,7 @@ function AddToList({ onAdded }: { onAdded: (s: FamilyCartState) => void }) {
   });
   return (
     <section className="rounded-box border border-line bg-card p-4" aria-labelledby="family-add">
-      <h2 id="family-add" className="text-card-title font-extrabold">Add to the list</h2>
+      <h2 id="family-add" className="text-card-title font-extrabold">{word("family.addToTheList")}</h2>
       {picked ? (
         <form className="mt-3 space-y-3" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
           <div className="flex items-center gap-3">
@@ -144,22 +145,22 @@ function AddToList({ onAdded }: { onAdded: (s: FamilyCartState) => void }) {
               <p className="text-caption text-muted">{picked.unit_label} · {formatInr(picked.price)}</p>
             </div>
             <span className="inline-flex h-8 items-center rounded-[9px] bg-primary text-on-primary">
-              <button type="button" className="h-full w-7 cursor-pointer font-extrabold" onClick={() => setQty((n) => Math.max(1, n - 1))} aria-label="One less">−</button>
+              <button type="button" className="h-full w-7 cursor-pointer font-extrabold" onClick={() => setQty((n) => Math.max(1, n - 1))} aria-label={word("common.oneLess")}>−</button>
               <span className="w-6 text-center text-label font-extrabold">{qty}</span>
-              <button type="button" className="h-full w-7 cursor-pointer font-extrabold" onClick={() => setQty((n) => Math.min(FAMILY_LINE_MAX, n + 1))} aria-label="One more">+</button>
+              <button type="button" className="h-full w-7 cursor-pointer font-extrabold" onClick={() => setQty((n) => Math.min(FAMILY_LINE_MAX, n + 1))} aria-label={word("common.oneMore")}>+</button>
             </span>
           </div>
-          <TextField label="Note (optional)" name="family-note" maxLength={FAMILY_NOTE_MAX} placeholder="For Amma's tea, the green packet" value={note} onChange={(e) => setNote(e.target.value)} />
+          <TextField label={word("family.noteOptional")} name="family-note" maxLength={FAMILY_NOTE_MAX} placeholder={word("family.forAmmaSTea")} value={note} onChange={(e) => setNote(e.target.value)} />
           {add.isError ? <p className="text-caption text-danger-ink" role="alert">{describeFamilyCartError(add.error)}</p> : null}
           <div className="flex gap-2">
-            <Button type="submit" loading={add.isPending}>Add to the list</Button>
-            <Button type="button" variant="ghost" onClick={() => setPicked(null)}>Back</Button>
+            <Button type="submit" loading={add.isPending}>{word("family.addToTheList")}</Button>
+            <Button type="button" variant="ghost" onClick={() => setPicked(null)}>{word("common.back")}</Button>
           </div>
         </form>
       ) : (
         <>
-          <div className="mt-2"><TextField name="family-search" aria-label="Search for an item" placeholder="Search atta, milk, biscuits…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-          {!source ? <p className="mt-2 text-caption text-muted">Loading the shop…</p> : null}
+          <div className="mt-2"><TextField name="family-search" aria-label={word("family.searchForAnItem")} placeholder={word("family.searchAttaMilkBiscuits")} value={q} onChange={(e) => setQ(e.target.value)} /></div>
+          {!source ? <p className="mt-2 text-caption text-muted">{word("family.loadingTheShop")}</p> : null}
           {found.data?.length ? (
             <ul className="mt-2 divide-y divide-line-soft">
               {found.data.map((p) => (
@@ -170,12 +171,12 @@ function AddToList({ onAdded }: { onAdded: (s: FamilyCartState) => void }) {
                       <span className="block truncate text-label font-semibold">{p.name}</span>
                       <span className="block text-caption text-muted">{p.unit_label} · {formatInr(p.price)}</span>
                     </span>
-                    <span className="text-label font-extrabold text-primary-ink">Add</span>
+                    <span className="text-label font-extrabold text-primary-ink">{word("common.add2")}</span>
                   </button>
                 </li>
               ))}
             </ul>
-          ) : term.length >= 2 && found.isSuccess ? <p className="mt-2 text-caption text-muted">Nothing found for “{term}”. <Link href="/account/requests" className="font-bold text-primary-ink underline">Ask us to stock it</Link></p> : null}
+          ) : term.length >= 2 && found.isSuccess ? <p className="mt-2 text-caption text-muted">{word("family.nothingFoundFor")}{term}”. <Link href="/account/requests" className="font-bold text-primary-ink underline">{word("family.askUsToStock")}</Link></p> : null}
         </>
       )}
     </section>
@@ -202,18 +203,18 @@ function LineRow({ line, onChanged }: { line: FamilyLine; onChanged: (s: FamilyC
       {line.can_change ? (
         <div className="mt-2 flex flex-wrap items-center gap-2 pl-[60px]">
           <span className="inline-flex h-8 items-center rounded-[9px] border-[1.5px] border-primary-ink text-primary-ink">
-            <button type="button" disabled={busy} className="h-full w-7 cursor-pointer font-extrabold" onClick={() => (line.quantity <= 1 ? remove.mutate() : update.mutate({ quantity: line.quantity - 1, note: line.note }))} aria-label={line.quantity <= 1 ? `Take ${line.name} off the list` : `One less ${line.name}`}>−</button>
+            <button type="button" disabled={busy} className="h-full w-7 cursor-pointer font-extrabold" onClick={() => (line.quantity <= 1 ? remove.mutate() : update.mutate({ quantity: line.quantity - 1, note: line.note }))} aria-label={line.quantity <= 1 ? word("family.takeOffTheList", { name: line.name }) : word("common.oneLess2", { name: line.name })}>−</button>
             <span className="w-6 text-center text-label font-extrabold">{line.quantity}</span>
-            <button type="button" disabled={busy || line.quantity >= FAMILY_LINE_MAX} className="h-full w-7 cursor-pointer font-extrabold disabled:opacity-40" onClick={() => update.mutate({ quantity: line.quantity + 1, note: line.note })} aria-label={`One more ${line.name}`}>+</button>
+            <button type="button" disabled={busy || line.quantity >= FAMILY_LINE_MAX} className="h-full w-7 cursor-pointer font-extrabold disabled:opacity-40" onClick={() => update.mutate({ quantity: line.quantity + 1, note: line.note })} aria-label={word("common.oneMore2", { name: line.name })}>+</button>
           </span>
-          <button type="button" className="cursor-pointer text-label font-bold text-primary-ink hover:underline" onClick={() => setEditing((e) => !e)}>{line.note ? "Change note" : "Add a note"}</button>
-          <button type="button" disabled={busy} className="cursor-pointer text-label font-bold text-muted hover:text-ink" onClick={() => remove.mutate()}>Remove</button>
+          <button type="button" className="cursor-pointer text-label font-bold text-primary-ink hover:underline" onClick={() => setEditing((e) => !e)}>{line.note ? word("family.changeNote") : word("common.addANote")}</button>
+          <button type="button" disabled={busy} className="cursor-pointer text-label font-bold text-muted hover:text-ink" onClick={() => remove.mutate()}>{word("common.remove")}</button>
         </div>
       ) : null}
       {editing ? (
         <form className="mt-2 flex gap-2 pl-[60px]" onSubmit={(e) => { e.preventDefault(); update.mutate({ quantity: line.quantity, note: note.trim() || null }); }}>
-          <div className="flex-1"><TextField name={`note-${line.id}`} aria-label={`Note for ${line.name}`} maxLength={FAMILY_NOTE_MAX} value={note} onChange={(e) => setNote(e.target.value)} /></div>
-          <Button type="submit" size="sm" variant="secondary" loading={update.isPending}>Save</Button>
+          <div className="flex-1"><TextField name={`note-${line.id}`} aria-label={word("family.noteFor", { name: line.name })} maxLength={FAMILY_NOTE_MAX} value={note} onChange={(e) => setNote(e.target.value)} /></div>
+          <Button type="submit" size="sm" variant="secondary" loading={update.isPending}>{word("common.save")}</Button>
         </form>
       ) : null}
       {err ? <p className="mt-1 pl-[60px] text-caption text-danger-ink" role="alert">{describeFamilyCartError(err)}</p> : null}
@@ -249,8 +250,8 @@ function MoveToCart({ total, onMoved }: { total: number; onMoved: () => void }) 
   });
   return (
     <div className="space-y-1">
-      <Button size="lg" loading={move.isPending} onClick={() => move.mutate()}>Move to my cart · {formatInr(total)}</Button>
-      <p className="text-caption text-muted">Priced at your store when it reaches your cart. You still check out as usual.</p>
+      <Button size="lg" loading={move.isPending} onClick={() => move.mutate()}>{word("family.moveToMyCart")}{formatInr(total)}</Button>
+      <p className="text-caption text-muted">{word("family.pricedAtYourStore")}</p>
       {move.isError ? <p className="text-caption text-danger-ink" role="alert">{move.error instanceof Error && move.error.message.startsWith("Loading") ? move.error.message : describeFamilyCartError(move.error)}</p> : null}
     </div>
   );
@@ -269,33 +270,33 @@ function Members({ state, onChanged }: { state: NonNullable<FamilyCartState["hou
   const err = make.error ?? remove.error ?? leave.error ?? stop.error;
   return (
     <section className="rounded-box border border-line bg-card p-4" aria-labelledby="family-people">
-      <h2 id="family-people" className="text-card-title font-extrabold">People</h2>
+      <h2 id="family-people" className="text-card-title font-extrabold">{word("common.people")}</h2>
       <ul className="mt-2 divide-y divide-line-soft">
         {state.members.map((m) => (
           <li key={m.member_id} className="flex flex-wrap items-center gap-2 py-2">
-            <span className="min-w-0 flex-1 text-label font-bold">{m.me ? `${m.first_name} (you)` : m.first_name}<span className="ml-2 text-caption font-normal text-muted">{m.role === "payer" ? "checks and pays" : "adds"}</span></span>
+            <span className="min-w-0 flex-1 text-label font-bold">{m.me ? word("family.you2", { first_name: m.first_name }) : m.first_name}<span className="ml-2 text-caption font-normal text-muted">{m.role === "payer" ? word("family.checksAndPays2") : word("family.adds")}</span></span>
             {payer && !m.me ? (
               <>
-                <button type="button" className="cursor-pointer text-caption font-bold text-primary-ink hover:underline" onClick={() => confirm(`Let ${m.first_name} check and pay from now on?`) && make.mutate(m.member_id)}>Make payer</button>
-                <button type="button" className="cursor-pointer text-caption font-bold text-danger-ink hover:underline" onClick={() => confirm(`Remove ${m.first_name}? Their items leave the list.`) && remove.mutate(m.member_id)}>Remove</button>
+                <button type="button" className="cursor-pointer text-caption font-bold text-primary-ink hover:underline" onClick={() => confirm(word("family.letCheckAndPayFrom", { first_name: m.first_name })) && make.mutate(m.member_id)}>{word("family.makePayer")}</button>
+                <button type="button" className="cursor-pointer text-caption font-bold text-danger-ink hover:underline" onClick={() => confirm(word("family.removeTheirItemsLeave", { first_name: m.first_name })) && remove.mutate(m.member_id)}>{word("common.remove")}</button>
               </>
             ) : null}
           </li>
         ))}
       </ul>
       {payer && state.invites && state.invites.active > 0 ? (
-        <p className="mt-2 text-caption text-muted">{state.invites.active} invite {state.invites.active === 1 ? "link works" : "links work"} now. <button type="button" className="cursor-pointer font-bold text-primary-ink underline" onClick={() => stop.mutate()}>Stop them all</button></p>
+        <p className="mt-2 text-caption text-muted">{state.invites.active}{word("family.invite")}{state.invites.active === 1 ? word("family.linkWorks") : word("family.linksWork")}{word("family.now")}<button type="button" className="cursor-pointer font-bold text-primary-ink underline" onClick={() => stop.mutate()}>{word("family.stopThemAll")}</button></p>
       ) : null}
       <div className="mt-3 border-t border-line-soft pt-3">
         {confirmLeave ? (
-          <div className="rounded-card bg-danger-tint p-3 text-body text-ink" role="alertdialog" aria-label="Leave the family cart?">
-            <p>{payer && others.length ? "Choose who checks and pays first (Make payer), then leave." : payer ? "You're the only one here: leaving ends this family cart." : "Leave? The items you added leave the list."}</p>
+          <div className="rounded-card bg-danger-tint p-3 text-body text-ink" role="alertdialog" aria-label={word("family.leaveTheFamilyCart2")}>
+            <p>{payer && others.length ? word("family.chooseWhoChecksAnd") : payer ? word("family.youReTheOnly") : word("family.leaveTheItemsYou")}</p>
             <div className="mt-2 flex gap-2">
-              <Button size="sm" variant="secondary" onClick={() => setConfirmLeave(false)}>Stay</Button>
-              {payer && others.length ? null : <Button size="sm" variant="danger" loading={leave.isPending} onClick={() => leave.mutate()}>Leave</Button>}
+              <Button size="sm" variant="secondary" onClick={() => setConfirmLeave(false)}>{word("family.stay")}</Button>
+              {payer && others.length ? null : <Button size="sm" variant="danger" loading={leave.isPending} onClick={() => leave.mutate()}>{word("family.leave")}</Button>}
             </div>
           </div>
-        ) : <button type="button" className="cursor-pointer text-label font-bold text-danger-ink hover:underline" onClick={() => setConfirmLeave(true)}>Leave the family cart</button>}
+        ) : <button type="button" className="cursor-pointer text-label font-bold text-danger-ink hover:underline" onClick={() => setConfirmLeave(true)}>{word("family.leaveTheFamilyCart")}</button>}
       </div>
       {err ? <p className="mt-2 text-caption text-danger-ink" role="alert">{describeFamilyCartError(err)}</p> : null}
     </section>
@@ -310,7 +311,7 @@ export function FamilyCart() {
   const set = (s: FamilyCartState) => qc.setQueryData(familyKey(userId), s);
   const putBack = useMutation({ mutationFn: familyCartApi.putBack, onSuccess: set });
   if (isLoading || !userId) return <div className="space-y-3"><Skeleton className="h-28" /><Skeleton className="h-64" /></div>;
-  if (isError) return <p className="text-body text-danger-ink">Couldn&apos;t load the family cart. <button type="button" className="cursor-pointer font-bold underline" onClick={() => void refetch()}>Try again</button></p>;
+  if (isError) return <p className="text-body text-danger-ink">{word("family.couldnTLoadThe")}<button type="button" className="cursor-pointer font-bold underline" onClick={() => void refetch()}>{word("common.tryAgain")}</button></p>;
   const h = data?.household;
   if (!h) return <FamilyStart />;
   const banner = familyCartBanner(data!);
@@ -327,8 +328,8 @@ export function FamilyCart() {
         {banner ? <p className="mt-3 rounded-card bg-cream px-3 py-2 text-label font-bold text-ink" role="status">{banner}</p> : null}
         {h.ordering && payer ? (
           <div className="mt-3 flex flex-wrap gap-2">
-            <Link href="/checkout" className="inline-flex h-9 items-center rounded-xl bg-primary px-3 text-label font-extrabold text-on-primary hover:bg-primary-dark">Go to checkout</Link>
-            <Button size="sm" variant="ghost" loading={putBack.isPending} onClick={() => putBack.mutate()}>Put them back on the list</Button>
+            <Link href="/checkout" className="inline-flex h-9 items-center rounded-xl bg-primary px-3 text-label font-extrabold text-on-primary hover:bg-primary-dark">{word("common.goToCheckout")}</Link>
+            <Button size="sm" variant="ghost" loading={putBack.isPending} onClick={() => putBack.mutate()}>{word("family.putThemBackOn")}</Button>
           </div>
         ) : null}
         {h.lines.length ? (
@@ -336,18 +337,18 @@ export function FamilyCart() {
             {h.lines.map((l) => <LineRow key={l.id} line={l} onChanged={set} />)}
           </ul>
         ) : (
-          <p className="mt-3 text-body text-muted">{h.ordering ? "Everything is in the cart now." : "The list is empty. Add what's needed at home; everyone sees it here and in the app."}</p>
+          <p className="mt-3 text-body text-muted">{h.ordering ? word("family.everythingIsInThe") : word("family.theListIsEmpty")}</p>
         )}
         {payer && h.lines.length && !h.ordering ? <div className="mt-3 border-t border-line-soft pt-3"><MoveToCart total={total} onMoved={() => void qc.invalidateQueries({ queryKey: familyKey(userId) })} /></div> : null}
-        {!payer && h.lines.length && !h.ordering ? <p className="mt-3 border-t border-line-soft pt-3 text-caption text-muted">{payerName} checks the list and orders it.</p> : null}
+        {!payer && h.lines.length && !h.ordering ? <p className="mt-3 border-t border-line-soft pt-3 text-caption text-muted">{payerName}{word("family.checksTheListAnd")}</p> : null}
         {putBack.isError ? <p className="mt-2 text-caption text-danger-ink" role="alert">{describeFamilyCartError(putBack.error)}</p> : null}
-        <p className="mt-2 text-small text-muted">{h.lines.length} of {data!.limits.max_lines} items · prices are the shop&apos;s list prices until the order</p>
+        <p className="mt-2 text-small text-muted">{h.lines.length}{word("common.of")}{data!.limits.max_lines}{word("family.itemsPricesAreThe")}</p>
       </section>
       {h.ordering ? null : <AddToList onAdded={set} />}
       {payer ? (
         <section className="rounded-box bg-cream p-4" aria-labelledby="family-invite">
-          <h2 id="family-invite" className="text-card-title font-extrabold text-ink">Invite family</h2>
-          <p className="mb-3 mt-0.5 text-caption text-muted">Send a link on WhatsApp or any app. They open it, log in and join.</p>
+          <h2 id="family-invite" className="text-card-title font-extrabold text-ink">{word("family.inviteFamily")}</h2>
+          <p className="mb-3 mt-0.5 text-caption text-muted">{word("family.sendALinkOn")}</p>
           <Invite payerName={name || payerName} onDone={() => void qc.invalidateQueries({ queryKey: familyKey(userId) })} />
         </section>
       ) : null}

@@ -42,6 +42,7 @@ import { Eyebrow, NOT_EASY, RowSkeleton, Thumb, TileButton } from "../parts";
 import { BrandTile } from "../rows";
 import { Sheet } from "../Sheet";
 import { BackToTopPill, Banners, CategoriesGrid, Chips, EndLine, Hero, SideCard } from "../next/HomeNext";
+import { word } from "@ration/shared/src/words";
 
 const href = (link: string | null | undefined) => (link ? homeLinkForWeb(link) : undefined);
 
@@ -60,32 +61,32 @@ function StandingCard({ standing }: { standing: BusinessStandingCard | null }) {
       await qc.invalidateQueries({ queryKey: ["home", "b2b-business"] });
       void qc.invalidateQueries({ queryKey: ["standing"] });
     } catch {
-      setProblem("Could not change it. Try again.");
+      setProblem(word("home.couldNotChangeIt"));
     } finally {
       setBusy(false);
     }
   };
   const undo = skipped ? (
     <p className="flex items-center gap-2 text-caption font-bold text-mint-ink" role="status">
-      {dateWords(skipped.date)} skipped.
-      <button type="button" disabled={busy} onClick={() => void skip(skipped.id, skipped.date, false)} className="cursor-pointer text-primary-ink underline">Undo</button>
+      {dateWords(skipped.date)}{word("home.skipped")}
+      <button type="button" disabled={busy} onClick={() => void skip(skipped.id, skipped.date, false)} className="cursor-pointer text-primary-ink underline">{word("home.undo")}</button>
     </p>
   ) : null;
   if (!standing) {
     return (
-      <section className="mt-4 flex flex-col gap-2 rounded-tile border border-line bg-card p-4 sm:mt-[var(--section-gap)] sm:flex-row sm:items-center sm:gap-4 lg:p-5" aria-label="Standing order">
+      <section className="mt-4 flex flex-col gap-2 rounded-tile border border-line bg-card p-4 sm:mt-[var(--section-gap)] sm:flex-row sm:items-center sm:gap-4 lg:p-5" aria-label={word("common.standingOrder")}>
         <div className="min-w-0 flex-1">
-          <Eyebrow tone="gold">Standing order</Eyebrow>
+          <Eyebrow tone="gold">{word("common.standingOrder")}</Eyebrow>
           <p className="mt-0.5 text-title font-extrabold">{STANDING_NONE}</p>
           {undo}
         </div>
-        <TileButton href="/account/standing/setup">Set one up</TileButton>
+        <TileButton href="/account/standing/setup">{word("home.setOneUp")}</TileButton>
       </section>
     );
   }
   const w = standingCardLines(standing);
   return (
-    <section className="mt-4 flex flex-col gap-2 rounded-tile border border-line bg-card p-4 sm:mt-[var(--section-gap)] sm:flex-row sm:items-center sm:gap-4 lg:p-5" aria-label="Standing order">
+    <section className="mt-4 flex flex-col gap-2 rounded-tile border border-line bg-card p-4 sm:mt-[var(--section-gap)] sm:flex-row sm:items-center sm:gap-4 lg:p-5" aria-label={word("common.standingOrder")}>
       <div className="min-w-0 flex-1">
         <Eyebrow tone="gold">{standingEyebrow(standing)}</Eyebrow>
         <h2 className="mt-0.5 text-title font-black">{w.date}</h2>
@@ -96,9 +97,9 @@ function StandingCard({ standing }: { standing: BusinessStandingCard | null }) {
         {problem ? <p className="text-caption font-bold text-mint-ink" role="status">{problem}</p> : null}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <TileButton href={`/account/standing/setup?id=${encodeURIComponent(standing.id)}`}>Change</TileButton>
-        <TileButton tone="outline" busy={busy && !skipped} onClick={() => void skip(standing.id, standing.date, true)}>Skip this one</TileButton>
-        <Link href="/account/standing" className="text-label font-bold text-primary-ink hover:underline">See the week ›</Link>
+        <TileButton href={`/account/standing/setup?id=${encodeURIComponent(standing.id)}`}>{word("common.change")}</TileButton>
+        <TileButton tone="outline" busy={busy && !skipped} onClick={() => void skip(standing.id, standing.date, true)}>{word("home.skipThisOne")}</TileButton>
+        <Link href="/account/standing" className="text-label font-bold text-primary-ink hover:underline">{word("common.seeTheWeek")}</Link>
       </div>
     </section>
   );
@@ -106,9 +107,9 @@ function StandingCard({ standing }: { standing: BusinessStandingCard | null }) {
 
 /** What a Business row's card may truly say. */
 const cardLine = (kind: string, p: HomeProduct): string | null =>
-  kind === "popular" ? (p.reason ?? null) : kind === "bulk" ? perUnitPrice(p.price, p.unit_label, p.pack_g) : kind === "new" ? "New this week" : kind === "deals" && p.lowest_in_30_days ? "Lowest in 30 days" : null;
+  kind === "popular" ? (p.reason ?? null) : kind === "bulk" ? perUnitPrice(p.price, p.unit_label, p.pack_g) : kind === "new" ? word("home.newThisWeek") : kind === "deals" && p.lowest_in_30_days ? word("home.lowestIn30Days") : null;
 const cardTag = (kind: string, p: HomeProduct) =>
-  kind === "new" ? { label: "New", tone: "gold" as const } : kind === "deals" && p.off_pct ? { label: `${p.off_pct}% OFF`, tone: "primary" as const } : null;
+  kind === "new" ? { label: word("home.new"), tone: "gold" as const } : kind === "deals" && p.off_pct ? { label: word("home.off", { off_pct: p.off_pct }), tone: "primary" as const } : null;
 
 /** 8, 9, 11, 12. A Business row of cards, in the business's words. */
 function BusinessRow({ place }: { place: HomePlace<HomeProduct> }) {
@@ -137,7 +138,7 @@ function BusinessKitchen({ place, oneTap, shop, storeId }: { place: HomePlace<Bu
   };
   return (
     <section>
-      <SectionHead title={place.title ?? "Kitchen basics, a tap away."} subtitle={place.subtitle ?? undefined} href={href(place.link ?? "/row/kitchen")} />
+      <SectionHead title={place.title ?? word("home.kitchenBasicsATap")} subtitle={place.subtitle ?? undefined} href={href(place.link ?? "/row/kitchen")} />
       {groups.length ? (
         <ul className="grid grid-cols-3 gap-2 sm:gap-4">
           {groups.map((g) => (
@@ -145,7 +146,7 @@ function BusinessKitchen({ place, oneTap, shop, storeId }: { place: HomePlace<Bu
               <Link href={`/row/kitchen?group=${encodeURIComponent(g.label)}`} className="flex flex-col gap-1.5 rounded-box border border-line bg-card p-2 hover:bg-sunken sm:p-3">
                 <span className="grid grid-cols-2 gap-1">{g.items.slice(0, 4).map((p) => <Thumb key={p.id} src={p.images[0]} alt="" className="aspect-square w-full rounded-lg" />)}</span>
                 <span className="text-caption font-extrabold lg:text-label">{g.label}</span>
-                <span className="text-small text-muted">{g.items.length} {g.items.length === 1 ? "item" : "items"}</span>
+                <span className="text-small text-muted">{g.items.length} {g.items.length === 1 ? word("common.item3") : word("common.items2")}</span>
               </Link>
             </li>
           ))}
@@ -155,9 +156,9 @@ function BusinessKitchen({ place, oneTap, shop, storeId }: { place: HomePlace<Bu
         <div className="mt-3 flex items-center gap-3 rounded-tile bg-cream p-3.5 lg:p-[18px]">
           <div className="min-w-0 flex-1">
             <p className="line-clamp-2 text-card-title font-extrabold">{oneTap.title}</p>
-            <p className="text-caption text-muted">{oneTap.subtitle ?? "In one tap"} · {rupees(oneTapTotal(tap))}</p>
+            <p className="text-caption text-muted">{oneTap.subtitle ?? word("home.inOneTap")} · {rupees(oneTapTotal(tap))}</p>
           </div>
-          <TileButton busy={state === "busy"} onClick={() => void add()}>{state === "done" ? "Added ✓" : state === "none" ? "Not in stock now" : "Add to cart"}</TileButton>
+          <TileButton busy={state === "busy"} onClick={() => void add()}>{state === "done" ? word("common.added") : state === "none" ? word("common.notInStockNow") : word("common.addToCart")}</TileButton>
         </div>
       ) : null}
       <Rail items={place.items.slice(0, 12)} min={1} itemClass="w-36 sm:w-40" keyOf={(p) => p.id} render={(p) => <ProductCard product={p} localName={names[p.id]} />} />
@@ -175,8 +176,8 @@ function InvoiceBanner() {
         <p className="mt-0.5 text-title font-extrabold">{INVOICE_BANNER.title}</p>
         <p className="text-caption text-muted lg:text-body">{INVOICE_BANNER.line}</p>
       </div>
-      <TileButton tone="outline" className="mt-2 sm:mt-0" onClick={() => setOpen(true)}>See a sample</TileButton>
-      <Sheet open={open} onClose={() => setOpen(false)} title="What a tax invoice holds" subtitle="The PDF on each Business order's page">
+      <TileButton tone="outline" className="mt-2 sm:mt-0" onClick={() => setOpen(true)}>{word("home.seeASample")}</TileButton>
+      <Sheet open={open} onClose={() => setOpen(false)} title={word("home.whatATaxInvoice")} subtitle={word("home.thePdfOnEach")}>
         <dl className="divide-y divide-line">
           {INVOICE_SAMPLE_PARTS.map((p) => (
             <div key={p.label} className="py-2.5">
@@ -198,7 +199,7 @@ function FestivalBanner({ title, eyebrow, link }: { title: string; eyebrow: stri
         {eyebrow ? <Eyebrow tone="goldOnGreen">{eyebrow}</Eyebrow> : null}
         <p className="mt-0.5 text-title font-extrabold">{title}</p>
       </div>
-      {link ? <TileButton tone="gold" className="mt-2 sm:mt-0" href={href(link)}>See the list</TileButton> : null}
+      {link ? <TileButton tone="gold" className="mt-2 sm:mt-0" href={href(link)}>{word("home.seeTheList")}</TileButton> : null}
     </section>
   );
 }
@@ -225,9 +226,9 @@ export function BusinessHome({ storeId, shop, mine, loading, failed, onRetry, ev
     if (failed)
       return (
         <div className="mt-10 flex flex-col items-center gap-3 text-center">
-          <p className="text-title font-extrabold">Could not load the shelves</p>
-          <p className="text-muted">Check your internet connection and try again.</p>
-          <TileButton onClick={onRetry} className="self-center">Try again</TileButton>
+          <p className="text-title font-extrabold">{word("home.couldNotLoadThe")}</p>
+          <p className="text-muted">{word("common.checkYourInternetConnection")}</p>
+          <TileButton onClick={onRetry} className="self-center">{word("common.tryAgain")}</TileButton>
         </div>
       );
     return null;
@@ -273,7 +274,7 @@ export function BusinessHome({ storeId, shop, mine, loading, failed, onRetry, ev
           </div>
         );
       })}
-      {rows < 3 ? <section aria-label="More to explore">{everyday(4)}</section> : null}
+      {rows < 3 ? <section aria-label={word("home.moreToExplore")}>{everyday(4)}</section> : null}
       <EndLine />
       <BackToTopPill />
     </>

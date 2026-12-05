@@ -7,6 +7,7 @@ import type { InputHTMLAttributes, ReactNode } from "react";
 import { ReportAi } from "@/components/ai/ReportAi";
 
 import { lineClasses, type LineRule } from "./lines";
+import { word } from "@ration/shared/src/words";
 
 // The design system's pieces on the website (docs/design-system.md): the same names and looks as the
 // app's components/ui. Colours are the theme's classes (bg-card, text-ink, text-primary-ink, ...),
@@ -50,7 +51,7 @@ export function Card({ children, className = "", tone = "card" }: { children: Re
 }
 
 export function Spinner({ className = "" }: { className?: string }) {
-  return <span className={`inline-block h-6 w-6 animate-spin rounded-full border-2 border-primary-ink border-t-transparent ${className}`} role="status" aria-label="Loading" />;
+  return <span className={`inline-block h-6 w-6 animate-spin rounded-full border-2 border-primary-ink border-t-transparent ${className}`} role="status" aria-label={word("common.loading")} />;
 }
 
 export function Empty({ title, body, action, href }: { title: string; body?: string; action?: string; href?: string }) {
@@ -136,7 +137,7 @@ export function Chip({ children, selected, onClick, menu, removable, className =
  * above it is the page's one section gap (--section-gap in globals.css: the same everywhere, wider on
  * a tablet and a laptop), and the type grows a step on a laptop like the mockups.
  */
-export function SectionHead({ title, subtitle, action = "See all", href, onAction, id, className = "" }: {
+export function SectionHead({ title, subtitle, action = word("ui.seeAll"), href, onAction, id, className = "" }: {
   title: string;
   subtitle?: string;
   action?: string;
@@ -313,7 +314,7 @@ export function AiBadge({ report, className = "" }: {
   report?: { feature: AiReportFeature; answer: string | (() => string); asked?: string | null; recommendationId?: string | null };
   className?: string;
 }) {
-  const badge = <span className="inline-block rounded-[5px] bg-primary px-[5px] py-px align-middle text-[0.5625rem] font-black tracking-[0.08em] text-on-primary" title="Suggested by AI">AI<span className="sr-only">: suggested by AI</span></span>;
+  const badge = <span className="inline-block rounded-[5px] bg-primary px-[5px] py-px align-middle text-[0.5625rem] font-black tracking-[0.08em] text-on-primary" title={word("ui.suggestedByAi2")}>{word("common.ai")}<span className="sr-only">{word("ui.suggestedByAi")}</span></span>;
   if (!report) return <span className={className}>{badge}</span>;
   return (
     <span className={`inline-flex flex-wrap items-center gap-2 ${className}`}>

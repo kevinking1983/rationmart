@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { Sheet } from "@/components/home/Sheet";
 import { Chip } from "@/components/ui";
+import { word } from "@ration/shared/src/words";
 
 /** One group of the filter sheet: Sort by, Brand, Diet, Price, Size, Offers. */
 export interface FilterGroup {
@@ -48,24 +49,24 @@ export function FilterSheet({ open, onClose, groups, value, onApply, count, star
   });
   const n = count?.(draft) ?? null;
   return (
-    <Sheet open={open} onClose={onClose} title="Filters and sort" wide bodyClass="p-0"
+    <Sheet open={open} onClose={onClose} title={word("product.filtersAndSort")} wide bodyClass="p-0"
       footer={
         <div className="grid grid-cols-[1fr_1.6fr] gap-2.5">
-          <button type="button" onClick={() => setDraft({})} className="h-12 cursor-pointer rounded-box border-[1.5px] border-primary-ink bg-card text-body font-extrabold text-primary-ink hover:bg-mint">Clear all</button>
+          <button type="button" onClick={() => setDraft({})} className="h-12 cursor-pointer rounded-box border-[1.5px] border-primary-ink bg-card text-body font-extrabold text-primary-ink hover:bg-mint">{word("product.clearAll")}</button>
           <button type="button" disabled={n === 0} onClick={() => { onApply(draft); onClose(); }}
             className="h-12 cursor-pointer rounded-box bg-primary text-body font-extrabold text-on-primary hover:bg-primary-dark disabled:opacity-50">
-            {n === null ? "Show items" : n === 0 ? "No items match" : `Show ${n} ${n === 1 ? "item" : "items"}`}
+            {n === null ? word("product.showItems") : n === 0 ? word("product.noItemsMatch") : word("product.show", { n, value: n === 1 ? word("common.item3") : word("common.items2") })}
           </button>
         </div>
       }>
       <div className="px-4 pb-3">
         <label className="flex h-11 items-center gap-2 rounded-btn bg-sunken px-3">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-muted" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-          <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search the filters…" aria-label="Search the filters" className="h-full w-full bg-transparent text-body text-ink outline-none placeholder:text-muted" />
+          <input value={find} onChange={(e) => setFind(e.target.value)} placeholder={word("product.searchTheFilters2")} aria-label={word("product.searchTheFilters")} className="h-full w-full bg-transparent text-body text-ink outline-none placeholder:text-muted" />
         </label>
       </div>
       <div className="grid min-h-[50vh] grid-cols-[minmax(0,2fr)_minmax(0,3fr)] border-t border-line-soft">
-        <ul className="bg-sunken" role="tablist" aria-label="Filters">
+        <ul className="bg-sunken" role="tablist" aria-label={word("product.filters")}>
           {shown.map((g) => {
             const on = g.key === group?.key;
             const k = g.key === "sort" ? 0 : (draft[g.key]?.length ?? 0);
@@ -91,7 +92,7 @@ export function FilterSheet({ open, onClose, groups, value, onApply, count, star
               </li>
             );
           })}
-          {!group ? <li className="p-4 text-caption text-muted">No filter by that name.</li> : null}
+          {!group ? <li className="p-4 text-caption text-muted">{word("product.noFilterByThat")}</li> : null}
         </ul>
       </div>
     </Sheet>
@@ -116,17 +117,17 @@ export function FilterBar({ groups, value, onChange, count, sortLabel, panel = f
   const chips = groups.filter((g) => g.key !== "sort").flatMap((g) => (value[g.key] ?? []).map((v) => ({ g, v, label: g.options.find((o) => o.value === v)?.label ?? v })));
   const sortOn = (value.sort?.[0] ?? null) !== null && value.sort?.[0] !== groups.find((g) => g.key === "sort")?.options[0]?.value;
   return (
-    <div className="no-scrollbar -mx-4 mb-3 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="group" aria-label="Sort and filter">
+    <div className="no-scrollbar -mx-4 mb-3 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="group" aria-label={word("common.sortAndFilter")}>
       <button type="button" onClick={() => setOpen(groups.find((g) => g.key !== "sort")?.key ?? "sort")}
         className={`inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1 rounded-full px-3.5 text-caption font-extrabold ${on ? "bg-primary text-on-primary" : "border border-line bg-card text-ink hover:bg-sunken"} ${panel ? "lg:hidden" : ""}`}>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden><path d="M4 6h16M7 12h10M10 18h4" /></svg>
-        {on ? `Filters · ${on}` : "Filters"}
+        {on ? word("product.filters2", { on }) : word("product.filters")}
       </button>
       {groups.some((g) => g.key === "sort") ? (
-        <Chip menu selected={sortOn} onClick={() => setOpen("sort")} className="shrink-0">{sortOn && sortLabel ? sortLabel : "Sort"}</Chip>
+        <Chip menu selected={sortOn} onClick={() => setOpen("sort")} className="shrink-0">{sortOn && sortLabel ? sortLabel : word("product.sort")}</Chip>
       ) : null}
       {chips.map((c) => (
-        <Chip key={`${c.g.key}:${c.v}`} selected removable className="shrink-0" aria-label={`Remove ${c.label}`}
+        <Chip key={`${c.g.key}:${c.v}`} selected removable className="shrink-0" aria-label={word("product.remove", { label: c.label })}
           onClick={() => onChange({ ...value, [c.g.key]: (value[c.g.key] ?? []).filter((x) => x !== c.v) })}>{c.label}</Chip>
       ))}
       {open ? <FilterSheet key={open} open onClose={() => setOpen(null)} groups={groups} value={value} onApply={onChange} count={count} startAt={open} /> : null}
@@ -157,11 +158,11 @@ export function FilterPanel({ groups, value, onChange, className = "" }: {
     else onChange({ ...value, [g.key]: cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v] });
   };
   return (
-    <section aria-label="Filters" className={`rounded-tile border border-line bg-card p-4 ${className}`}>
+    <section aria-label={word("product.filters")} className={`rounded-tile border border-line bg-card p-4 ${className}`}>
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-card-title font-extrabold">Filters</h2>
+        <h2 className="text-card-title font-extrabold">{word("product.filters")}</h2>
         {filtersOn(value) ? (
-          <button type="button" onClick={() => onChange(value.sort ? { sort: value.sort } : {})} className="cursor-pointer text-label font-bold text-primary-ink underline">Clear all</button>
+          <button type="button" onClick={() => onChange(value.sort ? { sort: value.sort } : {})} className="cursor-pointer text-label font-bold text-primary-ink underline">{word("product.clearAll")}</button>
         ) : null}
       </div>
       {shown.map((g) => {
@@ -183,7 +184,7 @@ export function FilterPanel({ groups, value, onChange, className = "" }: {
               ))}
             </ul>
             {open ? null : (
-              <button type="button" onClick={() => setMore((m) => ({ ...m, [g.key]: true }))} className="mt-1 cursor-pointer text-label font-bold text-primary-ink underline">+ {g.options.length - PANEL_SHOWN} more</button>
+              <button type="button" onClick={() => setMore((m) => ({ ...m, [g.key]: true }))} className="mt-1 cursor-pointer text-label font-bold text-primary-ink underline">+ {g.options.length - PANEL_SHOWN}{word("common.more")}</button>
             )}
           </fieldset>
         );

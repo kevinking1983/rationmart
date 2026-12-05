@@ -8,6 +8,7 @@ import { BusinessDetailsForm } from "@/components/b2b/BusinessDetailsForm";
 import { NotHereYet, useBusinessDeliversHere } from "@/components/b2b/NotHereYet";
 import { Spinner } from "@/components/ui";
 import { useB2bAccess } from "@/lib/b2b";
+import { word } from "@ration/shared/src/words";
 
 /**
  * B2B only after login and a GSTIN (decided 25 Nov 2026): a visitor is asked to log in, a login
@@ -27,15 +28,15 @@ export function B2bGate() {
       <div className="py-16 text-center">
         <h2 className="mx-auto max-w-md text-xl font-bold">{B2B_LOGIN_TEXT}</h2>
         <Link href={`/login?next=${encodeURIComponent(pathname || "/")}`} className="mt-4 inline-block rounded-xl bg-gold px-4 py-2 font-semibold text-on-gold">
-          Log in
+          {word("common.logIn")}
         </Link>
       </div>
     );
   }
   return (
     <div className="mx-auto max-w-2xl py-8">
-      <h1 className="text-2xl font-bold">B2B for your business</h1>
-      <p className="mt-1 mb-4 text-sm text-muted">B2B is for GST-registered businesses. Add your business details to see the wholesale shops near you.</p>
+      <h1 className="text-2xl font-bold">{word("sections.b2bForYourBusiness")}</h1>
+      <p className="mt-1 mb-4 text-sm text-muted">{word("sections.b2bIsForGst")}</p>
       <BusinessDetailsForm />
     </div>
   );

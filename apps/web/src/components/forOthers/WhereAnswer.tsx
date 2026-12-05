@@ -11,6 +11,7 @@ import { PointPicker } from "@/components/forOthers/PointPicker";
 import { Button, Spinner, TextField } from "@/components/ui";
 import { forOthersApi } from "@/lib/api";
 import { getBrowserPosition, maps, type ResolvedAddress } from "@/lib/maps";
+import { word } from "@ration/shared/src/words";
 
 /**
  * customer build (r1): "<first name> wants to send you something. Where should it go?" answered on the
@@ -45,7 +46,7 @@ export function WhereAnswer({ token }: { token: string }) {
       ) : stop ? (
         <div className="space-y-4 rounded-box border border-line bg-card p-5 text-center">
           <p className="text-body text-muted">{stop}</p>
-          <Link href="/" className="inline-block rounded-xl bg-primary px-4 py-3 font-extrabold text-on-primary hover:bg-primary-dark">Shop on RationMart</Link>
+          <Link href="/" className="inline-block rounded-xl bg-primary px-4 py-3 font-extrabold text-on-primary hover:bg-primary-dark">{word("common.shopOnRationmart")}</Link>
         </div>
       ) : !r ? (
         <div className="py-20 text-center"><Spinner /></div>
@@ -53,7 +54,7 @@ export function WhereAnswer({ token }: { token: string }) {
         <AnswerForm token={token} request={r} onSent={(next) => qc.setQueryData(key, next)} />
       )}
       <details className="text-center text-caption text-muted">
-        <summary className="cursor-pointer">Have the RationMart app? Answer there instead</summary>
+        <summary className="cursor-pointer">{word("forOthers.haveTheRationmartApp")}</summary>
         <div className="mt-3"><AppButtons path={`/where/${encodeURIComponent(token)}`} /></div>
       </details>
     </div>
@@ -63,7 +64,7 @@ export function WhereAnswer({ token }: { token: string }) {
 function AnswerForm({ token, request: r, onSent }: { token: string; request: LocationRequestForReceiver; onSent: (r: LocationRequestForReceiver) => void }) {
   const from = r.from_first_name;
   const earlier = r.lat != null && r.lng != null ? { lat: r.lat, lng: r.lng } : null;
-  const [place, setPlace] = useState<ResolvedAddress | null>(earlier ? { label: "Your earlier answer", line1: "", city: "", state: "", pincode: "", ...earlier } : null);
+  const [place, setPlace] = useState<ResolvedAddress | null>(earlier ? { label: word("forOthers.yourEarlierAnswer"), line1: "", city: "", state: "", pincode: "", ...earlier } : null);
   const [house, setHouse] = useState(r.line1 ?? "");
   const [landmark, setLandmark] = useState(r.landmark ?? "");
   const [sharePhone, setSharePhone] = useState(!!r.share_phone);
@@ -93,8 +94,8 @@ function AnswerForm({ token, request: r, onSent }: { token: string; request: Loc
     setLocating(true);
     setProblem(null);
     const p = await getBrowserPosition();
-    if (!p) setProblem("We couldn't read your location. Search your area, or move the map so the pin sits on your door.");
-    else setPlace((await maps.reverseGeocode(p).catch(() => null)) ?? { label: "Your location", line1: "", city: "", state: "", pincode: "", ...p });
+    if (!p) setProblem(word("forOthers.weCouldnTRead"));
+    else setPlace((await maps.reverseGeocode(p).catch(() => null)) ?? { label: word("forOthers.yourLocation"), line1: "", city: "", state: "", pincode: "", ...p });
     setLocating(false);
   };
 
@@ -127,11 +128,11 @@ function AnswerForm({ token, request: r, onSent }: { token: string; request: Loc
   if (!editing) {
     return (
       <div className="space-y-3 rounded-tile bg-mint p-5">
-        <h1 className="text-heading font-extrabold">Sent to {from}</h1>
+        <h1 className="text-heading font-extrabold">{word("common.sentTo")}{from}</h1>
         <p className="text-body text-muted">
-          {from} can now send it to {[r.line1, r.landmark ? `near ${r.landmark}` : null].filter(Boolean).join(", ") || "your place"}. You can change it while the link works.
+          {from}{word("common.canNowSendIt")}{[r.line1, r.landmark ? `near ${r.landmark}` : null].filter(Boolean).join(", ") || word("common.yourPlace")}{word("common.youCanChangeIt")}
         </p>
-        <Button variant="secondary" onClick={() => setEditing(true)}>Change the place</Button>
+        <Button variant="secondary" onClick={() => setEditing(true)}>{word("common.changeThePlace")}</Button>
       </div>
     );
   }
@@ -139,21 +140,21 @@ function AnswerForm({ token, request: r, onSent }: { token: string; request: Loc
   return (
     <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); send.mutate(); }}>
       <div className="rounded-tile bg-primary-dark px-5 py-5 text-on-primary">
-        <p className="text-small font-extrabold uppercase tracking-wide text-gold-on-green">A delivery for you</p>
-        <h1 className="mt-1 text-title font-extrabold leading-tight">{from} wants to send you something. Where should it go?</h1>
-        <p className="mt-1 text-caption text-on-primary-muted">Only {from} sees it, for this delivery.</p>
+        <p className="text-small font-extrabold uppercase tracking-wide text-gold-on-green">{word("common.aDeliveryForYou2")}</p>
+        <h1 className="mt-1 text-title font-extrabold leading-tight">{from}{word("common.wantsToSendYou")}</h1>
+        <p className="mt-1 text-caption text-on-primary-muted">{word("common.only")}{from}{word("common.seesItForThis")}</p>
       </div>
-      <PointPicker value={place} start={earlier} onChange={setPlace} searchLabel="Search your area or street" />
-      <Button type="button" variant="secondary" full loading={locating} onClick={() => void locate()}>Use my current location</Button>
+      <PointPicker value={place} start={earlier} onChange={setPlace} searchLabel={word("forOthers.searchYourAreaOr")} />
+      <Button type="button" variant="secondary" full loading={locating} onClick={() => void locate()}>{word("common.useMyCurrentLocation")}</Button>
       {place?.line1 || place?.label ? <p className="rounded-xl bg-mint px-3 py-2 text-label font-semibold" aria-live="polite">{place.line1 || place.label}</p> : null}
-      <TextField label="House, flat or building" placeholder="For example, Plot 14, 2nd floor" value={house} onChange={(e) => setHouse(e.target.value)} maxLength={120} />
-      <TextField label="Landmark (optional)" placeholder="For example, near the Botanical Garden" value={landmark} onChange={(e) => setLandmark(e.target.value)} maxLength={120} />
+      <TextField label={word("common.houseFlatOrBuilding")} placeholder={word("common.forExamplePlot14")} value={house} onChange={(e) => setHouse(e.target.value)} maxLength={120} />
+      <TextField label={word("common.landmarkOptional")} placeholder={word("common.forExampleNearThe")} value={landmark} onChange={(e) => setLandmark(e.target.value)} maxLength={120} />
       <label className="flex cursor-pointer items-center gap-3 text-label">
         <input type="checkbox" className="h-5 w-5 accent-[var(--primary)]" checked={sharePhone} onChange={(e) => setSharePhone(e.target.checked)} />
-        Share my phone number with {from} for this delivery
+        {word("common.shareMyPhoneNumber")}{from}{word("common.forThisDelivery")}
       </label>
       {problem ? <p className="text-caption text-danger-ink" role="alert">{problem}</p> : null}
-      <Button type="submit" full loading={send.isPending}>Send to {from}</Button>
+      <Button type="submit" full loading={send.isPending}>{word("forOthers.sendTo")}{from}</Button>
     </form>
   );
 }

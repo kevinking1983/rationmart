@@ -9,6 +9,7 @@ import { AiBadge } from "@/components/ui";
 import { useBusinessPackage } from "@/lib/b2bHome";
 import { useStorePackage } from "@/lib/homePackage";
 import { useCatalogSource } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 /**
  * Home's search hint (home build, 0148): it turns every few seconds through what sells here, and one
@@ -54,15 +55,15 @@ export function ListMenu() {
     };
   }, [open]);
   const ways = [
-    ...(voice ? [{ key: "say", icon: "🎤", title: "Say it", line: "Speak the list; we turn it into a cart", href: "/assistant?listen=1", ai: true }] : []),
-    { key: "write", icon: "✍", title: "Write it", line: "Paste or type a list, a message, a note", href: "/list", ai: listAi },
-    { key: "photo", icon: "📷", title: "Photo", line: "Snap a handwritten list; the store team calls to confirm", href: "/photo-order", ai: false },
+    ...(voice ? [{ key: "say", icon: "🎤", title: word("home.sayIt"), line: word("home.speakTheListWe"), href: "/assistant?listen=1", ai: true }] : []),
+    { key: "write", icon: "✍", title: word("home.writeIt"), line: word("home.pasteOrTypeA"), href: "/list", ai: listAi },
+    { key: "photo", icon: "📷", title: word("home.photo"), line: word("home.snapAHandwrittenList"), href: "/photo-order", ai: false },
   ];
   return (
     <div ref={box} className="relative shrink-0">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu"
         className="flex h-[46px] cursor-pointer items-center gap-1 rounded-xl bg-card px-3 text-label font-extrabold text-primary-ink xl:h-12 xl:rounded-[14px]">
-        List <span aria-hidden>▾</span>
+        {word("home.list2")}<span aria-hidden>▾</span>
       </button>
       {open ? (
         <div role="menu" className="absolute right-0 top-full z-40 mt-2 w-72 rounded-tile border border-line bg-card p-2 text-ink shadow-lg">

@@ -12,6 +12,7 @@ import { useB2bAccess } from "@/lib/b2b";
 import { useBusinessPackage } from "@/lib/b2bHome";
 import { useAuth } from "@/stores/auth";
 import { useCatalogSource, useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 /**
  * Whether the home's green band shows under the header: on the home, except B2B before login and a
@@ -51,14 +52,14 @@ export function HomeBand() {
   return (
     <div className="rounded-b-sheet bg-primary pb-1 pt-2 text-on-primary sm:rounded-b-[28px] sm:pb-5 sm:pt-1">
       <div className={FRAME}>
-        <p className="text-title font-extrabold sm:text-[1.5rem] sm:font-black">{biz ? biz.name : signedIn && first ? `Hi ${first}` : "Hi there"}</p>
+        <p className="text-title font-extrabold sm:text-[1.5rem] sm:font-black">{biz ? biz.name : signedIn && first ? word("home.hi", { first }) : word("home.hiThere")}</p>
         {bizLine ? <p className="truncate text-caption text-on-primary-muted sm:text-label">{bizLine}</p> : null}
-        <nav aria-label="Shop by category" className="no-scrollbar mt-2 flex gap-1 overflow-x-auto sm:mt-3.5 sm:grid sm:auto-cols-[minmax(96px,1fr)] sm:grid-flow-col sm:gap-3">
+        <nav aria-label={word("home.shopByCategory")} className="no-scrollbar mt-2 flex gap-1 overflow-x-auto sm:mt-3.5 sm:grid sm:auto-cols-[minmax(96px,1fr)] sm:grid-flow-col sm:gap-3">
           <Link href="/categories" className={`${tile} border-b-[3px] border-gold sm:border-transparent`}>
             <span className={icon} aria-hidden>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="sm:h-6 sm:w-6"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>
             </span>
-            All
+            {word("common.all")}
           </Link>
           {tree.map((d) => (
             <Link key={d.id} href={`/category/${d.slug}`} className={`${tile} border-b-[3px] border-transparent opacity-85 hover:opacity-100 sm:opacity-100`}>

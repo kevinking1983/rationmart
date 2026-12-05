@@ -36,8 +36,6 @@ const BEFORE = "6dbaada04d07a18d5fbc4eec77c281e43117a123"; // the main branch wh
 const MARK = "(point 141)"; // in the subject of every commit of this build
 const en = loadEnSync();
 const files = screenFiles();
-// While the screens move one by one, the guard covers the screens already moved; then every screen.
-const ALL_MOVED = false;
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
 const git = (args, input) => spawnSync("git", args, { cwd: ROOT, encoding: "utf8", input, maxBuffer: 1 << 29 });
@@ -99,7 +97,7 @@ test("JSX text is read as React shows it", () => {
 
 test("words rule guard: every word a screen shows comes from the list", () => {
   const found = [];
-  for (const rel of files.filter((f) => ALL_MOVED || read(f).includes("word("))) {
+  for (const rel of files) {
     const { sites, problems } = findWords(read(rel), rel);
     for (const s of sites) found.push(`${rel}:${s.line} ${s.where}: ${JSON.stringify(s.text)}`);
     for (const p of problems) found.push(`${rel}:${p.line} ${p.why}: ${p.text}`);

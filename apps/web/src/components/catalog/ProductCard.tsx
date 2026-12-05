@@ -19,6 +19,7 @@ import { Tag, type TagTone } from "@/components/ui";
 import { formatInr } from "@ration/shared";
 
 import { Stars } from "./Stars";
+import { word } from "@ration/shared/src/words";
 
 /** In the store's inventory but nothing to sell right now (coming-soon products are shown as such instead). */
 export const isOutOfStock = (p: Pick<Product, "available" | "orderable">) => p.orderable !== false && p.available <= 0;
@@ -37,7 +38,7 @@ export function ProductImage({ uri, alt, size = 160, className = "", outOfStock,
     return (
       <span className={fill ? "absolute inset-0" : "relative inline-block"} style={fill ? undefined : box}>
         <ProductImage uri={uri} alt={alt} size={size} fill={fill} className={`opacity-60 grayscale ${className}`} eager={eager} />
-        <span className="absolute inset-x-0 bottom-2 mx-auto w-fit rounded bg-black/75 px-2 py-0.5 text-small font-bold uppercase tracking-wide text-white">Out of stock</span>
+        <span className="absolute inset-x-0 bottom-2 mx-auto w-fit rounded bg-black/75 px-2 py-0.5 text-small font-bold uppercase tracking-wide text-white">{word("common.outOfStock2")}</span>
       </span>
     );
   }
@@ -69,20 +70,20 @@ export function AddButton({ product, compact, onAdd }: { product: Product; compa
   // The store, or before a location is set the default list (0098): adding works without a location.
   const storeId = useCatalogSource();
   const h = compact ? "h-8 lg:h-9 lg:min-w-[4.5rem]" : "h-9 min-w-[76px]";
-  if (product.orderable === false) return <span className={`${addBase} ${h} border border-gold bg-cream text-small font-bold text-gold-ink`}>Coming soon</span>;
-  if (product.available <= 0) return <span className={`${addBase} ${h} border border-line bg-sunken text-small text-muted`}>Out of stock</span>;
+  if (product.orderable === false) return <span className={`${addBase} ${h} border border-gold bg-cream text-small font-bold text-gold-ink`}>{word("common.comingSoon")}</span>;
+  if (product.available <= 0) return <span className={`${addBase} ${h} border border-line bg-sunken text-small text-muted`}>{word("common.outOfStock2")}</span>;
   if (quantity === 0) {
     return (
-      <button type="button" onClick={() => { if (!storeId) return; add(product, storeId); onAdd?.(); }} disabled={!storeId} className={`${addBase} ${h} ${addOutline} cursor-pointer text-caption disabled:opacity-50 ${compact ? "lg:text-label" : ""}`} aria-label={`Add ${product.name} to cart`}>
-        ADD
+      <button type="button" onClick={() => { if (!storeId) return; add(product, storeId); onAdd?.(); }} disabled={!storeId} className={`${addBase} ${h} ${addOutline} cursor-pointer text-caption disabled:opacity-50 ${compact ? "lg:text-label" : ""}`} aria-label={word("common.addToCart2", { name: product.name })}>
+        {word("common.add")}
       </button>
     );
   }
   return (
     <span className={`${addBase} ${h} justify-between bg-primary px-0 text-on-primary`}>
-      <button type="button" onClick={() => decrement(product.id)} className="h-full w-7 cursor-pointer font-bold" aria-label={`Remove one ${product.name}`}>−</button>
+      <button type="button" onClick={() => decrement(product.id)} className="h-full w-7 cursor-pointer font-bold" aria-label={word("common.removeOne", { name: product.name })}>−</button>
       <span className="text-caption font-extrabold">{quantity}</span>
-      <button type="button" onClick={() => increment(product.id)} disabled={quantity >= product.available} className="h-full w-7 cursor-pointer font-bold disabled:opacity-40" aria-label={`Add one more ${product.name}`}>+</button>
+      <button type="button" onClick={() => increment(product.id)} disabled={quantity >= product.available} className="h-full w-7 cursor-pointer font-bold disabled:opacity-40" aria-label={word("common.addOneMore", { name: product.name })}>+</button>
     </span>
   );
 }
@@ -105,8 +106,8 @@ export function SizeRows({ product, onAdd }: { product: Product; onAdd?: () => v
             <span className="min-w-0 flex-1">
               <span className="block font-semibold">{s.unit_label}</span>
               <span className="text-sm font-extrabold">{formatInr(s.price)}</span>
-              {!loose && s.mrp > s.price ? <span className="ml-2 text-xs text-muted">MRP <span className="line-through">{formatInr(s.mrp)}</span></span> : null}
-              {s.few_left ? <Tag label="Few left" tone="cream" className="ml-2" /> : null}
+              {!loose && s.mrp > s.price ? <span className="ml-2 text-xs text-muted">{word("common.mrp")}<span className="line-through">{formatInr(s.mrp)}</span></span> : null}
+              {s.few_left ? <Tag label={word("common.fewLeft")} tone="cream" className="ml-2" /> : null}
             </span>
             <AddButton product={s} compact onAdd={onAdd} />
           </li>
@@ -127,25 +128,25 @@ export function SizesAddButton({ product, compact, onAdd }: { product: Product; 
   return (
     <>
       {allOut && !inCart ? (
-        <span className={`${addBase} ${h} border border-line bg-sunken text-small text-muted`}>Out of stock</span>
+        <span className={`${addBase} ${h} border border-line bg-sunken text-small text-muted`}>{word("common.outOfStock2")}</span>
       ) : (
-        <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={`Choose a size of ${product.name}`}
+        <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={word("catalog.chooseASizeOf", { name: product.name })}
           className={`${addBase} ${h} cursor-pointer flex-col leading-none ${inCart ? "border-[1.5px] border-primary-ink bg-primary text-caption font-extrabold text-on-primary" : `${addOutline} text-caption`}`}>
-          {inCart ? `${inCart} in cart` : <>ADD<span className="text-[0.5rem] font-semibold">{sizes.length} options</span></>}
+          {inCart ? word("catalog.inCart2", { inCart }) : <>{word("common.add")}<span className="text-[0.5rem] font-semibold">{sizes.length}{word("catalog.options")}</span></>}
         </button>
       )}
       {open ? (
         <div className="fixed inset-0 z-40 flex items-end justify-center bg-overlay sm:items-center" onClick={() => setOpen(false)}>
-          <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={`Sizes of ${product.name}`} className="w-full max-w-md rounded-t-sheet bg-card p-4 shadow-xl outline-none sm:rounded-sheet" onClick={(e) => e.stopPropagation()}>
+          <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={word("catalog.sizesOf", { name: product.name })} className="w-full max-w-md rounded-t-sheet bg-card p-4 shadow-xl outline-none sm:rounded-sheet" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-heading font-extrabold">{product.name}</p>
-                <p className="text-xs text-muted">{product.group?.kind === "loose" ? "Packed fresh for your order from our loose stock. Choose a size." : "Choose a size."}</p>
+                <p className="text-xs text-muted">{product.group?.kind === "loose" ? word("catalog.packedFreshForYour") : word("catalog.chooseASize")}</p>
               </div>
-              <button type="button" onClick={() => setOpen(false)} className="rounded-lg px-2 py-1 text-muted hover:bg-sunken" aria-label="Close">✕</button>
+              <button type="button" onClick={() => setOpen(false)} className="rounded-lg px-2 py-1 text-muted hover:bg-sunken" aria-label={word("common.close")}>✕</button>
             </div>
             <div className="mt-2"><SizeRows product={product} onAdd={onAdd} /></div>
-            <button type="button" onClick={() => setOpen(false)} className="mt-3 w-full cursor-pointer rounded-xl bg-primary py-2.5 font-extrabold text-on-primary hover:bg-primary-dark">Done</button>
+            <button type="button" onClick={() => setOpen(false)} className="mt-3 w-full cursor-pointer rounded-xl bg-primary py-2.5 font-extrabold text-on-primary hover:bg-primary-dark">{word("common.done")}</button>
           </div>
         </div>
       ) : null}
@@ -216,15 +217,15 @@ export function ProductCard({ product, localName, onAdd, tag, saved, onToggleSav
         </Link>
         {tag && !out ? <Tag label={tag.label} tone={tag.tone ?? "mint"} corner /> : null}
         {onToggleSaved ? (
-          <button type="button" onClick={onToggleSaved} aria-pressed={!!saved} aria-label={saved ? `Remove ${product.name} from saved` : `Save ${product.name} for later`}
+          <button type="button" onClick={onToggleSaved} aria-pressed={!!saved} aria-label={saved ? word("catalog.removeFromSaved", { name: product.name }) : word("catalog.saveForLater", { name: product.name })}
             className={`absolute right-1 top-1 grid h-8 w-8 cursor-pointer place-items-center ${saved ? "text-danger-ink" : "text-muted"}`}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" aria-hidden><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9Z" /></svg>
           </button>
         ) : null}
         {product.is_veg != null ? (
-          <span className={`absolute bottom-1.5 right-1.5 grid h-3 w-3 place-items-center rounded-[2px] border-[1.5px] bg-card ${product.is_veg ? "border-veg" : "border-non-veg"}`} title={product.is_veg ? "Vegetarian" : "Non-vegetarian"}>
+          <span className={`absolute bottom-1.5 right-1.5 grid h-3 w-3 place-items-center rounded-[2px] border-[1.5px] bg-card ${product.is_veg ? "border-veg" : "border-non-veg"}`} title={product.is_veg ? word("common.vegetarian") : word("common.nonVegetarian")}>
             <span className={`h-[5px] w-[5px] rounded-full ${product.is_veg ? "bg-veg" : "bg-non-veg"}`} />
-            <span className="sr-only">{product.is_veg ? "Vegetarian" : "Non-vegetarian"}</span>
+            <span className="sr-only">{product.is_veg ? word("common.vegetarian") : word("common.nonVegetarian")}</span>
           </span>
         ) : null}
       </div>
@@ -234,12 +235,12 @@ export function ProductCard({ product, localName, onAdd, tag, saved, onToggleSav
           {sized ? <SizesAddButton product={product} compact onAdd={onAdd} /> : <AddButton product={product} compact onAdd={onAdd} />}
         </div>
         <div className="flex flex-wrap items-baseline gap-1">
-          {sized ? <span className="text-micro font-semibold text-muted">from</span> : null}
+          {sized ? <span className="text-micro font-semibold text-muted">{word("catalog.from")}</span> : null}
           <span className="text-body font-extrabold lg:text-[1rem]">{formatInr(price)}</span>
           {off > 0 && !sized ? <s className="text-micro text-muted lg:text-caption">{formatInr(product.mrp)}</s> : null}
         </div>
         {/* Kept as an empty line when there is no saving, so the names line up across a row. */}
-        <span className="min-h-[13px] text-micro font-bold leading-tight text-mint-ink">{off > 0 && !sized && !out ? `${off}% OFF on MRP` : ""}</span>
+        <span className="min-h-[13px] text-micro font-bold leading-tight text-mint-ink">{off > 0 && !sized && !out ? word("catalog.offOnMrp2", { off }) : ""}</span>
         <Link href={`/product/${product.slug}`} className={`line-clamp-2 min-h-[2.2em] text-small font-semibold leading-snug hover:underline sm:text-label lg:text-body ${out ? "text-muted" : ""}`}>{product.name}</Link>
         {localName ? <span className="text-micro font-bold text-primary-ink" lang={/[\u0C00-\u0C7F]/.test(localName) ? "te" : "hi"}>{localName}</span> : null}
         <Stars product={product} />

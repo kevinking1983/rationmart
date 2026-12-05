@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { useDialog } from "@/lib/dialog";
+import { word } from "@ration/shared/src/words";
 
 // w-account build: pieces the Account, checkout and family cart pages share (the mockup's settings
 // groups, rows with a chevron, switches and the bottom sheet). Theme classes only, so they follow
@@ -92,7 +93,7 @@ export function Sheet({ open, onClose, title, subtitle, children, footer, label 
             <h2 className="text-title font-extrabold leading-tight">{title}</h2>
             {subtitle ? <p className="mt-0.5 text-caption text-muted">{subtitle}</p> : null}
           </div>
-          <button type="button" onClick={onClose} className="cursor-pointer rounded-lg px-2 py-1 text-muted hover:bg-sunken" aria-label="Close">✕</button>
+          <button type="button" onClick={onClose} className="cursor-pointer rounded-lg px-2 py-1 text-muted hover:bg-sunken" aria-label={word("common.close")}>✕</button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-4">{children}</div>
         {footer ? <div className="border-t border-line bg-card px-5 py-3">{footer}</div> : null}
@@ -102,7 +103,7 @@ export function Sheet({ open, onClose, title, subtitle, children, footer, label 
 }
 
 /** A page's plain header: title, a short line, and a way back. */
-export function PageHead({ title, sub, back, backLabel = "Account" }: { title: string; sub?: ReactNode; back?: string; backLabel?: string }) {
+export function PageHead({ title, sub, back, backLabel = word("common.account") }: { title: string; sub?: ReactNode; back?: string; backLabel?: string }) {
   return (
     <div className="mb-4">
       {back ? <Link href={back} className="text-label font-bold text-primary-ink hover:underline">‹ {backLabel}</Link> : null}

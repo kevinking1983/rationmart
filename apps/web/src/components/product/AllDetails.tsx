@@ -7,6 +7,7 @@ import { useState, type ReactNode } from "react";
 
 import { Sheet } from "@/components/home/Sheet";
 import { useCompany } from "@/lib/discover";
+import { word } from "@ration/shared/src/words";
 
 const dateText = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
@@ -20,11 +21,11 @@ export const detailRows = (d: ProductDetails | null | undefined): [string, strin
 /** "At a glance" chips: only facts the data has (net quantity, best before, country, diet). */
 export const glanceOf = (p: Pick<Product, "unit_label" | "is_veg">, d: ProductDetails | null | undefined): { k: string; v: string; sub?: string }[] => {
   const out: { k: string; v: string; sub?: string }[] = [];
-  out.push({ k: "Net quantity", v: d?.net_quantity || p.unit_label });
+  out.push({ k: word("product.netQuantity"), v: d?.net_quantity || p.unit_label });
   const best = d?.kind === "loose" && d.basin_best_before ? dateText(d.basin_best_before) : d?.best_before;
-  if (best) out.push({ k: "Best before", v: best.replace(/ from packing$/i, ""), sub: /from packing$/i.test(best) ? "from packing" : undefined });
-  if (d?.country_of_origin) out.push({ k: "Made in", v: d.country_of_origin });
-  if (p.is_veg != null) out.push({ k: "Diet", v: p.is_veg ? "Vegetarian" : "Non-vegetarian" });
+  if (best) out.push({ k: word("product.bestBefore"), v: best.replace(/ from packing$/i, ""), sub: /from packing$/i.test(best) ? word("product.fromPacking") : undefined });
+  if (d?.country_of_origin) out.push({ k: word("product.madeIn"), v: d.country_of_origin });
+  if (p.is_veg != null) out.push({ k: word("common.diet"), v: p.is_veg ? word("common.vegetarian") : word("common.nonVegetarian") });
   return out;
 };
 
@@ -69,30 +70,30 @@ export function AllDetails({ open, onClose, product, details, fresh, footer }: {
   const rows = detailRows(details);
   const glance = glanceOf(product, details);
   return (
-    <Sheet open={open} onClose={onClose} title="All product details" subtitle={`${product.name} · ${product.unit_label} · ${formatInr(product.price)}`} wide footer={footer} bodyClass="bg-page px-3 pb-4 pt-1">
-      <Section title="At a glance">
+    <Sheet open={open} onClose={onClose} title={word("product.allProductDetails")} subtitle={`${product.name} · ${product.unit_label} · ${formatInr(product.price)}`} wide footer={footer} bodyClass="bg-page px-3 pb-4 pt-1">
+      <Section title={word("product.atAGlance")}>
         <div className="grid grid-cols-2 gap-2 px-3.5 pb-3.5 sm:grid-cols-3">
           {glance.map((g) => <div key={g.k} className="rounded-card bg-sunken px-2.5 py-2"><span className="block text-micro font-semibold text-muted">{g.k}</span><b className="text-label">{g.v}</b></div>)}
         </div>
       </Section>
       {product.description ? (
-        <Section title="Why it's in our picks">
+        <Section title={word("product.whyItSIn")}>
           <p className="border-t border-line-soft px-3.5 py-3 text-caption leading-relaxed">{product.description}</p>
         </Section>
       ) : null}
       {rows.length ? (
-        <Section title="Product details">
+        <Section title={word("common.productDetails")}>
           {details?.kind === "loose" ? <p className="border-t border-line-soft px-3.5 py-2 text-caption text-muted">{looseDetailsLine(details)}</p> : null}
           <Rows rows={[...rows, ...(product.brand_name ? [["Brand", product.brand_name] as [string, string]] : [])]} />
         </Section>
       ) : null}
-      <Section title="Our promise">
+      <Section title={word("product.ourPromise")}>
         <Rows rows={[
           ["Fresh promise", fresh ? `At least ${fresh.days} day${fresh.days === 1 ? "" : "s"} before its expiry date when it reaches you. Not right? Report it from the order within 24 hours.` : "Not right when it arrives? Report it from the order within 24 hours."],
           ["Refunds", "Always back to how you paid."],
         ]} />
       </Section>
-      <Section title="Sold by">
+      <Section title={word("product.soldBy")}>
         <Rows rows={[
           ["Seller", `${company.legalName} (${company.brand}), Hyderabad`],
           ["Seller FSSAI", company.fssai ?? (company.fssaiApplied ? "Applied for; the number appears here once issued" : "Shown here once issued")],
@@ -100,10 +101,10 @@ export function AllDetails({ open, onClose, product, details, fresh, footer }: {
         ]} />
       </Section>
       <div className="mt-3 rounded-box bg-mint px-3.5 py-3 text-caption leading-relaxed">
-        <b>Good to know.</b> We keep these details true to the pack. If the pack you receive differs, the pack is right.
+        <b>{word("product.goodToKnow")}</b>{word("product.weKeepTheseDetails")}
       </div>
       <p className="mt-3 px-1 text-caption text-muted">
-        Questions about this product? <Link href="/assistant" className="font-bold text-primary-ink underline">Ask our assistant</Link>, or write to <a href={`mailto:${company.supportEmail}`} className="font-bold text-primary-ink underline">{company.supportEmail}</a>.
+        {word("product.questionsAboutThisProduct2")}<Link href="/assistant" className="font-bold text-primary-ink underline">{word("product.askOurAssistant")}</Link>{word("product.orWriteTo")}<a href={`mailto:${company.supportEmail}`} className="font-bold text-primary-ink underline">{company.supportEmail}</a>.
       </p>
     </Sheet>
   );

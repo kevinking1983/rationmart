@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { queryKeys, supportApi } from "@/lib/api";
+import { word } from "@ration/shared/src/words";
 
 export const MAX_PHOTOS = 5;
 
@@ -14,7 +15,7 @@ export function PhotoPicker({ id, files, onChange, label, required }: { id: stri
   return (
     <div>
       <label className="block text-body font-semibold" htmlFor={id}>
-        {label ?? "Photos"} {required ? <span className="font-normal text-danger-ink">(required)</span> : <span className="font-normal text-muted">(optional, up to {MAX_PHOTOS})</span>}
+        {label ?? word("common.photos")} {required ? <span className="font-normal text-danger-ink">{word("support.required")}</span> : <span className="font-normal text-muted">{word("support.optionalUpTo")}{MAX_PHOTOS})</span>}
       </label>
       <input id={id} type="file" accept="image/*" multiple disabled={files.length >= MAX_PHOTOS} className="mt-2 block w-full text-body disabled:opacity-50"
         onChange={(e) => {
@@ -26,7 +27,7 @@ export function PhotoPicker({ id, files, onChange, label, required }: { id: stri
           {files.map((f, i) => (
             <li key={`${f.name}-${i}`} className="flex items-center gap-1 rounded-full bg-sunken px-2 py-1">
               <span className="max-w-40 truncate">{f.name}</span>
-              <button type="button" aria-label={`Remove ${f.name}`} className="text-muted hover:text-danger-ink" onClick={() => onChange(files.filter((_, n) => n !== i))}>×</button>
+              <button type="button" aria-label={word("common.remove2", { name: f.name })} className="text-muted hover:text-danger-ink" onClick={() => onChange(files.filter((_, n) => n !== i))}>×</button>
             </li>
           ))}
         </ul>
@@ -42,7 +43,7 @@ function Thumb({ path }: { path: string }) {
   return (
     <a href={url.data} target="_blank" rel="noreferrer">
       {/* eslint-disable-next-line @next/next/no-img-element -- a short-lived signed link, not an optimisable asset */}
-      <img src={url.data} alt="Attached photo" className="h-20 w-20 rounded-lg border border-line object-cover" />
+      <img src={url.data} alt={word("support.attachedPhoto")} className="h-20 w-20 rounded-lg border border-line object-cover" />
     </a>
   );
 }

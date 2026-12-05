@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui";
 import { preferencesApi } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
+import { word } from "@ration/shared/src/words";
 
 /**
  * "Notify me when back" on an out-of-stock product: one message when it is back at this store
@@ -21,16 +22,16 @@ export function NotifyMe({ storeId, productId }: { storeId: string; productId: s
     mutationFn: (next: boolean) => preferencesApi.stockAlert(storeId, productId, next),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["stock-alerts", userId] }),
   });
-  if (!userId) return <p className="mt-2 text-sm"><Link href="/login" className="font-semibold text-primary-ink underline">Log in</Link> to be told when it is back.</p>;
+  if (!userId) return <p className="mt-2 text-sm"><Link href="/login" className="font-semibold text-primary-ink underline">{word("common.logIn")}</Link>{word("catalog.toBeToldWhen")}</p>;
   return (
     <div className="mt-3 max-w-sm space-y-1" aria-live="polite">
       {on ? (
         <p className="flex items-center gap-2 rounded-xl bg-mint p-3 text-sm">
-          <span className="flex-1">We will tell you once when it is back at your store.</span>
-          <Button size="sm" variant="ghost" loading={toggle.isPending} onClick={() => toggle.mutate(false)}>Cancel</Button>
+          <span className="flex-1">{word("catalog.weWillTellYou")}</span>
+          <Button size="sm" variant="ghost" loading={toggle.isPending} onClick={() => toggle.mutate(false)}>{word("common.cancel")}</Button>
         </p>
       ) : (
-        <Button variant="secondary" full loading={toggle.isPending} onClick={() => toggle.mutate(true)}>Notify me when back</Button>
+        <Button variant="secondary" full loading={toggle.isPending} onClick={() => toggle.mutate(true)}>{word("catalog.notifyMeWhenBack")}</Button>
       )}
       {toggle.isError ? <p className="text-sm text-danger-ink" role="alert">{describeBrowseError(toggle.error)}</p> : null}
     </div>

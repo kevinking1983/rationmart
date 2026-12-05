@@ -11,6 +11,7 @@ import { catalogApi, dishesApi, uspApi } from "@/lib/api";
 import { MAX_PER_LINE, useCart, type CartLine } from "@/stores/cart";
 
 import { INSTRUCTIONS, type Instruction } from "./checkoutRules";
+import { word } from "@ration/shared/src/words";
 
 // w-account build: the pieces of checkout (mockup screen 5, "Cart and checkout"). Fixed rules only:
 // replacements are the same shelf and size at the store, "Don't forget" is basket_suggestions, the
@@ -32,9 +33,9 @@ export function FreeDeliveryBar({ store, section, subtotal, items, promise, deli
     <div className="flex items-center gap-3 rounded-box bg-mint p-4">
       <span aria-hidden className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${free ? "bg-primary text-on-primary" : "bg-card text-primary-ink"}`}>{free ? "✓" : "🚚"}</span>
       <div className="min-w-0 flex-1">
-        <p className="text-card-title font-extrabold text-ink">{free ? "Free delivery unlocked" : `Add ${formatInr(left)} more for free delivery`}</p>
+        <p className="text-card-title font-extrabold text-ink">{free ? word("common.freeDeliveryUnlocked") : word("checkout.addMoreForFree", { left: formatInr(left) })}</p>
         {free ? <p className="text-caption text-muted">{[promise, count].filter(Boolean).join(" · ")}</p> : (
-          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-card" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Towards free delivery">
+          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-card" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={word("checkout.towardsFreeDelivery")}>
             <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
           </div>
         )}
@@ -47,9 +48,9 @@ function Stepper({ line }: { line: CartLine }) {
   const { increment, decrement } = useCart();
   return (
     <span className="inline-flex h-8 min-w-[84px] items-center justify-between rounded-[9px] bg-primary text-on-primary">
-      <button type="button" onClick={() => decrement(line.productId)} className="h-full w-7 cursor-pointer font-extrabold" aria-label={line.quantity === 1 ? `Remove ${line.name} from the cart` : `Remove one ${line.name}`}>−</button>
-      <span className="text-label font-extrabold" aria-label={`${line.quantity} in the cart`}>{line.quantity}</span>
-      <button type="button" onClick={() => increment(line.productId)} disabled={line.quantity >= Math.min(line.available, MAX_PER_LINE)} className="h-full w-7 cursor-pointer font-extrabold disabled:opacity-40" aria-label={`Add one ${line.name}`}>+</button>
+      <button type="button" onClick={() => decrement(line.productId)} className="h-full w-7 cursor-pointer font-extrabold" aria-label={line.quantity === 1 ? word("common.removeFromTheCart", { name: line.name }) : word("common.removeOne", { name: line.name })}>−</button>
+      <span className="text-label font-extrabold" aria-label={word("checkout.inTheCart", { quantity: line.quantity })}>{line.quantity}</span>
+      <button type="button" onClick={() => increment(line.productId)} disabled={line.quantity >= Math.min(line.available, MAX_PER_LINE)} className="h-full w-7 cursor-pointer font-extrabold disabled:opacity-40" aria-label={word("checkout.addOne", { name: line.name })}>+</button>
     </span>
   );
 }
@@ -61,7 +62,7 @@ function Replacements({ storeId, productId }: { storeId: string; productId: stri
   if (!list.length) return null;
   return (
     <div className="mt-2">
-      <p className="text-label font-extrabold text-ink">Pick a replacement, or leave it</p>
+      <p className="text-label font-extrabold text-ink">{word("common.pickAReplacementOr")}</p>
       <div className="no-scrollbar -mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1">
         {list.map((p) => (
           <div key={p.id} className="w-32 shrink-0 rounded-card border border-line bg-card p-2">
@@ -80,7 +81,7 @@ function Replacements({ storeId, productId }: { storeId: string; productId: stri
 export function CartLines({ lines, storeId, atStore }: { lines: CartLine[]; storeId: string | null; atStore: boolean }) {
   const remove = useCart((s) => s.remove);
   return (
-    <ul className={`${box} divide-y divide-line-soft px-4`} aria-label="Items in your cart">
+    <ul className={`${box} divide-y divide-line-soft px-4`} aria-label={word("checkout.itemsInYourCart")}>
       {lines.map((l) => (
         <li key={l.productId} className="py-3">
           <div className="flex items-center gap-3">
@@ -93,7 +94,7 @@ export function CartLines({ lines, storeId, atStore }: { lines: CartLine[]; stor
               {cartLineCutText(l) ? <p className="text-small text-danger-ink" role="status">{cartLineCutText(l)}</p> : null}
             </div>
             {l.available <= 0 ? (
-              <button type="button" onClick={() => remove(l.productId)} className="cursor-pointer text-label font-extrabold text-muted hover:text-ink" aria-label={`Remove ${l.name} from the cart`}>Remove</button>
+              <button type="button" onClick={() => remove(l.productId)} className="cursor-pointer text-label font-extrabold text-muted hover:text-ink" aria-label={word("common.removeFromTheCart", { name: l.name })}>{word("common.remove")}</button>
             ) : (
               <div className="flex flex-col items-end gap-1">
                 <Stepper line={l} />
@@ -132,10 +133,10 @@ export function CloseDish({ storeId, cartIds }: { storeId: string; cartIds: stri
     <div className="flex items-center gap-3 rounded-box bg-cream p-4">
       <ProductImage uri={d.photo_url} alt={d.name} size={56} />
       <div className="min-w-0 flex-1">
-        <p className="text-card-title font-extrabold leading-snug text-ink">Making {d.name.toLowerCase()} tonight?</p>
-        <p className="text-caption text-muted">{need.map((n) => n.label).join(" and ")} go{need.length === 1 ? "es" : ""} well with it.</p>
+        <p className="text-card-title font-extrabold leading-snug text-ink">{word("common.making")}{d.name.toLowerCase()}{word("common.tonight")}</p>
+        <p className="text-caption text-muted">{need.map((n) => n.label).join(" and ")}{word("checkout.go")}{need.length === 1 ? word("checkout.es") : ""}{word("common.wellWithIt")}</p>
       </div>
-      <Button size="sm" variant="secondary" loading={addAll.isPending} onClick={() => addAll.mutate()} aria-label={`Add ${need.map((n) => n.label).join(" and ")} for ${formatInr(total)}`}>Add · {formatInr(total)}</Button>
+      <Button size="sm" variant="secondary" loading={addAll.isPending} onClick={() => addAll.mutate()} aria-label={word("common.addFor", { value: need.map((n) => n.label).join(" and "), total: formatInr(total) })}>{word("common.add6")}{formatInr(total)}</Button>
     </div>
   );
 }
@@ -157,8 +158,8 @@ export function DontForget({ storeId, cartIds }: { storeId: string; cartIds: str
   if (shown.length < 3) return null;
   return (
     <section className={`${box} p-4`} aria-labelledby="dont-forget">
-      <h2 id="dont-forget" className="text-section font-extrabold">Goes well with your cart</h2>
-      <p className="text-caption text-muted">Often picked together here</p>
+      <h2 id="dont-forget" className="text-section font-extrabold">{word("common.goesWellWithYour")}</h2>
+      <p className="text-caption text-muted">{word("common.oftenPickedTogetherHere")}</p>
       <div className="mt-3 grid grid-cols-3 gap-2">
         {shown.map((p) => (
           <div key={p.id} className="min-w-0 rounded-card border border-line bg-card p-2">
@@ -191,11 +192,11 @@ export function Coupons({ coupons, applied, error, onApply, onRemove, onCode }: 
     <section className={`${box} p-4`} aria-labelledby="offers">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <h2 id="offers" className="text-card-title font-extrabold">Offers and coupons</h2>
-          <p className="text-caption text-muted">{applied ? `${applied} is applied` : coupons.length ? `${coupons.length} ${coupons.length === 1 ? "coupon fits" : "coupons fit"} this cart` : "Have a coupon code?"}</p>
+          <h2 id="offers" className="text-card-title font-extrabold">{word("common.offersAndCoupons")}</h2>
+          <p className="text-caption text-muted">{applied ? word("checkout.isApplied", { applied }) : coupons.length ? word("checkout.thisCart", { length: coupons.length, value: coupons.length === 1 ? word("common.couponFits") : word("common.couponsFit") }) : word("checkout.haveACouponCode")}</p>
         </div>
-        {applied ? <button type="button" className="cursor-pointer text-label font-extrabold text-primary-ink hover:underline" onClick={onRemove}>Remove</button>
-          : <button type="button" className="cursor-pointer text-label font-extrabold text-primary-ink hover:underline" onClick={() => setTyping((t) => !t)}>{typing ? "Close" : "Enter a code ›"}</button>}
+        {applied ? <button type="button" className="cursor-pointer text-label font-extrabold text-primary-ink hover:underline" onClick={onRemove}>{word("common.remove")}</button>
+          : <button type="button" className="cursor-pointer text-label font-extrabold text-primary-ink hover:underline" onClick={() => setTyping((t) => !t)}>{typing ? word("common.close") : word("checkout.enterACode")}</button>}
       </div>
       {coupons.length ? (
         <div className="no-scrollbar -mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-1">
@@ -208,8 +209,8 @@ export function Coupons({ coupons, applied, error, onApply, onRemove, onCode }: 
       ) : null}
       {typing && !applied ? (
         <form className="mt-3 flex gap-2" onSubmit={async (e) => { e.preventDefault(); setBad(null); if (!(await onCode(code.trim().toUpperCase()))) setBad("That coupon code isn't valid here."); else { setTyping(false); setCode(""); } }}>
-          <div className="flex-1"><TextField name="coupon" aria-label="Coupon code" placeholder="Enter coupon code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} error={bad} /></div>
-          <Button type="submit" variant="secondary" disabled={!code.trim()}>Apply</Button>
+          <div className="flex-1"><TextField name="coupon" aria-label={word("common.couponCode")} placeholder={word("common.enterCouponCode")} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} error={bad} /></div>
+          <Button type="submit" variant="secondary" disabled={!code.trim()}>{word("common.apply")}</Button>
         </form>
       ) : null}
       {error ? <p className="mt-2 text-caption text-danger-ink">{error}</p> : null}
@@ -229,7 +230,7 @@ export function DeliveryInstructions({ ticked, onToggle, typed, onType, save }: 
 }) {
   return (
     <section className={`${box} p-4`} aria-labelledby="instructions">
-      <h2 id="instructions" className="text-section font-extrabold">Delivery instructions</h2>
+      <h2 id="instructions" className="text-section font-extrabold">{word("common.deliveryInstructions")}</h2>
       <div className="no-scrollbar -mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-1 lg:mx-0 lg:grid lg:grid-cols-2 lg:overflow-visible lg:px-0">
         {INSTRUCTIONS.map((i) => {
           const on = ticked.includes(i);
@@ -243,13 +244,13 @@ export function DeliveryInstructions({ ticked, onToggle, typed, onType, save }: 
         })}
       </div>
       <div className="mt-3">
-        <TextField name="note" aria-label="Anything else for the delivery partner" placeholder="Anything else? e.g. Second floor, blue gate" value={typed} onChange={(e) => onType(e.target.value)} maxLength={160} />
+        <TextField name="note" aria-label={word("checkout.anythingElseForThe")} placeholder={word("checkout.anythingElseEG")} value={typed} onChange={(e) => onType(e.target.value)} maxLength={160} />
       </div>
-      {save?.fromAddress ? <p className="mt-2 text-caption text-muted">Saved with this address. Change them here for this order.</p> : null}
+      {save?.fromAddress ? <p className="mt-2 text-caption text-muted">{word("common.savedWithThisAddress")}</p> : null}
       {save?.show ? (
         <label className="mt-2 flex cursor-pointer items-center gap-2 text-caption text-ink">
           <input type="checkbox" className="h-4 w-4 accent-primary" checked={save.on} onChange={(e) => save.onChange(e.target.checked)} />
-          Save for next time at this address
+          {word("common.saveForNextTime")}
         </label>
       ) : null}
     </section>
@@ -267,24 +268,24 @@ export function TipCard({ tip, onTip, max }: { tip: number; onTip: (paise: numbe
     <section className={`${box} p-4`} aria-labelledby="tip">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h2 id="tip" className="text-section font-extrabold">Thank your delivery partner</h2>
-          <p className="text-caption text-muted">Your whole tip goes to the person who brings your order.</p>
+          <h2 id="tip" className="text-section font-extrabold">{word("common.thankYourDeliveryPartner")}</h2>
+          <p className="text-caption text-muted">{word("common.yourWholeTipGoes")}</p>
         </div>
         <span aria-hidden className="grid h-10 w-10 place-items-center rounded-full bg-cream text-heading">🛵</span>
       </div>
-      <div className="mt-3 grid grid-cols-4 gap-2" role="group" aria-label="Tip">
+      <div className="mt-3 grid grid-cols-4 gap-2" role="group" aria-label={word("common.tip")}>
         {TIPS.map((t) => (
           <button key={t} type="button" aria-pressed={tip === t} onClick={() => { setOther(false); onTip(tip === t ? 0 : t); }}
             className={`h-11 cursor-pointer rounded-btn border-[1.5px] text-label font-extrabold ${tip === t ? "border-primary-ink bg-mint text-primary-ink" : "border-line bg-card text-ink hover:bg-sunken"}`}>{formatInr(t)}</button>
         ))}
         <button type="button" aria-pressed={other || custom} onClick={() => setOther((o) => !o)}
-          className={`h-11 cursor-pointer rounded-btn border-[1.5px] text-label font-extrabold ${other || custom ? "border-primary-ink bg-mint text-primary-ink" : "border-line bg-card text-ink hover:bg-sunken"}`}>{custom ? formatInr(tip) : "Other"}</button>
+          className={`h-11 cursor-pointer rounded-btn border-[1.5px] text-label font-extrabold ${other || custom ? "border-primary-ink bg-mint text-primary-ink" : "border-line bg-card text-ink hover:bg-sunken"}`}>{custom ? formatInr(tip) : word("common.other")}</button>
       </div>
       {other ? (
         <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); const r = Math.round(Number(typed)); if (r > 0) { onTip(Math.min(r * 100, max)); setOther(false); } }}>
-          <div className="flex-1"><TextField name="tip" aria-label="Tip in rupees" prefix="₹" inputMode="numeric" maxLength={3} placeholder={`Up to ${max / 100}`} value={typed} onChange={(e) => setTyped(e.target.value.replace(/\D/g, ""))} /></div>
-          <Button type="submit" variant="secondary" disabled={!typed}>Add tip</Button>
-          {tip > 0 ? <Button type="button" variant="ghost" onClick={() => { onTip(0); setOther(false); setTyped(""); }}>No tip</Button> : null}
+          <div className="flex-1"><TextField name="tip" aria-label={word("checkout.tipInRupees")} prefix="₹" inputMode="numeric" maxLength={3} placeholder={word("checkout.upTo", { value: max / 100 })} value={typed} onChange={(e) => setTyped(e.target.value.replace(/\D/g, ""))} /></div>
+          <Button type="submit" variant="secondary" disabled={!typed}>{word("checkout.addTip")}</Button>
+          {tip > 0 ? <Button type="button" variant="ghost" onClick={() => { onTip(0); setOther(false); setTyped(""); }}>{word("checkout.noTip")}</Button> : null}
         </form>
       ) : null}
     </section>
@@ -295,10 +296,9 @@ export function TipCard({ tip, onTip, max }: { tip: number; onTip: (paise: numbe
 export function RefundsNote() {
   return (
     <section className={`${box} p-4`} aria-labelledby="refunds">
-      <h2 id="refunds" className="text-card-title font-extrabold">Cancelling and refunds</h2>
+      <h2 id="refunds" className="text-card-title font-extrabold">{word("common.cancellingAndRefunds")}</h2>
       <p className="mt-1 text-caption text-muted">
-        Your order goes to the store to be packed as soon as you place it, so it can&apos;t be cancelled. If the store doesn&apos;t accept it in time, you can cancel it on the order page for a full refund.
-        If something runs out while packing, the store calls you first. Something missing or not fresh? Open the order and choose Get help with this order. Refunds go back to how you paid.
+        {word("checkout.yourOrderGoesTo")}
       </p>
     </section>
   );

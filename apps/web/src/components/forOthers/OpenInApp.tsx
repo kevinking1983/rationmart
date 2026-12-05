@@ -7,6 +7,7 @@ import { useSyncExternalStore } from "react";
 
 import { useAppDownload } from "@/components/layout/GetTheApp";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 // forothers build (0120), restyled by w-account: a shared order (/track/<token>) opened in a browser: open
 // it in the app, or get the app first. A shared order (livemap) shows its live map and status on the
@@ -29,7 +30,7 @@ export function OpenInApp({ path, title, body, eyebrow }: { path: string; title:
       </div>
       <AppButtons path={path} />
       <p className="text-body text-muted">
-        Meanwhile, <Link href="/" className="font-bold text-primary-ink underline">look around RationMart</Link>{soon?.on ? `: ${soon.city}'s daily needs and monthly ration, opening soon.` : ": daily needs in minutes, monthly ration in two days."}
+        {word("forOthers.meanwhile")}<Link href="/" className="font-bold text-primary-ink underline">{word("forOthers.lookAroundRationmart")}</Link>{soon?.on ? word("forOthers.sDailyNeedsAnd", { city: soon.city }) : word("common.dailyNeedsInMinutes")}
       </p>
     </div>
   );
@@ -42,17 +43,17 @@ export function AppButtons({ path }: { path: string }) {
   return (
     <>
       {iphone ? (
-        <p className="rounded-box bg-sunken p-4 text-body text-muted">The RationMart app is on Android for now; the iPhone app is coming soon.</p>
+        <p className="rounded-box bg-sunken p-4 text-body text-muted">{word("forOthers.theRationmartAppIs")}</p>
       ) : (
         <div className="space-y-3">
           {/* The app's own link: opens the same screen when the app is installed. */}
           <a href={appSchemeUrl("ration", path)} className="block w-full rounded-xl bg-primary px-4 py-3 font-extrabold text-on-primary hover:bg-primary-dark">
-            Open in the RationMart app
+            {word("common.openInTheRationmart")}
           </a>
           <a href={on && link ? link : "/download"} className="block w-full rounded-xl border-[1.5px] border-primary-ink bg-card px-4 py-3 font-extrabold text-primary-ink hover:bg-mint">
-            Don&apos;t have the app? Get it here
+            {word("common.donTHaveThe")}
           </a>
-          <p className="text-caption text-muted">After installing, log in and tap the link again.</p>
+          <p className="text-caption text-muted">{word("forOthers.afterInstallingLogIn")}</p>
         </div>
       )}
     </>

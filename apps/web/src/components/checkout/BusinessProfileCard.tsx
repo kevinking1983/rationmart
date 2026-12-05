@@ -6,6 +6,7 @@ import Link from "next/link";
 import { BusinessDetailsForm } from "@/components/b2b/BusinessDetailsForm";
 import { Card } from "@/components/ui";
 import { useBusinessProfile } from "@/lib/b2b";
+import { word } from "@ration/shared/src/words";
 
 /**
  * B2B: the buyer's business, saved once and printed on every B2B order. B2B shows its shops only once
@@ -20,10 +21,10 @@ export function BusinessProfileCard({ footer, intro }: { footer?: string; intro?
   if (business.isError) {
     return (
       <Card>
-        <h2 className="text-card-title font-extrabold">Your business</h2>
+        <h2 className="text-card-title font-extrabold">{word("common.yourBusiness")}</h2>
         <p className="mt-1 text-body text-muted">
-          Could not load your business details. Check your internet connection.{" "}
-          <button type="button" className="cursor-pointer text-primary-ink underline" onClick={() => void business.refetch()}>Try again</button>
+          {word("common.couldNotLoadYour")}{" "}
+          <button type="button" className="cursor-pointer text-primary-ink underline" onClick={() => void business.refetch()}>{word("common.tryAgain")}</button>
         </p>
       </Card>
     );
@@ -43,14 +44,14 @@ export function BusinessProfileCard({ footer, intro }: { footer?: string; intro?
   return (
     <Card>
       <div className="flex items-center gap-2">
-        <h2 className="flex-1 text-card-title font-extrabold">Your business</h2>
-        <Link href="/account/business" className="text-label font-extrabold text-primary-ink hover:underline" aria-label="Change your business details">Change</Link>
+        <h2 className="flex-1 text-card-title font-extrabold">{word("common.yourBusiness")}</h2>
+        <Link href="/account/business" className="text-label font-extrabold text-primary-ink hover:underline" aria-label={word("checkout.changeYourBusinessDetails")}>{word("common.change")}</Link>
       </div>
-      <p className="mt-1 text-body">{saved.business_name} · GSTIN {saved.gstin}</p>
+      <p className="mt-1 text-body">{saved.business_name}{word("checkout.gstin")}{saved.gstin}</p>
       <p className="text-caption text-muted">
-        Billed to {saved.legal_name || saved.business_name}, {billed}{saved.billing_state ? `, ${stateName(saved.billing_state)}` : ""} · {businessTypeLabel(saved.business_type)}
+        {word("checkout.billedTo")}{saved.legal_name || saved.business_name}, {billed}{saved.billing_state ? `, ${stateName(saved.billing_state)}` : ""} · {businessTypeLabel(saved.business_type)}
       </p>
-      {hours ? <p className="text-caption text-muted">Receiving {hours}</p> : null}
+      {hours ? <p className="text-caption text-muted">{word("checkout.receiving")}{hours}</p> : null}
       {footer ? <p className="mt-2 text-caption text-muted">{footer}</p> : null}
     </Card>
   );

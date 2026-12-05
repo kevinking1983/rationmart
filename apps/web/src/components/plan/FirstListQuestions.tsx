@@ -4,6 +4,7 @@ import { answersProblem, FIRST_LIST_WORDS as W, FOOD_CHOICES, GRAIN_CHOICES, PEO
 import { useState } from "react";
 
 import { Button, TextField } from "@/components/ui";
+import { word } from "@ration/shared/src/words";
 
 /** Two-line choice cards: "Rice / mostly rice", "Veg / no eggs". */
 function ChoiceCards<T extends string>({ choices, value, onChange, label }: {
@@ -58,7 +59,7 @@ export function FirstListQuestions({ initial, onMake }: { initial: FirstListAnsw
           {PEOPLE_CHIPS.map((n) => {
             const on = chip === n;
             return (
-              <button key={n} type="button" role="radio" aria-checked={on} aria-label={n >= 6 ? "6 or more people" : `${n} ${n === 1 ? "person" : "people"}`}
+              <button key={n} type="button" role="radio" aria-checked={on} aria-label={n >= 6 ? word("plan.n6OrMorePeople") : `${n} ${n === 1 ? word("common.person") : word("common.people2")}`}
                 onClick={() => set({ people: n >= 6 ? (peopleFromTyped(typed) ?? 6) : n })}
                 className={`h-11 cursor-pointer rounded-btn border-[1.5px] text-body font-extrabold ${on ? "border-primary-ink bg-mint text-primary-ink" : "border-line bg-card text-ink hover:bg-sunken"}`}>
                 {peopleChipLabel(n)}

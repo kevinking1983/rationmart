@@ -7,6 +7,7 @@ import { Button } from "@/components/ui";
 import { queryKeys } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useWalletOn } from "@/lib/wallet";
+import { word } from "@ration/shared/src/words";
 
 type Wait = { stage: "slow" | "cancel" | null; since: string | null; cancel_from: string | null };
 
@@ -42,21 +43,21 @@ export function OrderWait({ orderId, status }: { orderId: string; status: string
       void qc.invalidateQueries({ queryKey: queryKeys.order(orderId) });
       void qc.invalidateQueries({ queryKey: ["order-wait", orderId] });
     },
-    onError: () => setError("Could not cancel. Please try again, or use Get help with this order."),
+    onError: () => setError(word("orders.couldNotCancelPlease")),
   });
   const stage = waiting ? wait.data?.stage : null;
   if (!stage) return null;
   return (
     <div className="rounded-card bg-cream p-4 text-body" aria-live="polite">
-      <p className="font-semibold">The store is taking longer to confirm, we&apos;re on it.</p>
+      <p className="font-semibold">{word("orders.theStoreIsTaking")}</p>
       {stage === "cancel" ? (
         <>
-          <p className="mt-1 text-muted">Sorry for the wait. You can keep waiting, or cancel this order and get a full refund.</p>
-          <Button className="mt-3" variant="secondary" loading={cancel.isPending} onClick={() => confirm(walletOn ? "Cancel this order? You get a full refund: back to how you paid, or all to your RationMart wallet if you chose that in your wallet settings." : "Cancel this order? You get a full refund, back to how you paid.") && cancel.mutate()}>Cancel for a full refund</Button>
+          <p className="mt-1 text-muted">{word("orders.sorryForTheWait")}</p>
+          <Button className="mt-3" variant="secondary" loading={cancel.isPending} onClick={() => confirm(walletOn ? word("orders.cancelThisOrderYouGet") : word("orders.cancelThisOrderYou")) && cancel.mutate()}>{word("orders.cancelForAFull")}</Button>
           {error ? <p className="mt-2 text-danger-ink">{error}</p> : null}
         </>
       ) : (
-        <p className="mt-1 text-muted">We have asked the store to confirm it now. This page updates as soon as it moves.</p>
+        <p className="mt-1 text-muted">{word("orders.weHaveAskedThe")}</p>
       )}
     </div>
   );
