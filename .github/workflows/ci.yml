@@ -567,6 +567,9 @@ jobs:
       # rv-ops review (0183): stock arriving on a transfer sheet is never refused for what orders hold; the online log counts a rider online only while the app is heard from.
       - name: Review fixes, stock and operations (0183, rv-ops)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-ops.sql
+      # rv-customer review (0184): a website waitlist sign-up that joins again in the app is told when a store opens near the app's spot.
+      - name: Waitlist joined again in the app (0184, rv-customer)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-customer.sql
 
   e2e:
     name: End-to-end on the open-source stack
