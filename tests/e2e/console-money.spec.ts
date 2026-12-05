@@ -67,9 +67,11 @@ test("rider cash: the admin records a handover at Ops > Cash and the rider confi
 
   // The rider hands it over: the form starts at what is still due.
   await riderRow.getByRole("button", { name: "Record handover" }).click();
-  await expect(page.getByLabel("Amount (₹)")).toHaveValue("240.00");
-  await page.getByLabel("Note", { exact: true }).fill("Evening handover");
-  await page.getByRole("button", { name: "Record handover" }).last().click();
+  // The rider's form (the store's "Record handed to the admin" form below has a Note too).
+  const form = page.locator("form").filter({ has: page.getByRole("button", { name: "Record handover", exact: true }) });
+  await expect(form.getByLabel("Amount (₹)")).toHaveValue("240.00");
+  await form.getByLabel("Note", { exact: true }).fill("Evening handover");
+  await form.getByRole("button", { name: "Record handover", exact: true }).click();
   await expect(page.getByText(`Handover from ${rider.name} recorded.`)).toBeVisible();
 
   // The handover waits for the rider's confirmation.
