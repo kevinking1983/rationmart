@@ -59,7 +59,9 @@ test("rider cash: the admin records a handover at Ops > Cash and the rider confi
   await page.goto(`${CONSOLE_URL}/ops/cash`);
   await expect(page.getByRole("heading", { name: "Cash and UPI" })).toBeVisible();
   await page.getByLabel(/^Location/).selectOption({ label: locationLabel(cash.store_name, "dark_store") });
-  const riderRow = page.getByRole("row").filter({ hasText: rider.name });
+  // The rider's line on the day's sheet (the one with Record handover; "Cash with riders" below has a line too).
+  const sheetRow = () => page.getByRole("row").filter({ hasText: rider.name }).filter({ has: page.getByRole("button", { name: "Record handover" }) });
+  const riderRow = sheetRow();
   await expect(riderRow).toBeVisible();
   await expect(riderRow.getByRole("cell", { name: "₹240" }).first()).toBeVisible();
 
@@ -90,7 +92,7 @@ test("rider cash: the admin records a handover at Ops > Cash and the rider confi
   // Back on the Console: confirmed by the rider, and nothing still due.
   await page.reload();
   await page.getByLabel(/^Location/).selectOption({ label: locationLabel(cash.store_name, "dark_store") });
-  await page.getByRole("row").filter({ hasText: rider.name }).getByRole("button", { name: "Handovers" }).click();
+  await sheetRow().getByRole("button", { name: "Handovers" }).click();
   await expect(recorded.getByText("Confirmed", { exact: true })).toBeVisible();
   await expect(recorded.getByText("by the rider")).toBeVisible();
   await context.close();

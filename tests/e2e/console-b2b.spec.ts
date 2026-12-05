@@ -12,6 +12,12 @@ import { plantB2bHeldMove, plantPartnerOfRt01, resetB2bAutoPrices } from "./jour
 /** A settings card by its place on Settings (each card has its anchor: /settings#b2b-auto-prices). */
 const settingsCard = (page: Page, anchor: string) => page.locator(`#${anchor}`);
 
+// Automatic B2B prices back to Off after each journey here, passed or failed (the journey switches them off on
+// screen too; this is for one that stopped half way).
+test.afterEach(() => {
+  plant(resetB2bAutoPrices());
+});
+
 test("Built, waiting for you leads to Automatic B2B prices; switched on, a big move waits and the admin accepts it", async ({ browser }) => {
   const tag = runTag();
   // Automatic B2B prices start Off, as on a new system (a retry starts the same way).
@@ -39,7 +45,8 @@ test("Built, waiting for you leads to Automatic B2B prices; switched on, a big m
   await expect(card.getByText(/Reading the sources every/)).toBeVisible();
 
   // The next reading of the government's mandi price (as the b2b-prices function sends it): the tomato at a
-  // wholesale shop of this run would go from ₹30 to ₹50, more than the 30% a reading may move it alone.
+  // wholesale shop of this run (alone in its own price area) would go from ₹30 to ₹50, more than the 30% a
+  // reading may move it alone.
   const held = plant<{ store_code: string }>(plantB2bHeldMove(tag));
 
   // The morning page says a move is held, and opens B2B prices.
@@ -52,13 +59,13 @@ test("Built, waiting for you leads to Automatic B2B prices; switched on, a big m
   await expect(page.getByRole("tab", { name: /^Waiting for you \(\d+\)$/ })).toHaveAttribute("aria-selected", "true");
 
   // The move waits for a person: accepted at the new price, logged under the admin.
-  const move = consoleCard(page, "Moves waiting for you").locator("div.rounded-card").filter({ hasText: held.store_code });
-  await expect(move.getByText(/Tomato \(Loose\)/)).toBeVisible();
+  const move = consoleCard(page, "Moves waiting for you").locator("div.rounded-card").filter({ hasText: held.store_code }).filter({ hasText: "Tomato (Loose)" });
+  await expect(move).toHaveCount(1);
   await expect(move.getByText(/₹30 → ₹50/)).toBeVisible();
   await move.getByRole("button", { name: "Accept ₹50" }).click();
   await expect(move).toHaveCount(0);
-  const decided = consoleCard(page, "Decided lately").getByRole("row").filter({ hasText: held.store_code });
-  await expect(decided.getByText("Accepted")).toBeVisible();
+  const decided = consoleCard(page, "Decided lately").getByRole("row").filter({ hasText: held.store_code }).filter({ hasText: "Tomato (Loose)" });
+  await expect(decided.getByRole("cell", { name: "Accepted", exact: true })).toBeVisible();
   await expect(decided.getByText(/E2E Admin/)).toBeVisible();
 
   // Switched off again from Settings: every B2B price stays as it is.
