@@ -91,10 +91,18 @@ test("Product page on a slowed phone", async ({ page }) => {
   await slowDown(page);
   const target = productPath ?? "/product/toor-dal-1kg";
   const t0 = Date.now();
+  // journeys build (point 213): logged out with no location, a product outside the dark stores' default list
+  // (empty on the test stack) shows "Not available right now" and never a price: noted and skipped, instead of
+  // waiting a minute for each until the test's time runs out.
+  const missing = page.getByRole("heading", { name: "Not available right now" });
   await time("product page: name and photo (the saved description)", async () => {
     await page.goto(target);
-    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole("heading", { level: 1 }).first().or(missing)).toBeVisible({ timeout: 60_000 });
   });
+  if (await missing.isVisible()) {
+    results.push({ step: "product page: price and Add to cart (read live), from opening", ms: null, note: `${target}: not available without a location on this stack` });
+    test.skip(true, `${target} is not available without a location on this stack`);
+  }
   try {
     await expect(page.getByText("Inclusive of all taxes").first()).toBeVisible({ timeout: 60_000 });
     results.push({ step: "product page: price and Add to cart (read live), from opening", ms: Date.now() - t0 });

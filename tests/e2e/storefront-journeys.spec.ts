@@ -17,7 +17,10 @@ const openMemory = async (page: Page) => {
   await expect(page.getByRole("heading", { name: "Vegetarian home" })).toBeVisible();
 };
 
-/** A change of the choice, waiting until the server has saved it (the screen shows it at once, while it saves). */
+/**
+ * A change of the choice, waiting until the server has saved it. The boxes show the saved choice, so they change
+ * only after the save: a click (not check(), which wants the box changed at once), then expect the new state.
+ */
 const saved = async (page: Page, change: () => Promise<void>) => {
   const answer = page.waitForResponse((r) => r.url().includes("/rest/v1/customer_preferences") && r.request().method() === "POST");
   await change();
@@ -46,9 +49,11 @@ test("Vegetarian home: non-veg hidden from a shelf and search, then at the botto
     // "My home is vegetarian", then Hide completely; kept on the server (still there after a reload).
     const homeIsVeg = page.getByRole("checkbox", { name: /My home is vegetarian/ });
     await openMemory(page);
-    await saved(page, () => homeIsVeg.check());
+    await saved(page, () => homeIsVeg.click());
+    await expect(homeIsVeg).toBeChecked();
     await expect(page.getByRole("radio", { name: "At the bottom" })).toBeChecked();
-    await saved(page, () => page.getByRole("radio", { name: "Hide completely" }).check());
+    await saved(page, () => page.getByRole("radio", { name: "Hide completely" }).click());
+    await expect(page.getByRole("radio", { name: "Hide completely" })).toBeChecked();
     await page.reload();
     await expect(page.getByRole("radio", { name: "Hide completely" })).toBeChecked();
 
@@ -64,7 +69,8 @@ test("Vegetarian home: non-veg hidden from a shelf and search, then at the botto
 
     // At the bottom: the egg comes back (after the rest), and nothing is said hidden.
     await openMemory(page);
-    await saved(page, () => page.getByRole("radio", { name: "At the bottom" }).check());
+    await saved(page, () => page.getByRole("radio", { name: "At the bottom" }).click());
+    await expect(page.getByRole("radio", { name: "At the bottom" })).toBeChecked();
     await page.reload();
     await expect(page.getByRole("radio", { name: "At the bottom" })).toBeChecked();
     await page.goto(EGGS_SHELF);
@@ -73,7 +79,8 @@ test("Vegetarian home: non-veg hidden from a shelf and search, then at the botto
 
     // Off again.
     await openMemory(page);
-    await saved(page, () => homeIsVeg.uncheck());
+    await saved(page, () => homeIsVeg.click());
+    await expect(homeIsVeg).not.toBeChecked();
     await page.reload();
     await expect(homeIsVeg).not.toBeChecked();
     await expect(page.getByRole("radio", { name: "Hide completely" })).toHaveCount(0);
