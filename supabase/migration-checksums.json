@@ -154,7 +154,18 @@
     "0156_checkout_speed.sql": "2ed4f6474ec3c89c60f23e276b5182db6ee6b4d0f91512ae6bce019ed99e2d02",
     "0157_rv_b2b.sql": "966c2fa5b2073201bb734b66fb5bd5dfd51702c6a1c9e8ef9cbc44738d3b4f1b",
     "0158_rv_orders.sql": "68c672e0acad143e8c41924642eb1efffe1736a4ad376e5295db30318c834aec",
-    "0159_rv_home.sql": "1d818187629c80dad75a700346a7a7f80ea717a66324dfde92e784cb9d302ef7"
+    "0159_rv_home.sql": "1d818187629c80dad75a700346a7a7f80ea717a66324dfde92e784cb9d302ef7",
+    "0160_fix_pay.sql": "81bdb80e9812ba67c0f31eb589dc366335179fa9c27b0ee5efc0ab7ec14d6dea",
+    "0161_fix_money.sql": "f88e6146076d4e2557d2c74a22701ec40cf61295ee031f8258a99fbb488b012f",
+    "0162_fix_b2b.sql": "beeb43761fbcf88ebda6ef334a365205da6ff12f946f8c6e564d9be47ac9caaa",
+    "0163_fix_riders.sql": "3abc1e5833dcdc258cf41573e36607d5ea7a9ebd8ab3f8768d54c778d5e8b5b2",
+    "0164_fix_runner.sql": "cecc2a06fa8c77671ede5e48803d4a5316a936e64bf9f52a013a56d72d56845b",
+    "0165_fix_console.sql": "28ec3a2a8c4c6ce1120394c1db06902e50d766fceb4ff5105926e0a046a4a129",
+    "0166_fix_customer.sql": "6ce1e3b4258c652e7a33861c712710f5cdb19776db17b0b896a12110844b13e3",
+    "0167_fix_review_money.sql": "f540c0f755098353d89919fa62c866a89c48c14cc8f816428fedbbc9dbedf818",
+    "0168_fix_review_ops.sql": "244ff332c3a920f566410840cbf32591a1551035866e87f9af4d305851be0dc0",
+    "0169_fix_review_console.sql": "54904dd1e8566529669ed9fb2fdc1e1bd3f258e628fc60989a44050dbc463811",
+    "0170_fix_review_customer.sql": "c20b85ef2e04cba99dcfdb40993bcd5da7cec91e668904a4d7a8193138899898"
   },
   "accepted_edits": {
     "0060_rider_tabs.sql": [
