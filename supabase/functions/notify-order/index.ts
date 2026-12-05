@@ -19,6 +19,7 @@ import { orderSmsKind, smsValues } from "./sms.ts";
 import { neverFails } from "./push.ts";
 import { type NudgeSend, sendNudges } from "./nudge.ts";
 import { sendWaitlistSms } from "./waitlistSms.ts";
+import { sendWaitlistPush } from "./waitlistPush.ts";
 import { timed } from "../_shared/timing.ts";
 import { isServiceCall } from "../_shared/serviceKey.ts";
 
@@ -89,6 +90,12 @@ interface AreaOpenPayload {
 /** customer build (0166, R36): "We're now open" by SMS to the waitlist without a login (run_open_waitlist_sms). */
 interface WaitlistSmsPayload {
   type: "WAITLIST_SMS";
+  sends: unknown;
+}
+
+/** waitlist build (0175, point 132): "We're now open" as an app notification when a store opens near the spot (run_open_waitlist_sms). */
+interface WaitlistPushPayload {
+  type: "WAITLIST_PUSH";
   sends: unknown;
 }
 
@@ -243,7 +250,7 @@ Deno.serve(timed("notify-order", async (req) => {
     const auth = req.headers.get("Authorization") ?? "";
     if (!isServiceCall(auth, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"))) throw new HttpError(401, "UNAUTHENTICATED");
 
-    const raw = (await req.json()) as WebhookPayload | SupportPayload | BackInStockPayload | ArrivedPayload | WaitingPayload | AreaOpenPayload | SmsPayload | ProductAddedPayload | PhotoMessagePayload | NudgePayload | MorningPayload | StandingPayload | WaitlistSmsPayload;
+    const raw = (await req.json()) as WebhookPayload | SupportPayload | BackInStockPayload | ArrivedPayload | WaitingPayload | AreaOpenPayload | SmsPayload | ProductAddedPayload | PhotoMessagePayload | NudgePayload | MorningPayload | StandingPayload | WaitlistSmsPayload | WaitlistPushPayload;
     // notify build (0143): the reminders (run_notifier).
     if (raw.type === "NUDGE") {
       const results = await nudge(adminClient(), raw.sends);
@@ -271,6 +278,39 @@ Deno.serve(timed("notify-order", async (req) => {
       if (results.length) {
         const { error } = await db.rpc("open_waitlist_sms_sent", { p_results: results });
         if (error) console.log(`notify-order: waitlist SMS sent but not recorded (${error.message})`);
+      }
+      return json({ ok: true, sent: results.filter((r) => r.result === "sent").length, of: results.length });
+    }
+    // waitlist build (0175, point 132): "We're now open" to the app sign-ups a store's opening told; each
+    // result goes back (and is logged there). No login, so no user id: the token the app gave when joining,
+    // or on the test stack the sign-up's own ntfy topic.
+    if (raw.type === "WAITLIST_PUSH") {
+      const db = adminClient();
+      const ntfy = Deno.env.get("PUSH_PROVIDER") === "ntfy";
+      const results = await sendWaitlistPush(raw.sends, async (messages) => {
+        if (ntfy) {
+          const base = (Deno.env.get("NTFY_URL") ?? "http://host.docker.internal:4020").replace(/\/$/, "");
+          const ids = (Array.isArray(raw.sends) ? raw.sends : []) as { id?: string; token?: string }[];
+          const out: (string | null)[] = [];
+          for (const m of messages) {
+            const id = ids.find((x) => x.token?.trim() === m.to)?.id ?? "unknown";
+            const res = await fetch(`${base}/ration-waitlist-${id}`, { method: "POST", headers: { Title: m.title, Tags: "shopping_bags" }, body: m.body });
+            out.push(res.ok ? null : `ntfy ${res.status}`);
+          }
+          return out;
+        }
+        const accessToken = Deno.env.get("EXPO_ACCESS_TOKEN");
+        const res = await fetch("https://exp.host/--/api/v2/push/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json", ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
+          body: JSON.stringify(messages.map((m) => ({ ...m, sound: "default", channelId: "orders", priority: "high" }))),
+        });
+        const result = (await res.json()) as { data?: { status: string; details?: { error?: string } }[] };
+        return messages.map((_, i) => (result.data?.[i]?.status === "ok" ? null : result.data?.[i]?.details?.error ?? "not delivered"));
+      });
+      if (results.length) {
+        const { error } = await db.rpc("open_waitlist_push_sent", { p_results: results });
+        if (error) console.log(`notify-order: waitlist notifications sent but not recorded (${error.message})`);
       }
       return json({ ok: true, sent: results.filter((r) => r.result === "sent").length, of: results.length });
     }
