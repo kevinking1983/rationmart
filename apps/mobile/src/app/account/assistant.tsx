@@ -10,6 +10,7 @@ import { radius, spacing } from "@/constants/theme";
 import { askMicrophone, canListen } from "@/lib/speech";
 import { useAssistantLang, useVoice } from "@/stores/voice";
 import { makeStyles } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 /** The voice assistant's settings on this phone: language, speaking aloud and the wake word "Mira" (decided 28 Nov 2026). */
 export default function AssistantSettingsScreen() {
@@ -27,13 +28,13 @@ export default function AssistantSettingsScreen() {
   const switchWake = async (on: boolean) => {
     if (!on) return setWake(false);
     if (!canListen()) {
-      Alert.alert("Not on this version", "Update the RationMart app to use your voice.");
+      Alert.alert(word("account.notOnThisVersion"), word("account.updateTheRationmartApp"));
       return;
     }
     const mic = await askMicrophone(MIC_NOTICE);
     if (mic !== "granted") {
       // "Not now" asks nothing; blocked already offered "Open settings" on the permission screen.
-      if (mic === "denied") Alert.alert("Microphone not allowed", "Listening for “Mira” needs the microphone. Switch it on again to allow it.");
+      if (mic === "denied") Alert.alert(word("account.microphoneNotAllowed"), word("account.listeningForMiraNeeds"));
       return;
     }
     // The text below says how speech becomes text; switching on counts as seeing the first-use note.
@@ -43,38 +44,38 @@ export default function AssistantSettingsScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.scroll}>
-      <Stack.Screen options={{ title: "Voice assistant" }} />
+      <Stack.Screen options={{ title: word("account.voiceAssistant") }} />
       {LANGUAGE_CHOICE_SHOWN ? (
       <View style={styles.card}>
-        <Typography variant="heading">Language</Typography>
-        <Typography variant="caption" tone="muted">The assistant listens, speaks and asks in this language, and you can mix in English. Product names and prices stay as the store lists them.</Typography>
-        <Button title={`${language.native} (${followsPhone ? "same as my phone" : language.name})`} variant="secondary" onPress={() => setPicker(true)} accessibilityLabel={`Language: ${language.name}. Change`} />
+        <Typography variant="heading">{word("account.language")}</Typography>
+        <Typography variant="caption" tone="muted">{word("account.theAssistantListensSpeaks")}</Typography>
+        <Button title={`${language.native} (${followsPhone ? word("account.sameAsMyPhone") : language.name})`} variant="secondary" onPress={() => setPicker(true)} accessibilityLabel={word("common.languageChange", { name: language.name })} />
       </View>
       ) : null}
 
       <View style={styles.card}>
         <View style={styles.row}>
-          <Typography variant="label" weight="semibold" style={{ flex: 1 }}>Speak answers aloud</Typography>
-          <Switch value={speak} onValueChange={setSpeak} accessibilityLabel="Speak answers aloud" />
+          <Typography variant="label" weight="semibold" style={{ flex: 1 }}>{word("account.speakAnswersAloud")}</Typography>
+          <Switch value={speak} onValueChange={setSpeak} accessibilityLabel={word("account.speakAnswersAloud")} />
         </View>
-        <Typography variant="caption" tone="muted">Everything is also shown on screen. If your phone has no voice for it, answers are shown only.</Typography>
+        <Typography variant="caption" tone="muted">{word("account.everythingIsAlsoShownOn")}</Typography>
       </View>
 
       <View style={styles.card}>
         <View style={styles.row}>
-          <Typography variant="label" weight="semibold" style={{ flex: 1 }}>Listen for “Mira”</Typography>
-          <Switch value={wake} onValueChange={(v) => void switchWake(v)} accessibilityLabel="Listen for Mira" accessibilityHint="Listen for the word Mira while the app is open" />
+          <Typography variant="label" weight="semibold" style={{ flex: 1 }}>{word("account.listenForMira2")}</Typography>
+          <Switch value={wake} onValueChange={(v) => void switchWake(v)} accessibilityLabel={word("account.listenForMira")} accessibilityHint={word("account.listenForTheWord")} />
         </View>
         <Typography variant="caption" tone="muted">
-          Off unless you switch it on. When on, our assistant Mira listens for its name only while the app is open on your screen (a “Listening” sign shows), and stops as soon as you leave the app or lock the phone. Say “Mira, add 2 kg onions”. It uses the microphone and more battery while it waits. Nothing you say is sent to RationMart until you say “Mira”.
+          {word("account.offUnlessYouSwitchIt")}
         </Typography>
-        <Typography variant="caption" tone="muted">On some phones you may hear a short sound each time listening restarts.</Typography>
+        <Typography variant="caption" tone="muted">{word("account.onSomePhonesYou")}</Typography>
       </View>
 
       <View style={styles.card}>
-        <Typography variant="heading">Your privacy</Typography>
+        <Typography variant="heading">{word("common.yourPrivacy")}</Typography>
         <Typography variant="caption" tone="muted">
-          Your phone turns your speech into text, on the phone itself where it can, or with its own speech service (Google or Apple). RationMart&apos;s AI then reads the words to find items; leave out phone numbers and addresses. Photos are read and not kept. The conversation stays on this phone. You decide what goes in your cart.
+          {word("account.yourPhoneTurnsYour")}
         </Typography>
       </View>
       <LanguagePicker visible={picker} value={lang} followsPhone={followsPhone} onChoose={setLang} onClose={() => setPicker(false)} />

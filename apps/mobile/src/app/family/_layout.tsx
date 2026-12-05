@@ -2,6 +2,7 @@ import { Stack } from "expo-router";
 
 import { useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
+import { word } from "@ration/shared/src/words";
 
 /**
  * The family cart (0122; m-account build). An invite link (/family/join?code=...) opens for anyone,
@@ -21,9 +22,9 @@ export default function FamilyLayout() {
         contentStyle: { backgroundColor: c.page },
       }}
     >
-      <Stack.Screen name="join" options={{ title: "Join the family cart" }} />
+      <Stack.Screen name="join" options={{ title: word("family.joinTheFamilyCart") }} />
       <Stack.Protected guard={signedIn}>
-        <Stack.Screen name="index" options={{ title: "Family cart" }} />
+        <Stack.Screen name="index" options={{ title: word("common.familyCart") }} />
       </Stack.Protected>
     </Stack>
   );

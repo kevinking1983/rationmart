@@ -34,6 +34,7 @@ import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
 import { usePendingPhoto } from "@/stores/pendingPhoto";
+import { word } from "@ration/shared/src/words";
 
 const MAX_PHOTOS = 5;
 /** The steps after sending move on their own: look again this often while the screen is open. */
@@ -241,7 +242,7 @@ export default function PhotoOrderScreen() {
   if (sectionStatus && !sectionStatus.is_enabled && !requestId) {
     return (
       <Screen padded={false} edges={["top", "bottom"]}>
-        <SmartHeader title="Your handwritten list" />
+        <SmartHeader title={word("photoOrder.yourHandwrittenList")} />
         <SectionClosed status={sectionStatus} />
       </Screen>
     );
@@ -249,13 +250,13 @@ export default function PhotoOrderScreen() {
   if (!store && !requestId) {
     return (
       <Screen padded={false} edges={["top", "bottom"]}>
-        <SmartHeader title="Your handwritten list" />
+        <SmartHeader title={word("photoOrder.yourHandwrittenList")} />
         <View style={s.gate}>
           <Ionicons name={b2b ? "storefront-outline" : "location-outline"} size={48} color={c.mintInk} />
           <Typography tone="muted" center>
-            {b2b ? "Choose a wholesale shop on the home screen first, then send it your list." : "We need a delivery location that RationMart serves before you can send your list."}
+            {b2b ? word("photoOrder.chooseAWholesaleShop") : word("photoOrder.weNeedADelivery")}
           </Typography>
-          <Button title={b2b ? "Choose a shop" : "Change location"} onPress={() => (b2b ? router.dismissTo("/(tabs)") : router.push("/location"))} />
+          <Button title={b2b ? word("common.chooseAShop") : word("common.changeLocation")} onPress={() => (b2b ? router.dismissTo("/(tabs)") : router.push("/location"))} />
         </View>
       </Screen>
     );
@@ -268,16 +269,16 @@ export default function PhotoOrderScreen() {
   if (requestId && request && request.step !== "choose") {
     return (
       <Screen padded={false} edges={["top"]}>
-        <SmartHeader title="Your handwritten list" />
+        <SmartHeader title={word("photoOrder.yourHandwrittenList")} />
         <ScrollView contentContainerStyle={{ paddingBottom: 24 + insets.bottom }}>
           <View style={s.scroll}>
             <PhotoProgress request={request} storeName={storeName} onChanged={() => void mine.refetch()} />
             {request.status === "pending" ? (
-              <Button title="Cancel this list" variant="ghost" size="sm" loading={discard.isPending} onPress={() =>
-                Alert.alert("Cancel this list?", "The store stops working on it.", [{ text: "Keep it", style: "cancel" }, { text: "Cancel list", style: "destructive", onPress: () => discard.mutate() }])} />
+              <Button title={word("photoOrder.cancelThisList")} variant="ghost" size="sm" loading={discard.isPending} onPress={() =>
+                Alert.alert(word("photoOrder.cancelThisList2"), word("photoOrder.theStoreStopsWorking"), [{ text: word("common.keepIt"), style: "cancel" }, { text: word("photoOrder.cancelList"), style: "destructive", onPress: () => discard.mutate() }])} />
             ) : null}
           </View>
-          <Closing title="However you like to shop, we're listening." />
+          <Closing title={word("common.howeverYouLikeTo")} />
         </ScrollView>
       </Screen>
     );
@@ -290,39 +291,39 @@ export default function PhotoOrderScreen() {
     const error = sendDraft.error ? describePhotoCallError(sendDraft.error) : addFixed.error ? (addFixed.error as Error).message : discard.error ? describePhotoCallError(discard.error) : null;
     return (
       <Screen padded={false} edges={["top"]} keyboard>
-        <SmartHeader title="Your handwritten list" />
+        <SmartHeader title={word("photoOrder.yourHandwrittenList")} />
         <ScrollView contentContainerStyle={{ paddingBottom: 24 + insets.bottom }} keyboardShouldPersistTaps="handled">
           <View style={s.scroll}>
             <Card style={[s.featured, { gap: 12 }]}>
               <View style={s.eyebrowRow}>
-                <Text style={s.eyebrow}>YOUR HANDWRITTEN LIST</Text>
-                {guessed ? <AiBadge report={{ feature: "photo_reading", asked: "(a photo of a list)", recommendationId: readings?.ids.find((x): x is string => !!x) ?? null,
+                <Text style={s.eyebrow}>{word("common.yourHandwrittenList")}</Text>
+                {guessed ? <AiBadge report={{ feature: "photo_reading", asked: word("photoOrder.aPhotoOfA"), recommendationId: readings?.ids.find((x): x is string => !!x) ?? null,
                   answer: () => work.map((l) => `${l.n}. ${l.written || "(not read)"} → ${l.candidates.find((x) => x.product_id === l.productId)?.name ?? "no guess"}`).join("\n") }} /> : null}
               </View>
               {guessed ? (
                 <ListGuesses lines={work} photoUri={firstUri} />
               ) : (
                 <View style={{ gap: 4 }}>
-                  <Typography variant="heading" weight="heavy">Your list is ready to send</Typography>
-                  <Typography variant="label" tone="muted">{readError ?? "Our store team reads every list by eye."}</Typography>
+                  <Typography variant="heading" weight="heavy">{word("photoOrder.yourListIsReady")}</Typography>
+                  <Typography variant="label" tone="muted">{readError ?? word("photoOrder.ourStoreTeamReads")}</Typography>
                 </View>
               )}
               <View style={s.calm}>
-                <Typography variant="label"><Typography variant="label" weight="heavy">Not sure? No problem. </Typography>Our store team will read your list and call you to confirm before packing.</Typography>
+                <Typography variant="label"><Typography variant="label" weight="heavy">{word("photoOrder.notSureNoProblem2")}</Typography>{word("common.ourStoreTeamWill")}</Typography>
               </View>
-              <Button title="Send to my store" size="lg" fullWidth loading={sendDraft.isPending} onPress={() => sendDraft.mutate()} />
+              <Button title={word("photoOrder.sendToMyStore")} size="lg" fullWidth loading={sendDraft.isPending} onPress={() => sendDraft.mutate()} />
               {error ? <Typography variant="caption" tone="danger" accessibilityLiveRegion="polite">{error}</Typography> : null}
               {guessed ? (
                 <>
-                  <Typography variant="label" weight="heavy" style={{ marginTop: 4 }}>Or fix it yourself and add to cart</Typography>
+                  <Typography variant="label" weight="heavy" style={{ marginTop: 4 }}>{word("photoOrder.orFixItYourself")}</Typography>
                   <View style={s.tiles}>
                     <Pressable onPress={() => setFixMode(fixMode === "chat" ? null : "chat")} style={[s.tile, fixMode === "chat" && s.tileOn]} accessibilityRole="button" accessibilityState={{ selected: fixMode === "chat" }}>
-                      <View style={s.tileHead}><Ionicons name="chatbubble-ellipses-outline" size={18} color={c.primaryInk} /><Text style={s.tileTitle}>Fix with AI chat</Text></View>
-                      <Text style={s.tileLine}>Just tell it: “the last one is ajwain, not agarbatti”</Text>
+                      <View style={s.tileHead}><Ionicons name="chatbubble-ellipses-outline" size={18} color={c.primaryInk} /><Text style={s.tileTitle}>{word("photoOrder.fixWithAiChat")}</Text></View>
+                      <Text style={s.tileLine}>{word("photoOrder.justTellItThe")}</Text>
                     </Pressable>
                     <Pressable onPress={() => setFixMode(fixMode === "hand" ? null : "hand")} style={[s.tile, fixMode === "hand" && s.tileOn]} accessibilityRole="button" accessibilityState={{ selected: fixMode === "hand" }}>
-                      <View style={s.tileHead}><Ionicons name="create-outline" size={18} color={c.primaryInk} /><Text style={s.tileTitle}>Fix by yourself</Text></View>
-                      <Text style={s.tileLine}>Change any item, size or quantity; remove what you don&apos;t need</Text>
+                      <View style={s.tileHead}><Ionicons name="create-outline" size={18} color={c.primaryInk} /><Text style={s.tileTitle}>{word("photoOrder.fixByYourself")}</Text></View>
+                      <Text style={s.tileLine}>{word("photoOrder.changeAnyItemSize")}</Text>
                     </Pressable>
                   </View>
                   {fixMode === "chat" && store ? (
@@ -336,9 +337,9 @@ export default function PhotoOrderScreen() {
                 </>
               ) : null}
             </Card>
-            <Button title="Discard this list" variant="ghost" size="sm" loading={discard.isPending} onPress={() => discard.mutate()} />
+            <Button title={word("photoOrder.discardThisList")} variant="ghost" size="sm" loading={discard.isPending} onPress={() => discard.mutate()} />
           </View>
-          <Closing title="However you like to shop, we're listening." />
+          <Closing title={word("common.howeverYouLikeTo")} />
         </ScrollView>
       </Screen>
     );
@@ -347,14 +348,14 @@ export default function PhotoOrderScreen() {
   if (requestId && !request) {
     return (
       <Screen padded={false} edges={["top"]}>
-        <SmartHeader title="Your handwritten list" />
+        <SmartHeader title={word("photoOrder.yourHandwrittenList")} />
         <View style={s.gate}>
           {mine.isError ? (
             <>
               <Typography tone="muted" center>{describePhotoCallError(mine.error)}</Typography>
-              <Button title="Try again" onPress={() => void mine.refetch()} />
+              <Button title={word("common.tryAgain")} onPress={() => void mine.refetch()} />
             </>
-          ) : <Typography tone="muted" center>Opening your list…</Typography>}
+          ) : <Typography tone="muted" center>{word("photoOrder.openingYourList")}</Typography>}
         </View>
       </Screen>
     );
@@ -365,33 +366,33 @@ export default function PhotoOrderScreen() {
   const startError = readList.error ?? sendNow.error;
   return (
     <Screen padded={false} edges={["top"]} keyboard>
-      <SmartHeader title="Your handwritten list" />
+      <SmartHeader title={word("photoOrder.yourHandwrittenList")} />
       <ScrollView contentContainerStyle={{ paddingBottom: 170 + insets.bottom }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         <View style={s.scroll}>
           <Card tone="cream" style={{ gap: 6 }}>
             <View style={s.eyebrowRow}>
-              <Text style={s.eyebrow}>YOUR HANDWRITTEN LIST</Text>
+              <Text style={s.eyebrow}>{word("common.yourHandwrittenList")}</Text>
               {readingOn ? <AiBadge /> : null}
             </View>
-            <Typography variant="heading" weight="heavy">Got a handwritten list? Just snap it.</Typography>
+            <Typography variant="heading" weight="heavy">{word("common.gotAHandwrittenList")}</Typography>
             <Typography variant="label" tone="muted">
               {readingOn
-                ? `We take a gentle first look so you can check it, then ${storeName} reads it and calls you to confirm before packing.`
-                : `${storeName} reads your list and calls you to confirm before packing. You check the bill and accept it before anything is final.`}
+                ? word("photoOrder.weTakeAGentleFirst", { storeName })
+                : word("photoOrder.readsYourListAnd", { storeName })}
             </Typography>
           </Card>
 
           {sectionStatus && !sectionStatus.has_access ? <InviteOnlyNotice status={sectionStatus} /> : null}
-          {needsBusiness && business.isSuccess ? <BusinessProfileCard footer="B2B orders need your business name. Save it once and it is used for every B2B order." /> : null}
+          {needsBusiness && business.isSuccess ? <BusinessProfileCard footer={word("photoOrder.b2bOrdersNeedYourBusiness")} /> : null}
 
-          <Text style={s.heading}>Photos (up to {MAX_PHOTOS})</Text>
+          <Text style={s.heading}>{word("photoOrder.photosUpTo")}{MAX_PHOTOS})</Text>
           {photos.length ? (
             <View style={s.thumbs}>
               {photos.map((p, i) => (
                 <View key={p.uri}>
-                  <Image source={{ uri: p.uri }} cachePolicy="memory" style={s.thumb} contentFit="cover" accessibilityLabel={`List photo ${i + 1}`} />
+                  <Image source={{ uri: p.uri }} cachePolicy="memory" style={s.thumb} contentFit="cover" accessibilityLabel={word("photoOrder.listPhoto", { value: i + 1 })} />
                   {/* Inside the thumbnail: Android ignores taps outside a parent's bounds. */}
-                  <Pressable onPress={() => setPhotos(photos.filter((_, j) => j !== i))} hitSlop={8} style={s.remove} accessibilityRole="button" accessibilityLabel={`Remove photo ${i + 1}`}>
+                  <Pressable onPress={() => setPhotos(photos.filter((_, j) => j !== i))} hitSlop={8} style={s.remove} accessibilityRole="button" accessibilityLabel={word("common.removePhoto", { value: i + 1 })}>
                     <Ionicons name="close" size={16} color={c.onPrimary} />
                   </Pressable>
                 </View>
@@ -399,14 +400,14 @@ export default function PhotoOrderScreen() {
             </View>
           ) : null}
           <View style={s.pickRow}>
-            <Button title="Take a photo" variant="secondary" left={<Ionicons name="camera-outline" size={18} color={c.primaryInk} />} disabled={photos.length >= MAX_PHOTOS} onPress={() => void pick("camera")} style={{ flex: 1 }} />
-            <Button title="From gallery" variant="secondary" left={<Ionicons name="images-outline" size={18} color={c.primaryInk} />} disabled={photos.length >= MAX_PHOTOS} onPress={() => void pick("library")} style={{ flex: 1 }} />
+            <Button title={word("common.takeAPhoto")} variant="secondary" left={<Ionicons name="camera-outline" size={18} color={c.primaryInk} />} disabled={photos.length >= MAX_PHOTOS} onPress={() => void pick("camera")} style={{ flex: 1 }} />
+            <Button title={word("common.fromGallery")} variant="secondary" left={<Ionicons name="images-outline" size={18} color={c.primaryInk} />} disabled={photos.length >= MAX_PHOTOS} onPress={() => void pick("library")} style={{ flex: 1 }} />
           </View>
 
           {twoDay ? (
             <>
-              <Text style={s.heading}>Delivery slot</Text>
-              {slots.data && slots.data.length === 0 ? <Typography tone="muted">No slots are open right now. Please check again later.</Typography> : null}
+              <Text style={s.heading}>{word("common.deliverySlot")}</Text>
+              {slots.data && slots.data.length === 0 ? <Typography tone="muted">{word("common.noSlotsAreOpen")}</Typography> : null}
               <View style={s.options}>
                 {slots.data?.map((sl) => (
                   <OptionCard key={sl.slot_start} icon="calendar-outline" title={formatSlot(sl)} subtitle={slotLabel(sl)} selected={slot === sl.slot_start} disabled={sl.remaining < 1} onPress={() => setSlot(sl.slot_start)} />
@@ -415,26 +416,26 @@ export default function PhotoOrderScreen() {
             </>
           ) : null}
 
-          <Text style={s.heading}>Deliver to</Text>
+          <Text style={s.heading}>{word("photoOrder.deliverTo")}</Text>
           <OptionCard
             icon="location-outline"
-            title={location ? location.label : "Choose address"}
-            subtitle={addressId ? location?.line1 : "Save an address with your house or flat number"}
+            title={location ? location.label : word("common.chooseAddress")}
+            subtitle={addressId ? location?.line1 : word("photoOrder.saveAnAddressWith")}
             selected={!!addressId}
             onPress={() => router.push("/location")}
-            right={<Typography variant="label" weight="semibold" tone="primary">Change</Typography>}
+            right={<Typography variant="label" weight="semibold" tone="primary">{word("common.change")}</Typography>}
           />
-          {!addressId ? <Button title="Add house / flat details" variant="ghost" fullWidth onPress={() => router.push("/location/form")} /> : null}
+          {!addressId ? <Button title={word("photoOrder.addHouseFlatDetails")} variant="ghost" fullWidth onPress={() => router.push("/location/form")} /> : null}
 
-          <Text style={s.heading}>Payment</Text>
+          <Text style={s.heading}>{word("common.payment")}</Text>
           <View style={s.options}>
             {codOff && dues.data ? <Typography variant="label" tone="danger">{codBlockedText(dues.data)}</Typography> : null}
-            {codOff ? null : <OptionCard icon="cash-outline" title="Pay on delivery" subtitle="Cash or UPI when the order arrives" selected={pay === "cod"} onPress={() => setPay("cod")} />}
-            {onlineOk ? <OptionCard icon="phone-portrait-outline" title="Pay online when I accept the bill" subtitle="UPI first; cards and netbanking too" selected={pay === "upi"} onPress={() => setPay("upi")} /> : null}
+            {codOff ? null : <OptionCard icon="cash-outline" title={word("common.payOnDelivery")} subtitle={word("common.cashOrUpiWhen")} selected={pay === "cod"} onPress={() => setPay("cod")} />}
+            {onlineOk ? <OptionCard icon="phone-portrait-outline" title={word("photoOrder.payOnlineWhenI")} subtitle={word("common.upiFirstCardsAnd")} selected={pay === "upi"} onPress={() => setPay("upi")} /> : null}
           </View>
 
-          <Text style={s.heading}>Note</Text>
-          <TextField accessibilityLabel="Note for the store" placeholder="Anything we should know? (brands you prefer, substitutes)" value={note} onChangeText={setNote} maxLength={300} multiline />
+          <Text style={s.heading}>{word("photoOrder.note")}</Text>
+          <TextField accessibilityLabel={word("photoOrder.noteForTheStore")} placeholder={word("photoOrder.anythingWeShouldKnow")} value={note} onChangeText={setNote} maxLength={300} multiline />
         </View>
       </ScrollView>
 
@@ -442,23 +443,23 @@ export default function PhotoOrderScreen() {
         {startError ? (
           <Typography variant="caption" tone="danger" accessibilityLiveRegion="polite">{readList.error ? describeAiError(readList.error) : coerceOrderError(sendNow.error)}</Typography>
         ) : !photos.length ? (
-          <Typography variant="caption" tone="muted">Add a photo of your list to go on.</Typography>
+          <Typography variant="caption" tone="muted">{word("photoOrder.addAPhotoOf")}</Typography>
         ) : twoDay && !slot ? (
-          <Typography variant="caption" tone="muted">Choose a delivery slot.</Typography>
+          <Typography variant="caption" tone="muted">{word("common.chooseADeliverySlot")}</Typography>
         ) : readingOn ? (
-          <Typography variant="caption" tone="muted">Nothing goes to the store until you say so.</Typography>
+          <Typography variant="caption" tone="muted">{word("photoOrder.nothingGoesToThe")}</Typography>
         ) : null}
         <Button
-          title={readingOn ? "Check my list" : "Send to my store"}
+          title={readingOn ? word("photoOrder.checkMyList") : word("photoOrder.sendToMyStore")}
           size="lg"
           fullWidth
           loading={busy}
           disabled={!canStart && !!addressId}
           onPress={() => {
             if (!addressId) {
-              Alert.alert("Save your address", "We need a saved address with your house or flat number to deliver.", [
-                { text: "Cancel", style: "cancel" },
-                { text: "Add address", onPress: () => router.push("/location/form") },
+              Alert.alert(word("common.saveYourAddress"), word("common.weNeedASaved"), [
+                { text: word("common.cancel"), style: "cancel" },
+                { text: word("common.addAddress"), onPress: () => router.push("/location/form") },
               ]);
               return;
             }

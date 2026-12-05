@@ -12,6 +12,7 @@ import { formatIndianMobile } from "@/lib/phone";
 import { queryKeys } from "@/lib/query";
 import { makeStyles } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles(() =>
   StyleSheet.create({
@@ -38,44 +39,44 @@ export default function YourDataScreen() {
 
   return (
     <Screen padded={false} edges={["bottom"]}>
-      <Stack.Screen options={{ title: "Your data" }} />
+      <Stack.Screen options={{ title: word("account.yourData") }} />
       <ScrollView contentContainerStyle={s.scroll}>
         <Typography variant="caption" tone="muted" style={s.intro}>
-          This is everything RationMart keeps about you. Tap a part to see it, change it or delete it.
+          {word("account.thisIsEverythingRationmart")}
         </Typography>
-        <Group label="About you">
+        <Group label={word("account.aboutYou")}>
           <SettingRow
-            title="Your profile"
-            subtitle={[profile?.full_name, profile?.phone ? formatIndianMobile(profile.phone) : null, profile?.email].filter(Boolean).join(" · ") || "Your name, phone and email"}
+            title={word("account.yourProfile")}
+            subtitle={[profile?.full_name, profile?.phone ? formatIndianMobile(profile.phone) : null, profile?.email].filter(Boolean).join(" · ") || word("account.yourNamePhoneAnd")}
             onPress={() => router.push("/account/profile")}
           />
-          <SettingRow title="Your addresses" subtitle={n ? `${n} saved` : "None saved"} onPress={() => router.push("/account/addresses")} />
-          <SettingRow title="What RationMart remembers" subtitle="Your choices, searches and views" onPress={() => router.push("/account/memory")} />
+          <SettingRow title={word("common.yourAddresses")} subtitle={n ? word("account.saved2", { n }) : word("account.noneSaved")} onPress={() => router.push("/account/addresses")} />
+          <SettingRow title={word("common.whatRationmartRemembers")} subtitle={word("account.yourChoicesSearchesAnd")} onPress={() => router.push("/account/memory")} />
           {fam?.household || fam?.lines_added.length ? (
             <SettingRow
-              title="Family cart"
-              subtitle={fam.household ? `You're ${fam.household.role === "payer" ? "the one who pays" : "a member"}; ${fam.lines_added.length} ${fam.lines_added.length === 1 ? "item" : "items"} you added` : `${fam.lines_added.length} items you added`}
+              title={word("common.familyCart")}
+              subtitle={fam.household ? word("account.youReYouAdded", { value: fam.household.role === "payer" ? word("account.theOneWhoPays") : word("account.aMember"), length: fam.lines_added.length, value2: fam.lines_added.length === 1 ? word("common.item3") : word("common.items2") }) : word("account.itemsYouAdded", { length: fam.lines_added.length })}
               onPress={() => router.push("/family")}
             />
           ) : null}
         </Group>
-        <Group label="Kept as the law requires">
-          <SettingRow title="Orders and bills" subtitle="Kept for tax records, even after you delete your account" onPress={() => router.navigate("/(tabs)/orders")} />
-          <SettingRow title={walletOn ? "Wallet and refunds" : "Refunds"} subtitle="Every rupee in and out" onPress={() => router.push("/account/wallet")} />
-          <SettingRow title="Help requests" subtitle="Your chats with us" onPress={() => router.push("/account/support")} />
+        <Group label={word("account.keptAsTheLaw")}>
+          <SettingRow title={word("account.ordersAndBills")} subtitle={word("account.keptForTaxRecords")} onPress={() => router.navigate("/(tabs)/orders")} />
+          <SettingRow title={walletOn ? word("account.walletAndRefunds") : word("common.refunds")} subtitle={word("account.everyRupeeInAnd")} onPress={() => router.push("/account/wallet")} />
+          <SettingRow title={word("account.helpRequests")} subtitle={word("account.yourChatsWithUs")} onPress={() => router.push("/account/support")} />
         </Group>
         {deletion.data?.can_delete ? (
-          <Group label="Delete">
+          <Group label={word("common.delete")}>
             <SettingRow
-              title={deletion.data.waiting ? "Your account is being deleted" : "Delete my account"}
-              subtitle={deletion.data.waiting ? "Changed your mind? Keep it from here" : "Your personal data goes; bills stay as the law requires"}
+              title={deletion.data.waiting ? word("account.yourAccountIsBeing") : word("account.deleteMyAccount")}
+              subtitle={deletion.data.waiting ? word("account.changedYourMindKeepIt") : word("account.yourPersonalDataGoes")}
               danger={!deletion.data.waiting}
               onPress={() => router.push("/account/delete")}
             />
           </Group>
         ) : null}
         <Typography variant="small" tone="muted" style={s.note}>
-          Questions about your data? Write to our grievance officer from Terms, privacy and grievance officer.
+          {word("account.questionsAboutYourData")}
         </Typography>
       </ScrollView>
     </Screen>

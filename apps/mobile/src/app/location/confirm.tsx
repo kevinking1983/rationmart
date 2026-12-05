@@ -15,6 +15,7 @@ import { maps, type GeoPoint } from "@/lib/maps";
 import { useCloseLocation } from "@/lib/nav";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 /**
  * Shown after a GPS fix, a search result or "Pick on the map": the user drags the map (or taps a
@@ -73,8 +74,8 @@ export default function ConfirmLocationScreen() {
         ) : (
           <View style={styles.noMap}>
             <Ionicons name="map-outline" size={44} color={c.muted} />
-            <Typography variant="label" weight="semibold" center>The map could not load on this phone</Typography>
-            <Typography variant="caption" tone="muted" center>The address below is where we will deliver. Search again to pick another place.</Typography>
+            <Typography variant="label" weight="semibold" center>{word("location.theMapCouldNot")}</Typography>
+            <Typography variant="caption" tone="muted" center>{word("location.theAddressBelowIs")}</Typography>
           </View>
         )}
         <Pressable
@@ -82,7 +83,7 @@ export default function ConfirmLocationScreen() {
           style={[styles.back, { top: insets.top + spacing.sm }]}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel="Back to search"
+          accessibilityLabel={word("location.backToSearch")}
         >
           <Ionicons name="arrow-back" size={22} color={c.ink} />
         </Pressable>
@@ -90,7 +91,7 @@ export default function ConfirmLocationScreen() {
 
       <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
         {pinMapAvailable ? (
-          <Typography variant="caption" tone="muted" center>Drag the map or tap a spot to put the pin on your door</Typography>
+          <Typography variant="caption" tone="muted" center>{word("location.dragTheMapOr")}</Typography>
         ) : null}
         <View style={styles.address}>
           <Ionicons name="location" size={22} color={c.primaryInk} />
@@ -106,34 +107,34 @@ export default function ConfirmLocationScreen() {
           accessibilityLiveRegion="polite"
         >
           {checking ? (
-            <Typography variant="label" tone="muted">Checking if we deliver here…</Typography>
+            <Typography variant="label" tone="muted">{word("location.checkingIfWeDeliver")}</Typography>
           ) : failed ? (
             <View style={styles.statusRow}>
               <View style={{ flex: 1 }}>
-                <Typography variant="label" weight="semibold" tone="danger">Could not check this location</Typography>
-                <Typography variant="caption" tone="muted">{error ?? "Check your internet connection and try again."}</Typography>
+                <Typography variant="label" weight="semibold" tone="danger">{word("location.couldNotCheckThis")}</Typography>
+                <Typography variant="caption" tone="muted">{error ?? word("common.checkYourInternetConnection")}</Typography>
               </View>
-              <Button title="Retry" size="sm" variant="secondary" onPress={() => void refreshStore()} />
+              <Button title={word("common.retry")} size="sm" variant="secondary" onPress={() => void refreshStore()} />
             </View>
           ) : serviceable && soon ? (
             // Honest while Opening soon (waitlist build): the owner and the reviewers reach a store early.
             <>
               <Typography variant="label" weight="semibold" tone="success">{openingSoonLine({ city: soonCity })}</Typography>
-              <Typography variant="caption" tone="muted">You can try ordering here before we open.</Typography>
+              <Typography variant="caption" tone="muted">{word("location.youCanTryOrderingHere")}</Typography>
             </>
           ) : serviceable ? (
             <>
-              <Typography variant="label" weight="semibold" tone="success">We deliver here</Typography>
+              <Typography variant="label" weight="semibold" tone="success">{word("location.weDeliverHere")}</Typography>
               <Typography variant="caption" tone="muted">
-                {quick ? `10-minute delivery from ${quick.name}` : "10-minute delivery is not here yet"}{stores.two_day ? " · 2-day delivery" : ""}
+                {quick ? word("location.n10MinuteDeliveryFrom", { name: quick.name }) : word("location.n10MinuteDeliveryIs")}{stores.two_day ? word("location.n2DayDelivery") : ""}
               </Typography>
             </>
           ) : soon ? (
             <OpeningSoonNotice boxed={false} at={{ lat: location.lat, lng: location.lng, label: location.label, pincode: location.pincode }} />
           ) : (
             <>
-              <Typography variant="label" weight="semibold" tone="danger">Not serviceable yet</Typography>
-              <Typography variant="caption" tone="muted">We are not delivering here right now. Move the pin or search for another address.</Typography>
+              <Typography variant="label" weight="semibold" tone="danger">{word("location.notServiceableYet")}</Typography>
+              <Typography variant="caption" tone="muted">{word("location.weAreNotDelivering")}</Typography>
               <AreaWaitlist at={{ lat: location.lat, lng: location.lng, label: location.label, pincode: location.pincode }} />
             </>
           )}
@@ -141,22 +142,22 @@ export default function ConfirmLocationScreen() {
 
         {forFamily && signedIn ? (
           // Adding the family's address (Account > Addresses): saving it is the point; delivering there comes after.
-          <Button title="Save their address" variant="accent" size="lg" fullWidth disabled={!serviceable}
+          <Button title={word("location.saveTheirAddress")} variant="accent" size="lg" fullWidth disabled={!serviceable}
             onPress={() => router.push({ pathname: "/location/form", params: { kind: "family" } })}
-            accessibilityHint="Add their house or flat details and who lives there" />
+            accessibilityHint={word("location.addTheirHouseOr")} />
         ) : (
-          <Button title="Deliver here" variant="accent" size="lg" fullWidth disabled={!serviceable} onPress={close} />
+          <Button title={word("location.deliverHere")} variant="accent" size="lg" fullWidth disabled={!serviceable} onPress={close} />
         )}
         <View style={styles.row}>
           {signedIn && !forFamily ? <Button
-            title="Save address"
+            title={word("location.saveAddress")}
             variant="secondary"
             disabled={!serviceable}
             onPress={() => router.push("/location/form")}
-            accessibilityHint="Add your house or flat details and save this address"
+            accessibilityHint={word("location.addYourHouseOr")}
             style={{ flex: 1 }}
           /> : null}
-          <Button title="Search again" variant="secondary" onPress={() => router.back()} style={{ flex: 1 }} />
+          <Button title={word("location.searchAgain")} variant="secondary" onPress={() => router.back()} style={{ flex: 1 }} />
         </View>
       </View>
     </View>

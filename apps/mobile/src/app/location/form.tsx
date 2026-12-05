@@ -15,18 +15,19 @@ import { normaliseIndianMobile } from "@/lib/phone";
 import { queryKeys } from "@/lib/query";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 const LABELS: { value: AddressLabel; title: string }[] = [
-  { value: "home", title: "Home" },
-  { value: "work", title: "Work" },
-  { value: "other", title: "Other" },
+  { value: "home", title: word("common.home") },
+  { value: "work", title: word("location.work") },
+  { value: "other", title: word("common.other") },
 ];
 
 // Who the address is for (0120): yours, your family's ("Amma & Nanna"), or someone you send to.
 const KINDS: { value: AddressKind; title: string }[] = [
-  { value: "mine", title: "Me" },
-  { value: "family", title: "My family" },
-  { value: "someone_else", title: "Someone else" },
+  { value: "mine", title: word("location.me") },
+  { value: "family", title: word("location.myFamily") },
+  { value: "someone_else", title: word("common.someoneElse") },
 ];
 
 /** Create (from the current resolved location) or edit (by id) a saved address. */
@@ -54,8 +55,8 @@ export default function AddressFormScreen() {
           <ActivityIndicator color={c.primaryInk} style={{ marginTop: spacing.xxl }} />
         ) : (
           <View style={{ gap: spacing.md, marginTop: spacing.xxl, alignItems: "center" }}>
-            <Typography tone="muted" center>{existing.isError ? "Could not load this address." : "Address not found."}</Typography>
-            {existing.isError ? <Button title="Try again" size="sm" variant="secondary" onPress={() => void existing.refetch()} /> : null}
+            <Typography tone="muted" center>{existing.isError ? word("location.couldNotLoadThis") : word("location.addressNotFound")}</Typography>
+            {existing.isError ? <Button title={word("common.tryAgain")} size="sm" variant="secondary" onPress={() => void existing.refetch()} /> : null}
           </View>
         )}
       </Screen>
@@ -92,7 +93,7 @@ function BackRow() {
   const styles = useStyles();
   const { colors: c } = useTheme();
   return (
-    <Pressable onPress={() => goBack("/location")} hitSlop={12} style={styles.back} accessibilityRole="button" accessibilityLabel="Back">
+    <Pressable onPress={() => goBack("/location")} hitSlop={12} style={styles.back} accessibilityRole="button" accessibilityLabel={word("common.back")}>
       <Ionicons name="arrow-back" size={24} color={c.ink} />
     </Pressable>
   );
@@ -119,7 +120,7 @@ function AddressForm({ id, userId, initial }: { id?: string; userId: string; ini
       await selectSavedAddress(saved);
       close();
     },
-    onError: (e) => setError(e instanceof Error ? e.message : "Could not save address"),
+    onError: (e) => setError(e instanceof Error ? e.message : word("location.couldNotSaveAddress")),
   });
 
   const remove = useMutation({
@@ -128,25 +129,25 @@ function AddressForm({ id, userId, initial }: { id?: string; userId: string; ini
       await qc.invalidateQueries({ queryKey: queryKeys.addresses(userId) });
       goBack("/location");
     },
-    onError: (e) => setError(e instanceof Error ? e.message : "Could not delete address"),
+    onError: (e) => setError(e instanceof Error ? e.message : word("location.couldNotDeleteAddress")),
   });
   const confirmRemove = () =>
-    Alert.alert("Delete this address?", "You can add it again later.", [
-      { text: "Keep", style: "cancel" },
-      { text: "Delete", style: "destructive", onPress: () => remove.mutate() },
+    Alert.alert(word("location.deleteThisAddress"), word("location.youCanAddIt"), [
+      { text: word("location.keep"), style: "cancel" },
+      { text: word("common.delete"), style: "destructive", onPress: () => remove.mutate() },
     ]);
 
   const submit = () => {
-    if (!form.line1.trim()) return setError("Enter your house, flat or building");
+    if (!form.line1.trim()) return setError(word("location.enterYourHouseFlat"));
     // heavy build: the floor (and the lift above the ground floor); an address saved before asks now.
     const floorError = floorFormError(form.floor, form.lift);
     if (floorError) return setError(floorError);
-    if (!/^[1-9][0-9]{5}$/.test(form.pincode)) return setError("Enter a valid 6-digit pincode");
-    if (!form.lat || !form.lng) return setError("Choose the location on the previous screen first (use your current location or search).");
+    if (!/^[1-9][0-9]{5}$/.test(form.pincode)) return setError(word("location.enterAValid6"));
+    if (!form.lat || !form.lng) return setError(word("location.chooseTheLocationOn"));
     if (others) {
       // The delivery partner hands it to them and calls them first, so both are needed.
-      if (!form.recipient_name?.trim()) return setError("Enter the name of who receives it");
-      if (!normaliseIndianMobile(form.recipient_phone ?? "")) return setError("Enter their 10-digit mobile number");
+      if (!form.recipient_name?.trim()) return setError(word("location.enterTheNameOf"));
+      if (!normaliseIndianMobile(form.recipient_phone ?? "")) return setError(word("location.enterTheir10Digit"));
     }
     setError(null);
     save.mutate();
@@ -167,11 +168,11 @@ function AddressForm({ id, userId, initial }: { id?: string; userId: string; ini
   return (
     <Screen scroll keyboard edges={["top", "bottom"]}>
       <BackRow />
-      <Typography variant="title" accessibilityRole="header">{id ? "Edit address" : kindNow === "family" ? "Your family's address" : "Save address"}</Typography>
+      <Typography variant="title" accessibilityRole="header">{id ? word("location.editAddress") : kindNow === "family" ? word("location.yourFamilySAddress") : word("location.saveAddress")}</Typography>
       <Typography tone="muted" style={{ marginBottom: spacing.lg }}>{form.line2 || location?.line1}</Typography>
 
       <View style={styles.fields}>
-        <TextField label="House / Flat / Building" value={form.line1} onChangeText={(v) => set("line1", v)} autoFocus={!id} />
+        <TextField label={word("common.houseFlatBuilding")} value={form.line1} onChangeText={(v) => set("line1", v)} autoFocus={!id} />
         {/* heavy build (mockup Address-App): the floor and the lift, after House / Flat / Building. */}
         <FloorLift
           floor={form.floor ?? null}
@@ -179,34 +180,34 @@ function AddressForm({ id, userId, initial }: { id?: string; userId: string; ini
           onFloor={(n) => setForm((f) => ({ ...f, floor: n, lift: n === 0 ? null : f.lift ?? null }))}
           onLift={(v) => set("lift", v)}
         />
-        <TextField label="Area / Street" value={form.line2 ?? ""} onChangeText={(v) => set("line2", v)} />
-        <TextField label="Landmark (optional)" value={form.landmark ?? ""} onChangeText={(v) => set("landmark", v)} />
+        <TextField label={word("location.areaStreet")} value={form.line2 ?? ""} onChangeText={(v) => set("line2", v)} />
+        <TextField label={word("common.landmarkOptional")} value={form.landmark ?? ""} onChangeText={(v) => set("landmark", v)} />
         <View style={styles.inline}>
-          <View style={{ flex: 1 }}><TextField label="City" value={form.city} onChangeText={(v) => set("city", v)} /></View>
-          <View style={{ width: 130 }}><TextField label="Pincode" value={form.pincode} keyboardType="number-pad" maxLength={6} onChangeText={(v) => set("pincode", v.replace(/\D/g, ""))} /></View>
+          <View style={{ flex: 1 }}><TextField label={word("common.city")} value={form.city} onChangeText={(v) => set("city", v)} /></View>
+          <View style={{ width: 130 }}><TextField label={word("common.pincode")} value={form.pincode} keyboardType="number-pad" maxLength={6} onChangeText={(v) => set("pincode", v.replace(/\D/g, ""))} /></View>
         </View>
-        <Typography variant="label" weight="bold">Who is this address for?</Typography>
+        <Typography variant="label" weight="bold">{word("location.whoIsThisAddress")}</Typography>
         <View style={styles.chips}>
-          {KINDS.map((k) => <Chip key={k.value} label={k.title} selected={kindNow === k.value} onPress={() => setKind(k.value)} accessibilityLabel={`For ${k.title}`} />)}
+          {KINDS.map((k) => <Chip key={k.value} label={k.title} selected={kindNow === k.value} onPress={() => setKind(k.value)} accessibilityLabel={word("location.for", { title: k.title })} />)}
         </View>
         {kindNow === "family" ? (
-          <TextField label="Who lives here" placeholder="For example: Amma & Nanna" value={form.for_name ?? ""} onChangeText={(v) => set("for_name", v)} maxLength={60} hint="Shown when you choose who an order is for" />
+          <TextField label={word("location.whoLivesHere")} placeholder={word("location.forExampleAmmaNanna")} value={form.for_name ?? ""} onChangeText={(v) => set("for_name", v)} maxLength={60} hint={word("location.shownWhenYouChoose")} />
         ) : null}
-        <TextField label={others ? "Who receives it" : "Receiver name"} value={form.recipient_name ?? ""} onChangeText={(v) => set("recipient_name", v)} autoCapitalize="words" maxLength={80} />
+        <TextField label={others ? word("common.whoReceivesIt") : word("location.receiverName")} value={form.recipient_name ?? ""} onChangeText={(v) => set("recipient_name", v)} autoCapitalize="words" maxLength={80} />
         <TextField
-          label={others ? "Their mobile number" : "Receiver phone"}
+          label={others ? word("location.theirMobileNumber") : word("location.receiverPhone")}
           value={form.recipient_phone ?? ""}
           keyboardType="phone-pad"
           maxLength={14}
           onChangeText={(v) => set("recipient_phone", v)}
-          hint={others ? "The delivery partner calls them, and sees the number only while the order is on its way" : undefined}
+          hint={others ? word("location.theDeliveryPartnerCalls") : undefined}
         />
 
         {others ? null : (
           <>
-            <Typography variant="label" weight="bold">Save as</Typography>
+            <Typography variant="label" weight="bold">{word("location.saveAs")}</Typography>
             <View style={styles.chips}>
-              {LABELS.map((l) => <Chip key={l.value} label={l.title} selected={form.label === l.value} onPress={() => set("label", l.value)} accessibilityLabel={`Save as ${l.title}`} />)}
+              {LABELS.map((l) => <Chip key={l.value} label={l.title} selected={form.label === l.value} onPress={() => set("label", l.value)} accessibilityLabel={word("location.saveAs2", { title: l.title })} />)}
             </View>
 
             <Pressable
@@ -218,7 +219,7 @@ function AddressForm({ id, userId, initial }: { id?: string; userId: string; ini
               <View style={[styles.box, form.is_default && styles.boxActive]}>
                 {form.is_default ? <Ionicons name="checkmark" size={14} color={c.onPrimary} /> : null}
               </View>
-              <Typography>Make this my default address</Typography>
+              <Typography>{word("location.makeThisMyDefault")}</Typography>
             </Pressable>
           </>
         )}
@@ -226,8 +227,8 @@ function AddressForm({ id, userId, initial }: { id?: string; userId: string; ini
 
       {error ? <Typography variant="label" tone="danger" style={{ marginTop: spacing.md }} accessibilityLiveRegion="polite">{error}</Typography> : null}
 
-      <Button title={id ? "Save changes" : others ? "Save and deliver to them" : "Save and deliver here"} variant="accent" size="lg" fullWidth loading={save.isPending} onPress={submit} style={{ marginTop: spacing.xl }} />
-      {id ? <Button title="Delete address" variant="ghost" fullWidth loading={remove.isPending} onPress={confirmRemove} style={{ marginTop: spacing.sm }} /> : null}
+      <Button title={id ? word("location.saveChanges") : others ? word("location.saveAndDeliverTo") : word("location.saveAndDeliverHere")} variant="accent" size="lg" fullWidth loading={save.isPending} onPress={submit} style={{ marginTop: spacing.xl }} />
+      {id ? <Button title={word("location.deleteAddress")} variant="ghost" fullWidth loading={remove.isPending} onPress={confirmRemove} style={{ marginTop: spacing.sm }} /> : null}
     </Screen>
   );
 }

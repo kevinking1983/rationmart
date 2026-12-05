@@ -30,6 +30,7 @@ import { BrandsRow } from "@/components/home/ShopRows";
 import { Button, Grid, Screen } from "@/components/ui";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -81,25 +82,25 @@ export default function HomeRowScreen() {
         ? profile.bulk_title
         : kind === "popular"
           ? areaTitle(place?.title, area)
-          : (place?.title ?? "Home"));
+          : (place?.title ?? word("common.home")));
   const subtitle = business && kind === "popular" ? businessPopularLine(place?.subtitle, profile?.noun) : place?.subtitle;
 
   return (
     <Screen padded={false}>
       <ScreenTitle title={title.replace(/\.$/, "")} sub={subtitle ?? undefined} />
       {store.isLoading ? (
-        <ActivityIndicator color={c.primaryInk} style={{ marginTop: 48 }} accessibilityLabel="Loading" />
+        <ActivityIndicator color={c.primaryInk} style={{ marginTop: 48 }} accessibilityLabel={word("common.loading")} />
       ) : !place || !items.length ? (
         <View style={s.empty}>
-          <Text style={s.emptyBody}>Nothing here right now. The shelves change through the day.</Text>
-          <Button title="Back to Home" onPress={() => router.navigate("/(tabs)")} />
+          <Text style={s.emptyBody}>{word("row.nothingHereRightNow")}</Text>
+          <Button title={word("row.backToHome")} onPress={() => router.navigate("/(tabs)")} />
         </View>
       ) : (
         <ScrollView contentContainerStyle={{ paddingBottom: bottomSpace }} refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => void refresh()} tintColor={c.primaryInk} />}>
           {kind === "combos" ? (
             <Combos combos={items as unknown as Combo[]} />
           ) : kind === "brands" ? (
-            <BrandsRow brands={(items as unknown as HomeBrand[]).map((b) => ({ ...b, orders: 0 }))} head={{ title: "Brands" }} onBrand={(b) => router.push({ pathname: "/search", params: { q: b.name } })} />
+            <BrandsRow brands={(items as unknown as HomeBrand[]).map((b) => ({ ...b, orders: 0 }))} head={{ title: word("row.brands") }} onBrand={(b) => router.push({ pathname: "/search", params: { q: b.name } })} />
           ) : (
             <Grid
               items={items as HomeProduct[]}

@@ -14,6 +14,7 @@ import { buyAgainApi, type BuyAgainItem } from "@/lib/api/buyAgain";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 const history = (i: BuyAgainItem) =>
@@ -57,25 +58,25 @@ export default function BuyAgainScreen() {
   // In stock first (one tap to add), then the rest under its own heading.
   const rows: ({ kind: "item"; item: BuyAgainItem } | { kind: "head"; text: string })[] = [
     ...stocked.map((item) => ({ kind: "item" as const, item })),
-    ...(rest.length && stocked.length ? [{ kind: "head" as const, text: "Not here right now" }] : []),
+    ...(rest.length && stocked.length ? [{ kind: "head" as const, text: word("buyAgain.notHereRightNow") }] : []),
     ...rest.map((item) => ({ kind: "item" as const, item })),
   ];
 
   return (
     <Screen padded={false}>
-      <ScreenTitle title="Buy again" sub={business ? B2B_BUY_AGAIN_TITLE : "Your regulars, one tap away."} />
+      <ScreenTitle title={word("common.buyAgain")} sub={business ? B2B_BUY_AGAIN_TITLE : word("common.yourRegularsOneTapAway")} />
       {!store ? (
         <View style={s.empty}>
-          <Text style={s.emptyBody}>Set your delivery location to see today&apos;s prices for what you ordered before.</Text>
-          <Button title="Set delivery location" onPress={() => router.push("/location")} />
+          <Text style={s.emptyBody}>{word("common.setYourDeliveryLocationTo")}</Text>
+          <Button title={word("common.setDeliveryLocation")} onPress={() => router.push("/location")} />
         </View>
       ) : items.isLoading ? (
-        <ActivityIndicator color={c.primaryInk} style={{ marginTop: 48 }} accessibilityLabel="Loading" />
+        <ActivityIndicator color={c.primaryInk} style={{ marginTop: 48 }} accessibilityLabel={word("common.loading")} />
       ) : items.isError ? (
         <View style={s.empty}>
-          <Text style={s.emptyTitle}>Couldn&apos;t load what you ordered before</Text>
-          <Text style={s.emptyBody}>Check your internet connection and try again.</Text>
-          <Button title="Try again" onPress={() => void items.refetch()} />
+          <Text style={s.emptyTitle}>{word("buyAgain.couldnTLoadWhat")}</Text>
+          <Text style={s.emptyBody}>{word("common.checkYourInternetConnection")}</Text>
+          <Button title={word("common.tryAgain")} onPress={() => void items.refetch()} />
         </View>
       ) : (
         <FlatList
@@ -87,8 +88,8 @@ export default function BuyAgainScreen() {
             all.length ? (
               <Text style={s.intro}>
                 {stocked.length
-                  ? `${stocked.length} of your regulars ${stocked.length === 1 ? "is" : "are"} in stock at ${store.name} now.`
-                  : `None of your regulars is in stock at ${store.name} right now.`}
+                  ? word("buyAgain.ofYourRegularsIn", { length: stocked.length, value: stocked.length === 1 ? word("common.is") : word("common.are"), name: store.name })
+                  : word("buyAgain.noneOfYourRegulars", { name: store.name })}
               </Text>
             ) : undefined
           }
@@ -99,16 +100,16 @@ export default function BuyAgainScreen() {
               <View style={s.card}>
                 <ProductRow product={item.product} />
                 <View style={s.history}>
-                  {item.times_ordered > 1 ? <Tag label="Your regular" tone="mint" /> : null}
+                  {item.times_ordered > 1 ? <Tag label={word("common.yourRegular")} tone="mint" /> : null}
                   <Text style={s.historyText}>{history(item)}</Text>
                 </View>
               </View>
             ) : (
-              <View style={[s.card, s.row]} accessible accessibilityLabel={`${item.name}, ${item.unit_label}, not available here now. ${history(item)}`}>
+              <View style={[s.card, s.row]} accessible accessibilityLabel={word("buyAgain.notAvailableHereNow", { name: item.name, unit_label: item.unit_label, item: history(item) })}>
                 <ProductImage uri={item.image} size={56} outOfStock={!!item.product} />
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={s.name} numberOfLines={2}>{item.name}</Text>
-                  <Text style={s.meta}>{item.unit_label} · {item.product ? "out of stock right now" : "not sold here now"}</Text>
+                  <Text style={s.meta}>{item.unit_label} · {item.product ? word("buyAgain.outOfStockRight") : word("buyAgain.notSoldHereNow")}</Text>
                   <Text style={s.meta}>{history(item)}</Text>
                 </View>
               </View>
@@ -117,9 +118,9 @@ export default function BuyAgainScreen() {
           ListEmptyComponent={
             <View style={s.empty}>
               <Ionicons name="repeat-outline" size={56} color={c.mintInk} />
-              <Text style={s.emptyTitle}>Nothing to buy again yet</Text>
-              <Text style={s.emptyBody}>After your first order, everything you bought shows here, ready to add again.</Text>
-              <Button title="Start shopping" onPress={() => router.navigate("/(tabs)")} />
+              <Text style={s.emptyTitle}>{word("common.nothingToBuyAgain")}</Text>
+              <Text style={s.emptyBody}>{word("common.afterYourFirstOrder")}</Text>
+              <Button title={word("common.startShopping")} onPress={() => router.navigate("/(tabs)")} />
             </View>
           }
         />

@@ -27,6 +27,7 @@ import { refundMethodText, refundSplitText } from "@ration/api";
 import { formatInr, type PaymentMethod } from "@ration/shared";
 import { goBack } from "@/lib/nav";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 /** New messages arrive over realtime; status and refunds (not published) are polled. */
 const POLL_MS = 15_000;
@@ -35,15 +36,15 @@ const stamp = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "num
 
 const refundLine = (r: SupportRefund, method: PaymentMethod | null | undefined) =>
   r.destination === "wallet"
-    ? "to your RationMart wallet"
+    ? word("help.toYourRationmartWallet")
     : r.destination === "original" && r.to_wallet
       // More than the online payment still held: the rest went back to the wallet it came from (0093).
-      ? `${refundSplitText(r.amount - r.to_wallet, method, r.to_wallet)}${r.amount > r.to_wallet ? ` (the ${refundMethodText(method)} part in 5 to 7 working days)` : ""}`
+      ? `${refundSplitText(r.amount - r.to_wallet, method, r.to_wallet)}${r.amount > r.to_wallet ? word("help.thePartIn5", { method: refundMethodText(method) }) : ""}`
     : r.destination === "original"
-      ? "to your original payment method (5 to 7 working days)"
+      ? word("help.toYourOriginalPayment")
       : r.destination === "coupon"
-        ? "as a coupon (its code is in the messages; one use within 90 days, any store, no minimum order)"
-        : `by bank or UPI transfer${r.reference ? ` (reference ${r.reference})` : ""}`;
+        ? word("help.asACouponIts")
+        : word("help.byBankOrUpi", { value: r.reference ? word("help.reference", { reference: r.reference }) : "" });
 
 function Bubble({ message }: { message: TicketMessage }) {
   const styles = useStyles();
@@ -54,7 +55,7 @@ function Bubble({ message }: { message: TicketMessage }) {
   const mine = message.author_kind === "customer";
   return (
     <View style={[styles.bubble, mine ? styles.mine : styles.theirs]}>
-      {!mine ? <Typography variant="caption" weight="semibold" style={{ color: c.primaryInk }}>RationMart support</Typography> : null}
+      {!mine ? <Typography variant="caption" weight="semibold" style={{ color: c.primaryInk }}>{word("help.rationmartSupport")}</Typography> : null}
       <Typography tone={mine ? "onPrimary" : "default"}>{message.body}</Typography>
       {message.attachments.length ? (
         <View style={styles.attachments}>
@@ -77,7 +78,7 @@ function RateHelp({ ticket, onRated }: { ticket: Ticket; onRated: () => void }) 
   if (ticket.rating) {
     return (
       <View style={styles.card}>
-        <Typography variant="label" weight="semibold">Thanks for your feedback</Typography>
+        <Typography variant="label" weight="semibold">{word("help.thanksForYourFeedback")}</Typography>
         <View style={styles.stars}>
           {[1, 2, 3, 4, 5].map((v) => <Ionicons key={v} name={v <= ticket.rating! ? "star" : "star-outline"} size={20} color={v <= ticket.rating! ? c.gold : c.muted} />)}
         </View>
@@ -87,19 +88,19 @@ function RateHelp({ ticket, onRated }: { ticket: Ticket; onRated: () => void }) 
   }
   return (
     <View style={styles.card}>
-      <Typography variant="heading">How did we do?</Typography>
-      <Typography variant="caption" tone="muted">Rate the help you got with this request.</Typography>
+      <Typography variant="heading">{word("help.howDidWeDo")}</Typography>
+      <Typography variant="caption" tone="muted">{word("help.rateTheHelpYou")}</Typography>
       <View style={styles.stars}>
         {[1, 2, 3, 4, 5].map((v) => (
-          <Pressable key={v} onPress={() => setRating(v)} hitSlop={6} style={styles.star} accessibilityRole="radio" accessibilityLabel={`Rate ${v} of 5`} accessibilityState={{ selected: v === rating }}>
+          <Pressable key={v} onPress={() => setRating(v)} hitSlop={6} style={styles.star} accessibilityRole="radio" accessibilityLabel={word("common.rateOf5", { v })} accessibilityState={{ selected: v === rating }}>
             <Ionicons name={v <= rating ? "star" : "star-outline"} size={32} color={v <= rating ? c.gold : c.muted} />
           </Pressable>
         ))}
       </View>
       {rating ? (
         <>
-          <TextField placeholder="Anything to add? (optional)" value={note} onChangeText={setNote} maxLength={500} multiline />
-          <Button title="Send rating" size="sm" fullWidth loading={rate.isPending} onPress={() => rate.mutate()} style={{ marginTop: spacing.sm }} />
+          <TextField placeholder={word("help.anythingToAddOptional")} value={note} onChangeText={setNote} maxLength={500} multiline />
+          <Button title={word("common.sendRating")} size="sm" fullWidth loading={rate.isPending} onPress={() => rate.mutate()} style={{ marginTop: spacing.sm }} />
         </>
       ) : null}
       {rate.error ? <Typography variant="caption" tone="danger">{describeSupportError(rate.error)}</Typography> : null}
@@ -156,7 +157,7 @@ export default function HelpRequestScreen() {
   const photos = usePhotoPicker();
   const reply = useMutation({
     mutationFn: async () => {
-      const body = text.trim() || (photos.photos.length ? "Photo attached" : "");
+      const body = text.trim() || (photos.photos.length ? word("help.photoAttached") : "");
       if (!body) throw new Error("Write a message.");
       await supportApi.reply(userId, id, body, await readPhotos(photos.photos));
     },
@@ -176,22 +177,22 @@ export default function HelpRequestScreen() {
   return (
     <Screen padded={false} edges={["top"]} keyboard>
       <View style={styles.header}>
-        <Pressable onPress={back} hitSlop={12} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Back">
+        <Pressable onPress={back} hitSlop={12} style={styles.iconButton} accessibilityRole="button" accessibilityLabel={word("common.back")}>
           <Ionicons name="arrow-back" size={24} color={c.ink} />
         </Pressable>
-        <Typography variant="heading" accessibilityRole="header">{t ? `Help request #${t.ticket_number}` : "Help request"}</Typography>
+        <Typography variant="heading" accessibilityRole="header">{t ? word("help.helpRequest2", { ticket_number: t.ticket_number }) : word("help.helpRequest")}</Typography>
         <View style={styles.iconButton} />
       </View>
 
       {ticket.isLoading ? (
-        <ActivityIndicator color={c.primaryInk} style={{ marginTop: spacing.xxl }} accessibilityLabel="Loading" />
+        <ActivityIndicator color={c.primaryInk} style={{ marginTop: spacing.xxl }} accessibilityLabel={word("common.loading")} />
       ) : ticket.isError ? (
         <View style={styles.notice}>
-          <Typography tone="muted" center>Could not load this help request. Check your internet connection.</Typography>
-          <Button title="Try again" onPress={() => void ticket.refetch()} />
+          <Typography tone="muted" center>{word("help.couldNotLoadThis")}</Typography>
+          <Button title={word("common.tryAgain")} onPress={() => void ticket.refetch()} />
         </View>
       ) : !t || !ticket.data ? (
-        <Typography tone="muted" center style={{ marginTop: spacing.xxl }}>We could not find this help request.</Typography>
+        <Typography tone="muted" center style={{ marginTop: spacing.xxl }}>{word("help.weCouldNotFind")}</Typography>
       ) : (
         <>
           <ScrollView
@@ -215,18 +216,18 @@ export default function HelpRequestScreen() {
                 <Typography variant="label" weight="semibold">{TICKET_STATUS_CUSTOMER[t.status]}</Typography>
               </View>
               {t.status === "new" ? (
-                <Typography variant="caption" tone="muted">A member of our support team will reply here{firstResponse ? `, usually within ${firstResponse} minutes` : ""}.</Typography>
+                <Typography variant="caption" tone="muted">{word("help.aMemberOfOur")}{firstResponse ? word("help.usuallyWithinMinutes", { firstResponse }) : ""}.</Typography>
               ) : null}
               {orderId ? (
                 <Pressable onPress={() => router.push({ pathname: "/order/[id]", params: { id: orderId } })} style={styles.orderLink}>
                   <Ionicons name="receipt-outline" size={16} color={c.primaryInk} />
-                  <Typography variant="label" weight="semibold" style={{ color: c.primaryInk }}>Order #{order.data?.order_number ?? "…"}</Typography>
+                  <Typography variant="label" weight="semibold" style={{ color: c.primaryInk }}>{word("common.order2")}{order.data?.order_number ?? "…"}</Typography>
                   <Ionicons name="chevron-forward" size={14} color={c.primaryInk} />
                 </Pressable>
               ) : null}
               <Typography variant="caption" tone="muted">
-                Raised {stamp(t.created_at)}
-                {playbook?.remedy.kind === "refund" ? ` · Refunds ${t.refund_preference === "wallet" ? "to your RationMart wallet" : t.refund_preference === "coupon" ? "as a coupon" : "back to how you paid"}` : ""}
+                {word("help.raised")}{stamp(t.created_at)}
+                {playbook?.remedy.kind === "refund" ? word("help.refunds", { value: t.refund_preference === "wallet" ? word("help.toYourRationmartWallet") : t.refund_preference === "coupon" ? word("help.asACoupon") : word("help.backToHowYou") }) : ""}
               </Typography>
               {refunds.length ? (
                 <View style={styles.refunds}>
@@ -234,7 +235,7 @@ export default function HelpRequestScreen() {
                     <View key={r.id} style={styles.refund}>
                       <Ionicons name="checkmark-circle" size={18} color={c.mintInk} />
                       <Typography variant="label" style={{ flex: 1 }}>
-                        <Typography variant="label" weight="bold">{formatInr(r.amount)}</Typography> refunded{r.destination === "original" && r.to_wallet ? ":" : ""} {refundLine(r, order.data?.payment_method)} · {stamp(r.created_at)}
+                        <Typography variant="label" weight="bold">{formatInr(r.amount)}</Typography>{word("help.refunded")}{r.destination === "original" && r.to_wallet ? ":" : ""} {refundLine(r, order.data?.payment_method)} · {stamp(r.created_at)}
                       </Typography>
                     </View>
                   ))}
@@ -249,30 +250,30 @@ export default function HelpRequestScreen() {
 
           {t.status === "closed" ? (
             <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
-              <Typography variant="caption" tone="muted" center>This request is closed. If you still need help, raise a new request.</Typography>
-              <Button title="New help request" variant="secondary" fullWidth onPress={() => router.push(orderId ? { pathname: "/help/new", params: { orderId } } : "/help/new")} />
+              <Typography variant="caption" tone="muted" center>{word("help.thisRequestIsClosed")}</Typography>
+              <Button title={word("common.newHelpRequest")} variant="secondary" fullWidth onPress={() => router.push(orderId ? { pathname: "/help/new", params: { orderId } } : "/help/new")} />
             </View>
           ) : (
             <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
               <PickedThumbs photos={photos.photos} onRemove={photos.remove} size={56} />
               <View style={styles.composeRow}>
-                <Pressable onPress={() => void photos.pick("camera")} disabled={photos.full} hitSlop={6} style={styles.tool} accessibilityRole="button" accessibilityLabel="Take a photo">
+                <Pressable onPress={() => void photos.pick("camera")} disabled={photos.full} hitSlop={6} style={styles.tool} accessibilityRole="button" accessibilityLabel={word("common.takeAPhoto")}>
                   <Ionicons name="camera-outline" size={24} color={photos.full ? c.muted : c.primaryInk} />
                 </Pressable>
-                <Pressable onPress={() => void photos.pick("library")} disabled={photos.full} hitSlop={6} style={styles.tool} accessibilityRole="button" accessibilityLabel="Add a photo from the gallery">
+                <Pressable onPress={() => void photos.pick("library")} disabled={photos.full} hitSlop={6} style={styles.tool} accessibilityRole="button" accessibilityLabel={word("help.addAPhotoFrom")}>
                   <Ionicons name="images-outline" size={24} color={photos.full ? c.muted : c.primaryInk} />
                 </Pressable>
                 <TextInput
-                  accessibilityLabel="Message to support"
+                  accessibilityLabel={word("help.messageToSupport")}
                   style={styles.input}
-                  placeholder={t.status === "resolved" ? "Reply to reopen this request" : "Write a message"}
+                  placeholder={t.status === "resolved" ? word("help.replyToReopenThis") : word("help.writeAMessage")}
                   placeholderTextColor={c.muted}
                   value={text}
                   onChangeText={setText}
                   maxLength={2000}
                   multiline
                 />
-                <Pressable onPress={() => reply.mutate()} disabled={!canSend} style={[styles.send, !canSend && { opacity: 0.5 }]} accessibilityRole="button" accessibilityLabel="Send">
+                <Pressable onPress={() => reply.mutate()} disabled={!canSend} style={[styles.send, !canSend && { opacity: 0.5 }]} accessibilityRole="button" accessibilityLabel={word("common.send")}>
                   {reply.isPending ? <ActivityIndicator color={c.onPrimary} size="small" /> : <Ionicons name="send" size={18} color={c.onPrimary} />}
                 </Pressable>
               </View>

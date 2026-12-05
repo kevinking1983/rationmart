@@ -11,6 +11,7 @@ import { accountKeys, myAccountApi } from "@/lib/api/myAccount";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
 import { catalogSourceNow } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -77,14 +78,14 @@ export default function RequestsScreen() {
 
   return (
     <Screen padded={false} edges={["bottom"]} keyboard>
-      <Stack.Screen options={{ title: "Request a product" }} />
+      <Stack.Screen options={{ title: word("account.requestAProduct") }} />
       <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
         <View style={s.ask}>
-          <Typography variant="cardTitle">Couldn&apos;t find something?</Typography>
-          <Typography variant="caption" tone="muted">Tell us what you were looking for. We read every request and let you know when it arrives.</Typography>
+          <Typography variant="cardTitle">{word("common.couldnTFindSomething")}</Typography>
+          <Typography variant="caption" tone="muted">{word("account.tellUsWhatYou")}</Typography>
           <TextField
-            accessibilityLabel="What you were looking for"
-            placeholder="For example: Kashmiri chilli powder"
+            accessibilityLabel={word("account.whatYouWereLooking")}
+            placeholder={word("account.forExampleKashmiriChilli")}
             value={words}
             onChangeText={(v) => {
               setWords(v);
@@ -94,15 +95,15 @@ export default function RequestsScreen() {
             returnKeyType="send"
             onSubmitEditing={submit}
           />
-          {sent ? <Typography variant="caption" tone="mint" weight="bold" accessibilityLiveRegion="polite">Thanks! We&apos;ve asked for “{sent}”.</Typography> : null}
-          {ask.isError ? <Typography variant="caption" tone="danger">That didn&apos;t go through. Try again.</Typography> : null}
-          <Button title="Request it" variant="accent" disabled={words.trim().length < 2} loading={ask.isPending} onPress={submit} fullWidth />
+          {sent ? <Typography variant="caption" tone="mint" weight="bold" accessibilityLiveRegion="polite">{word("account.thanksWeVeAsked")}{sent}”.</Typography> : null}
+          {ask.isError ? <Typography variant="caption" tone="danger">{word("account.thatDidnTGo")}</Typography> : null}
+          <Button title={word("common.requestIt")} variant="accent" disabled={words.trim().length < 2} loading={ask.isPending} onPress={submit} fullWidth />
         </View>
 
         {list.isLoading ? (
-          <ActivityIndicator color={c.primaryInk} style={{ marginTop: 24 }} accessibilityLabel="Loading" />
+          <ActivityIndicator color={c.primaryInk} style={{ marginTop: 24 }} accessibilityLabel={word("common.loading")} />
         ) : (
-          <Group label="What you asked for">{(list.data ?? []).map(row)}</Group>
+          <Group label={word("account.whatYouAskedFor")}>{(list.data ?? []).map(row)}</Group>
         )}
       </ScrollView>
     </Screen>

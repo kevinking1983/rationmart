@@ -32,6 +32,7 @@ import { itemWindowClosed, refundAnswer, refundToSourceText, type RefundChoice }
 import { goBack } from "@/lib/nav";
 import { selectionFeedback } from "@/lib/haptics";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 /** The only issue that can be raised without an order. */
 const OTHER = "other";
@@ -56,22 +57,22 @@ function AffectedItem({ item, quantity, closed, onChange }: { item: OrderItem; q
         {closed ? <Typography variant="caption" tone="danger">{closed}</Typography> : null}
       </View>
       {quantity === 0 && closed ? null : quantity === 0 ? (
-        <Pressable onPress={tap(1)} style={[styles.stepper, styles.choose]} accessibilityRole="button" accessibilityLabel={`Choose ${item.name}`}>
-          <Typography variant="label" weight="bold" style={{ color: c.primaryInk }}>Choose</Typography>
+        <Pressable onPress={tap(1)} style={[styles.stepper, styles.choose]} accessibilityRole="button" accessibilityLabel={word("help.choose", { name: item.name })}>
+          <Typography variant="label" weight="bold" style={{ color: c.primaryInk }}>{word("common.choose")}</Typography>
         </Pressable>
       ) : (
         <View style={[styles.stepper, styles.stepping]}>
-          <Pressable onPress={tap(quantity - 1)} hitSlop={8} style={styles.step} accessibilityRole="button" accessibilityLabel={`One fewer ${item.name}`}>
+          <Pressable onPress={tap(quantity - 1)} hitSlop={8} style={styles.step} accessibilityRole="button" accessibilityLabel={word("common.oneFewer", { name: item.name })}>
             <Ionicons name="remove" size={16} color={c.onPrimary} />
           </Pressable>
-          <Typography variant="label" weight="bold" tone="onPrimary" accessibilityLabel={`${quantity} chosen`}>{quantity}</Typography>
+          <Typography variant="label" weight="bold" tone="onPrimary" accessibilityLabel={word("help.chosen", { quantity })}>{quantity}</Typography>
           <Pressable
             onPress={tap(quantity + 1)}
             hitSlop={8}
             style={styles.step}
             disabled={quantity >= item.quantity}
             accessibilityRole="button"
-            accessibilityLabel={`One more ${item.name}`}
+            accessibilityLabel={word("common.oneMore2", { name: item.name })}
             accessibilityState={{ disabled: quantity >= item.quantity }}
           >
             <Ionicons name="add" size={16} color={quantity >= item.quantity ? c.onPrimaryMuted : c.onPrimary} />
@@ -169,33 +170,33 @@ export default function NewHelpScreen() {
   return (
     <Screen padded={false} edges={["top"]} keyboard>
       <View style={styles.header}>
-        <Pressable onPress={() => goBack("/account/support")} hitSlop={12} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Back">
+        <Pressable onPress={() => goBack("/account/support")} hitSlop={12} style={styles.iconButton} accessibilityRole="button" accessibilityLabel={word("common.back")}>
           <Ionicons name="arrow-back" size={24} color={c.ink} />
         </Pressable>
-        <Typography variant="heading" accessibilityRole="header">Get help</Typography>
+        <Typography variant="heading" accessibilityRole="header">{word("help.getHelp")}</Typography>
         <View style={styles.iconButton} />
       </View>
 
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 120 + insets.bottom }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        <Typography tone="muted">Tell us what went wrong. A member of the RationMart support team reads every request and replies here.</Typography>
+        <Typography tone="muted">{word("help.tellUsWhatWent")}</Typography>
 
         {fixedOrderId ? (
           o ? (
             <Typography variant="label" weight="semibold" style={{ marginTop: spacing.md }}>
-              Order #{o.order_number} · {STATUS_LABEL[o.status]} · {shortDate(o.delivered_at ?? o.created_at)}
+              {word("common.order2")}{o.order_number} · {STATUS_LABEL[o.status]} · {shortDate(o.delivered_at ?? o.created_at)}
             </Typography>
           ) : null
         ) : (
           <>
-            <Typography variant="heading" style={styles.section}>Which order is this about?</Typography>
+            <Typography variant="heading" style={styles.section}>{word("help.whichOrderIsThis")}</Typography>
             {orderId || noOrder ? (
               <OptionCard
                 icon={noOrder ? "chatbubble-ellipses-outline" : "receipt-outline"}
-                title={noOrder ? "Not about an order" : `Order #${picked?.order_number ?? ""}`}
-                subtitle={noOrder ? "Your account, the app or anything else" : picked ? `${shortDate(picked.created_at)} · ${STATUS_LABEL[picked.status]} · ${formatInr(picked.total)}` : undefined}
+                title={noOrder ? word("help.notAboutAnOrder") : word("help.order", { value: picked?.order_number ?? "" })}
+                subtitle={noOrder ? word("help.yourAccountTheApp") : picked ? `${shortDate(picked.created_at)} · ${STATUS_LABEL[picked.status]} · ${formatInr(picked.total)}` : undefined}
                 selected
                 onPress={changeOrder}
-                right={<Typography variant="label" weight="semibold" style={{ color: c.primaryInk }}>Change</Typography>}
+                right={<Typography variant="label" weight="semibold" style={{ color: c.primaryInk }}>{word("common.change")}</Typography>}
               />
             ) : recent.isLoading ? (
               <ActivityIndicator color={c.primaryInk} />
@@ -205,29 +206,29 @@ export default function NewHelpScreen() {
                   <OptionCard
                     key={r.id}
                     icon="receipt-outline"
-                    title={`Order #${r.order_number}`}
+                    title={word("common.order3", { order_number: r.order_number })}
                     subtitle={`${shortDate(r.created_at)} · ${STATUS_LABEL[r.status]} · ${formatInr(r.total)}`}
                     onPress={() => chooseOrder(r.id)}
                   />
                 ))}
-                <OptionCard icon="chatbubble-ellipses-outline" title="Not about an order" subtitle="Your account, the app or anything else" onPress={() => chooseOrder(null)} />
+                <OptionCard icon="chatbubble-ellipses-outline" title={word("help.notAboutAnOrder")} subtitle={word("help.yourAccountTheApp")} onPress={() => chooseOrder(null)} />
               </View>
             )}
           </>
         )}
 
         {orderId && order.isLoading ? <ActivityIndicator color={c.primaryInk} style={{ marginTop: spacing.xl }} /> : null}
-        {orderId && order.isSuccess && !o ? <Typography tone="muted" style={{ marginTop: spacing.xl }}>We could not find this order.</Typography> : null}
+        {orderId && order.isSuccess && !o ? <Typography tone="muted" style={{ marginTop: spacing.xl }}>{word("common.weCouldNotFind")}</Typography> : null}
 
         {playbooks.isError ? (
           <View style={styles.retry}>
-            <Typography tone="danger">Could not load the list of issues.</Typography>
-            <Button title="Try again" size="sm" variant="secondary" onPress={() => void playbooks.refetch()} />
+            <Typography tone="danger">{word("help.couldNotLoadThe")}</Typography>
+            <Button title={word("common.tryAgain")} size="sm" variant="secondary" onPress={() => void playbooks.refetch()} />
           </View>
         ) : null}
         {issues.length ? (
           <>
-            <Typography variant="heading" style={styles.section}>What went wrong?</Typography>
+            <Typography variant="heading" style={styles.section}>{word("help.whatWentWrong")}</Typography>
             <View style={styles.options}>
               {issues.map((p) => {
                 const open = openFor(p);
@@ -237,7 +238,7 @@ export default function NewHelpScreen() {
                     key={p.category}
                     icon={p.item_issue ? "cube-outline" : "chatbubble-ellipses-outline"}
                     title={p.customer_label}
-                    subtitle={open ? `Help request #${open.ticket_number} is in progress. Tap to open it.` : (blocked ?? undefined)}
+                    subtitle={open ? word("help.helpRequestIsIn", { ticket_number: open.ticket_number }) : (blocked ?? undefined)}
                     selected={category === p.category}
                     disabled={!!blocked && !open}
                     onPress={() => (open ? router.replace({ pathname: "/help/[id]", params: { id: open.id } }) : setCategory(p.category))}
@@ -250,8 +251,8 @@ export default function NewHelpScreen() {
 
         {playbook?.item_issue && o ? (
           <>
-            <Typography variant="heading" style={styles.section}>Which items?</Typography>
-            <Typography variant="caption" tone="muted">Choose each affected item and how many of it.</Typography>
+            <Typography variant="heading" style={styles.section}>{word("help.whichItems")}</Typography>
+            <Typography variant="caption" tone="muted">{word("help.chooseEachAffectedItem")}</Typography>
             <View style={styles.items}>
               {affectable.map((i) => (
                 <AffectedItem key={i.id} item={i} quantity={quantities[i.id] ?? 0} closed={itemWindowClosed(windows.data?.find((w) => w.order_item_id === i.id), now)} onChange={(q) => setQuantities((current) => ({ ...current, [i.id]: Math.max(0, Math.min(q, i.quantity)) }))} />
@@ -262,9 +263,9 @@ export default function NewHelpScreen() {
 
         {playbook ? (
           <>
-            <Typography variant="heading" style={styles.section}>{playbook.item_issue ? "Anything else we should know?" : "Tell us what happened"}</Typography>
+            <Typography variant="heading" style={styles.section}>{playbook.item_issue ? word("help.anythingElseWeShould") : word("help.tellUsWhatHappened")}</Typography>
             <TextField
-              placeholder={playbook.item_issue ? "Optional: what you noticed" : "Describe the problem"}
+              placeholder={playbook.item_issue ? word("help.optionalWhatYouNoticed") : word("help.describeTheProblem")}
               value={body}
               onChangeText={setBody}
               maxLength={2000}
@@ -273,28 +274,28 @@ export default function NewHelpScreen() {
             />
 
             <Typography variant="heading" style={styles.section}>
-              Photos {photoNeeded ? "(needed)" : "(optional)"}
+              {word("help.photos")}{photoNeeded ? word("help.needed") : word("help.optional")}
             </Typography>
             <Typography variant="caption" tone="muted" style={{ marginBottom: spacing.sm }}>
-              {photoNeeded ? "Add a clear photo of the problem: the item, its pack or the expiry date. For a missing item, a photo of what arrived." : `Add up to ${MAX_PHOTOS} photos if they help explain.`}
+              {photoNeeded ? word("help.addAClearPhoto") : word("help.addUpToPhotos", { MAX_PHOTOS })}
             </Typography>
             <PickedThumbs photos={photos.photos} onRemove={photos.remove} />
             <View style={[styles.pickRow, photos.photos.length ? { marginTop: spacing.sm } : null]}>
-              <Button title="Take a photo" variant="secondary" left={<Ionicons name="camera-outline" size={18} color={c.primaryInk} />} disabled={photos.full} onPress={() => void photos.pick("camera")} style={{ flex: 1 }} />
-              <Button title="From gallery" variant="secondary" left={<Ionicons name="images-outline" size={18} color={c.primaryInk} />} disabled={photos.full} onPress={() => void photos.pick("library")} style={{ flex: 1 }} />
+              <Button title={word("common.takeAPhoto")} variant="secondary" left={<Ionicons name="camera-outline" size={18} color={c.primaryInk} />} disabled={photos.full} onPress={() => void photos.pick("camera")} style={{ flex: 1 }} />
+              <Button title={word("common.fromGallery")} variant="secondary" left={<Ionicons name="images-outline" size={18} color={c.primaryInk} />} disabled={photos.full} onPress={() => void photos.pick("library")} style={{ flex: 1 }} />
             </View>
           </>
         ) : null}
 
         {asksRefund && o ? (
           <>
-            <Typography variant="heading" style={styles.section}>If we refund you</Typography>
+            <Typography variant="heading" style={styles.section}>{word("help.ifWeRefundYou")}</Typography>
             {walletOn ? (
               <View style={styles.options}>
-                <Typography variant="caption" tone="muted">To your UPI/card or to your wallet?</Typography>
-                <OptionCard icon="card-outline" title={o.payment_method === "cod" ? "Bank or UPI transfer" : "Back to how I paid"} subtitle={`${refundToSourceText(o.payment_method)}${online && o.wallet_paid ? " Anything more than you paid that way goes back to your RationMart wallet, where it came from." : ""}`} selected={refundPreference === "original"} onPress={() => setRefundTo("original")} />
-                <OptionCard icon="wallet-outline" title="RationMart wallet" subtitle="Instant. Use it on your next order." selected={refundPreference === "wallet"} onPress={() => setRefundTo("wallet")} />
-                <OptionCard icon="pricetag-outline" title="A coupon" subtitle="A code worth the refund for one order in the next 90 days, at any store, with no minimum order." selected={refundPreference === "coupon"} onPress={() => setRefundTo("coupon")} />
+                <Typography variant="caption" tone="muted">{word("help.toYourUpiCard")}</Typography>
+                <OptionCard icon="card-outline" title={o.payment_method === "cod" ? word("help.bankOrUpiTransfer") : word("help.backToHowI")} subtitle={`${refundToSourceText(o.payment_method)}${online && o.wallet_paid ? word("help.anythingMoreThanYou") : ""}`} selected={refundPreference === "original"} onPress={() => setRefundTo("original")} />
+                <OptionCard icon="wallet-outline" title={word("common.rationmartWallet")} subtitle={word("help.instantUseItOn")} selected={refundPreference === "wallet"} onPress={() => setRefundTo("wallet")} />
+                <OptionCard icon="pricetag-outline" title={word("help.aCoupon")} subtitle={word("help.aCodeWorthThe")} selected={refundPreference === "coupon"} onPress={() => setRefundTo("coupon")} />
               </View>
             ) : (
               <Typography variant="caption" tone="muted">{refundToSourceText(o.payment_method)}</Typography>
@@ -308,9 +309,9 @@ export default function NewHelpScreen() {
         {submit.error ? (
           <Typography variant="caption" tone="danger" style={{ marginBottom: spacing.xs }} accessibilityLiveRegion="polite">{describeSupportError(submit.error)}</Typography>
         ) : !playbook ? (
-          <Typography variant="caption" tone="muted" style={{ marginBottom: spacing.xs }}>Choose what went wrong to continue.</Typography>
+          <Typography variant="caption" tone="muted" style={{ marginBottom: spacing.xs }}>{word("help.chooseWhatWentWrong")}</Typography>
         ) : null}
-        <Button title="Send to support" variant="accent" size="lg" fullWidth loading={submit.isPending} disabled={!playbook} onPress={() => submit.mutate()} />
+        <Button title={word("help.sendToSupport")} variant="accent" size="lg" fullWidth loading={submit.isPending} disabled={!playbook} onPress={() => submit.mutate()} />
       </View>
     </Screen>
   );

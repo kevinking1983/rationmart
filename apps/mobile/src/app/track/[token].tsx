@@ -16,6 +16,7 @@ import { Button, Screen, Typography } from "@/components/ui";
 import { goBack } from "@/lib/nav";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
+import { word } from "@ration/shared/src/words";
 
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
@@ -49,10 +50,10 @@ export default function TrackScreen() {
 
   const header = (
     <View style={s.header}>
-      <Pressable onPress={() => goBack()} hitSlop={8} style={s.round} accessibilityRole="button" accessibilityLabel="Back">
+      <Pressable onPress={() => goBack()} hitSlop={8} style={s.round} accessibilityRole="button" accessibilityLabel={word("common.back")}>
         <Ionicons name="chevron-back" size={20} color={c.ink} />
       </Pressable>
-      <Typography variant="heading" weight="heavy" accessibilityRole="header" style={{ flex: 1 }}>Follow a delivery</Typography>
+      <Typography variant="heading" weight="heavy" accessibilityRole="header" style={{ flex: 1 }}>{word("track.followADelivery")}</Typography>
     </View>
   );
 
@@ -60,7 +61,7 @@ export default function TrackScreen() {
     return (
       <Screen padded={false}>
         {header}
-        <LoginPrompt icon="navigate-outline" title="Someone sent you a delivery" body="Log in to follow it here: where it is, who's bringing it and when it arrives." next={`/track/${token}`} reason="Log in to follow the delivery." />
+        <LoginPrompt icon="navigate-outline" title={word("track.someoneSentYouA")} body={word("track.logInToFollow")} next={`/track/${token}`} reason={word("track.logInToFollowThe")} />
       </Screen>
     );
   }
@@ -79,19 +80,19 @@ export default function TrackScreen() {
       {!valid || view.isError ? (
         <View style={s.notice}>
           <Ionicons name="link-outline" size={44} color={c.mintInk} />
-          <Typography variant="heading" center>This link isn&apos;t working</Typography>
-          <Typography tone="muted" center>{valid ? describeForOthersError(view.error) : "This link doesn't look right. Ask for it to be shared again."}</Typography>
-          <Button title="Shop on RationMart" onPress={() => router.replace("/(tabs)")} />
+          <Typography variant="heading" center>{word("track.thisLinkIsnT")}</Typography>
+          <Typography tone="muted" center>{valid ? describeForOthersError(view.error) : word("track.thisLinkDoesnT")}</Typography>
+          <Button title={word("common.shopOnRationmart")} onPress={() => router.replace("/(tabs)")} />
         </View>
       ) : !o || o.is_mine ? (
-        <ActivityIndicator color={c.primaryInk} style={{ marginTop: 40 }} accessibilityLabel="Loading" />
+        <ActivityIndicator color={c.primaryInk} style={{ marginTop: 40 }} accessibilityLabel={word("common.loading")} />
       ) : (
         <ScrollView contentContainerStyle={[s.scroll, { paddingBottom: 24 + insets.bottom }]}>
           <View style={s.hero}>
             <Typography variant="small" weight="heavy" tone="goldOnGreen" style={{ letterSpacing: 0.6 }}>
-              {o.from_first_name ? `FROM ${o.from_first_name.toUpperCase()}` : "A DELIVERY FOR YOU"}
+              {o.from_first_name ? word("track.from", { toUpperCase: o.from_first_name.toUpperCase() }) : word("common.aDeliveryForYou")}
             </Typography>
-            <Typography variant="title" tone="onPrimary">{STATUS_LABEL[status] ?? "On its way"}</Typography>
+            <Typography variant="title" tone="onPrimary">{STATUS_LABEL[status] ?? word("common.onItsWay")}</Typography>
             {when ? <Typography variant="label" tone="onPrimaryMuted">{when}</Typography> : null}
           </View>
 
@@ -105,16 +106,16 @@ export default function TrackScreen() {
           ) : null}
 
           <View style={s.card}>
-            {o.rider_first_name && active ? <Line icon="bicycle-outline" text={`${o.rider_first_name} is bringing it`} /> : null}
-            {o.store_name ? <Line icon="storefront-outline" text={`Packed at ${o.store_name}`} /> : null}
-            <Line icon="bag-handle-outline" text={`${o.items} ${o.items === 1 ? "item" : "items"}${o.units > o.items ? ` (${o.units} in all)` : ""}`} />
-            {o.area ? <Line icon="location-outline" text={`${o.receiver_first_name ? `For ${o.receiver_first_name}, ` : ""}${o.area}`} /> : null}
+            {o.rider_first_name && active ? <Line icon="bicycle-outline" text={word("track.isBringingIt", { rider_first_name: o.rider_first_name })} /> : null}
+            {o.store_name ? <Line icon="storefront-outline" text={word("track.packedAt", { store_name: o.store_name })} /> : null}
+            <Line icon="bag-handle-outline" text={`${o.items} ${o.items === 1 ? word("common.item3") : word("common.items2")}${o.units > o.items ? word("track.inAll", { units: o.units }) : ""}`} />
+            {o.area ? <Line icon="location-outline" text={`${o.receiver_first_name ? word("track.for", { receiver_first_name: o.receiver_first_name }) : ""}${o.area}`} /> : null}
           </View>
 
           <View style={s.end}>
-            <Typography variant="cardTitle" tone="onPrimary">Daily needs in minutes</Typography>
-            <Typography variant="caption" tone="onPrimaryMuted">Groceries from RationMart, packed fresh near you.</Typography>
-            <Button title="Shop on RationMart" variant="accent" size="sm" onPress={() => router.replace("/(tabs)")} style={{ alignSelf: "flex-start", marginTop: 6 }} />
+            <Typography variant="cardTitle" tone="onPrimary">{word("track.dailyNeedsInMinutes")}</Typography>
+            <Typography variant="caption" tone="onPrimaryMuted">{word("track.groceriesFromRationmartPacked")}</Typography>
+            <Button title={word("common.shopOnRationmart")} variant="accent" size="sm" onPress={() => router.replace("/(tabs)")} style={{ alignSelf: "flex-start", marginTop: 6 }} />
           </View>
         </ScrollView>
       )}

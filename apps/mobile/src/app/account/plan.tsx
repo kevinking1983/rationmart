@@ -21,6 +21,7 @@ import { useCartBarSpace } from "@/components/cart/CartBar";
 import { MAX_PER_LINE } from "@/stores/cart";
 import { useFirstList, useListAddedNote } from "@/stores/firstList";
 import { useLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 type Line = { product: Product; quantity: number; reason: string | null };
 
@@ -134,7 +135,7 @@ export default function PlanScreen() {
       setLeftOut(sg.left_out);
       setMessage(null);
     },
-    onError: (e) => setMessage(e instanceof Error ? e.message : "Couldn't suggest a list just now."),
+    onError: (e) => setMessage(e instanceof Error ? e.message : word("account.couldnTSuggestA")),
   });
   // Make my list: the list is made from the answers as soon as the 2-day store is known.
   const autoMade = useRef(false);
@@ -153,7 +154,7 @@ export default function PlanScreen() {
       await qc.invalidateQueries({ queryKey: [HOME_KEY] });
       doneFirst();
     },
-    onError: (e) => setMessage(e instanceof Error ? e.message : "Couldn't save the list just now."),
+    onError: (e) => setMessage(e instanceof Error ? e.message : word("account.couldnTSaveThe")),
   });
   const addAll = () => {
     if (switches && current !== section) setSection(section);
@@ -187,17 +188,17 @@ export default function PlanScreen() {
 
         {elsewhere ? (
           <View style={[s.box, s.cream]}>
-            <Text style={s.h}>This list is for {SECTION_NAME[section]} delivery</Text>
-            <Text style={s.sub}>Switch to {SECTION_NAME[section]} to see today&apos;s prices and order it.</Text>
-            <Button title={`Switch to ${SECTION_NAME[section]}`} size="sm" style={{ alignSelf: "flex-start" }} onPress={() => setSection(section)} />
+            <Text style={s.h}>{word("account.thisListIsFor")}{SECTION_NAME[section]}{word("account.delivery")}</Text>
+            <Text style={s.sub}>{word("account.switchTo")}{SECTION_NAME[section]}{word("account.toSeeTodayS")}</Text>
+            <Button title={word("account.switchTo2", { SECTION_NAME: SECTION_NAME[section] })} size="sm" style={{ alignSelf: "flex-start" }} onPress={() => setSection(section)} />
           </View>
         ) : null}
 
         {!elsewhere && !storeId ? (
           <View style={[s.box, s.cream]}>
-            <Text style={s.h}>{location ? `${SECTION_NAME[section]} delivery does not reach this location yet` : "Where should we deliver?"}</Text>
-            <Text style={s.sub}>{location ? "Pick another address to see today's prices for your list." : "Choose your delivery location to see today's prices for your list."}</Text>
-            <Button title={location ? "Change location" : "Choose location"} size="sm" style={{ alignSelf: "flex-start" }} onPress={() => router.push("/location")} />
+            <Text style={s.h}>{location ? word("account.deliveryDoesNotReach", { SECTION_NAME: SECTION_NAME[section] }) : word("common.whereShouldWeDeliver")}</Text>
+            <Text style={s.sub}>{location ? word("account.pickAnotherAddressTo") : word("account.chooseYourDeliveryLocation")}</Text>
+            <Button title={location ? word("common.changeLocation") : word("account.chooseLocation")} size="sm" style={{ alignSelf: "flex-start" }} onPress={() => router.push("/location")} />
           </View>
         ) : null}
 
@@ -206,7 +207,7 @@ export default function PlanScreen() {
           <Text style={s.sub}>{W.answersSub}</Text>
           <View style={s.row}>
             <View style={{ flex: 1 }}><TextField label={W.budgetLabel} keyboardType="number-pad" value={answers.budget} onChangeText={(t) => set({ budget: t.replace(/[^\d]/g, "").slice(0, 7) })} placeholder="4500" /></View>
-            <View style={{ width: 110 }}><TextField label="People" keyboardType="number-pad" value={answers.people ? String(answers.people) : ""} onChangeText={(t) => { const n = Number(t.replace(/[^\d]/g, "").slice(0, 2)); set({ people: n ? Math.min(20, n) : null }); }} /></View>
+            <View style={{ width: 110 }}><TextField label={word("common.people")} keyboardType="number-pad" value={answers.people ? String(answers.people) : ""} onChangeText={(t) => { const n = Number(t.replace(/[^\d]/g, "").slice(0, 2)); set({ people: n ? Math.min(20, n) : null }); }} /></View>
           </View>
           <Text style={s.chipsLabel}>{W.mostly}</Text>
           <View style={s.chips} accessibilityRole="radiogroup" accessibilityLabel={W.mostly}>
@@ -216,43 +217,43 @@ export default function PlanScreen() {
           <View style={s.chips} accessibilityRole="radiogroup" accessibilityLabel={W.food}>
             {FOOD_CHOICES.map((f) => <Chip key={f.value} label={f.label} selected={answers.food === f.value} onPress={() => set({ food: f.value })} />)}
           </View>
-          <Button title={lines ? "Suggest again" : "Suggest my month"} loading={suggest.isPending} disabled={elsewhere} onPress={() => suggest.mutate()} />
+          <Button title={lines ? word("account.suggestAgain") : word("account.suggestMyMonth")} loading={suggest.isPending} disabled={elsewhere} onPress={() => suggest.mutate()} />
         </View>
 
         {message ? <Text style={s.message} accessibilityLiveRegion="polite">{message}</Text> : null}
 
         {lines ? (
           <View style={s.box}>
-            <Text style={s.k}>YOUR MONTH{lines.length ? ` · ${lines.length} ${lines.length === 1 ? "ITEM" : "ITEMS"}` : ""}</Text>
-            {lines.length === 0 ? <Text style={s.sub}>Nothing fits yet. Try a little higher budget.</Text> : lines.map((l, i) => (
+            <Text style={s.k}>{word("account.yourMonth")}{lines.length ? ` · ${lines.length} ${lines.length === 1 ? word("common.item2") : word("common.items")}` : ""}</Text>
+            {lines.length === 0 ? <Text style={s.sub}>{word("account.nothingFitsYetTryA")}</Text> : lines.map((l, i) => (
               <View key={l.product.id} style={s.line}>
                 <View style={s.thumb}><ProductImage uri={l.product.images[0]} size={40} outOfStock={l.product.available <= 0} /></View>
                 <View style={{ flex: 1 }}>
                   <Text style={s.name} numberOfLines={2}>{l.product.name}</Text>
                   <Text style={s.size}>{l.product.unit_label}</Text>
                   {l.reason ? <Text style={s.reason}>{l.reason}</Text> : null}
-                  {l.product.available <= 0 ? <Text style={s.out}>Out of stock right now</Text> : null}
+                  {l.product.available <= 0 ? <Text style={s.out}>{word("common.outOfStockRight")}</Text> : null}
                 </View>
                 <View style={s.stepper}>
-                  <Pressable onPress={() => setQty(i, l.quantity - 1)} style={s.stepBtn} accessibilityRole="button" accessibilityLabel={`One less ${l.product.name}`}>
+                  <Pressable onPress={() => setQty(i, l.quantity - 1)} style={s.stepBtn} accessibilityRole="button" accessibilityLabel={word("common.oneLess2", { name: l.product.name })}>
                     <Ionicons name="remove" size={16} color={c.onPrimary} />
                   </Pressable>
                   <Text style={s.qty} accessibilityLiveRegion="polite">{l.quantity}</Text>
-                  <Pressable onPress={() => setQty(i, l.quantity + 1)} style={s.stepBtn} accessibilityRole="button" accessibilityLabel={`One more ${l.product.name}`}>
+                  <Pressable onPress={() => setQty(i, l.quantity + 1)} style={s.stepBtn} accessibilityRole="button" accessibilityLabel={word("common.oneMore2", { name: l.product.name })}>
                     <Ionicons name="add" size={16} color={c.onPrimary} />
                   </Pressable>
                 </View>
                 <Text style={s.price}>{rupees(l.product.price * l.quantity)}</Text>
               </View>
             ))}
-            {leftOut.length ? <Text style={s.sub}>Left out: {leftOut.map((x) => `${x.label} (${x.why.toLowerCase()})`).join(", ")}</Text> : null}
+            {leftOut.length ? <Text style={s.sub}>{word("account.leftOut")}{leftOut.map((x) => `${x.label} (${x.why.toLowerCase()})`).join(", ")}</Text> : null}
             <View style={s.totalRow}>
-              <Text style={s.total}>Month&apos;s total</Text>
-              <Text style={s.total}>{rupees(total)}{budgetInPaise ? <Text style={s.sub}> of {rupees(budgetInPaise)}</Text> : null}</Text>
+              <Text style={s.total}>{word("account.monthSTotal")}</Text>
+              <Text style={s.total}>{rupees(total)}{budgetInPaise ? <Text style={s.sub}>{word("common.of")}{rupees(budgetInPaise)}</Text> : null}</Text>
             </View>
             {budgetInPaise ? <View style={s.bar}><View style={[s.fill, { width: `${Math.min(100, (total / budgetInPaise) * 100)}%` }]} /></View> : null}
             <Button title={addAllLabel(section)} disabled={!lines.length || elsewhere || !storeId} onPress={addAll} />
-            <Button title="Save this list" variant="secondary" disabled={!lines.length || !answers.people} loading={save.isPending} onPress={() => save.mutate()} />
+            <Button title={word("account.saveThisList")} variant="secondary" disabled={!lines.length || !answers.people} loading={save.isPending} onPress={() => save.mutate()} />
           </View>
         ) : null}
       </ScrollView>

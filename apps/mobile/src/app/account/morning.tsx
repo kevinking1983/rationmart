@@ -9,6 +9,7 @@ import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } fro
 import { Button, Card, Screen, Tag, Typography } from "@/components/ui";
 import { morningApi, useMyMornings } from "@/lib/api/morning";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 const refundTo = (d: string) => (d === "original" ? "back to how you paid" : d === "wallet" ? "to your wallet" : d === "coupon" ? "as a coupon" : "back to you");
 
@@ -30,21 +31,21 @@ export default function MorningAccountScreen() {
   const refunds = bookings.flatMap((b) => b.days.flatMap((d) => d.refunds.map((r) => ({ ...r, on_date: d.on_date }))));
   return (
     <Screen padded={false} edges={["bottom"]}>
-      <Stack.Screen options={{ title: "Morning deliveries" }} />
-      {mine.isLoading ? <ActivityIndicator color={c.primaryInk} style={s.loading} accessibilityLabel="Loading" /> : null}
+      <Stack.Screen options={{ title: word("common.morningDeliveries2") }} />
+      {mine.isLoading ? <ActivityIndicator color={c.primaryInk} style={s.loading} accessibilityLabel={word("common.loading")} /> : null}
       {mine.isError ? (
         <View style={s.center}>
-          <Typography tone="muted" center>Could not load your morning deliveries.</Typography>
-          <Button title="Try again" onPress={() => void mine.refetch()} />
+          <Typography tone="muted" center>{word("account.couldNotLoadYourMorning")}</Typography>
+          <Button title={word("common.tryAgain")} onPress={() => void mine.refetch()} />
         </View>
       ) : null}
       {mine.data ? (
         <ScrollView contentContainerStyle={s.list}>
           {now ? <NowCard b={now} /> : (
             <Card tone="cream">
-              <Typography variant="heading" accessibilityRole="header">Milk, curd, bread, eggs and paneer at your door</Typography>
-              <Typography variant="caption" tone="muted">{morningClockText(mine.data.window_from)} to {morningClockText(mine.data.window_to)}, left in a bag with the rider&apos;s photo. Paid upfront; change any day by {morningClockText(mine.data.cutoff)} the night before.</Typography>
-              <Button title="Book morning deliveries" variant="accent" onPress={() => router.push("/account/morning-book")} style={s.top} />
+              <Typography variant="heading" accessibilityRole="header">{word("common.milkCurdBreadEggs")}</Typography>
+              <Typography variant="caption" tone="muted">{morningClockText(mine.data.window_from)}{word("account.to")}{morningClockText(mine.data.window_to)}{word("account.leftInABag")}{morningClockText(mine.data.cutoff)}{word("account.theNightBefore")}</Typography>
+              <Button title={word("account.bookMorningDeliveries")} variant="accent" onPress={() => router.push("/account/morning-book")} style={s.top} />
             </Card>
           )}
           {lastDone ? (
@@ -52,17 +53,17 @@ export default function MorningAccountScreen() {
               <Typography variant="micro" tone="muted">{morningDate(lastDone.on_date).toUpperCase()}</Typography>
               {lastDone.status === "delivered" ? (
                 <>
-                  <Typography variant="label" weight="heavy">Left at your door{lastDone.photo_at ? ` at ${new Date(lastDone.photo_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}` : ""}</Typography>
-                  <Typography variant="caption" tone="muted">{lastDone.rider ? `By ${lastDone.rider} · ` : ""}in a bag at {now?.address.line1}</Typography>
-                  {lastDone.photo_path ? <Button title="See the photo ›" variant="ghost" onPress={() => setPhoto(lastDone)} /> : null}
+                  <Typography variant="label" weight="heavy">{word("account.leftAtYourDoor")}{lastDone.photo_at ? word("account.at2", { value: new Date(lastDone.photo_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) }) : ""}</Typography>
+                  <Typography variant="caption" tone="muted">{lastDone.rider ? word("account.by", { rider: lastDone.rider }) : ""}{word("account.inABagAt")}{now?.address.line1}</Typography>
+                  {lastDone.photo_path ? <Button title={word("account.seeThePhoto")} variant="ghost" onPress={() => setPhoto(lastDone)} /> : null}
                 </>
-              ) : <Typography variant="label">The rider could not reach your door. Support will contact you about it.</Typography>}
-              {lastDone.order_id ? <Button title="Something missing or not fresh?" variant="secondary" onPress={() => router.push({ pathname: "/help/new", params: { orderId: lastDone.order_id! } })} /> : null}
+              ) : <Typography variant="label">{word("account.theRiderCouldNot")}</Typography>}
+              {lastDone.order_id ? <Button title={word("account.somethingMissingOrNot")} variant="secondary" onPress={() => router.push({ pathname: "/help/new", params: { orderId: lastDone.order_id! } })} /> : null}
             </Card>
           ) : null}
           {refunds.length ? (
             <Card>
-              <Typography variant="micro" tone="muted">REFUNDS</Typography>
+              <Typography variant="micro" tone="muted">{word("account.refunds")}</Typography>
               {refunds.map((r, i) => (
                 <View key={i} style={s.line}>
                   <Typography variant="label" style={s.flex}>{r.items ? `${r.items} · ` : ""}{morningDate(r.on_date)}</Typography>
@@ -73,25 +74,25 @@ export default function MorningAccountScreen() {
           ) : null}
           {now && !easyMode ? (
             <Card tone="mint">
-              <Typography variant="micro" tone="mint">THE MESSAGE BEFORE IT ENDS</Typography>
-              <Typography variant="caption">One message, two days before the last delivery. Nothing renews by itself.</Typography>
+              <Typography variant="micro" tone="mint">{word("account.theMessageBeforeIt")}</Typography>
+              <Typography variant="caption">{word("account.oneMessageTwoDaysBefore")}</Typography>
             </Card>
           ) : null}
           {earlier.length ? (
             <View style={s.block}>
-              <Typography variant="label" weight="heavy">Earlier bookings</Typography>
+              <Typography variant="label" weight="heavy">{word("account.earlierBookings")}</Typography>
               {earlier.map((b) => (
                 <Pressable key={b.id} onPress={() => router.push({ pathname: "/account/morning-calendar", params: { id: b.id } })} style={s.row} accessibilityRole="button">
                   <View style={s.flex}>
-                    <Typography variant="label" weight="heavy">{b.deliveries === 1 ? "1 day" : b.deliveries === 3 && b.first_booking ? "3-day trial" : `${b.deliveries} deliveries`}</Typography>
-                    <Typography variant="caption" tone="muted">{b.days[0] ? morningDate(b.days[0].on_date) : ""}{b.last_date ? ` to ${morningDate(b.last_date)}` : ""} · {MORNING_BOOKING_LABEL[b.status]}</Typography>
+                    <Typography variant="label" weight="heavy">{b.deliveries === 1 ? word("account.n1Day") : b.deliveries === 3 && b.first_booking ? word("account.n3DayTrial") : word("account.deliveries2", { deliveries: b.deliveries })}</Typography>
+                    <Typography variant="caption" tone="muted">{b.days[0] ? morningDate(b.days[0].on_date) : ""}{b.last_date ? word("account.to2", { last_date: morningDate(b.last_date) }) : ""} · {MORNING_BOOKING_LABEL[b.status]}</Typography>
                   </View>
                   <Typography variant="label">{formatInr(b.payments.filter((p) => p.status === "captured").reduce((n, p) => n + p.amount, 0))}</Typography>
                 </Pressable>
               ))}
             </View>
           ) : null}
-          {now || earlier.length ? <Button title={mine.data.first_booking ? "Book morning deliveries" : "Book again (10 or more deliveries)"} variant="secondary" onPress={() => router.push("/account/morning-book")} /> : null}
+          {now || earlier.length ? <Button title={mine.data.first_booking ? word("account.bookMorningDeliveries") : word("account.bookAgain10Or")} variant="secondary" onPress={() => router.push("/account/morning-book")} /> : null}
         </ScrollView>
       ) : null}
       <PhotoModal day={photo} onClose={() => setPhoto(null)} />
@@ -104,18 +105,18 @@ function NowCard({ b }: { b: MorningBooking }) {
   return (
     <Card>
       <View style={s.line}>
-        <Typography variant="micro" tone="muted">NOW</Typography>
-        {b.fee_per_morning === 0 ? <Tag label="FREE DELIVERY" tone="mint" /> : null}
+        <Typography variant="micro" tone="muted">{word("account.now")}</Typography>
+        {b.fee_per_morning === 0 ? <Tag label={word("account.freeDelivery")} tone="mint" /> : null}
       </View>
-      <Typography variant="heading" accessibilityRole="header">{b.deliveries} deliveries · {patternLabel(b.pattern).toLowerCase()}</Typography>
+      <Typography variant="heading" accessibilityRole="header">{b.deliveries}{word("account.deliveries")}{patternLabel(b.pattern).toLowerCase()}</Typography>
       <Typography variant="caption" tone="muted">
-        {b.done} done · {b.to_come} to come{b.last_date ? ` · ends ${morningDate(b.last_date)}` : ""}
+        {b.done}{word("account.done")}{b.to_come}{word("account.toCome")}{b.last_date ? word("account.ends", { last_date: morningDate(b.last_date) }) : ""}
         {b.days.filter((d) => d.kind === "extra" && d.status !== "skipped").map((d) => ` · extra day ${morningDate(d.on_date)}`).join("")}
       </Typography>
-      <Typography variant="label">Each morning: {itemsLine(b.items)} · {formatInr(b.items.reduce((n, i) => n + i.unit_price * i.quantity, 0))}</Typography>
+      <Typography variant="label">{word("account.eachMorning3")}{itemsLine(b.items)} · {formatInr(b.items.reduce((n, i) => n + i.unit_price * i.quantity, 0))}</Typography>
       <View style={s.actions}>
-        <Button title="Open the calendar" onPress={() => router.push({ pathname: "/account/morning-calendar", params: { id: b.id } })} />
-        <Button title="Change items" variant="secondary" onPress={() => router.push({ pathname: "/account/morning-calendar", params: { id: b.id, panel: "more" } })} />
+        <Button title={word("account.openTheCalendar")} onPress={() => router.push({ pathname: "/account/morning-calendar", params: { id: b.id } })} />
+        <Button title={word("account.changeItems")} variant="secondary" onPress={() => router.push({ pathname: "/account/morning-calendar", params: { id: b.id, panel: "more" } })} />
       </View>
     </Card>
   );
@@ -127,9 +128,9 @@ function PhotoModal({ day, onClose }: { day: MorningDay | null; onClose: () => v
   const url = useQuery({ queryKey: ["morning-photo", day?.photo_path], queryFn: () => morningApi.customer.photoUrl(day!.photo_path!), enabled: !!day?.photo_path, staleTime: 5 * 60_000 });
   return (
     <Modal visible={!!day} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={s.backdrop} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close the photo">
-        {url.data ? <Image source={{ uri: url.data }} cachePolicy="memory" style={s.photo} contentFit="contain" accessibilityLabel="The rider's photo of the bag at your door" /> : url.isLoading ? <ActivityIndicator color={c.onPrimary} /> : <Typography tone="onPrimary">The photo could not be loaded.</Typography>}
-        <Typography tone="onPrimary" variant="caption">Tap to close</Typography>
+      <Pressable style={s.backdrop} onPress={onClose} accessibilityRole="button" accessibilityLabel={word("common.closeThePhoto")}>
+        {url.data ? <Image source={{ uri: url.data }} cachePolicy="memory" style={s.photo} contentFit="contain" accessibilityLabel={word("account.theRiderSPhotoOf")} /> : url.isLoading ? <ActivityIndicator color={c.onPrimary} /> : <Typography tone="onPrimary">{word("account.thePhotoCouldNot")}</Typography>}
+        <Typography tone="onPrimary" variant="caption">{word("account.tapToClose")}</Typography>
       </Pressable>
     </Modal>
   );

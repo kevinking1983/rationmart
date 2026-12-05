@@ -48,6 +48,7 @@ import { useCart, useCartLines } from "@/stores/cart";
 import { useCatalogSource, useLocation } from "@/stores/location";
 import { OrderError, cartIssuesBlock, fillNote, isCashfree, noteToSave, saveNoteDefault, savedNoteOf, newOrderTry, openingSoonTitle, PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, floorLiftLine, formatSlot, honestPromise, openingSoonLine, priceChangedTotal, promiseLabel, ridersPaused, settlePayment, shopOrderPromise, slotLabel, walletSplit } from "@ration/api";
 import { computeB2bBill, computeBill, couponDiscount, formatInr, isVanSlot, legacyFeeRules, smallCartFeeFor, type Bill, type CouponRule, type PaymentMethod } from "@ration/shared";
+import { word } from "@ration/shared/src/words";
 
 /** UPI first; cards and netbanking under "More ways to pay". The RationMart wallet is a switch on top (0089). */
 type PayChoice = "upi" | "card" | "netbanking" | "cod";
@@ -354,7 +355,7 @@ export default function CartScreen() {
       // speed build (0152): no online payment (cash, the wallet): the order page is the payment step.
       appTimer.done("checkout_to_payment");
       if (!paid) {
-        Alert.alert("Checking your payment", PAYMENT_CHECKING_MESSAGE);
+        Alert.alert(word("common.checkingYourPayment"), PAYMENT_CHECKING_MESSAGE);
       }
     },
     onError: (e) => {
@@ -394,39 +395,39 @@ export default function CartScreen() {
   const blockReason = openingSoon
     ? openingSoonTitle({ city: soonCity })
     : !location
-    ? "Set your delivery location to place your order. Your cart moves to your nearest store."
+    ? word("cart.setYourDeliveryLocation")
     : !serviceable
-    ? "We do not deliver to this location right now. Change the delivery address."
+    ? word("cart.weDoNotDeliver")
     : busyText
       ? busyText
     : closed
-      ? `${closed}. Your cart is saved: order when the store is open.`
+      ? word("cart.yourCartIsSaved", { closed })
       : soldOut
         ? soldOut
         : twoDay && !slot
-          ? "Choose a delivery slot."
+          ? word("common.chooseADeliverySlot")
           : belowMinimum
-            ? `The minimum order is ${formatInr(bill.min_order)}. Add ${formatInr(bill.short_of_minimum)} more to order.`
+            ? word("cart.theMinimumOrderIs", { min_order: formatInr(bill.min_order), short_of_minimum: formatInr(bill.short_of_minimum) })
           : sectionStatus?.has_access === false
-            ? "This section is invite-only for now."
+            ? word("common.thisSectionIsInvite")
             : !split.covers && pay === null && optionsLoading
-              ? "Checking ways to pay…"
+              ? word("common.checkingWaysToPay")
             : !split.covers && pay === null
-              ? (split.wallet > 0 ? "Your wallet does not cover this order, and no other way to pay is on right now." : "No way to pay is on right now. Please try again later.")
+              ? (split.wallet > 0 ? word("common.yourWalletDoesNot") : word("common.noWayToPay"))
             : !split.covers && pay === "cod" && codOff
-              ? "Cash on delivery is off until your dues are paid."
+              ? word("cart.cashOnDeliveryIs")
             : b2b && !guest && !gstinValid(business.data?.gstin)
-              ? "Add your business name and GSTIN above."
+              ? word("cart.addYourBusinessName")
               : b2b && !!b2bTimes.data?.length && !timeChosen
-                ? "Choose a delivery time."
+                ? word("cart.chooseADeliveryTime")
               : b2bBlocked
-                ? (bill.coupon_error ?? "This order cannot be sent yet.")
+                ? (bill.coupon_error ?? word("cart.thisOrderCannotBe"))
                 : null;
   const canPlace = !blockReason && lines.length > 0 && deliverReady && !place.isPending && method !== null;
 
   const confirmPlace = () => {
     if (guest) {
-      askLogin({ reason: "Log in to place your order. Your cart stays as it is." });
+      askLogin({ reason: word("cart.logInToPlaceYour") });
       return;
     }
     // Shopping from the default list: the delivery location picks the store the cart moves to.
@@ -435,9 +436,9 @@ export default function CartScreen() {
       return;
     }
     if (!deliverReady) {
-      Alert.alert("Save your address", "We need a saved address with your house or flat number to deliver.", [
-        { text: "Cancel", style: "cancel" },
-        { text: "Add address", onPress: () => router.push("/location/form") },
+      Alert.alert(word("common.saveYourAddress"), word("common.weNeedASaved"), [
+        { text: word("common.cancel"), style: "cancel" },
+        { text: word("common.addAddress"), onPress: () => router.push("/location/form") },
       ]);
       return;
     }
@@ -447,7 +448,7 @@ export default function CartScreen() {
 
   const shareCart = () => {
     const list = lines.filter((l) => l.available > 0).map((l) => `• ${l.quantity} × ${l.name} ${l.unit_label}`).join("\n");
-    void Share.share({ message: `My RationMart cart (${lines.length} ${lines.length === 1 ? "item" : "items"}):\n${list}\nTotal ${formatInr(bill.total)}` }).catch(() => undefined);
+    void Share.share({ message: word("cart.myRationmartCartTotal", { length: lines.length, value: lines.length === 1 ? word("common.item3") : word("common.items2"), list, total: formatInr(bill.total) }) }).catch(() => undefined);
   };
 
   if (lines.length === 0) {
@@ -457,9 +458,9 @@ export default function CartScreen() {
         <ScrollView contentContainerStyle={{ paddingBottom: 24 + insets.bottom }}>
           <View style={s.empty}>
             <Ionicons name="cart-outline" size={56} color={c.mintInk} />
-            <Typography variant="heading">Your cart is empty</Typography>
-            <Typography tone="muted" center>{soonInfo?.on ? `${openingSoonLine(soonInfo)}. Look around and add what you need.` : "Add fresh groceries and we will bring them to your door in minutes."}</Typography>
-            <Button title="Start shopping" onPress={() => goBack()} />
+            <Typography variant="heading">{word("common.yourCartIsEmpty")}</Typography>
+            <Typography tone="muted" center>{soonInfo?.on ? word("cart.lookAroundAndAdd", { soonInfo: openingSoonLine(soonInfo) }) : word("cart.addFreshGroceriesAndWe")}</Typography>
+            <Button title={word("common.startShopping")} onPress={() => goBack()} />
           </View>
           {guest ? null : <BuyAgainRail business={b2b} />}
         </ScrollView>
@@ -469,10 +470,10 @@ export default function CartScreen() {
 
   const promise = !store ? "" : honestPromise(b2b ? null : soonInfo, twoDay ? "2-day delivery in your slot" : b2b ? deliveryPromise(section, store) : `Arrives in about ${promiseLabel(store)}`);
   const payWords = b2b
-    ? (pay === "cod" ? "On delivery" : !pay ? "Choose" : acceptsAtOnce ? payLabel(pay, { covers: false, part: split.wallet }) : "Online, after it's confirmed")
+    ? (pay === "cod" ? word("cart.onDelivery") : !pay ? word("common.choose") : acceptsAtOnce ? payLabel(pay, { covers: false, part: split.wallet }) : word("common.onlineAfterItS"))
     : payLabel(pay, { covers: split.covers, part: split.wallet });
   const deliveringTo = location ? `Delivering to ${location.label.replace(/^For /, "")}${floorLine ? ` · ${floorLine}` : ""}` : "Where should we deliver?";
-  const addressLine = !location ? "Set your delivery location" : deliverReady ? location.line1 : "Add your house or flat number";
+  const addressLine = !location ? word("common.setYourDeliveryLocation") : deliverReady ? location.line1 : word("cart.addYourHouseOr");
   const changeAddress = () => (!location ? router.push("/location") : !deliverReady && !guest ? router.push("/location/form") : router.push("/location"));
 
   return (
@@ -489,8 +490,8 @@ export default function CartScreen() {
           <View style={s.notice}>
             <Typography variant="caption" tone="gold">
               {belowMinimum
-                ? b2b ? `${store.name}'s minimum order is ${formatInr(bill.min_order)}. Add ${formatInr(bill.short_of_minimum)} more to order.` : `The minimum order is ${formatInr(bill.min_order)}. Add ${formatInr(bill.short_of_minimum)} more to order.`
-                : `Add ${formatInr(smallCartMore)} more to avoid the small cart fee.`}
+                ? b2b ? word("cart.sMinimumOrderIs", { name: store.name, min_order: formatInr(bill.min_order), short_of_minimum: formatInr(bill.short_of_minimum) }) : word("cart.theMinimumOrderIs", { min_order: formatInr(bill.min_order), short_of_minimum: formatInr(bill.short_of_minimum) })
+                : word("common.addMoreToAvoid", { smallCartMore: formatInr(smallCartMore) })}
             </Typography>
           </View>
         ) : null}
@@ -512,7 +513,7 @@ export default function CartScreen() {
         {b2b ? (
           <View style={{ marginTop: 12 }}>
             {guest ? (
-              <View style={s.box}><Typography tone="muted">Business orders need your business name and GSTIN: you add them after logging in.</Typography></View>
+              <View style={s.box}><Typography tone="muted">{word("cart.businessOrdersNeedYour")}</Typography></View>
             ) : (
               <BusinessProfileCard footer={shopOrderPromise(store)} />
             )}
@@ -521,16 +522,16 @@ export default function CartScreen() {
         {/* b2border (0151): the delivery time inside the business's receiving hours. */}
         {b2b && !guest && businessDetailsComplete(business.data) ? (
           <View style={s.panel}>
-            <Typography variant="heading" weight="heavy" accessibilityRole="header">Delivery time</Typography>
+            <Typography variant="heading" weight="heavy" accessibilityRole="header">{word("common.deliveryTime")}</Typography>
             <Typography variant="caption" tone="muted">
               {b2bTimes.data && b2bTimes.data.length === 0
-                ? "No time inside your receiving hours in the next days. Change your hours to choose one."
-                : `Inside your receiving hours: ${receivingWords(business.data?.receiving_days, business.data?.receiving_times)}.`}
+                ? word("common.noTimeInsideYour")
+                : word("common.insideYourReceivingHours", { receiving_days: receivingWords(business.data?.receiving_days, business.data?.receiving_times) })}
             </Typography>
             {b2bTimes.data?.slice(0, 8).map((t) => (
               <OptionCard key={t.start} icon="time-outline" title={deliveryTimeWords(t)} selected={timeChosen === t.start} onPress={() => setDeliverFrom(t.start)} />
             ))}
-            <Button title="Change hours" variant="ghost" size="sm" onPress={() => router.push("/account/business")} />
+            <Button title={word("common.changeHours")} variant="ghost" size="sm" onPress={() => router.push("/account/business")} />
           </View>
         ) : null}
         {/* Coupons: B2B too since 0151 (the same coupons, B2B as an audience). */}
@@ -546,8 +547,8 @@ export default function CartScreen() {
 
         {twoDay ? (
           <View style={s.panel}>
-            <Typography variant="heading" weight="heavy" accessibilityRole="header">Delivery slot</Typography>
-            {slots.data && slots.data.length === 0 ? <Typography tone="muted">No slots are open right now. Please check again later.</Typography> : null}
+            <Typography variant="heading" weight="heavy" accessibilityRole="header">{word("common.deliverySlot")}</Typography>
+            {slots.data && slots.data.length === 0 ? <Typography tone="muted">{word("common.noSlotsAreOpen")}</Typography> : null}
             {slots.data?.map((x) => (
               <OptionCard key={x.slot_start} icon="calendar-outline" title={formatSlot(x)}
                 subtitle={[slotLabel(x), rules.van_min_order !== null && rules.van_min_order < rules.min_order && isVanSlot(rules, x.slot_start) ? `Minimum ${formatInr(rules.van_min_order)}: a van already passes nearby` : null].filter(Boolean).join(" · ")}
@@ -567,14 +568,14 @@ export default function CartScreen() {
         {b2b ? (
           // b2border (0151): shown on Business too, in the shop's words.
           <View style={s.panel}>
-            <Typography variant="label" weight="heavy">Cancelling and refunds</Typography>
+            <Typography variant="label" weight="heavy">{word("common.cancellingAndRefunds")}</Typography>
             <Typography variant="caption" tone="muted">{B2B_CANCEL_NOTE}</Typography>
           </View>
         ) : (
           <View style={s.panel}>
-            <Typography variant="label" weight="heavy">Cancelling and refunds</Typography>
+            <Typography variant="label" weight="heavy">{word("common.cancellingAndRefunds")}</Typography>
             <Typography variant="caption" tone="muted">
-              Your order goes to the store to be packed as soon as you place it, so it can&apos;t be cancelled. If the store doesn&apos;t accept it in time, you can cancel it on the order page for a full refund. If something runs out while packing, the store calls you first. Something missing or not fresh? Use Get help on the order. Money back goes to how you paid{walletOn ? ", or to your wallet if you chose that" : ""}.
+              {word("cart.yourOrderGoesTo")}{walletOn ? word("cart.orToYourWallet") : ""}.
             </Typography>
           </View>
         )}
@@ -588,17 +589,17 @@ export default function CartScreen() {
         {error || blockReason ? (
           <Typography variant="caption" tone="danger" style={s.footerNote} accessibilityLiveRegion="polite">{error ?? blockReason}</Typography>
         ) : null}
-        <Pressable onPress={changeAddress} style={s.addr} accessibilityRole="button" accessibilityLabel={`${deliveringTo}. ${addressLine}. Change`}>
+        <Pressable onPress={changeAddress} style={s.addr} accessibilityRole="button" accessibilityLabel={word("cart.change2", { deliveringTo, addressLine })}>
           <Ionicons name={oneTime || /^For /.test(location?.label ?? "") ? "person-outline" : "home-outline"} size={20} color={c.primaryInk} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Typography variant="label" weight="heavy" numberOfLines={1}>{deliveringTo}</Typography>
             <Typography variant="caption" tone="muted" numberOfLines={1}>{addressLine}</Typography>
           </View>
-          <Typography variant="label" weight="heavy" tone="primary">Change</Typography>
+          <Typography variant="label" weight="heavy" tone="primary">{word("common.change")}</Typography>
         </Pressable>
         <View style={s.payRow}>
-          <Pressable onPress={() => setPayOpen(true)} style={s.payUsing} accessibilityRole="button" accessibilityLabel={`Pay using ${payWords}. Change`} hitSlop={6}>
-            <Typography variant="micro" weight="heavy" tone="muted">PAY USING ▴</Typography>
+          <Pressable onPress={() => setPayOpen(true)} style={s.payUsing} accessibilityRole="button" accessibilityLabel={word("cart.payUsingChange", { payWords })} hitSlop={6}>
+            <Typography variant="micro" weight="heavy" tone="muted">{word("cart.payUsing")}</Typography>
             <Typography variant="body" weight="heavy" numberOfLines={1}>{payWords}</Typography>
           </Pressable>
           <Pressable
@@ -606,91 +607,91 @@ export default function CartScreen() {
             disabled={place.isPending || (!guest && !canPlace && deliverReady)}
             style={({ pressed }) => [s.place, (!guest && !canPlace && deliverReady) && s.placeOff, pressed && { opacity: 0.9 }]}
             accessibilityRole="button"
-            accessibilityLabel={`${guest ? "Log in to place order" : b2b ? "Send order to the shop" : "Place order"}, ${formatInr(split.covers ? payable : split.rest)}`}
+            accessibilityLabel={`${guest ? word("cart.logInToPlace") : b2b ? word("common.sendOrderToThe") : word("common.placeOrder")}, ${formatInr(split.covers ? payable : split.rest)}`}
             accessibilityState={{ disabled: !guest && !canPlace && deliverReady, busy: place.isPending }}
           >
             <View>
               <Typography variant="body" weight="heavy" tone="onPrimary">{formatInr(split.covers ? payable : split.rest)}</Typography>
-              <Typography variant="micro" tone="onPrimaryMuted">{split.covers ? "FROM WALLET" : split.wallet > 0 ? `+ ${formatInr(split.wallet)} WALLET` : "TOTAL"}</Typography>
+              <Typography variant="micro" tone="onPrimaryMuted">{split.covers ? word("cart.fromWallet") : split.wallet > 0 ? word("cart.wallet", { wallet: formatInr(split.wallet) }) : word("common.total")}</Typography>
             </View>
-            <Typography variant="body" weight="heavy" tone="onPrimary">{place.isPending ? "Placing…" : guest ? "Log in to order ›" : b2b ? "Send to the shop ›" : "Place order ›"}</Typography>
+            <Typography variant="body" weight="heavy" tone="onPrimary">{place.isPending ? word("cart.placing") : guest ? word("cart.logInToOrder") : b2b ? word("cart.sendToTheShop") : word("cart.placeOrder")}</Typography>
           </Pressable>
         </View>
       </View>
 
-      <Sheet visible={payOpen} onClose={() => setPayOpen(false)} title="Pay using" footer={<Button title="Done" fullWidth onPress={() => setPayOpen(false)} />}>
+      <Sheet visible={payOpen} onClose={() => setPayOpen(false)} title={word("common.payUsing")} footer={<Button title={word("common.done")} fullWidth onPress={() => setPayOpen(false)} />}>
         <View style={s.options}>
           {codOff && dues.data ? (
             <Pressable onPress={() => { setPayOpen(false); router.push("/account/dues"); }} accessibilityRole="link" style={s.codOff}>
               <Typography variant="label" tone="danger">{codBlockedText(dues.data)}</Typography>
-              <Typography variant="label" weight="heavy" tone="primary">Pay dues</Typography>
+              <Typography variant="label" weight="heavy" tone="primary">{word("common.payDues")}</Typography>
             </Pressable>
           ) : null}
           {b2b && optionsLoading ? (
-            <Typography variant="caption" tone="muted">Checking ways to pay…</Typography>
+            <Typography variant="caption" tone="muted">{word("common.checkingWaysToPay")}</Typography>
           ) : b2b ? (
             <>
               {/* b2border (0151): the wallet, paying online now where the shop accepts at once, or at delivery. Never on credit. */}
               {walletUsable ? (
                 <OptionCard
                   icon="wallet-outline"
-                  title="Use RationMart wallet"
-                  subtitle={walletOff ? `Balance ${formatInr(walletBalance)}` : `${formatInr(split.wallet)} from your balance of ${formatInr(walletBalance)}${split.covers ? "" : ` · pay the other ${formatInr(split.rest)} below`}`}
+                  title={word("common.useRationmartWallet")}
+                  subtitle={walletOff ? word("cart.balance", { walletBalance: formatInr(walletBalance) }) : word("cart.fromYourBalanceOf2", { wallet: formatInr(split.wallet), walletBalance: formatInr(walletBalance), value: split.covers ? "" : word("cart.payTheOtherBelow", { rest: formatInr(split.rest) }) })}
                   selected={!walletOff}
                   onPress={() => setWalletOff((v) => !v)}
-                  right={<Switch value={!walletOff} onValueChange={(on) => setWalletOff(!on)} accessibilityLabel="Use RationMart wallet" trackColor={{ true: c.primary, false: c.line }} thumbColor={c.onPrimary} />}
+                  right={<Switch value={!walletOff} onValueChange={(on) => setWalletOff(!on)} accessibilityLabel={word("common.useRationmartWallet")} trackColor={{ true: c.primary, false: c.line }} thumbColor={c.onPrimary} />}
                 />
               ) : null}
               {acceptsAtOnce && onlineOk ? (
                 <>
-                  <Typography variant="micro" weight="heavy" tone="muted">PAY ONLINE NOW</Typography>
-                  <OptionCard icon="phone-portrait-outline" title="UPI" subtitle="Google Pay, PhonePe, Paytm, BHIM or any UPI app" selected={pay === "upi"} onPress={() => setPay("upi")} />
-                  <OptionCard icon="card-outline" title="Debit or credit card" subtitle="Visa, Mastercard, RuPay" selected={pay === "card"} onPress={() => setPay("card")} />
-                  <OptionCard icon="business-outline" title="Netbanking" subtitle="All major banks" selected={pay === "netbanking"} onPress={() => setPay("netbanking")} />
+                  <Typography variant="micro" weight="heavy" tone="muted">{word("cart.payOnlineNow")}</Typography>
+                  <OptionCard icon="phone-portrait-outline" title={word("common.upi")} subtitle={word("cart.googlePayPhonepePaytm")} selected={pay === "upi"} onPress={() => setPay("upi")} />
+                  <OptionCard icon="card-outline" title={word("common.debitOrCreditCard")} subtitle={word("common.visaMastercardRupay")} selected={pay === "card"} onPress={() => setPay("card")} />
+                  <OptionCard icon="business-outline" title={word("common.netbanking")} subtitle={word("common.allMajorBanks")} selected={pay === "netbanking"} onPress={() => setPay("netbanking")} />
                 </>
               ) : onlineOk ? (
-                <OptionCard icon="phone-portrait-outline" title="Pay online after the shop confirms" subtitle="We will ask you to pay once your order is confirmed" selected={pay === "upi"} onPress={() => setPay("upi")} />
+                <OptionCard icon="phone-portrait-outline" title={word("cart.payOnlineAfterThe")} subtitle={word("cart.weWillAskYou")} selected={pay === "upi"} onPress={() => setPay("upi")} />
               ) : null}
-              {codOff ? null : <OptionCard icon="cash-outline" title="Pay on delivery" subtitle="Cash or UPI when the order arrives" selected={pay === "cod"} onPress={() => setPay("cod")} />}
-              {acceptsAtOnce ? null : <Typography variant="caption" tone="muted">With a shop that confirms stock first, “Pay online” is asked once it confirms.</Typography>}
-              <Typography variant="caption" tone="muted">Never on credit.</Typography>
+              {codOff ? null : <OptionCard icon="cash-outline" title={word("common.payOnDelivery")} subtitle={word("common.cashOrUpiWhen")} selected={pay === "cod"} onPress={() => setPay("cod")} />}
+              {acceptsAtOnce ? null : <Typography variant="caption" tone="muted">{word("cart.withAShopThat")}</Typography>}
+              <Typography variant="caption" tone="muted">{word("common.neverOnCredit")}</Typography>
             </>
           ) : (
             <>
               {walletUsable ? (
                 <OptionCard
                   icon="wallet-outline"
-                  title="Use RationMart wallet"
+                  title={word("common.useRationmartWallet")}
                   subtitle={
-                    walletOff ? `Balance ${formatInr(walletBalance)}`
-                    : split.covers ? `${formatInr(split.wallet)} from your balance of ${formatInr(walletBalance)}: pays the whole order`
-                    : `${formatInr(split.wallet)} from your wallet · pay the other ${formatInr(split.rest)} below`
+                    walletOff ? word("cart.balance", { walletBalance: formatInr(walletBalance) })
+                    : split.covers ? word("cart.fromYourBalanceOf", { wallet: formatInr(split.wallet), walletBalance: formatInr(walletBalance) })
+                    : word("common.fromYourWalletPay", { wallet: formatInr(split.wallet), rest: formatInr(split.rest) })
                   }
                   selected={!walletOff}
                   onPress={() => setWalletOff((v) => !v)}
-                  right={<Switch value={!walletOff} onValueChange={(on) => setWalletOff(!on)} accessibilityLabel="Use RationMart wallet" trackColor={{ true: c.primary, false: c.line }} thumbColor={c.onPrimary} />}
+                  right={<Switch value={!walletOff} onValueChange={(on) => setWalletOff(!on)} accessibilityLabel={word("common.useRationmartWallet")} trackColor={{ true: c.primary, false: c.line }} thumbColor={c.onPrimary} />}
                 />
               ) : null}
               {split.covers ? null : optionsLoading ? (
-                <Typography variant="caption" tone="muted">Checking ways to pay…</Typography>
+                <Typography variant="caption" tone="muted">{word("common.checkingWaysToPay")}</Typography>
               ) : (
                 <>
-                  {split.wallet > 0 ? <Typography variant="caption" tone="muted">Pay the other {formatInr(split.rest)} with</Typography> : null}
+                  {split.wallet > 0 ? <Typography variant="caption" tone="muted">{word("common.payTheOther")}{formatInr(split.rest)}{word("common.with")}</Typography> : null}
                   {methodOn("upi") ? (
                     upiApp
-                      ? <OptionCard icon="phone-portrait-outline" title="Pay with any UPI app" subtitle="Your phone asks which: Google Pay, PhonePe, Paytm, BHIM or another" selected={pay === "upi"} onPress={() => setPay("upi")} />
-                      : <OptionCard icon="phone-portrait-outline" title="UPI" subtitle="Google Pay, PhonePe, Paytm, BHIM or any UPI app" selected={pay === "upi"} onPress={() => setPay("upi")} />
+                      ? <OptionCard icon="phone-portrait-outline" title={word("cart.payWithAnyUpi")} subtitle={word("cart.yourPhoneAsksWhich")} selected={pay === "upi"} onPress={() => setPay("upi")} />
+                      : <OptionCard icon="phone-portrait-outline" title={word("common.upi")} subtitle={word("cart.googlePayPhonepePaytm")} selected={pay === "upi"} onPress={() => setPay("upi")} />
                   ) : null}
-                  {codOff || !methodOn("cod") ? null : <OptionCard icon="cash-outline" title="Cash on delivery" subtitle={split.wallet > 0 ? `Pay the delivery partner ${formatInr(split.rest)} when your order arrives` : "Pay the delivery partner when your order arrives"} selected={pay === "cod"} onPress={() => setPay("cod")} />}
+                  {codOff || !methodOn("cod") ? null : <OptionCard icon="cash-outline" title={word("cart.cashOnDelivery")} subtitle={split.wallet > 0 ? word("cart.payTheDeliveryPartnerWhen", { rest: formatInr(split.rest) }) : word("cart.payTheDeliveryPartner")} selected={pay === "cod"} onPress={() => setPay("cod")} />}
                   {methodOn("card") || methodOn("netbanking") ? (
                     moreWays || pay === "card" || pay === "netbanking" ? (
                       <>
-                        <Typography variant="caption" tone="muted">More ways to pay</Typography>
-                        {methodOn("card") ? <OptionCard icon="card-outline" title="Debit or credit card" subtitle="Visa, Mastercard, RuPay" selected={pay === "card"} onPress={() => setPay("card")} /> : null}
-                        {methodOn("netbanking") ? <OptionCard icon="business-outline" title="Netbanking" subtitle="All major banks" selected={pay === "netbanking"} onPress={() => setPay("netbanking")} /> : null}
+                        <Typography variant="caption" tone="muted">{word("common.moreWaysToPay")}</Typography>
+                        {methodOn("card") ? <OptionCard icon="card-outline" title={word("common.debitOrCreditCard")} subtitle={word("common.visaMastercardRupay")} selected={pay === "card"} onPress={() => setPay("card")} /> : null}
+                        {methodOn("netbanking") ? <OptionCard icon="business-outline" title={word("common.netbanking")} subtitle={word("common.allMajorBanks")} selected={pay === "netbanking"} onPress={() => setPay("netbanking")} /> : null}
                       </>
                     ) : (
-                      <Button title="More ways to pay" variant="ghost" onPress={() => setMoreWays(true)} />
+                      <Button title={word("common.moreWaysToPay")} variant="ghost" onPress={() => setMoreWays(true)} />
                     )
                   ) : null}
                 </>
@@ -730,12 +731,12 @@ function CarryBags({ fee, on, onChange }: { fee: number; on: boolean; onChange: 
       style={({ pressed }) => [s.panel, s.bagsRow, pressed && { opacity: 0.85 }]}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: on }}
-      accessibilityLabel={`Carry bags, ${formatInr(fee)}`}
+      accessibilityLabel={word("cart.carryBags", { fee: formatInr(fee) })}
     >
       <Ionicons name={on ? "checkbox" : "square-outline"} size={24} color={on ? c.primaryInk : c.muted} />
       <View style={{ flex: 1 }}>
-        <Typography variant="label" weight="heavy">Carry bags · {formatInr(fee)}</Typography>
-        <Typography variant="caption" tone="muted">{on ? "Your items come packed in bags." : "No bags: the rider hands your items over from the delivery box."}</Typography>
+        <Typography variant="label" weight="heavy">{word("common.carryBags")}{formatInr(fee)}</Typography>
+        <Typography variant="caption" tone="muted">{on ? word("common.yourItemsComePacked") : word("common.noBagsTheRider")}</Typography>
       </View>
     </Pressable>
   );
@@ -746,13 +747,13 @@ function Header({ onShare }: { onShare?: () => void }) {
   const { colors: c } = useTheme();
   return (
     <View style={s.header}>
-      <Pressable onPress={() => goBack()} hitSlop={8} style={s.round} accessibilityRole="button" accessibilityLabel="Back">
+      <Pressable onPress={() => goBack()} hitSlop={8} style={s.round} accessibilityRole="button" accessibilityLabel={word("common.back")}>
         <Ionicons name="chevron-back" size={20} color={c.ink} />
       </Pressable>
-      <Typography variant="heading" weight="heavy" accessibilityRole="header" style={{ flex: 1 }}>Checkout</Typography>
+      <Typography variant="heading" weight="heavy" accessibilityRole="header" style={{ flex: 1 }}>{word("common.checkout")}</Typography>
       {onShare ? (
-        <Pressable onPress={onShare} hitSlop={6} style={s.share} accessibilityRole="button" accessibilityLabel="Share cart">
-          <Typography variant="label" weight="bold">Share cart</Typography>
+        <Pressable onPress={onShare} hitSlop={6} style={s.share} accessibilityRole="button" accessibilityLabel={word("common.shareCart")}>
+          <Typography variant="label" weight="bold">{word("common.shareCart")}</Typography>
         </Pressable>
       ) : null}
     </View>

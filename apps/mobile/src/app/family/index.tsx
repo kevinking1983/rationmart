@@ -27,6 +27,7 @@ import { env } from "@/lib/env";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
 import { useCatalogSource } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -82,7 +83,7 @@ export default function FamilyCartScreen() {
       const link = familyInviteLink(env.siteUrl || "https://rationmart.in", inv.token);
       await Share.share({ message: familyInviteMessage(firstName ?? "Someone at home", link) }).catch(() => undefined);
     },
-    onError: (e) => Alert.alert("Could not make a link", describeFamilyCartError(e)),
+    onError: (e) => Alert.alert(word("family.couldNotMakeA"), describeFamilyCartError(e)),
   });
   const stopInvites = useMutation({
     mutationFn: familyCartApi.stopInvites,
@@ -99,27 +100,27 @@ export default function FamilyCartScreen() {
     onSuccess: (moved) => {
       void qc.invalidateQueries({ queryKey: accountKeys.familyCart(userId) });
       if (!moved.added) {
-        Alert.alert("Not in stock right now", "None of these are at your store right now. They're still on the list.");
+        Alert.alert(word("family.notInStockRight"), word("family.noneOfTheseAre"));
         return;
       }
       if (moved.missing) {
         Alert.alert(
-          "Added to your cart",
-          `${moved.missing} ${moved.missing === 1 ? "item isn't" : "items aren't"} in stock at your store right now. ${moved.missing === 1 ? "It comes" : "They come"} back on the list after you order.`,
-          [{ text: "See my cart", onPress: () => router.push("/cart") }],
+          word("family.addedToYourCart"),
+          word("family.inStockAtYour", { missing: moved.missing, value: moved.missing === 1 ? word("family.itemIsnT") : word("family.itemsArenT"), value2: moved.missing === 1 ? word("family.itComes") : word("family.theyCome") }),
+          [{ text: word("family.seeMyCart"), onPress: () => router.push("/cart") }],
         );
       } else {
         router.push("/cart");
       }
     },
-    onError: (e) => Alert.alert("Could not move the list", describeFamilyCartError(e)),
+    onError: (e) => Alert.alert(word("family.couldNotMoveThe"), describeFamilyCartError(e)),
   });
-  const putBack = useMutation({ mutationFn: familyCartApi.putBack, onSuccess: setFamily, onError: (e) => Alert.alert("Could not put them back", describeFamilyCartError(e)) });
-  const leave = useMutation({ mutationFn: familyCartApi.leave, onSuccess: setFamily, onError: (e) => Alert.alert("Could not leave", describeFamilyCartError(e)) });
+  const putBack = useMutation({ mutationFn: familyCartApi.putBack, onSuccess: setFamily, onError: (e) => Alert.alert(word("family.couldNotPutThem"), describeFamilyCartError(e)) });
+  const leave = useMutation({ mutationFn: familyCartApi.leave, onSuccess: setFamily, onError: (e) => Alert.alert(word("family.couldNotLeave"), describeFamilyCartError(e)) });
   const memberAction = useMutation({
     mutationFn: (a: { kind: "remove" | "payer"; member: FamilyMember }) => (a.kind === "remove" ? familyCartApi.removeMember(a.member.member_id) : familyCartApi.makePayer(a.member.member_id)),
     onSuccess: setFamily,
-    onError: (e) => Alert.alert("Could not change that", describeFamilyCartError(e)),
+    onError: (e) => Alert.alert(word("family.couldNotChangeThat"), describeFamilyCartError(e)),
   });
 
   const confirmLeave = () => {
@@ -127,30 +128,30 @@ export default function FamilyCartScreen() {
     const payer = h.me.role === "payer";
     const alone = h.members.length === 1;
     if (payer && !alone) {
-      Alert.alert("Choose who pays first", "Hand “checks and pays” to someone in the family below, then you can leave.");
+      Alert.alert(word("family.chooseWhoPaysFirst"), word("family.handChecksAndPays"));
       return;
     }
     Alert.alert(
-      alone ? "End the family cart?" : "Leave the family cart?",
-      alone ? "The list goes, and the invite links stop working." : "What you added goes with you. You can join again with a new link.",
-      [{ text: "Stay", style: "cancel" }, { text: alone ? "End it" : "Leave", style: "destructive", onPress: () => leave.mutate() }],
+      alone ? word("family.endTheFamilyCart2") : word("family.leaveTheFamilyCart2"),
+      alone ? word("family.theListGoesAnd") : word("family.whatYouAddedGoes"),
+      [{ text: word("family.stay"), style: "cancel" }, { text: alone ? word("family.endIt") : word("family.leave"), style: "destructive", onPress: () => leave.mutate() }],
     );
   };
   const openMember = (m: FamilyMember) => {
     if (!h?.me.can_order || m.me) return;
     Alert.alert(m.first_name, undefined, [
-      { text: `Let ${m.first_name} check and pay`, onPress: () => Alert.alert(`Hand over to ${m.first_name}?`, `${m.first_name} will check the list and order. You stay in the family cart.`, [{ text: "Cancel", style: "cancel" }, { text: "Hand over", onPress: () => memberAction.mutate({ kind: "payer", member: m }) }]) },
-      { text: "Remove from the family cart", style: "destructive", onPress: () => Alert.alert(`Remove ${m.first_name}?`, "What they added goes with them.", [{ text: "Cancel", style: "cancel" }, { text: "Remove", style: "destructive", onPress: () => memberAction.mutate({ kind: "remove", member: m }) }]) },
-      { text: "Cancel", style: "cancel" },
+      { text: word("family.letCheckAndPay", { first_name: m.first_name }), onPress: () => Alert.alert(word("family.handOverTo", { first_name: m.first_name }), word("family.willCheckTheList", { first_name: m.first_name }), [{ text: word("common.cancel"), style: "cancel" }, { text: word("family.handOver"), onPress: () => memberAction.mutate({ kind: "payer", member: m }) }]) },
+      { text: word("family.removeFromTheFamily"), style: "destructive", onPress: () => Alert.alert(word("family.remove", { first_name: m.first_name }), word("family.whatTheyAddedGoes"), [{ text: word("common.cancel"), style: "cancel" }, { text: word("common.remove"), style: "destructive", onPress: () => memberAction.mutate({ kind: "remove", member: m }) }]) },
+      { text: word("common.cancel"), style: "cancel" },
     ]);
   };
 
-  if (family.isLoading) return <Screen edges={["bottom"]}><ActivityIndicator color={c.primaryInk} style={{ marginTop: 40 }} accessibilityLabel="Loading" /></Screen>;
+  if (family.isLoading) return <Screen edges={["bottom"]}><ActivityIndicator color={c.primaryInk} style={{ marginTop: 40 }} accessibilityLabel={word("common.loading")} /></Screen>;
   if (family.isError) {
     return (
       <Screen edges={["bottom"]} style={{ gap: 12, alignItems: "center", paddingTop: 40 }}>
         <Typography tone="muted" center>{describeFamilyCartError(family.error)}</Typography>
-        <Button title="Try again" variant="secondary" onPress={() => void family.refetch()} />
+        <Button title={word("common.tryAgain")} variant="secondary" onPress={() => void family.refetch()} />
       </Screen>
     );
   }
@@ -162,8 +163,8 @@ export default function FamilyCartScreen() {
       <Screen padded={false} edges={["bottom"]} keyboard>
         <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
           <View style={s.head}>
-            <Typography variant="display">Family cart</Typography>
-            <Typography variant="caption" tone="muted">Everyone at home adds. One person checks and pays.</Typography>
+            <Typography variant="display">{word("common.familyCart")}</Typography>
+            <Typography variant="caption" tone="muted">{word("common.everyoneAtHomeAdds")}</Typography>
           </View>
           <View style={s.box}>
             <View style={s.steps}>
@@ -179,15 +180,15 @@ export default function FamilyCartScreen() {
               ))}
             </View>
             <View style={s.actions}>
-              <Button title="Start and invite family" fullWidth loading={invite.isPending} onPress={() => invite.mutate()} left={<Ionicons name="share-social-outline" size={18} color={c.onPrimary} />} />
-              <Typography variant="small" tone="muted" center>You&apos;ll be the one who checks and pays. You can hand that over later.</Typography>
+              <Button title={word("family.startAndInviteFamily")} fullWidth loading={invite.isPending} onPress={() => invite.mutate()} left={<Ionicons name="share-social-outline" size={18} color={c.onPrimary} />} />
+              <Typography variant="small" tone="muted" center>{word("family.youLlBeThe")}</Typography>
             </View>
           </View>
-          <GroupLabel>Got an invite?</GroupLabel>
+          <GroupLabel>{word("family.gotAnInvite")}</GroupLabel>
           <View style={[s.box, { marginTop: 0 }]}>
             <View style={s.paste}>
-              <TextField accessibilityLabel="Paste the invite link" placeholder="Paste the link you were sent" value={pasted} onChangeText={setPasted} autoCapitalize="none" autoCorrect={false} />
-              <Button title="Open the invite" variant="secondary" disabled={!token} onPress={() => token && router.push({ pathname: "/family/join", params: { code: token } })} />
+              <TextField accessibilityLabel={word("family.pasteTheInviteLink")} placeholder={word("family.pasteTheLinkYou")} value={pasted} onChangeText={setPasted} autoCapitalize="none" autoCorrect={false} />
+              <Button title={word("family.openTheInvite")} variant="secondary" disabled={!token} onPress={() => token && router.push({ pathname: "/family/join", params: { code: token } })} />
             </View>
           </View>
         </ScrollView>
@@ -202,8 +203,8 @@ export default function FamilyCartScreen() {
     <Screen padded={false} edges={["bottom"]}>
       <ScrollView contentContainerStyle={s.scroll} refreshControl={<RefreshControl refreshing={family.isRefetching} onRefresh={() => void family.refetch()} tintColor={c.primaryInk} />}>
         <View style={s.head}>
-          <Typography variant="display">Family cart</Typography>
-          <Typography variant="caption" tone="muted">Everyone at home adds. {payer ? "You check and pay." : "One person checks and pays."}</Typography>
+          <Typography variant="display">{word("common.familyCart")}</Typography>
+          <Typography variant="caption" tone="muted">{word("family.everyoneAtHomeAdds2")}{payer ? word("family.youCheckAndPay") : word("family.onePersonChecksAnd")}</Typography>
         </View>
 
         {banner ? (
@@ -211,8 +212,8 @@ export default function FamilyCartScreen() {
             <Typography variant="label" weight="heavy">{banner}</Typography>
             {ordering && payer ? (
               <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
-                <Button title="Go to my cart" size="sm" onPress={() => router.push("/cart")} />
-                <Button title="Put them back on the list" size="sm" variant="ghost" loading={putBack.isPending} onPress={() => putBack.mutate()} />
+                <Button title={word("family.goToMyCart")} size="sm" onPress={() => router.push("/cart")} />
+                <Button title={word("family.putThemBackOn")} size="sm" variant="ghost" loading={putBack.isPending} onPress={() => putBack.mutate()} />
               </View>
             ) : null}
           </Card>
@@ -232,20 +233,20 @@ export default function FamilyCartScreen() {
             ))
           ) : (
             <Typography variant="body" tone="muted" style={{ paddingVertical: 14 }}>
-              {ordering ? "Everything is with the order. Add more for next time." : "Nothing on the list yet. Add what you need, and it shows here for everyone."}
+              {ordering ? word("family.everythingIsWithThe") : word("family.nothingOnTheList")}
             </Typography>
           )}
           <View style={s.actions}>
-            <Button title="Add to the list" variant="secondary" fullWidth onPress={() => setAdding(true)} left={<Ionicons name="add" size={18} color={c.primaryInk} />} />
+            <Button title={word("family.addToTheList")} variant="secondary" fullWidth onPress={() => setAdding(true)} left={<Ionicons name="add" size={18} color={c.primaryInk} />} />
             {payer && h.lines.length && !ordering ? (
-              <Button title={`Move to my cart · ${formatInr(total)}`} fullWidth loading={toCart.isPending} onPress={() => toCart.mutate()} />
+              <Button title={word("family.moveToMyCart2", { total: formatInr(total) })} fullWidth loading={toCart.isPending} onPress={() => toCart.mutate()} />
             ) : null}
           </View>
         </View>
 
         {ordering?.lines.length ? (
           <>
-            <GroupLabel>{payer ? "In your cart" : `With ${ordering.by}'s order`}</GroupLabel>
+            <GroupLabel>{payer ? word("family.inYourCart") : word("family.withSOrder", { by: ordering.by })}</GroupLabel>
             <View style={[s.box, { marginTop: 0 }]}>
               {ordering.lines.map((l, i) => (
                 <View key={l.id}>
@@ -257,7 +258,7 @@ export default function FamilyCartScreen() {
           </>
         ) : null}
 
-        <GroupLabel>Who&apos;s in</GroupLabel>
+        <GroupLabel>{word("family.whoSIn")}</GroupLabel>
         <View style={[s.box, { marginTop: 0 }]}>
           {h.members.map((m, i) => (
             <View key={m.member_id}>
@@ -265,25 +266,25 @@ export default function FamilyCartScreen() {
               <View style={s.member}>
                 <FamilyFaces members={[m]} />
                 <View style={{ flex: 1 }}>
-                  <Typography variant="body" weight="bold">{m.me ? `${m.first_name} (you)` : m.first_name}</Typography>
-                  <Typography variant="small" tone="muted">{m.role === "payer" ? "Checks and pays" : "Adds to the list"}</Typography>
+                  <Typography variant="body" weight="bold">{m.me ? word("family.you2", { first_name: m.first_name }) : m.first_name}</Typography>
+                  <Typography variant="small" tone="muted">{m.role === "payer" ? word("family.checksAndPays") : word("family.addsToTheList")}</Typography>
                 </View>
-                {payer && !m.me ? <Button title="Change" size="sm" variant="ghost" onPress={() => openMember(m)} accessibilityLabel={`Change ${m.first_name}`} /> : null}
+                {payer && !m.me ? <Button title={word("common.change")} size="sm" variant="ghost" onPress={() => openMember(m)} accessibilityLabel={word("family.change", { first_name: m.first_name })} /> : null}
               </View>
             </View>
           ))}
           <View style={s.actions}>
             {payer ? (
-              <Button title="Invite family" variant="secondary" fullWidth loading={invite.isPending} onPress={() => invite.mutate()} left={<Ionicons name="share-social-outline" size={18} color={c.primaryInk} />} />
+              <Button title={word("family.inviteFamily")} variant="secondary" fullWidth loading={invite.isPending} onPress={() => invite.mutate()} left={<Ionicons name="share-social-outline" size={18} color={c.primaryInk} />} />
             ) : null}
             {payer && h.invites && h.invites.active > 0 ? (
-              <Button title={`Stop ${h.invites.active === 1 ? "the invite link" : `all ${h.invites.active} invite links`}`} size="sm" variant="ghost" loading={stopInvites.isPending} onPress={() => stopInvites.mutate()} />
+              <Button title={word("family.stop", { value: h.invites.active === 1 ? word("family.theInviteLink") : word("family.allInviteLinks", { active: h.invites.active }) })} size="sm" variant="ghost" loading={stopInvites.isPending} onPress={() => stopInvites.mutate()} />
             ) : null}
-            <Button title={h.members.length === 1 ? "End the family cart" : "Leave the family cart"} size="sm" variant="ghost" loading={leave.isPending} onPress={confirmLeave} />
+            <Button title={h.members.length === 1 ? word("family.endTheFamilyCart") : word("family.leaveTheFamilyCart")} size="sm" variant="ghost" loading={leave.isPending} onPress={confirmLeave} />
           </View>
         </View>
         <Typography variant="small" tone="muted" center style={{ marginTop: 14, marginHorizontal: 24 }}>
-          Your family sees first names only, never phone numbers or addresses.
+          {word("family.yourFamilySeesFirst")}
         </Typography>
       </ScrollView>
       <AddToFamilySheet visible={adding} onClose={() => setAdding(false)} />
