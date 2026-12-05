@@ -15,7 +15,7 @@ export const RIDER_PHONE = "9999900003";
 export const RIDER_NAME = "Sim Rider";
 
 /** The service key's REST and Auth admin calls: test set-up only, never what a screen does. */
-export const service = async <T>(pathAndQuery: string, init: { method?: string; body?: unknown; prefer?: string } = {}): Promise<T> => {
+const service = async <T>(pathAndQuery: string, init: { method?: string; body?: unknown; prefer?: string } = {}): Promise<T> => {
   const env = ossEnv();
   const res = await fetch(`${env.SUPABASE_URL}${pathAndQuery}`, {
     method: init.method ?? "GET",
