@@ -535,6 +535,9 @@ jobs:
       # standing build (0173, point 130): standing orders seen ahead by staff and the shop, billed just before dispatch, the on/off switch.
       - name: Standing orders seen ahead, billed at dispatch, on or off (0173, standing)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/standing.sql
+      # needs build (0178, points 211 and 209): "Needs you today" grouped with counts, oldest and filtered links per group; "Built, waiting for you" (every settings switch listed, switches Off, AI features Off, timed jobs).
+      - name: Needs you today and Built, waiting for you (0178, needs)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/needs.sql
 
   e2e:
     name: End-to-end on the open-source stack
