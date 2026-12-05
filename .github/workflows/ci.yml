@@ -131,6 +131,10 @@ jobs:
       - name: Pay order (standing build)
         working-directory: supabase/functions
         run: deno test --allow-env pay-order/
+      # needs build (0178, point 209): the server's part of "Built, waiting for you": keys only as present or missing, functions deployed, every folder and setting listed.
+      - name: Built, waiting for you, the server's check (needs build)
+        working-directory: supabase/functions
+        run: deno check setup-status/index.ts && deno test --allow-env --allow-read=. setup-status/
 
   vision:
     name: Vision service (its logic, with fake models)
