@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from "react-native";
 
+import { PausedNotice, useRiderCash } from "@/components/CashCard";
 import { LoadError } from "@/components/LoadError";
 import { Button, Card, Screen, TopBar, TopBarFigure, Typography } from "@/components/ui";
 import { riderApi, riderAppApi } from "@/lib/api";
@@ -28,6 +29,8 @@ export default function PoolScreen() {
   const online = useRider((s) => s.online);
   const pool = useQuery({ queryKey: queryKeys.pool, queryFn: riderAppApi.rider.pool, refetchInterval: 15_000 });
   const pull = usePullRefresh(pool.refetch);
+  // cash build (0171): a rider paused by an admin sees why the list is empty.
+  const paused = useRiderCash().data;
   const [error, setError] = useState<string | null>(null);
   const claim = useMutation({
     mutationFn: (id: string) => riderApi.claim(id),
@@ -58,6 +61,7 @@ export default function PoolScreen() {
         sub={why}
         right={p ? <TopBarFigure value={String(waiting)} caption={waiting === 1 ? "order waiting" : "orders waiting"} /> : null}
       />
+      {paused?.paused ? <View style={s.error}><PausedNotice paused={paused.paused} held={paused.held} limit={paused.limit} /></View> : null}
       {error ? <Card tone="danger" style={s.error} accessibilityLiveRegion="polite"><Typography variant="label" weight="bold" tone="danger">{error}</Typography></Card> : null}
       {pool.isLoading ? (
         <ActivityIndicator color={c.primaryInk} size="large" style={s.loading} accessibilityLabel="Loading" />

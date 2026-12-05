@@ -7,6 +7,7 @@ import { OrderTile } from "@/components/OrderTile";
 import { MorningRoundsCard } from "@/components/MorningRoundsCard";
 import { PhoneChecks } from "@/components/PhoneChecks";
 import { TodayCard } from "@/components/TodayCard";
+import { CashCard } from "@/components/CashCard";
 import { Button, Card, Screen, TopBar, Typography } from "@/components/ui";
 import { riderApi } from "@/lib/api";
 import { hasLocationConsent } from "@/lib/location";
@@ -112,6 +113,8 @@ export default function DeliveriesScreen() {
       </TopBar>
       <ScrollView contentContainerStyle={st.body} refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => void refresh()} tintColor={c.primaryInk} />}>
         <PhoneChecks online={online} />
+        {/* cash build (0171): paused by an admin, and the handovers to confirm. */}
+        <CashCard />
         <View style={st.tiles}>
           {[
             ["Delivered today", String(s?.delivered_today ?? 0)],
