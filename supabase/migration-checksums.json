@@ -178,7 +178,8 @@
     "0180_vegetarian_home.sql": "f19c4439bebd9f71264274fc2b733c31d0c5f7937b567a01d5f43c4a95adadc8",
     "0181_signals_real_figures.sql": "2a5e50b41a7d72e0b116a8da5f0e8f1bbf679a0e9df56b8d9a98788c401ac504",
     "0182_rv_money2_store_cash_from.sql": "3faa250113a2e635948fdc1fab8470ec26945cdd7d2007561020bf4fae295dfa",
-    "0183_fix_review_ops_stock.sql": "b059f3089bd9beacb2c8498366e3f2255a5b6a2711dd2b7f52a7b3aa0bc1f916"
+    "0183_fix_review_ops_stock.sql": "b059f3089bd9beacb2c8498366e3f2255a5b6a2711dd2b7f52a7b3aa0bc1f916",
+    "0184_rv_customer.sql": "44a82af34a9d130d19ee645e8501159403d167e1a253c2b1a629c4c3ebc7aa75"
   },
   "accepted_edits": {
     "0060_rider_tabs.sql": [
