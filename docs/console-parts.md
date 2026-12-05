@@ -129,5 +129,9 @@ page", and keeps its "to review" mark until the owner reviews it.
 - **What-if** (`/reports/what-if`): "Use this value…" is way 2 above (the Console's confirmation box, then
   `pricing.useThisValue`), followed by `reportsNext.whatIf.markUsed(runId)`, which accepts the run's AI
   recommendation under the admin. `whatIfProposal(change, today)` gives the values that differ from today.
+  whatif build (0177): the morning prices, the carry-bag price and the 2-day van minimum are tried too, for
+  information only (`whatIfProposal` never returns them). "How sure" per assumption: `sureUnit`, `readSure`,
+  `describeSure` and `reportsNext.whatIf.setSure` (`admin_whatif_set_sure`); a run's `results.drivers` is "What
+  moves this answer most", already ranked by the model (`supabase/functions/what-if/model.ts`).
 - **Settings › Reports**: `MorningLevelsCard` and `ScorecardTargetsCard` (`components/report-levels.tsx`),
   anchors `#morning-levels` and `#scorecard-targets`.
