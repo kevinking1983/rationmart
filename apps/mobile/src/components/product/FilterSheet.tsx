@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/ui";
 import { selectionFeedback } from "@/lib/haptics";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 export interface SheetGroup {
   key: string;
@@ -68,7 +69,7 @@ export function FilterSheet({ visible, onClose, groups, sortOptions, sort, onSor
   // Mounted when it opens (the screens render it only while open), so it starts on the group asked for.
   const [active, setActive] = useState<string>(start && start !== "sort" ? start : SORT);
   const [find, setFind] = useState("");
-  const all = useMemo(() => [{ key: SORT, label: "Sort by", multi: false, options: sortOptions } as SheetGroup, ...groups], [groups, sortOptions]);
+  const all = useMemo(() => [{ key: SORT, label: word("common.sortBy"), multi: false, options: sortOptions } as SheetGroup, ...groups], [groups, sortOptions]);
   const words = find.trim().toLowerCase();
   // Searching the filters shows every group with an option that matches.
   const shownGroups = words ? all.filter((g) => g.label.toLowerCase().includes(words) || g.options.some((o) => o.label.toLowerCase().includes(words))) : all;
@@ -86,18 +87,18 @@ export function FilterSheet({ visible, onClose, groups, sortOptions, sort, onSor
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <View style={s.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" accessibilityRole="button" />
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={word("common.close")} accessibilityRole="button" />
         <View style={s.sheet} accessibilityViewIsModal>
           <View style={s.head}>
-            <Text style={s.title} accessibilityRole="header">Filters and sort</Text>
-            <Pressable onPress={onClose} style={s.close} hitSlop={6} accessibilityRole="button" accessibilityLabel="Close filters">
+            <Text style={s.title} accessibilityRole="header">{word("product.filtersAndSort")}</Text>
+            <Pressable onPress={onClose} style={s.close} hitSlop={6} accessibilityRole="button" accessibilityLabel={word("product.closeFilters")}>
               <Ionicons name="close" size={20} color={c.ink} />
             </Pressable>
           </View>
           <View style={s.find}>
             <Ionicons name="search" size={16} color={c.muted} />
-            <TextInput value={find} onChangeText={setFind} placeholder="Search the filters…" placeholderTextColor={c.muted} style={s.findInput}
-              accessibilityLabel="Search the filters" autoCorrect={false} keyboardAppearance={dark ? "dark" : "light"} />
+            <TextInput value={find} onChangeText={setFind} placeholder={word("product.searchTheFilters2")} placeholderTextColor={c.muted} style={s.findInput}
+              accessibilityLabel={word("product.searchTheFilters")} autoCorrect={false} keyboardAppearance={dark ? "dark" : "light"} />
           </View>
           <View style={s.panels}>
             <ScrollView style={s.left} accessibilityRole="tablist">
@@ -106,7 +107,7 @@ export function FilterSheet({ visible, onClose, groups, sortOptions, sort, onSor
                 const n = onCount(g);
                 return (
                   <Pressable key={g.key} onPress={() => setActive(g.key)} style={[s.group, on && s.groupOn]} accessibilityRole="tab" accessibilityState={{ selected: on }}
-                    accessibilityLabel={`${g.label}${n ? `, ${n} on` : ""}`}>
+                    accessibilityLabel={`${g.label}${n ? word("product.on", { n }) : ""}`}>
                     <Text style={s.groupText} numberOfLines={2}>{g.label}</Text>
                     {n ? <View style={s.badge}><Text style={s.badgeText}>{n}</Text></View> : null}
                   </Pressable>
@@ -114,14 +115,14 @@ export function FilterSheet({ visible, onClose, groups, sortOptions, sort, onSor
               })}
             </ScrollView>
             <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled">
-              {!current ? <Text style={s.empty}>No filter by that name. Try another word.</Text> : null}
+              {!current ? <Text style={s.empty}>{word("product.noFilterByThatName")}</Text> : null}
               {current && options.map((o) => {
                 const on = isOn(current, o.key);
                 const icon = current.multi ? (on ? "checkbox" : "square-outline") : on ? "radio-button-on" : "radio-button-off";
                 return (
                   <Pressable key={o.key} onPress={() => pick(current, o.key)} style={s.option}
                     accessibilityRole={current.multi ? "checkbox" : "radio"} accessibilityState={{ checked: on }}
-                    accessibilityLabel={`${o.label}${o.count != null ? `, ${o.count} item${o.count === 1 ? "" : "s"}` : ""}`}>
+                    accessibilityLabel={`${o.label}${o.count != null ? word("product.item", { count: o.count, value: o.count === 1 ? "" : word("common.s") }) : ""}`}>
                     <Text style={s.optionText}>{o.label}</Text>
                     {o.count != null ? <Text style={s.count}>{o.count}</Text> : null}
                     <Ionicons name={icon} size={22} color={on ? c.primaryInk : c.muted} />
@@ -131,8 +132,8 @@ export function FilterSheet({ visible, onClose, groups, sortOptions, sort, onSor
             </ScrollView>
           </View>
           <View style={[s.foot, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-            <Button title="Clear all" variant="secondary" onPress={onClear} style={{ flex: 1 }} />
-            <Button title={total ? `Show ${total} item${total === 1 ? "" : "s"}` : "Nothing matches"} disabled={!total} onPress={onClose} style={{ flex: 1.6 }} />
+            <Button title={word("product.clearAll")} variant="secondary" onPress={onClear} style={{ flex: 1 }} />
+            <Button title={total ? word("product.showItem", { total, value: total === 1 ? "" : word("common.s") }) : word("product.nothingMatches")} disabled={!total} onPress={onClose} style={{ flex: 1.6 }} />
           </View>
         </View>
       </View>

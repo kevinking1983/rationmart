@@ -7,6 +7,7 @@ import { Button, Screen, Typography } from "@/components/ui";
 import { spacing } from "@/constants/theme";
 import { isNetworkError } from "@/lib/online";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 /**
  * What the customer sees when a screen crashes (the root layout's error boundary): a plain
@@ -27,13 +28,13 @@ export function ScreenError({ error, retry }: { error: Error; retry: () => Promi
     <Screen edges={["top", "bottom"]} style={styles.screen}>
       <View style={styles.body}>
         <Ionicons name={offline ? "cloud-offline-outline" : "alert-circle-outline"} size={52} color={c.primaryInk} />
-        <Typography variant="title" center accessibilityRole="header">{offline ? "No internet connection" : "Something went wrong"}</Typography>
+        <Typography variant="title" center accessibilityRole="header">{offline ? word("common.noInternetConnection") : word("screenError.somethingWentWrong")}</Typography>
         <Typography tone="muted" center>
-          {offline ? "Check your connection and try again. Your cart is safe." : "Sorry, this screen ran into a problem. Your cart is safe. Try again, or go back to the shop."}
+          {offline ? word("screenError.checkYourConnectionAnd") : word("screenError.sorryThisScreenRan")}
         </Typography>
         {__DEV__ ? <Typography variant="caption" tone="danger" center>{error.message}</Typography> : null}
-        <Button title="Try again" variant="accent" size="lg" fullWidth onPress={() => void retry()} />
-        <Button title="Go to the shop" variant="ghost" fullWidth onPress={home} />
+        <Button title={word("common.tryAgain")} variant="accent" size="lg" fullWidth onPress={() => void retry()} />
+        <Button title={word("screenError.goToTheShop")} variant="ghost" fullWidth onPress={home} />
       </View>
     </Screen>
   );

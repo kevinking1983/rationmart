@@ -21,6 +21,7 @@ import { installId } from "@/lib/installId";
 import { supabase } from "@/lib/supabase";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useLocation, type DeliveryLocation } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 /** The area the not-here-yet line names: the place's own name, or a saved address's city. */
 export const areaOf = (l: DeliveryLocation): string => (l.addressId ? l.city : l.label.split(",")[0] ?? "").trim() || l.city;
@@ -85,23 +86,23 @@ export function NotHereYet() {
   return (
     <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
       <Ionicons name="storefront-outline" size={40} color={c.mintInk} />
-      <Typography variant="title" accessibilityRole="header">No business delivery here yet.</Typography>
+      <Typography variant="title" accessibilityRole="header">{word("b2b.noBusinessDeliveryHere")}</Typography>
       <Typography tone="muted">{notHereYetText(where)}</Typography>
       {done ? (
         <View style={s.box} accessibilityLiveRegion="polite">
           <View style={s.row}>
             <Ionicons name="checkmark-circle" size={20} color={c.primaryInk} />
             <Typography variant="label" weight="semibold" style={{ flex: 1 }}>
-              {done === "already" ? `You're already on the list for business delivery in ${area.trim()}.` : businessJoinedText(area)}
+              {done === "already" ? word("b2b.youReAlreadyOn", { trim: area.trim() }) : businessJoinedText(area)}
             </Typography>
           </View>
         </View>
       ) : (
         <View style={s.box}>
-          <TextField label="Your name" value={name} onChangeText={setName} maxLength={80} autoComplete="name" textContentType="name" error={tried ? errors.name : null} />
-          <TextField label="Mobile number" prefix={<Typography weight="semibold">+91</Typography>} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" maxLength={16} error={tried ? errors.phone : null} />
-          <TextField label="Business name (optional)" value={businessName} onChangeText={setBusinessName} maxLength={120} />
-          <Typography variant="label" weight="semibold">Type of business (optional)</Typography>
+          <TextField label={word("common.yourName")} value={name} onChangeText={setName} maxLength={80} autoComplete="name" textContentType="name" error={tried ? errors.name : null} />
+          <TextField label={word("common.mobileNumber")} prefix={<Typography weight="semibold">+91</Typography>} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" maxLength={16} error={tried ? errors.phone : null} />
+          <TextField label={word("b2b.businessNameOptional")} value={businessName} onChangeText={setBusinessName} maxLength={120} />
+          <Typography variant="label" weight="semibold">{word("b2b.typeOfBusinessOptional")}</Typography>
           <View style={s.wrap}>
             {BUSINESS_TYPES.map((t) => {
               const on = type === t.value;
@@ -112,27 +113,27 @@ export function NotHereYet() {
               );
             })}
           </View>
-          <TextField label="Your area" value={area} onChangeText={setArea} maxLength={60} placeholder="For example: Kondapur" error={tried ? errors.area : null} />
+          <TextField label={word("common.yourArea")} value={area} onChangeText={setArea} maxLength={60} placeholder={word("common.forExampleKondapur")} error={tried ? errors.area : null} />
           <Pressable onPress={() => setConsent(!consent)} style={s.row} accessibilityRole="checkbox" accessibilityState={{ checked: consent }}>
             <Ionicons name={consent ? "checkbox" : "square-outline"} size={22} color={consent ? c.primaryInk : c.muted} />
             <Typography variant="caption" style={{ flex: 1 }}>{BUSINESS_WAITLIST_CONSENT}</Typography>
           </Pressable>
-          {tried && !consent ? <Typography variant="caption" tone="danger">Tick the box to say we may message you once.</Typography> : null}
+          {tried && !consent ? <Typography variant="caption" tone="danger">{word("common.tickTheBoxTo")}</Typography> : null}
           <Typography variant="caption" tone="muted">
             {OPEN_WAITLIST_PRIVACY}{" "}
-            <Text style={s.link} accessibilityRole="link" onPress={() => router.push({ pathname: "/account/legal", params: { page: "privacy" } })}>Privacy notice</Text>
+            <Text style={s.link} accessibilityRole="link" onPress={() => router.push({ pathname: "/account/legal", params: { page: "privacy" } })}>{word("common.privacyNotice")}</Text>
           </Typography>
-          <Button title="Tell me when" loading={join.isPending} onPress={submit} />
+          <Button title={word("b2b.tellMeWhen")} loading={join.isPending} onPress={submit} />
           {join.isError ? <Typography variant="caption" tone="danger" accessibilityRole="alert">{describeBusinessWaitlistError(join.error)}</Typography> : null}
         </View>
       )}
       {tenMin || twoDay ? (
         <View style={s.box}>
-          <Typography variant="label">{tenMin && twoDay ? "10-minute and 2-day delivery are open here." : tenMin ? "10-minute delivery is open here." : "2-day delivery is open here."}</Typography>
-          <Button title={tenMin ? "Shop 10 min ›" : "Shop 2-day ›"} variant="secondary" size="sm" onPress={() => setSection(tenMin ? "ten_min" : "two_day")} />
+          <Typography variant="label">{tenMin && twoDay ? word("b2b.n10MinuteAnd2") : tenMin ? word("b2b.n10MinuteDeliveryIs") : word("b2b.n2DayDeliveryIs")}</Typography>
+          <Button title={tenMin ? word("b2b.shop10Min") : word("b2b.shop2Day")} variant="secondary" size="sm" onPress={() => setSection(tenMin ? "ten_min" : "two_day")} />
         </View>
       ) : null}
-      <Button title="Change location" variant="ghost" onPress={() => router.push("/location")} />
+      <Button title={word("common.changeLocation")} variant="ghost" onPress={() => router.push("/location")} />
     </ScrollView>
   );
 }

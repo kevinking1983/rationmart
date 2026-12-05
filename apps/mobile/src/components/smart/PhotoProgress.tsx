@@ -8,6 +8,7 @@ import { Button, Card, Typography } from "@/components/ui";
 import { makeStyles, useTheme } from "@/lib/theme";
 
 import { photoCallApi } from "@/components/product/api";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -33,18 +34,18 @@ const time = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: 
 
 /** Where the list is, in warm words (the step and the call). */
 const stepLine = (r: MyPhotoRequest, store: string): { title: string; line: string } => {
-  if (r.step === "sent") return { title: `Sent to ${store}`, line: "Our store team will read your list and call you to confirm before packing." };
-  if (r.step === "reading") return { title: "Your store is reading it", line: "We'll call you to confirm before packing." };
+  if (r.step === "sent") return { title: word("smart.sentTo", { store }), line: word("common.ourStoreTeamWill") };
+  if (r.step === "reading") return { title: word("smart.yourStoreIsReading"), line: word("smart.weLlCallYouToConfirm") };
   if (r.step === "call") {
-    if (r.call_status === "no_answer") return { title: "We tried to call you", line: `We'll try again${r.next_call_at ? ` around ${time(r.next_call_at)}` : " soon"}. You can also answer the store's message below.` };
-    if (r.call_status === "call_later") return { title: "We'll call you later", line: r.next_call_at ? `As you asked, around ${time(r.next_call_at)}.` : "As you asked." };
-    if (r.call_status === "confirmed" || r.call_status === "confirmed_by_message") return { title: "Confirmed, thank you", line: "Your store is making your bill now." };
-    return { title: "We'll call you to confirm", line: "Keep your phone close; it's a short call to check your list." };
+    if (r.call_status === "no_answer") return { title: word("smart.weTriedToCall"), line: word("smart.weLlTryAgain", { value: r.next_call_at ? word("smart.around", { next_call_at: time(r.next_call_at) }) : word("smart.soon") }) };
+    if (r.call_status === "call_later") return { title: word("smart.weLlCallYou"), line: r.next_call_at ? word("smart.asYouAskedAround", { next_call_at: time(r.next_call_at) }) : word("smart.asYouAsked") };
+    if (r.call_status === "confirmed" || r.call_status === "confirmed_by_message") return { title: word("smart.confirmedThankYou"), line: word("smart.yourStoreIsMaking") };
+    return { title: word("smart.weLlCallYouTo"), line: word("smart.keepYourPhoneClose") };
   }
-  if (r.step === "bill") return { title: "Your bill is ready", line: "Check the items and total, then accept it. Nothing is final until you do." };
-  if (r.step === "done") return { title: "Accepted. Thank you!", line: "Your order is on its way to being packed." };
-  if (r.status === "fixed") return { title: "You fixed this list yourself", line: "It went to your cart as an ordinary order." };
-  return { title: "This list is closed", line: "Send a new list any time." };
+  if (r.step === "bill") return { title: word("common.yourBillIsReady"), line: word("smart.checkTheItemsAndTotal") };
+  if (r.step === "done") return { title: word("smart.acceptedThankYou"), line: word("smart.yourOrderIsOn") };
+  if (r.status === "fixed") return { title: word("smart.youFixedThisList"), line: word("smart.itWentToYour") };
+  return { title: word("smart.thisListIsClosed"), line: word("smart.sendANewList") };
 };
 
 /**
@@ -65,7 +66,7 @@ export function PhotoProgress({ request, storeName, onChanged }: { request: MyPh
   const canReply = request.status === "pending" && request.messages.some((m) => m.from === "store");
   return (
     <Card style={{ gap: 14 }}>
-      <View style={s.steps} accessible accessibilityLabel={`Step ${Math.max(at, 0) + 1} of ${PHOTO_STEPS.length}: ${PHOTO_STEPS[Math.min(Math.max(at, 0), PHOTO_STEPS.length - 1)].label}`}>
+      <View style={s.steps} accessible accessibilityLabel={word("smart.stepOf", { value: Math.max(at, 0) + 1, length: PHOTO_STEPS.length, label: PHOTO_STEPS[Math.min(Math.max(at, 0), PHOTO_STEPS.length - 1)].label })}>
         {PHOTO_STEPS.map((x, i) => (
           <View key={x.key} style={s.step}>
             <View style={[s.bar, at > i || request.step === "done" ? s.done : at === i ? s.now : null]} />
@@ -78,15 +79,15 @@ export function PhotoProgress({ request, storeName, onChanged }: { request: MyPh
         <Typography variant="label" tone="muted">{words.line}</Typography>
       </View>
       {request.step === "bill" || request.step === "done" ? (
-        <Button title={request.step === "bill" ? "See my bill" : "See my order"} onPress={() => (request.order_id ? router.push({ pathname: "/order/[id]", params: { id: request.order_id } }) : router.push("/(tabs)/orders"))} />
+        <Button title={request.step === "bill" ? word("smart.seeMyBill") : word("smart.seeMyOrder")} onPress={() => (request.order_id ? router.push({ pathname: "/order/[id]", params: { id: request.order_id } }) : router.push("/(tabs)/orders"))} />
       ) : null}
       {request.messages.length ? (
         <View style={{ gap: 8 }}>
-          <Typography variant="label" weight="heavy">Messages</Typography>
+          <Typography variant="label" weight="heavy">{word("smart.messages")}</Typography>
           {request.messages.map((m, i) => (
             <View key={i} style={m.from === "you" ? s.you : s.store}>
               <Text style={m.from === "you" ? s.youText : s.storeText}>{m.body}</Text>
-              <Text style={m.from === "you" ? s.whenOn : s.when}>{m.from === "you" ? "You" : storeName} · {time(m.at)}</Text>
+              <Text style={m.from === "you" ? s.whenOn : s.when}>{m.from === "you" ? word("common.you") : storeName} · {time(m.at)}</Text>
             </View>
           ))}
         </View>
@@ -94,9 +95,9 @@ export function PhotoProgress({ request, storeName, onChanged }: { request: MyPh
       {canReply ? (
         <View style={{ gap: 6 }}>
           <View style={s.reply}>
-            <TextInput value={reply} onChangeText={setReply} placeholder="Reply to the store" placeholderTextColor={c.muted} style={s.input} maxLength={500}
-              accessibilityLabel="Reply to the store" keyboardAppearance={dark ? "dark" : "light"} onSubmitEditing={() => reply.trim() && send.mutate()} />
-            <Button title="Reply" size="sm" disabled={!reply.trim()} loading={send.isPending} onPress={() => send.mutate()} />
+            <TextInput value={reply} onChangeText={setReply} placeholder={word("smart.replyToTheStore")} placeholderTextColor={c.muted} style={s.input} maxLength={500}
+              accessibilityLabel={word("smart.replyToTheStore")} keyboardAppearance={dark ? "dark" : "light"} onSubmitEditing={() => reply.trim() && send.mutate()} />
+            <Button title={word("common.reply")} size="sm" disabled={!reply.trim()} loading={send.isPending} onPress={() => send.mutate()} />
           </View>
           {send.isError ? <Typography variant="caption" tone="danger">{describePhotoCallError(send.error)}</Typography> : null}
         </View>

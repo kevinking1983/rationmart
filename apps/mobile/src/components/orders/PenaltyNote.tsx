@@ -7,6 +7,7 @@ import { DUES_PAID_VIA_LABEL, DUES_REASON_LABEL, penaltyLines, type Dues } from 
 import { supabase } from "@/lib/supabase";
 import { makeStyles } from "@/lib/theme";
 import { formatInr } from "@ration/shared";
+import { word } from "@ration/shared/src/words";
 
 /** A cancelled order the customer could not be reached for or refused at the door: the penalty and what is due. */
 export function PenaltyNote({ orderId }: { orderId: string }) {
@@ -24,22 +25,22 @@ export function PenaltyNote({ orderId }: { orderId: string }) {
   if (!d) return null;
   return (
     <View style={styles.card}>
-      <Typography variant="heading" weight="heavy">Not delivered: {DUES_REASON_LABEL[d.reason].toLowerCase()}</Typography>
-      <Typography variant="caption" tone="muted">The items went back to the store. A penalty covers what the trip cost:</Typography>
+      <Typography variant="heading" weight="heavy">{word("common.notDelivered")}{DUES_REASON_LABEL[d.reason].toLowerCase()}</Typography>
+      <Typography variant="caption" tone="muted">{word("common.theItemsWentBack")}</Typography>
       {penaltyLines(d.breakdown).map((l) => (
         <View key={l.label} style={styles.line}><Typography variant="label">{l.label}</Typography><Typography variant="label">{formatInr(l.amount)}</Typography></View>
       ))}
-      <View style={styles.line}><Typography variant="label" weight="semibold">Penalty</Typography><Typography variant="label" weight="semibold">{formatInr(d.amount)}</Typography></View>
-      {d.from_refund > 0 ? <Typography variant="caption" tone="muted">{formatInr(d.from_refund)} was kept from your refund.</Typography> : null}
+      <View style={styles.line}><Typography variant="label" weight="semibold">{word("common.penalty")}</Typography><Typography variant="label" weight="semibold">{formatInr(d.amount)}</Typography></View>
+      {d.from_refund > 0 ? <Typography variant="caption" tone="muted">{formatInr(d.from_refund)}{word("common.wasKeptFromYour")}</Typography> : null}
       {d.status === "open" ? (
         <>
-          <Typography variant="label" tone="danger">{formatInr(d.owed)} is due. Cash on delivery is off until it is paid.</Typography>
-          <Button title="Pay dues" variant="accent" onPress={() => router.push("/account/dues")} />
+          <Typography variant="label" tone="danger">{formatInr(d.owed)}{word("orders.isDueCashOn")}</Typography>
+          <Button title={word("common.payDues")} variant="accent" onPress={() => router.push("/account/dues")} />
         </>
       ) : d.owed > 0 ? (
-        <Typography variant="caption" tone="mint">{d.status === "waived" ? "Waived by RationMart." : `Paid${d.paid_via ? `, ${DUES_PAID_VIA_LABEL[d.paid_via]}` : ""}.`}</Typography>
+        <Typography variant="caption" tone="mint">{d.status === "waived" ? word("common.waivedByRationmart") : word("common.paid", { value: d.paid_via ? `, ${DUES_PAID_VIA_LABEL[d.paid_via]}` : "" })}</Typography>
       ) : null}
-      <Typography variant="caption" tone="muted">Think this is wrong? Use Get help below.</Typography>
+      <Typography variant="caption" tone="muted">{word("orders.thinkThisIsWrong")}</Typography>
     </View>
   );
 }

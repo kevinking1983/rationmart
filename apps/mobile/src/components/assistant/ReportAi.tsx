@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { aiReportsApi } from "@/lib/api/account";
+import { word } from "@ration/shared/src/words";
 
 /**
  * Report on an AI answer (Google Play's AI-generated content rule, 0112): what is wrong, an optional
@@ -29,21 +30,21 @@ export function ReportAi({ feature, answer, asked, recommendationId }: {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (sent) return <Typography variant="caption" tone="muted" accessibilityLiveRegion="polite">Thanks. RationMart&apos;s team reads every report.</Typography>;
+  if (sent) return <Typography variant="caption" tone="muted" accessibilityLiveRegion="polite">{word("common.thanksRationmartSTeam")}</Typography>;
   if (!open) {
     return (
-      <Pressable onPress={() => setOpen(true)} hitSlop={8} style={styles.link} accessibilityRole="button" accessibilityLabel="Report this AI answer">
-        <Typography variant="caption" tone="muted" weight="semibold" style={{ textDecorationLine: "underline" }}>Report</Typography>
+      <Pressable onPress={() => setOpen(true)} hitSlop={8} style={styles.link} accessibilityRole="button" accessibilityLabel={word("common.reportThisAiAnswer")}>
+        <Typography variant="caption" tone="muted" weight="semibold" style={{ textDecorationLine: "underline" }}>{word("common.report")}</Typography>
       </Pressable>
     );
   }
   const send = async () => {
-    if (!reason) return setError("Choose what is wrong.");
+    if (!reason) return setError(word("common.chooseWhatIsWrong"));
     setBusy(true);
     setError(null);
     try {
       const text = typeof answer === "function" ? answer() : answer;
-      await aiReportsApi.report({ feature, answer: text || "(empty answer)", reason, asked: asked ?? null, note, recommendationId: recommendationId ?? null, surface: "app" });
+      await aiReportsApi.report({ feature, answer: text || word("common.emptyAnswer"), reason, asked: asked ?? null, note, recommendationId: recommendationId ?? null, surface: "app" });
       setSent(true);
     } catch (e) {
       setError(describeReportError(e));
@@ -52,8 +53,8 @@ export function ReportAi({ feature, answer, asked, recommendationId }: {
     }
   };
   return (
-    <View style={styles.box} accessibilityLabel="Report this AI answer">
-      <Typography variant="label" weight="semibold">What is wrong with this AI answer?</Typography>
+    <View style={styles.box} accessibilityLabel={word("common.reportThisAiAnswer")}>
+      <Typography variant="label" weight="semibold">{word("common.whatIsWrongWith")}</Typography>
       <View style={styles.chips} accessibilityRole="radiogroup">
         {AI_REPORT_REASONS.map((r) => (
           <Pressable key={r.key} onPress={() => setReason(r.key)} style={[styles.chip, reason === r.key && styles.chipOn]}
@@ -62,12 +63,12 @@ export function ReportAi({ feature, answer, asked, recommendationId }: {
           </Pressable>
         ))}
       </View>
-      <TextInput value={note} onChangeText={setNote} maxLength={500} placeholder="Tell us more (optional). No phone numbers or addresses."
-        placeholderTextColor={c.muted} keyboardAppearance={dark ? "dark" : "light"} style={styles.input} accessibilityLabel="Tell us more (optional)" />
+      <TextInput value={note} onChangeText={setNote} maxLength={500} placeholder={word("assistant.tellUsMoreOptionalNo")}
+        placeholderTextColor={c.muted} keyboardAppearance={dark ? "dark" : "light"} style={styles.input} accessibilityLabel={word("assistant.tellUsMoreOptional")} />
       {error ? <Typography variant="caption" tone="danger" accessibilityLiveRegion="polite">{error}</Typography> : null}
       <View style={styles.row}>
-        <Button title="Send report" size="sm" loading={busy} onPress={() => void send()} />
-        <Button title="Cancel" size="sm" variant="ghost" onPress={() => { setOpen(false); setError(null); }} />
+        <Button title={word("common.sendReport")} size="sm" loading={busy} onPress={() => void send()} />
+        <Button title={word("common.cancel")} size="sm" variant="ghost" onPress={() => { setOpen(false); setError(null); }} />
       </View>
     </View>
   );

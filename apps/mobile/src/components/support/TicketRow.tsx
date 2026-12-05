@@ -6,6 +6,7 @@ import { Typography } from "@/components/ui";
 import { radius, spacing } from "@/constants/theme";
 import { isOpenTicket, TICKET_STATUS_CUSTOMER, type Ticket } from "@/lib/api/support";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 /** One help request in a list: number, issue, customer-facing status. */
 export function TicketRow({ ticket, label }: { ticket: Ticket; label: string }) {
@@ -18,7 +19,7 @@ export function TicketRow({ ticket, label }: { ticket: Ticket; label: string }) 
       onPress={() => router.push({ pathname: "/help/[id]", params: { id: ticket.id } })}
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}
       accessibilityRole="button"
-      accessibilityLabel={`${label}, request ${ticket.ticket_number}, ${TICKET_STATUS_CUSTOMER[ticket.status]}`}
+      accessibilityLabel={word("support.request", { label, ticket_number: ticket.ticket_number, TICKET_STATUS_CUSTOMER: TICKET_STATUS_CUSTOMER[ticket.status] })}
     >
       <View style={{ flex: 1, gap: 2 }}>
         <Typography variant="label" weight="semibold" numberOfLines={1}>{label}</Typography>

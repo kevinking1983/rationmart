@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { TextField } from "@/components/ui";
 import { selectionFeedback } from "@/lib/haptics";
 import { makeStyles } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 /**
  * firstlist build (0149): the pieces of the first monthly list's questions (FirstList-App, FirstList-AppDark): the
@@ -40,7 +41,7 @@ export function PeopleChoice({ value, onChange }: { value: number | null; onChan
           const on = chip === n;
           return (
             <Pressable key={n} style={[s.people, on && s.on]} accessibilityRole="radio" accessibilityState={{ selected: on }}
-              accessibilityLabel={n >= 6 ? "6 or more people" : `${n} ${n === 1 ? "person" : "people"}`}
+              accessibilityLabel={n >= 6 ? word("plan.n6OrMorePeople") : `${n} ${n === 1 ? word("common.person") : word("common.people2")}`}
               onPress={() => { selectionFeedback(); onChange(n >= 6 ? (peopleFromTyped(typed) ?? 6) : n); }}>
               <Text style={[s.label, on && s.labelOn]}>{peopleChipLabel(n)}</Text>
             </Pressable>

@@ -4,6 +4,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Button, Typography } from "@/components/ui";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 /** The assistant's language: listening, speaking and its questions use it. */
 export function LanguagePicker({ visible, value, onChoose, onClose, followsPhone }: {
@@ -20,12 +21,12 @@ export function LanguagePicker({ visible, value, onChoose, onClose, followsPhone
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <View style={styles.sheet} accessibilityViewIsModal>
-          <Typography variant="heading" accessibilityRole="header">Assistant language</Typography>
-          <Typography variant="caption" tone="muted">It listens, speaks and asks in this language. You can mix in English. Product names and prices stay as the store lists them.</Typography>
+          <Typography variant="heading" accessibilityRole="header">{word("common.assistantLanguage")}</Typography>
+          <Typography variant="caption" tone="muted">{word("assistant.itListensSpeaksAnd")}</Typography>
           <ScrollView style={{ maxHeight: 420 }}>
             <Pressable onPress={() => onChoose(null)} style={styles.row} accessibilityRole="radio" accessibilityState={{ checked: followsPhone }}>
               <Ionicons name={followsPhone ? "radio-button-on" : "radio-button-off"} size={22} color={c.primaryInk} />
-              <Typography style={{ flex: 1 }}>Same as my phone</Typography>
+              <Typography style={{ flex: 1 }}>{word("assistant.sameAsMyPhone")}</Typography>
             </Pressable>
             {OFFERED_LANGUAGES.map((l) => {
               const on = !followsPhone && l.code === value;
@@ -38,7 +39,7 @@ export function LanguagePicker({ visible, value, onChoose, onClose, followsPhone
               );
             })}
           </ScrollView>
-          <Button title="Done" onPress={onClose} />
+          <Button title={word("common.done")} onPress={onClose} />
         </View>
       </View>
     </Modal>

@@ -13,6 +13,7 @@ import { makeStyles, useTheme } from "@/lib/theme";
 
 import { dishesApi } from "./api";
 import { addQuantities } from "./cart";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -42,18 +43,18 @@ export function MakeItInto({ productId, storeId }: { productId: string; storeId:
       <Rail
         items={dishes.data}
         min={2}
-        head={{ title: "Make it into", subtitle: "Home dishes that use it" }}
+        head={{ title: word("product.makeItInto"), subtitle: word("product.homeDishesThatUse") }}
         itemWidth={156}
         keyOf={(d) => d.dish_id}
         renderItem={(d) => (
           <Pressable onPress={() => setOpen(d)} style={({ pressed }) => [s.card, pressed && { opacity: 0.85 }]} accessibilityRole="button"
-            accessibilityLabel={`${d.name}${d.short_line ? `, ${d.short_line}` : ""}`} accessibilityHint="Shows what it needs for your family">
+            accessibilityLabel={`${d.name}${d.short_line ? `, ${d.short_line}` : ""}`} accessibilityHint={word("product.showsWhatItNeeds")}>
             <View style={s.photo}>
               {d.photo_url ? <Image source={{ uri: d.photo_url }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <Ionicons name="restaurant-outline" size={28} color={c.goldInk} />}
             </View>
             <View style={s.body}>
               <Text style={s.name} numberOfLines={1}>{d.name}</Text>
-              <Text style={s.sub} numberOfLines={2}>{d.short_line ?? (d.minutes ? `About ${d.minutes} minutes` : `Serves ${d.serves}`)}</Text>
+              <Text style={s.sub} numberOfLines={2}>{d.short_line ?? (d.minutes ? word("product.aboutMinutes", { minutes: d.minutes }) : word("product.serves", { serves: d.serves }))}</Text>
             </View>
           </Pressable>
         )}
@@ -95,29 +96,29 @@ function DishSheet({ dish, storeId, onClose }: { dish: DishUsing; storeId: strin
       footer={
         <View style={{ gap: 6 }}>
           {add.error ? <Typography variant="caption" tone="danger">{describeDishesError((add.error as Error).message) ?? (add.error as Error).message}</Typography> : null}
-          <Button title={chosen.length ? `Add ${chosen.length} · ${formatInr(total)}` : "Nothing ticked"} fullWidth disabled={!chosen.length || !storeId} loading={add.isPending} onPress={() => add.mutate()} />
+          <Button title={chosen.length ? word("product.add2", { length: chosen.length, total: formatInr(total) }) : word("product.nothingTicked")} fullWidth disabled={!chosen.length || !storeId} loading={add.isPending} onPress={() => add.mutate()} />
         </View>
       }>
       <View style={[s.line, { justifyContent: "space-between" }]}>
-        <Typography variant="label" weight="semibold">For {people} {people === 1 ? "person" : "people"}</Typography>
+        <Typography variant="label" weight="semibold">{word("common.for2")}{people} {people === 1 ? word("common.person") : word("common.people2")}</Typography>
         <View style={{ flexDirection: "row", gap: 8 }}>
-          <Button title="−" size="sm" variant="secondary" disabled={people <= 1} onPress={() => setPeople(people - 1)} accessibilityLabel="Fewer people" />
-          <Button title="+" size="sm" variant="secondary" disabled={people >= 20} onPress={() => setPeople(people + 1)} accessibilityLabel="More people" />
+          <Button title="−" size="sm" variant="secondary" disabled={people <= 1} onPress={() => setPeople(people - 1)} accessibilityLabel={word("common.fewerPeople")} />
+          <Button title="+" size="sm" variant="secondary" disabled={people >= 20} onPress={() => setPeople(people + 1)} accessibilityLabel={word("common.morePeople")} />
         </View>
       </View>
-      {plan.isLoading ? <Typography tone="muted" style={{ paddingVertical: 12 }}>Getting the list ready…</Typography> : null}
-      {plan.isError ? <Typography tone="muted" style={{ paddingVertical: 12 }}>This list could not load. Try again in a moment.</Typography> : null}
+      {plan.isLoading ? <Typography tone="muted" style={{ paddingVertical: 12 }}>{word("product.gettingTheListReady")}</Typography> : null}
+      {plan.isError ? <Typography tone="muted" style={{ paddingVertical: 12 }}>{word("product.thisListCouldNot")}</Typography> : null}
       {lines.map((l) => {
         const can = !!l.product;
         const on = ticked.has(l.label);
         return (
           <Pressable key={l.label} onPress={() => can && toggle(l)} disabled={!can} style={s.line} accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled: !can }}
-            accessibilityLabel={`${l.label}, ${l.amount}${l.have ? ", probably in your kitchen" : ""}${can ? "" : ", not in stock here"}`}>
+            accessibilityLabel={`${l.label}, ${l.amount}${l.have ? word("product.probablyInYourKitchen") : ""}${can ? "" : word("product.notInStockHere")}`}>
             <View style={[s.box, on && s.boxOn, !can && { opacity: 0.4 }]}>{on ? <Ionicons name="checkmark" size={15} color={c.onPrimary} /> : null}</View>
             <View style={{ flex: 1 }}>
               <Typography variant="label" weight="semibold">{l.label} <Typography variant="caption" tone="muted">{l.amount}</Typography></Typography>
               <Typography variant="caption" tone="muted" numberOfLines={1}>
-                {l.have ? "Probably in your kitchen" : l.basic ? "A kitchen basic" : l.optional ? "To finish" : l.product ? `${l.quantity} × ${l.product.name} · ${l.product.unit_label}` : "Not in stock here"}
+                {l.have ? word("product.probablyInYourKitchen2") : l.basic ? word("common.aKitchenBasic") : l.optional ? word("product.toFinish") : l.product ? `${l.quantity} × ${l.product.name} · ${l.product.unit_label}` : word("product.notInStockHere2")}
               </Typography>
             </View>
             {l.line_total ? <Typography variant="label" weight="heavy">{formatInr(l.line_total)}</Typography> : null}

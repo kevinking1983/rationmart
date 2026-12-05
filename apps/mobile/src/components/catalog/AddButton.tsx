@@ -7,6 +7,7 @@ import { selectionFeedback } from "@/lib/haptics";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { selectQuantity, useCart } from "@/stores/cart";
 import { useCatalogSource } from "@/stores/location";
+import { word } from "@ration/shared/src/words";
 
 interface Props {
   product: Product;
@@ -57,16 +58,16 @@ export function AddButton({ product, compact, onAdd }: Props) {
 
   if (product.orderable === false) {
     return (
-      <View style={[s.base, size, s.soon]} accessible accessibilityLabel={`${product.name}, coming soon`} accessibilityState={{ disabled: true }}>
-        <Text style={s.soonText}>Coming soon</Text>
+      <View style={[s.base, size, s.soon]} accessible accessibilityLabel={word("catalog.comingSoon", { name: product.name })} accessibilityState={{ disabled: true }}>
+        <Text style={s.soonText}>{word("common.comingSoon")}</Text>
       </View>
     );
   }
 
   if (product.available <= 0) {
     return (
-      <View style={[s.base, size, s.disabled]} accessible accessibilityLabel={`${product.name}, out of stock`} accessibilityState={{ disabled: true }}>
-        <Text style={s.disabledText}>Out of stock</Text>
+      <View style={[s.base, size, s.disabled]} accessible accessibilityLabel={word("catalog.outOfStock2", { name: product.name })} accessibilityState={{ disabled: true }}>
+        <Text style={s.disabledText}>{word("common.outOfStock2")}</Text>
       </View>
     );
   }
@@ -75,7 +76,7 @@ export function AddButton({ product, compact, onAdd }: Props) {
     return (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Add ${product.name} to cart`}
+        accessibilityLabel={word("common.addToCart2", { name: product.name })}
         // Nothing to add to (B2B without a shop, or a location we do not serve): ask for the location.
         onPress={tap(() => {
           if (!storeId) return router.push("/location");
@@ -85,7 +86,7 @@ export function AddButton({ product, compact, onAdd }: Props) {
         hitSlop={slop}
         style={({ pressed }) => [s.base, size, s.add, { opacity: pressed ? 0.85 : 1 }]}
       >
-        <Text style={s.addText}>ADD</Text>
+        <Text style={s.addText}>{word("common.add")}</Text>
       </Pressable>
     );
   }
@@ -93,17 +94,17 @@ export function AddButton({ product, compact, onAdd }: Props) {
   const atMax = quantity >= product.available;
   return (
     <View style={[s.base, size, s.stepper]}>
-      <Pressable onPress={tap(() => decrement(product.id))} hitSlop={slop} style={s.step} accessibilityRole="button" accessibilityLabel={`Remove one ${product.name}`}>
+      <Pressable onPress={tap(() => decrement(product.id))} hitSlop={slop} style={s.step} accessibilityRole="button" accessibilityLabel={word("common.removeOne", { name: product.name })}>
         <Ionicons name="remove" size={15} color={c.onPrimary} />
       </Pressable>
-      <Text style={s.filledText} accessibilityLabel={`${quantity} in cart`} accessibilityLiveRegion="polite">{quantity}</Text>
+      <Text style={s.filledText} accessibilityLabel={word("common.inCart", { quantity })} accessibilityLiveRegion="polite">{quantity}</Text>
       <Pressable
         onPress={tap(() => increment(product.id))}
         hitSlop={slop}
         style={s.step}
         disabled={atMax}
         accessibilityRole="button"
-        accessibilityLabel={`Add one more ${product.name}`}
+        accessibilityLabel={word("common.addOneMore", { name: product.name })}
         accessibilityState={{ disabled: atMax }}
       >
         <Ionicons name="add" size={15} color={atMax ? c.onPrimaryMuted : c.onPrimary} />

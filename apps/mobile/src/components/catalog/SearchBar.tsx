@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } fro
 import { useAiFeature } from "@/lib/api/ai";
 import { openWithLogin } from "@/lib/login";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -47,22 +48,22 @@ export function SearchBar({ style, hints, onList }: {
     const t = setInterval(() => setI((n) => n + 1), 3500);
     return () => clearInterval(t);
   }, [turn.length]);
-  const hint = turn.length ? turn[i % turn.length] : smart ? "Search or ask: “breakfast for 4”" : "Search for atta, milk, chips…";
+  const hint = turn.length ? turn[i % turn.length] : smart ? word("common.searchOrAskBreakfast") : word("common.searchForAttaMilk");
   return (
     <View style={[s.wrap, style]}>
-      <Pressable onPress={() => router.push("/search")} style={s.bar} accessibilityRole="search" accessibilityLabel={smart ? "Search or ask" : "Search for products"}>
+      <Pressable onPress={() => router.push("/search")} style={s.bar} accessibilityRole="search" accessibilityLabel={smart ? word("common.searchOrAsk") : word("common.searchForProducts")}>
         <Ionicons name="search" size={17} color={c.primaryInk} />
         <Text style={s.placeholder} numberOfLines={1}>{hint}</Text>
         {lens ? (
-          <Pressable onPress={() => router.push({ pathname: "/search", params: { lens: "1" } })} hitSlop={6} style={s.lens} accessibilityRole="button" accessibilityLabel="Lens: find by photo">
+          <Pressable onPress={() => router.push({ pathname: "/search", params: { lens: "1" } })} hitSlop={6} style={s.lens} accessibilityRole="button" accessibilityLabel={word("catalog.lensFindByPhoto")}>
             <Ionicons name="scan-outline" size={17} color={c.primaryInk} />
           </Pressable>
         ) : null}
       </Pressable>
       {onList ? (
-        <Pressable onPress={onList} style={s.list} accessibilityRole="button" accessibilityLabel="List: order from a list" accessibilityHint="Say it, write it or send a photo">
+        <Pressable onPress={onList} style={s.list} accessibilityRole="button" accessibilityLabel={word("catalog.listOrderFromA")} accessibilityHint={word("catalog.sayItWriteIt")}>
           <Ionicons name="list" size={16} color={c.primaryInk} />
-          <Text style={s.listText}>List</Text>
+          <Text style={s.listText}>{word("catalog.list")}</Text>
         </Pressable>
       ) : null}
       {voice ? (
@@ -70,8 +71,8 @@ export function SearchBar({ style, hints, onList }: {
           onPress={() => openWithLogin({ pathname: "/assistant", params: { listen: "1" } }, "Log in to talk to RationMart.")}
           style={s.mic}
           accessibilityRole="button"
-          accessibilityLabel="Speak your order"
-          accessibilityHint="Opens the shopping assistant and listens"
+          accessibilityLabel={word("common.speakYourOrder")}
+          accessibilityHint={word("catalog.opensTheShoppingAssistant")}
         >
           <Ionicons name="mic-outline" size={20} color={c.onGold} />
         </Pressable>

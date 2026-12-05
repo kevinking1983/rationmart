@@ -7,6 +7,7 @@ import { Linking, Pressable, StyleSheet, View } from "react-native";
 import { Typography } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
 import { makeStyles } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 export interface TrackingProps {
   orderId: string;
@@ -130,11 +131,11 @@ export function TrackingStatus({ rider, destination, eta, stopsBefore, waiting }
 }
 
 export const waitingText = (riderId: string | null, riderAssigned: boolean) =>
-  riderId ? "Waiting for the delivery partner location…" : riderAssigned ? "Live location shows once your order is picked up." : "A delivery partner is assigned when your order is packed.";
+  riderId ? word("orders.waitingForTheDelivery") : riderAssigned ? word("orders.liveLocationShowsOnceYour") : word("orders.aDeliveryPartnerIsAssigned");
 
 /** The same for the person an order was shared with. */
 export const sharedWaitingText = (d: Pick<SharedTrack, "picked_up" | "rider_assigned">) =>
-  d.picked_up ? "Waiting for the delivery partner location…" : d.rider_assigned ? "Live location shows once the order is picked up." : "A delivery partner is assigned when the order is packed.";
+  d.picked_up ? word("orders.waitingForTheDelivery") : d.rider_assigned ? word("orders.liveLocationShowsOnce") : word("orders.aDeliveryPartnerIs");
 
 /** Who is bringing the order: name, photo, deliveries done and a call button while it is on its way. */
 export function RiderCard({ info, loading }: { info: OrderRider | null; loading: boolean }) {
@@ -142,7 +143,7 @@ export function RiderCard({ info, loading }: { info: OrderRider | null; loading:
   if (loading || !info) {
     return (
       <View style={styles.card}>
-        <Typography variant="caption" tone="muted">Delivery partner assigned…</Typography>
+        <Typography variant="caption" tone="muted">{word("common.deliveryPartnerAssigned")}</Typography>
       </View>
     );
   }
@@ -158,15 +159,15 @@ export function RiderCard({ info, loading }: { info: OrderRider | null; loading:
         </View>
       )}
       <View style={{ flex: 1 }}>
-        <Typography variant="label" weight="semibold" numberOfLines={1}>{info.first_name} is your delivery partner</Typography>
+        <Typography variant="label" weight="semibold" numberOfLines={1}>{info.first_name}{word("common.isYourDeliveryPartner")}</Typography>
         <Typography variant="caption" tone="muted" numberOfLines={2}>
-          {info.picked_up ? "Has your order and is on the way" : info.store ? `Heading to ${info.store.name} to pick up your order` : "Heading to the store to pick up your order"}
-          {info.deliveries ? ` · ${info.deliveries} ${info.deliveries === 1 ? "delivery" : "deliveries"} with RationMart` : ""}
+          {info.picked_up ? word("common.hasYourOrderAnd") : info.store ? word("common.headingToToPick", { name: info.store.name }) : word("common.headingToTheStore")}
+          {info.deliveries ? word("common.withRationmart", { deliveries: info.deliveries, value: info.deliveries === 1 ? word("common.delivery2") : word("common.deliveries") }) : ""}
         </Typography>
       </View>
       {phone ? (
-        <Pressable onPress={() => void Linking.openURL(`tel:+${phone}`)} style={styles.call} accessibilityRole="button" accessibilityLabel={`Call ${info.first_name}`}>
-          <Typography variant="label" weight="heavy" tone="onPrimary">Call</Typography>
+        <Pressable onPress={() => void Linking.openURL(`tel:+${phone}`)} style={styles.call} accessibilityRole="button" accessibilityLabel={word("common.call", { first_name: info.first_name })}>
+          <Typography variant="label" weight="heavy" tone="onPrimary">{word("orders.call")}</Typography>
         </Pressable>
       ) : null}
     </View>

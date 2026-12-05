@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, StyleSheet, Text } from "react-native";
 
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -29,7 +30,7 @@ export function Chip({ label, selected, onPress, menu, removable, hint, accessib
   const { colors: c } = useTheme();
   return (
     <Pressable onPress={onPress} hitSlop={4} style={({ pressed }) => [s.chip, selected && s.on, pressed && { opacity: 0.85 }]}
-      accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? (removable ? `${label}, remove` : label)} accessibilityState={{ selected: !!selected }} accessibilityHint={hint}>
+      accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? (removable ? word("ui.remove", { label }) : label)} accessibilityState={{ selected: !!selected }} accessibilityHint={hint}>
       <Text style={[s.text, selected && s.textOn]} numberOfLines={1}>{label}</Text>
       {menu ? <Ionicons name="chevron-down" size={14} color={selected ? c.primaryInk : c.muted} /> : null}
       {removable ? <Ionicons name="close" size={14} color={selected ? c.primaryInk : c.muted} /> : null}

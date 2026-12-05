@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { Typography } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
 import { makeStyles } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 type Cold = { frozen: number; chilled: number };
 
@@ -27,9 +28,9 @@ export function OrderCold({ orderId, status }: { orderId: string; status: string
   return (
     <View style={s.box} accessibilityRole="text">
       <Typography variant="label" weight="heavy" tone="primary">
-        {cold.data.frozen ? "Contains frozen items: into the freezer soon." : "Contains chilled items: into the fridge soon."}
+        {cold.data.frozen ? word("orders.containsFrozenItemsInto") : word("orders.containsChilledItemsInto")}
       </Typography>
-      <Typography variant="caption" tone="muted">They come in an insulated bag{cold.data.frozen && cold.data.chilled ? "; the chilled ones go into the fridge" : ""}.</Typography>
+      <Typography variant="caption" tone="muted">{word("orders.theyComeInAn")}{cold.data.frozen && cold.data.chilled ? word("orders.theChilledOnesGo") : ""}.</Typography>
     </View>
   );
 }

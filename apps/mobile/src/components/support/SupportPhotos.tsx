@@ -11,6 +11,7 @@ import { supportApi } from "@/lib/api/support";
 import { PHOTO_WHY, allowPhotos } from "@/lib/photo";
 import { queryKeys } from "@/lib/query";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 export const MAX_PHOTOS = 5;
 
@@ -57,7 +58,7 @@ export function PickedThumbs({ photos, onRemove, size = 72 }: { photos: PickedPh
       {photos.map((p, i) => (
         <View key={p.uri}>
           <Image source={{ uri: p.uri }} cachePolicy="memory" style={[styles.thumb, { width: size, height: size }]} contentFit="cover" />
-          <Pressable onPress={() => onRemove(i)} hitSlop={8} style={styles.remove} accessibilityRole="button" accessibilityLabel={`Remove photo ${i + 1}`}>
+          <Pressable onPress={() => onRemove(i)} hitSlop={8} style={styles.remove} accessibilityRole="button" accessibilityLabel={word("common.removePhoto", { value: i + 1 })}>
             <Ionicons name="close" size={14} color={c.onPrimary} />
           </Pressable>
         </View>
@@ -71,7 +72,7 @@ export function TicketPhoto({ path, size = 72 }: { path: string; size?: number }
   const styles = useStyles();
   const url = useQuery({ queryKey: queryKeys.supportPhoto(path), queryFn: () => supportApi.photoUrl(path), staleTime: 30 * 60_000 }).data;
   return (
-    <Pressable onPress={() => url && void WebBrowser.openBrowserAsync(url)} disabled={!url} accessibilityRole="imagebutton" accessibilityLabel="Attached photo">
+    <Pressable onPress={() => url && void WebBrowser.openBrowserAsync(url)} disabled={!url} accessibilityRole="imagebutton" accessibilityLabel={word("support.attachedPhoto")}>
       <Image source={url ? { uri: url } : undefined} cachePolicy="memory" style={[styles.thumb, { width: size, height: size }]} contentFit="cover" transition={150} />
     </Pressable>
   );

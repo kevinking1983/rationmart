@@ -6,6 +6,7 @@ import { Typography } from "@/components/ui";
 import { radius, spacing } from "@/constants/theme";
 import { checkOnline, useOnline } from "@/lib/online";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 /** Test builds (EXPO_PUBLIC_TEST_NUMBERS=on) show why the app could not reach RATION, for the developer. */
 const SHOW_REASON = process.env.EXPO_PUBLIC_TEST_NUMBERS === "on";
@@ -24,12 +25,12 @@ export function OfflineBanner() {
       <View style={styles.banner} accessibilityRole="alert" accessibilityLiveRegion="polite">
         <Ionicons name="cloud-offline-outline" size={20} color={c.onPrimary} />
         <View style={{ flex: 1 }}>
-          <Typography variant="label" weight="semibold" tone="onDark">No internet connection</Typography>
-          <Typography variant="caption" tone="onDark" style={{ opacity: 0.85 }}>Your cart is safe. We will carry on when you are back online.</Typography>
-          {SHOW_REASON && reason ? <Typography variant="caption" tone="onDark" style={{ opacity: 0.7 }}>Test build: {reason}</Typography> : null}
+          <Typography variant="label" weight="semibold" tone="onDark">{word("common.noInternetConnection")}</Typography>
+          <Typography variant="caption" tone="onDark" style={{ opacity: 0.85 }}>{word("offlineBanner.yourCartIsSafe")}</Typography>
+          {SHOW_REASON && reason ? <Typography variant="caption" tone="onDark" style={{ opacity: 0.7 }}>{word("common.testBuild")}{reason}</Typography> : null}
         </View>
-        <Pressable onPress={() => void checkOnline()} disabled={checking} hitSlop={10} style={styles.retry} accessibilityRole="button" accessibilityLabel="Try again" accessibilityState={{ busy: checking }}>
-          {checking ? <ActivityIndicator size="small" color={c.onPrimary} /> : <Typography variant="label" weight="bold" tone="onDark">Retry</Typography>}
+        <Pressable onPress={() => void checkOnline()} disabled={checking} hitSlop={10} style={styles.retry} accessibilityRole="button" accessibilityLabel={word("common.tryAgain")} accessibilityState={{ busy: checking }}>
+          {checking ? <ActivityIndicator size="small" color={c.onPrimary} /> : <Typography variant="label" weight="bold" tone="onDark">{word("common.retry")}</Typography>}
         </Pressable>
       </View>
     </View>

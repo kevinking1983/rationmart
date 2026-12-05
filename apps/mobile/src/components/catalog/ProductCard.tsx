@@ -14,6 +14,7 @@ import { AddButton } from "./AddButton";
 import { ProductImage } from "./ProductImage";
 import { SizesAddButton } from "./Sizes";
 import { Stars } from "./Stars";
+import { word } from "@ration/shared/src/words";
 
 /** In the store's inventory but nothing to sell right now (coming-soon products are shown as such instead). */
 export const isOutOfStock = (p: Pick<Product, "available" | "orderable">) => p.orderable !== false && p.available <= 0;
@@ -99,19 +100,19 @@ export function ProductCard({ product, width = 132, fill, localName, tag, saved,
       onPress={() => router.push({ pathname: "/product/[slug]", params: { slug: product.slug } })}
       style={({ pressed }) => [s.card, fill ? { flex: 1 } : { width }, pressed && { opacity: 0.85 }]}
       accessibilityRole="button"
-      accessibilityLabel={`${product.name}${localName ? `, ${localName}` : ""}, ${product.unit_label}, ${sized ? `${product.sizes!.length} sizes from ` : ""}${formatInr(price)}${off > 0 && !sized ? `, ${off}% off MRP` : ""}${out ? ", out of stock" : ""}`}
-      accessibilityHint="Opens the product"
+      accessibilityLabel={`${product.name}${localName ? `, ${localName}` : ""}, ${product.unit_label}, ${sized ? word("catalog.sizesFrom", { length: product.sizes!.length }) : ""}${formatInr(price)}${off > 0 && !sized ? word("catalog.offMrp", { off }) : ""}${out ? word("common.outOfStock") : ""}`}
+      accessibilityHint={word("common.opensTheProduct")}
     >
       <View style={s.photo}>
         <ProductImage uri={product.images[0]} fill outOfStock={out} />
         {tag && !out ? <Tag label={tag.label} tone={tag.tone ?? "mint"} corner /> : null}
         {onToggleSaved ? (
-          <Pressable onPress={onToggleSaved} hitSlop={6} style={s.heart} accessibilityRole="button" accessibilityLabel={saved ? `Remove ${product.name} from saved` : `Save ${product.name} for later`} accessibilityState={{ selected: !!saved }}>
+          <Pressable onPress={onToggleSaved} hitSlop={6} style={s.heart} accessibilityRole="button" accessibilityLabel={saved ? word("catalog.removeFromSaved", { name: product.name }) : word("catalog.saveForLater", { name: product.name })} accessibilityState={{ selected: !!saved }}>
             <Ionicons name={saved ? "heart" : "heart-outline"} size={17} color={saved ? c.dangerInk : c.muted} />
           </Pressable>
         ) : null}
         {product.is_veg != null ? (
-          <View style={[s.veg, { borderColor: product.is_veg ? c.veg : c.nonVeg }]} accessible accessibilityLabel={product.is_veg ? "Vegetarian" : "Non-vegetarian"}>
+          <View style={[s.veg, { borderColor: product.is_veg ? c.veg : c.nonVeg }]} accessible accessibilityLabel={product.is_veg ? word("common.vegetarian") : word("common.nonVegetarian")}>
             <View style={[s.vegDot, { backgroundColor: product.is_veg ? c.veg : c.nonVeg }]} />
           </View>
         ) : null}
@@ -122,12 +123,12 @@ export function ProductCard({ product, width = 132, fill, localName, tag, saved,
           {sized ? <SizesAddButton product={product} compact onAdd={onAdd} /> : <AddButton product={product} compact onAdd={onAdd} />}
         </View>
         <View style={s.priceRow}>
-          {sized ? <Text style={s.from}>from</Text> : null}
+          {sized ? <Text style={s.from}>{word("catalog.from")}</Text> : null}
           <Text style={s.price}>{formatInr(price)}</Text>
           {off > 0 && !sized ? <Text style={s.mrp}>{formatInr(product.mrp)}</Text> : null}
         </View>
         {/* Kept as an empty line when there is no saving, so the names line up across a row. */}
-        <Text style={s.saving} numberOfLines={1}>{off > 0 && !sized && !out ? `${off}% OFF on MRP` : ""}</Text>
+        <Text style={s.saving} numberOfLines={1}>{off > 0 && !sized && !out ? word("catalog.offOnMrp2", { off }) : ""}</Text>
         <Text style={[s.name, out && s.nameOut]} numberOfLines={2}>{product.name}</Text>
         {localName ? <Text style={s.local} numberOfLines={1}>{localName}</Text> : null}
         <Stars product={product} />

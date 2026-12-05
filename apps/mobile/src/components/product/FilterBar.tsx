@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
 
 import { Chip } from "@/components/ui";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -30,11 +31,11 @@ export function FilterBar({ on, sortLabel, chips, onOpen, onRemove }: {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.bar} keyboardShouldPersistTaps="handled">
       <Pressable onPress={() => onOpen()} style={({ pressed }) => [s.filters, pressed && { opacity: 0.85 }]} accessibilityRole="button"
-        accessibilityLabel={on ? `Filters, ${on} on` : "Filters"} accessibilityHint="Opens filters and sort">
+        accessibilityLabel={on ? word("product.filtersOn", { on }) : word("product.filters")} accessibilityHint={word("product.opensFiltersAndSort")}>
         <Ionicons name="options-outline" size={15} color={c.onPrimary} />
-        <Text style={s.filtersText}>{on ? `Filters · ${on}` : "Filters"}</Text>
+        <Text style={s.filtersText}>{on ? word("product.filters2", { on }) : word("product.filters")}</Text>
       </Pressable>
-      <Chip label={sortLabel ?? "Sort"} selected={!!sortLabel} menu onPress={() => onOpen("sort")} hint="Choose the order of the products" />
+      <Chip label={sortLabel ?? word("product.sort")} selected={!!sortLabel} menu onPress={() => onOpen("sort")} hint={word("product.chooseTheOrderOf")} />
       {chips.map((ch) => (
         <Chip key={`${ch.group}:${ch.key}`} label={ch.label} selected removable onPress={() => onRemove(ch.group, ch.key)} />
       ))}

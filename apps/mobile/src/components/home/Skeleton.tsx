@@ -1,6 +1,7 @@
 import { StyleSheet, View } from "react-native";
 
 import { makeStyles } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -21,7 +22,7 @@ export function RowSkeleton({ kind = "cards" }: { kind?: "cards" | "tiles" | "ca
   const boxes = kind === "cards" ? [0, 1, 2] : kind === "tiles" ? [0, 1] : [0];
   const size = kind === "cards" ? { flex: 1, height: 200 } : kind === "tiles" ? { width: 250, height: 150 } : { flex: 1, height: 120 };
   return (
-    <View style={s.wrap} accessible accessibilityLabel="Loading">
+    <View style={s.wrap} accessible accessibilityLabel={word("common.loading")}>
       <View style={s.title} />
       <View style={s.sub} />
       <View style={s.row}>

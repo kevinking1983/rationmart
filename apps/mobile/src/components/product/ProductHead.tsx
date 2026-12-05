@@ -7,6 +7,7 @@ import { Stars } from "@/components/catalog/Stars";
 import { Tag, Typography } from "@/components/ui";
 import type { Product } from "@/lib/api/catalog";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -47,15 +48,15 @@ export function ProductHead({ product, size, details, category, onAllDetails }: 
   const delivery = useCardDelivery(size);
   const per = unitPriceText(size.price, size.unit_label);
   const chips: { label: string; value: string; sub: string | null }[] = [];
-  if (details?.net_quantity) chips.push({ label: "Net quantity", value: details.net_quantity, sub: null });
-  else chips.push({ label: "Size", value: size.unit_label, sub: null });
+  if (details?.net_quantity) chips.push({ label: word("product.netQuantity"), value: details.net_quantity, sub: null });
+  else chips.push({ label: word("product.size"), value: size.unit_label, sub: null });
   if (per) {
     const [money, unit] = per.split(" per ");
-    chips.push({ label: "Price", value: money, sub: `per ${unit}` });
+    chips.push({ label: word("product.price"), value: money, sub: word("product.per", { unit }) });
   }
   if (details?.best_before) {
     const b = firstWords(details.best_before);
-    chips.push({ label: "Best before", value: b.value, sub: b.sub });
+    chips.push({ label: word("product.bestBefore"), value: b.value, sub: b.sub });
   }
   const loose = product.group?.kind === "loose" || details?.kind === "loose";
   return (
@@ -68,8 +69,8 @@ export function ProductHead({ product, size, details, category, onAllDetails }: 
             {ch.sub ? <Text style={s.chipSub} numberOfLines={1}>{ch.sub}</Text> : null}
           </View>
         ))}
-        <Pressable onPress={onAllDetails} style={({ pressed }) => [s.all, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel="All details" accessibilityHint="Opens the product's details, from the pack">
-          <Text style={s.allText}>All details ›</Text>
+        <Pressable onPress={onAllDetails} style={({ pressed }) => [s.all, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={word("product.allDetails")} accessibilityHint={word("product.opensTheProductS")}>
+          <Text style={s.allText}>{word("product.allDetails2")}</Text>
         </Pressable>
       </ScrollView>
       <View style={s.body}>
@@ -85,8 +86,8 @@ export function ProductHead({ product, size, details, category, onAllDetails }: 
         <Typography variant="title" weight="heavy" accessibilityRole="header">{product.name}</Typography>
         {product.brand_name ? <Typography variant="caption" tone="muted">{product.brand_name}</Typography> : null}
         <View style={s.tags}>
-          {product.is_veg != null ? <Tag label={product.is_veg ? "Veg" : "Non-veg"} tone="muted" /> : null}
-          {loose ? <Tag label="Packed for your order" tone="mint" /> : null}
+          {product.is_veg != null ? <Tag label={product.is_veg ? word("common.veg2") : word("common.nonVeg2")} tone="muted" /> : null}
+          {loose ? <Tag label={word("common.packedForYourOrder")} tone="mint" /> : null}
           {category ? <Tag label={category} tone="muted" /> : null}
         </View>
       </View>

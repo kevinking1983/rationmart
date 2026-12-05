@@ -11,6 +11,7 @@ import { useCompany } from "@/lib/api/company";
 import { usePrivacyNotice } from "@/lib/api/privacyNotice";
 import { useAuth } from "@/stores/auth";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 const ICON: Record<Notice["points"][number]["icon"], keyof typeof Ionicons.glyphMap> = {
   phone: "call-outline", location: "location-outline", orders: "receipt-outline", usage: "search-outline",
@@ -49,14 +50,14 @@ export function PrivacyNoticeGate() {
               </View>
             ))}
             <View style={styles.links}>
-              <Button title="Privacy policy" variant="ghost" size="sm" onPress={() => read("privacy")} />
-              <Button title="Terms of service" variant="ghost" size="sm" onPress={() => read("terms")} />
+              <Button title={word("common.privacyPolicy2")} variant="ghost" size="sm" onPress={() => read("privacy")} />
+              <Button title={word("common.termsOfService")} variant="ghost" size="sm" onPress={() => read("terms")} />
             </View>
             <Typography variant="caption" tone="muted">{n.footer}</Typography>
-            {agree.isError ? <Typography variant="caption" tone="danger">Could not save. Check your internet and try again.</Typography> : null}
+            {agree.isError ? <Typography variant="caption" tone="danger">{word("common.couldNotSaveCheck")}</Typography> : null}
           </ScrollView>
           <Button title={n.agree} variant="accent" size="lg" fullWidth loading={agree.isPending} onPress={() => agree.mutate()} />
-          <Button title="Not now, log out" variant="ghost" fullWidth onPress={() => void signOut()} />
+          <Button title={word("common.notNowLogOut")} variant="ghost" fullWidth onPress={() => void signOut()} />
         </View>
       </View>
     </Modal>

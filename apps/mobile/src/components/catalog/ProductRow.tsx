@@ -11,6 +11,7 @@ import { ProductCard, discountPercent, isOutOfStock, useCardDelivery } from "./P
 import { ProductImage } from "./ProductImage";
 import { SizesAddButton } from "./Sizes";
 import { Stars } from "./Stars";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -39,19 +40,19 @@ export function ProductRow({ product, localName, onAdd }: { product: Product; lo
       onPress={() => router.push({ pathname: "/product/[slug]", params: { slug: product.slug } })}
       style={({ pressed }) => [s.row, pressed && { opacity: 0.85 }]}
       accessibilityRole="button"
-      accessibilityLabel={`${product.name}${localName ? `, ${localName}` : ""}, ${product.unit_label}, ${formatInr(product.price)}${out ? ", out of stock" : ""}`}
-      accessibilityHint="Opens the product"
+      accessibilityLabel={`${product.name}${localName ? `, ${localName}` : ""}, ${product.unit_label}, ${formatInr(product.price)}${out ? word("common.outOfStock") : ""}`}
+      accessibilityHint={word("common.opensTheProduct")}
     >
       <ProductImage uri={product.images[0]} size={72} outOfStock={out} />
       <View style={s.body}>
         <Text style={s.name} numberOfLines={2}>{product.name}</Text>
         {localName ? <Text style={s.local} numberOfLines={1}>{localName}</Text> : null}
-        <Text style={s.size}>{product.unit_label}{sized ? ` · ${product.sizes!.length} sizes` : ""}</Text>
+        <Text style={s.size}>{product.unit_label}{sized ? word("catalog.sizes", { length: product.sizes!.length }) : ""}</Text>
         <Stars product={product} />
         <View style={s.priceRow}>
-          <Text style={s.price}>{sized ? `from ${formatInr(product.from_price ?? product.price)}` : formatInr(product.price)}</Text>
+          <Text style={s.price}>{sized ? word("catalog.from2", { value: formatInr(product.from_price ?? product.price) }) : formatInr(product.price)}</Text>
           {off > 0 && !sized ? <Text style={s.mrp}>{formatInr(product.mrp)}</Text> : null}
-          {off > 0 && !sized ? <Text style={s.saving}>{off}% OFF on MRP</Text> : null}
+          {off > 0 && !sized ? <Text style={s.saving}>{off}{word("catalog.offOnMrp")}</Text> : null}
         </View>
         {delivery ? <Text style={s.meta}>{delivery}</Text> : null}
       </View>

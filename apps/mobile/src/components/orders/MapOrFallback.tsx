@@ -5,6 +5,7 @@ import { Typography } from "@/components/ui";
 import { makeStyles } from "@/lib/theme";
 
 import { RiderCard, TrackingStatus, sharedWaitingText, useDeliveryEta, useOrderTracking, useSharedTrack, waitingText, type TrackingProps } from "./tracking";
+import { word } from "@ration/shared/src/words";
 
 type MapModule = { LiveMap: ComponentType<TrackingProps>; SharedLiveMap: ComponentType<{ token: string }> };
 
@@ -35,8 +36,8 @@ function Fallback(props: TrackingProps) {
   return (
     <View style={styles.card}>
       <View style={styles.body}>
-        <Typography variant="heading" weight="heavy">Live tracking</Typography>
-        <Typography variant="caption" tone="muted">The map needs a development build of the app; Expo Go shows distance only.</Typography>
+        <Typography variant="heading" weight="heavy">{word("orders.liveTracking")}</Typography>
+        <Typography variant="caption" tone="muted">{word("orders.theMapNeedsA")}</Typography>
       </View>
       {props.riderAssigned ? <RiderCard info={info} loading={infoLoading} /> : null}
       <TrackingStatus rider={rider} destination={props.destination} eta={eta} stopsBefore={info?.stops_before} waiting={waitingText(props.riderId, props.riderAssigned)} />
@@ -58,7 +59,7 @@ function SharedFallback({ token }: { token: string }) {
   return (
     <View style={styles.card}>
       <View style={styles.body}>
-        <Typography variant="heading" weight="heavy">Live tracking</Typography>
+        <Typography variant="heading" weight="heavy">{word("orders.liveTracking")}</Typography>
       </View>
       <TrackingStatus rider={rider} destination={data.destination} eta={eta} stopsBefore={data.stops_before} waiting={sharedWaitingText(data)} />
     </View>

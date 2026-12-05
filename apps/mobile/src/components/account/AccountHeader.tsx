@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { Typography } from "@/components/ui";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -44,26 +45,26 @@ export function AccountHeader({ name, line, saved, plan, onEdit, onPlan }: {
           <Typography variant="section" tone="onPrimary" numberOfLines={1}>{name}</Typography>
           {line ? <Typography variant="caption" tone="onPrimaryMuted" weight="semibold" numberOfLines={2}>{line}</Typography> : null}
         </View>
-        <Pressable onPress={onEdit} hitSlop={8} style={s.edit} accessibilityRole="button" accessibilityLabel="Edit your profile">
-          <Typography variant="caption" tone="onPrimary" weight="bold" style={s.editText}>Edit</Typography>
+        <Pressable onPress={onEdit} hitSlop={8} style={s.edit} accessibilityRole="button" accessibilityLabel={word("account.editYourProfile")}>
+          <Typography variant="caption" tone="onPrimary" weight="bold" style={s.editText}>{word("common.edit")}</Typography>
         </Pressable>
       </View>
       {saved || plan ? (
         <View style={s.boxes}>
           {saved ? (
-            <View style={s.saved} accessibilityLabel={`You saved ${formatInr(saved.amount)} this year, ${saved.line}`}>
-              <Typography variant="small" tone="onPrimaryMuted" weight="bold">You saved this year</Typography>
+            <View style={s.saved} accessibilityLabel={word("account.youSavedThisYear2", { amount: formatInr(saved.amount), line: saved.line })}>
+              <Typography variant="small" tone="onPrimaryMuted" weight="bold">{word("account.youSavedThisYear")}</Typography>
               <Typography variant="display" tone="onPrimary">{formatInr(saved.amount)}</Typography>
               <Typography variant="small" tone="onPrimaryMuted">{saved.line}</Typography>
             </View>
           ) : null}
           {plan ? (
-            <Pressable onPress={onPlan} style={({ pressed }) => [s.plan, pressed && { opacity: 0.9 }]} accessibilityRole="button" accessibilityLabel={`Your monthly list: ${plan}. Review and order`}>
-              <Typography variant="small" tone="gold" weight="heavy">Your monthly list</Typography>
+            <Pressable onPress={onPlan} style={({ pressed }) => [s.plan, pressed && { opacity: 0.9 }]} accessibilityRole="button" accessibilityLabel={word("account.yourMonthlyListReview", { plan })}>
+              <Typography variant="small" tone="gold" weight="heavy">{word("common.yourMonthlyList")}</Typography>
               <Typography variant="label" weight="bold">{plan}</Typography>
               <View style={s.link}>
                 {/* Green text is not measured on cream (docs/design-system.md), so the link is ink, underlined. */}
-                <Typography variant="caption" weight="heavy" style={s.editText}>Review and order ›</Typography>
+                <Typography variant="caption" weight="heavy" style={s.editText}>{word("account.reviewAndOrder")}</Typography>
               </View>
             </Pressable>
           ) : null}

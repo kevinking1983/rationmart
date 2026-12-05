@@ -5,6 +5,7 @@ import { Typography } from "@/components/ui";
 import { makeStyles } from "@/lib/theme";
 
 import { guessText, nameOf, type WorkLine } from "./photoLines";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -30,20 +31,20 @@ export function ListGuesses({ lines, photoUri, max = 12 }: { lines: WorkLine[]; 
     <View style={s.row}>
       {photoUri ? (
         <View style={s.photo}>
-          <Image source={{ uri: photoUri }} cachePolicy="memory" style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel="Your list photo" />
+          <Image source={{ uri: photoUri }} cachePolicy="memory" style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel={word("smart.yourListPhoto")} />
         </View>
       ) : null}
       <View style={{ flex: 1, gap: 2 }}>
-        <Typography variant="heading" weight="heavy" accessibilityRole="header">Is this what you wanted?</Typography>
-        <Typography variant="caption" tone="muted">Handwriting can be tricky, so these are only our best guesses.</Typography>
+        <Typography variant="heading" weight="heavy" accessibilityRole="header">{word("common.isThisWhatYou")}</Typography>
+        <Typography variant="caption" tone="muted">{word("common.handwritingCanBeTricky")}</Typography>
         <View style={{ marginTop: 6 }}>
           {shown.map((l) => (
-            <View key={l.n} style={s.line} accessible accessibilityLabel={`${l.written || "A line we could not read"}: ${guessText(l)}${nameOf(l) && l.sure === "clear" ? `, ${nameOf(l)}` : ""}`}>
+            <View key={l.n} style={s.line} accessible accessibilityLabel={`${l.written || word("smart.aLineWeCould")}: ${guessText(l)}${nameOf(l) && l.sure === "clear" ? `, ${nameOf(l)}` : ""}`}>
               <Text style={[s.written, l.removed && s.gone]} numberOfLines={1}>{l.written || "…"}{l.productId && l.packs > 1 ? ` × ${l.packs}` : ""}</Text>
-              <Text style={[s.guess, l.sure === "clear" && s.sure]} numberOfLines={1}>{l.removed ? "Left out" : guessText(l)}</Text>
+              <Text style={[s.guess, l.sure === "clear" && s.sure]} numberOfLines={1}>{l.removed ? word("smart.leftOut") : guessText(l)}</Text>
             </View>
           ))}
-          {lines.length > shown.length ? <Typography variant="caption" tone="muted" style={{ marginTop: 4 }}>And {lines.length - shown.length} more</Typography> : null}
+          {lines.length > shown.length ? <Typography variant="caption" tone="muted" style={{ marginTop: 4 }}>{word("smart.and")}{lines.length - shown.length}{word("common.more")}</Typography> : null}
         </View>
       </View>
     </View>

@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { useCompany } from "@/lib/api/company";
 import { makeStyles } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -22,7 +23,7 @@ export function Closing({ title }: { title: string }) {
   return (
     <View style={s.box} accessible accessibilityRole="text">
       <Text style={s.title}>{title}</Text>
-      <Text style={s.line}>{brandMark(company)} · a brand of {company.legalName}</Text>
+      <Text style={s.line}>{brandMark(company)}{word("common.aBrandOf")}{company.legalName}</Text>
     </View>
   );
 }

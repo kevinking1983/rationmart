@@ -9,6 +9,7 @@ import { sameSpot } from "../cart/checkoutRules";
 import { forOthers } from "./api";
 import { EMPTY_DRAFT, useWho } from "./who";
 import { useOneTimeActive } from "./WhoSheet";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -49,11 +50,11 @@ export function NewAddressAsk() {
     });
   return (
     <View style={s.box} accessibilityLiveRegion="polite">
-      <Typography variant="micro" weight="heavy" tone="gold" style={s.eyebrow}>A NEW ADDRESS</Typography>
-      <Typography variant="body" weight="heavy">This isn&apos;t one of your saved addresses. Is this order for someone else?</Typography>
+      <Typography variant="micro" weight="heavy" tone="gold" style={s.eyebrow}>{word("forOthers.aNewAddress")}</Typography>
+      <Typography variant="body" weight="heavy">{word("common.thisIsnTOne")}</Typography>
       <View style={s.row}>
-        <Pressable onPress={yes} style={s.yes} accessibilityRole="button"><Typography variant="caption" weight="heavy" tone="onPrimary">Yes, add who receives it</Typography></Pressable>
-        <Pressable onPress={() => set({ askedAt: { lat: point.lat, lng: point.lng } })} style={s.no} accessibilityRole="button"><Typography variant="caption" weight="bold" tone="gold">No, it&apos;s for me</Typography></Pressable>
+        <Pressable onPress={yes} style={s.yes} accessibilityRole="button"><Typography variant="caption" weight="heavy" tone="onPrimary">{word("common.yesAddWhoReceives")}</Typography></Pressable>
+        <Pressable onPress={() => set({ askedAt: { lat: point.lat, lng: point.lng } })} style={s.no} accessibilityRole="button"><Typography variant="caption" weight="bold" tone="gold">{word("common.noItSFor")}</Typography></Pressable>
       </View>
     </View>
   );

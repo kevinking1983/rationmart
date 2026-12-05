@@ -6,6 +6,7 @@ import { Typography } from "@/components/ui";
 import { billApi } from "@/lib/api/bill";
 import { useCompany } from "@/lib/api/company";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 const toneOf = (row: BillRow) => (row.tone === "success" ? "mint" : row.tone === "danger" ? "danger" : row.tone === "muted" ? "muted" : "default");
 
@@ -41,21 +42,21 @@ export function OrderBill({ orderId }: { orderId: string }) {
   const bill = useQuery({ queryKey: ["order", orderId, "bill"], queryFn: () => billApi.get(orderId) });
   // The brand's trademark sign on the bill (RationMart™ or ®, Console > Company).
   const company = useCompany();
-  if (bill.isLoading) return <View style={styles.card}><ActivityIndicator color={c.primaryInk} accessibilityLabel="Loading the bill" /></View>;
+  if (bill.isLoading) return <View style={styles.card}><ActivityIndicator color={c.primaryInk} accessibilityLabel={word("orders.loadingTheBill")} /></View>;
   if (!bill.data) return <View style={styles.card}><Typography variant="label" tone="muted">{describeBillError(bill.error)}</Typography></View>;
   const v = billView(bill.data, { company });
   return (
     <View style={styles.card}>
       <View>
-        <Typography variant="heading" weight="heavy" accessibilityRole="header">Bill</Typography>
+        <Typography variant="heading" weight="heavy" accessibilityRole="header">{word("common.bill")}</Typography>
         {v.header.map((h) => <Typography key={h} variant="caption" tone="muted">{h}</Typography>)}
       </View>
       <Section rows={v.items} />
       <Section rows={[...v.charges, v.total]} />
       {v.savings ? <View style={styles.savings}><Typography variant="label" weight="heavy" tone="onPrimary">{v.savings}</Typography></View> : null}
-      <Section title="Payment" rows={v.payments} />
-      <Section title="Refunds and credits" rows={v.net ? [...v.after, v.net] : v.after} />
-      <Section title="Of which GST" rows={v.gst} />
+      <Section title={word("common.payment")} rows={v.payments} />
+      <Section title={word("orders.refundsAndCredits")} rows={v.net ? [...v.after, v.net] : v.after} />
+      <Section title={word("orders.ofWhichGst")} rows={v.gst} />
       <Typography variant="caption" tone="muted">{v.gstNote}</Typography>
       {v.notes.map((n) => <Typography key={n} variant="caption" tone="muted">{n}</Typography>)}
       <View style={styles.section}>

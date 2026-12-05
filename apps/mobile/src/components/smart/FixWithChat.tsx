@@ -9,6 +9,7 @@ import { aiApi } from "@/lib/api/ai";
 import { makeStyles, useTheme } from "@/lib/theme";
 
 import { applyFix, nameOf, toFixLines, type WorkLine } from "./photoLines";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -68,39 +69,39 @@ export function FixWithChat({ storeId, requestId, lines, onLines, onAdd, adding 
   return (
     <View style={s.box}>
       <View style={s.head}>
-        <Text style={s.eyebrow}>FIX WITH AI CHAT</Text>
-        <AiBadge report={pending ? { feature: "photo_reading", asked: said, recommendationId: pending.id, answer: pending.fix.summary || "No change" } : undefined} />
+        <Text style={s.eyebrow}>{word("smart.fixWithAiChat")}</Text>
+        <AiBadge report={pending ? { feature: "photo_reading", asked: said, recommendationId: pending.id, answer: pending.fix.summary || word("smart.noChange") } : undefined} />
       </View>
       {said ? <View style={s.mine}><Text style={s.mineText}>{said}</Text></View> : (
-        <Typography variant="caption" tone="muted">Just tell it what is wrong: “the last one is ajwain, not agarbatti”, “make the atta 10 kg”, “remove the soap”.</Typography>
+        <Typography variant="caption" tone="muted">{word("smart.justTellItWhat")}</Typography>
       )}
-      {ask.isPending ? <Typography variant="caption" tone="muted" accessibilityLiveRegion="polite">Looking at your list…</Typography> : null}
+      {ask.isPending ? <Typography variant="caption" tone="muted" accessibilityLiveRegion="polite">{word("smart.lookingAtYourList")}</Typography> : null}
       {ask.isError ? <Typography variant="caption" tone="danger" accessibilityLiveRegion="polite">{describeAiError(ask.error)}</Typography> : null}
       {pending ? (
         <View style={s.theirs} accessibilityLiveRegion="polite">
           {nothing ? (
-            <Typography variant="label">I couldn&apos;t find what to change. Try naming the line and the item, like “Rice should be 10 kg”.</Typography>
+            <Typography variant="label">{word("smart.iCouldnTFind")}</Typography>
           ) : (
             <>
-              <Typography variant="label">Changed: <Typography variant="label" weight="heavy">{pending.fix.summary}</Typography>. Look right?</Typography>
-              {pending.fix.unclear.length ? <Typography variant="caption" tone="muted">Not sure about: {pending.fix.unclear.join(", ")}</Typography> : null}
+              <Typography variant="label">{word("smart.changed")}<Typography variant="label" weight="heavy">{pending.fix.summary}</Typography>{word("smart.lookRight")}</Typography>
+              {pending.fix.unclear.length ? <Typography variant="caption" tone="muted">{word("smart.notSureAbout")}{pending.fix.unclear.join(", ")}</Typography> : null}
               <View style={s.buttons}>
-                <Button title="Yes, add to cart" size="sm" loading={adding} onPress={() => onAdd(changed, pending.id)} accessibilityHint="Adds your list, with these changes, to your cart" />
-                <Button title="Change more" size="sm" variant="secondary" onPress={() => { onLines(changed, pending.id); setPending(null); setSaid(null); }} />
+                <Button title={word("smart.yesAddToCart")} size="sm" loading={adding} onPress={() => onAdd(changed, pending.id)} accessibilityHint={word("smart.addsYourListWith")} />
+                <Button title={word("smart.changeMore")} size="sm" variant="secondary" onPress={() => { onLines(changed, pending.id); setPending(null); setSaid(null); }} />
               </View>
             </>
           )}
         </View>
       ) : null}
       <View style={s.inputRow}>
-        <TextInput value={text} onChangeText={setText} onSubmitEditing={send} returnKeyType="send" placeholder={said ? "Anything else?" : "What should change?"}
-          placeholderTextColor={c.muted} style={s.input} maxLength={500} accessibilityLabel="What should change in your list" keyboardAppearance={dark ? "dark" : "light"} />
-        <Pressable onPress={send} disabled={!text.trim() || ask.isPending} style={[s.send, (!text.trim() || ask.isPending) && { opacity: 0.5 }]} accessibilityRole="button" accessibilityLabel="Send">
+        <TextInput value={text} onChangeText={setText} onSubmitEditing={send} returnKeyType="send" placeholder={said ? word("smart.anythingElse") : word("smart.whatShouldChange")}
+          placeholderTextColor={c.muted} style={s.input} maxLength={500} accessibilityLabel={word("smart.whatShouldChangeIn")} keyboardAppearance={dark ? "dark" : "light"} />
+        <Pressable onPress={send} disabled={!text.trim() || ask.isPending} style={[s.send, (!text.trim() || ask.isPending) && { opacity: 0.5 }]} accessibilityRole="button" accessibilityLabel={word("common.send")}>
           <Ionicons name="arrow-up" size={18} color={c.onPrimary} />
         </Pressable>
       </View>
       {lines.some((l) => l.changed) && !pending ? (
-        <Typography variant="caption" tone="muted">Your list now: {lines.filter((l) => !l.removed).map((l) => `${nameOf(l) ?? l.written}${l.packs > 1 ? ` × ${l.packs}` : ""}`).join(", ")}</Typography>
+        <Typography variant="caption" tone="muted">{word("smart.yourListNow")}{lines.filter((l) => !l.removed).map((l) => `${nameOf(l) ?? l.written}${l.packs > 1 ? ` × ${l.packs}` : ""}`).join(", ")}</Typography>
       ) : null}
     </View>
   );

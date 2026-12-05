@@ -6,6 +6,7 @@ import { Button, Typography } from "@/components/ui";
 import { radius, spacing } from "@/constants/theme";
 import { askLogin } from "@/lib/login";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 interface Props {
   icon: keyof typeof Ionicons.glyphMap;
@@ -29,7 +30,7 @@ export function LoginPrompt({ icon, title, body, next, reason, card }: Props) {
       </View>
       <Typography variant="heading" center>{title}</Typography>
       <Typography tone="muted" center>{body}</Typography>
-      <Button title="Log in or sign up" variant="accent" onPress={() => askLogin({ next, reason })} />
+      <Button title={word("common.logInOrSign")} variant="accent" onPress={() => askLogin({ next, reason })} />
     </View>
   );
 }

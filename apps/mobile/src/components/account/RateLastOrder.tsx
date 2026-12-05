@@ -8,6 +8,7 @@ import { Button, TextField, Typography } from "@/components/ui";
 import { accountKeys, myAccountApi } from "@/lib/api/myAccount";
 import { selectionFeedback } from "@/lib/haptics";
 import { makeStyles } from "@/lib/theme";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -45,29 +46,29 @@ export function RateLastOrder({ order, userId }: { order: LastOrderToRate; userI
   if (choice === "good" && !rate.isError) {
     return (
       <View style={s.card} accessibilityLiveRegion="polite">
-        <Typography variant="label" weight="heavy">Thank you! Your store will be glad to hear it.</Typography>
+        <Typography variant="label" weight="heavy">{word("account.thankYouYourStore")}</Typography>
       </View>
     );
   }
   if (choice === "not_great" && !rate.isError) {
     return (
       <View style={s.card} accessibilityLiveRegion="polite">
-        <Typography variant="label" weight="heavy">Sorry it wasn&apos;t great.</Typography>
+        <Typography variant="label" weight="heavy">{word("account.sorryItWasnT")}</Typography>
         {noteSent ? (
-          <Typography variant="caption" tone="muted">Thanks for telling us. Your store reads every note.</Typography>
+          <Typography variant="caption" tone="muted">{word("account.thanksForTellingUs")}</Typography>
         ) : (
           <>
-            <Typography variant="caption" tone="muted">What went wrong? A few words help your store do better (optional).</Typography>
-            <TextField accessibilityLabel="What went wrong" value={note} onChangeText={setNote} maxLength={500} multiline placeholder="For example: the bread was squashed" />
+            <Typography variant="caption" tone="muted">{word("account.whatWentWrongA")}</Typography>
+            <TextField accessibilityLabel={word("account.whatWentWrong")} value={note} onChangeText={setNote} maxLength={500} multiline placeholder={word("account.forExampleTheBread")} />
             <View style={s.row}>
-              <Button title="Send" size="sm" disabled={!note.trim()} loading={rate.isPending}
+              <Button title={word("common.send")} size="sm" disabled={!note.trim()} loading={rate.isPending}
                 onPress={() => rate.mutate({ good: false, note: note.trim() }, { onSuccess: () => setNoteSent(true) })} />
-              <Button title="Get help with this order" size="sm" variant="ghost"
+              <Button title={word("common.getHelpWithThis")} size="sm" variant="ghost"
                 onPress={() => router.push({ pathname: "/help/new", params: { orderId: order.order_id } })} />
             </View>
           </>
         )}
-        {noteSent ? <Button title="Done" size="sm" variant="secondary" onPress={done} /> : null}
+        {noteSent ? <Button title={word("common.done")} size="sm" variant="secondary" onPress={done} /> : null}
       </View>
     );
   }
@@ -75,14 +76,14 @@ export function RateLastOrder({ order, userId }: { order: LastOrderToRate; userI
     <View style={[s.card, s.row]}>
       <View style={{ flex: 1, gap: 2 }}>
         <Typography variant="label" weight="heavy">{lastOrderLine(order)}</Typography>
-        <Typography variant="caption" tone="muted">{rate.isError ? "That didn't go through. Try again?" : "How was it? One tap helps your store."}</Typography>
+        <Typography variant="caption" tone="muted">{rate.isError ? word("account.thatDidnTGoThrough") : word("account.howWasItOne")}</Typography>
       </View>
       <View style={s.choices}>
-        <Pressable onPress={() => pick(true)} style={[s.choice, s.good]} accessibilityRole="button" accessibilityLabel="Good">
-          <Typography variant="caption" tone="primary" weight="heavy">Good</Typography>
+        <Pressable onPress={() => pick(true)} style={[s.choice, s.good]} accessibilityRole="button" accessibilityLabel={word("account.good")}>
+          <Typography variant="caption" tone="primary" weight="heavy">{word("account.good")}</Typography>
         </Pressable>
-        <Pressable onPress={() => pick(false)} style={[s.choice, s.notGreat]} accessibilityRole="button" accessibilityLabel="Not great">
-          <Typography variant="caption" tone="muted" weight="bold">Not great</Typography>
+        <Pressable onPress={() => pick(false)} style={[s.choice, s.notGreat]} accessibilityRole="button" accessibilityLabel={word("account.notGreat")}>
+          <Typography variant="caption" tone="muted" weight="bold">{word("account.notGreat")}</Typography>
         </Pressable>
       </View>
     </View>
