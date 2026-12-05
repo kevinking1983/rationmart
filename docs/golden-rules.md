@@ -194,6 +194,7 @@ The owner's decision (step 2) is the gate: builders and reviewers never decide f
 | A question that comes up while we discuss is part of that point's decision: in the next-level doc it is a "Decision needed" line in the point; for something already built it goes into To-discuss in its place (who, kind, when), or under the point it belongs to as "Also to decide" | 4 Dec | docs/TODO.md |
 | Golden rule for documents: after every task update the To-do, To-discuss, the audit csv and checklist, the two approval docs and the state docs; downloads at the end of each pause or when the owner asks ("Your work, sorted" and "What was built" retired 4 Dec) | 28 Nov, 4 Dec | docs/TODO.md |
 | "Start" rule: building begins only when the owner says "start" | 30 Oct | PRODUCTION\_PLAN.md |
+| Never forget what is built: before proposing or discussing a point, check the code and docs for what already exists and say so first; a new point builds on it, never a second system for the same job (owner: "please don't forget what we have built") | 5 Dec | docs/TODO.md, build briefs |
 | Builds follow only the owner's decisions; anything undecided keeps today's behaviour and goes to To-discuss | 29 Nov | build briefs (COMMON.md, REVIEW.md) |
 | Mockups and builds in the same pause; the owner reviews mockups after (changed 3 Dec from mockups first) | 27 Nov, 3 Dec | docs/TODO.md |
 | Order at a pause: build, then a full bug hunt (every flow, every role), then the documents | 28 Nov | docs/TODO.md |
