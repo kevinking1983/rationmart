@@ -7,7 +7,7 @@
  * delivers it again. verify_jwt = false in supabase/config.toml, since Razorpay cannot send a Supabase JWT.
  */
 import { handleOptions, json } from "../_shared/http.ts";
-import { razorpayConfigFromEnv, verifyWebhookSignature } from "../_shared/razorpay.ts";
+import { fetchRazorpayOrderNote, razorpayConfigFromEnv, verifyWebhookSignature } from "../_shared/razorpay.ts";
 import { adminClient } from "../_shared/supabase.ts";
 import { timed } from "../_shared/timing.ts";
 import { handleRazorpayWebhook, type RazorpayStore } from "./handler.ts";
@@ -38,6 +38,8 @@ Deno.serve(timed("razorpay-webhook", async (req) => {
         check(found);
         return (found.data?.[0]?.order_id as string | undefined) ?? null;
       },
+      // rvmoney: an older Razorpay order of the same order (a failure answers 500: Razorpay sends it again).
+      orderFromGateway: (razorpayOrderId) => fetchRazorpayOrderNote(cfg, razorpayOrderId),
       rpc: async (fn, args) => {
         check(await db.rpc(fn, args));
       },

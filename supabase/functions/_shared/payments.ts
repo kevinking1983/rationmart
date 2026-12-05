@@ -11,6 +11,7 @@
  *                         confirm_payment records each payment once) and says where it stands.
  *   checkSubmittedRefunds asks the gateway about refunds left "submitted" for hours (their webhook
  *                         was lost) and records the answer as the webhook would (money build, 0161).
+ *   checkSubmittedExtraRefunds  the same for money paid twice (extra_payments; rvmoney, 0167).
  */
 import {
   type CashfreeConfig,
@@ -71,6 +72,8 @@ const sendRefund = async (db: Db, r: DueRefund, cfg: GatewayConfigs, f: Fetch): 
     if (!cashfree) throw new Error("CASHFREE_NOT_CONFIGURED");
     if (!r.provider_order_id) throw new Error("CASHFREE_ORDER_MISSING");
     const refund = await createCashfreeRefund(cashfree, r.provider_order_id, r.amount, r.refund_id, `RationMart refund ${r.refund_id.slice(0, 8)}`, f);
+    // An error with Cashfree's refund id: Cashfree's own answer for this refund id, which it takes only
+    // once, so the database fails the refund at once and keeps the id (rvmoney, 0167; no Try again).
     if (refund.refund_status === "CANCELLED" || refund.refund_status === "REJECTED") return { p_provider_refund_id: String(refund.cf_refund_id), p_provider_status: null, p_error: "Refund cancelled at Cashfree" };
     return { p_provider_refund_id: String(refund.cf_refund_id), p_provider_status: refund.refund_status === "SUCCESS" ? "processed" : "pending", p_error: null };
   }
@@ -284,6 +287,45 @@ export const checkSubmittedRefunds = async (db: Db, cfg: GatewayConfigs, f: Fetc
       else failed++;
     } catch (e) {
       console.error(`submitted refund ${r.refund_id}:`, e instanceof Error ? e.message : e);
+    }
+  }
+  return { processed, failed };
+};
+
+interface SubmittedExtraRefund {
+  id: string;
+  provider: string;
+  provider_order_id: string;
+  provider_refund_id: string | null;
+  amount: number;
+}
+
+/**
+ * rvmoney (0167): refunds of money paid twice (extra_payments) left "submitted" (their webhook lost)
+ * are asked about too: claim_submitted_extra_refunds hands those submitted over 6 hours ago, each at
+ * most every 6 hours. They are Cashfree refunds whose refund id is the extra payment's id. The answer
+ * goes through record_refund_event as the webhook's would: a cancelled one fails and alerts the Console.
+ */
+export const checkSubmittedExtraRefunds = async (db: Db, cfg: GatewayConfigs, f: Fetch = fetch): Promise<{ processed: number; failed: number }> => {
+  const due = (await call(db, "claim_submitted_extra_refunds", { p_hours: 6, p_limit: 10 })) as SubmittedExtraRefund[] | null;
+  let processed = 0;
+  let failed = 0;
+  for (const r of due ?? []) {
+    try {
+      if (r.provider !== "cashfree" || !cfg.cashfree) continue;
+      const refund = await fetchCashfreeRefund(cfg.cashfree, r.provider_order_id, r.id, f);
+      const cancelled = refund.refund_status === "CANCELLED" || refund.refund_status === "REJECTED";
+      if (refund.refund_status !== "SUCCESS" && !cancelled) continue;
+      await call(db, "record_refund_event", {
+        p_provider_refund_id: r.provider_refund_id ?? String(refund.cf_refund_id),
+        p_refund_id: r.id,
+        p_processed: !cancelled,
+        p_error: cancelled ? "Refund cancelled at Cashfree" : null,
+      });
+      if (cancelled) failed++;
+      else processed++;
+    } catch (e) {
+      console.error(`submitted extra refund ${r.id}:`, e instanceof Error ? e.message : e);
     }
   }
   return { processed, failed };
