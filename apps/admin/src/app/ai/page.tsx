@@ -233,7 +233,7 @@ function FeatureCard({ f, stats, status, owner: isOwnerUser }: { f: AiFeatureRow
           </div>
         )}
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" loading={save.isPending} onClick={() => save.mutate({ owner, monthly_budget_usd: Number(budget) || 0, notes, local_model: localModel.trim(), gemini_model: geminiModel.trim(), ...(anthropicModel.trim() ? { model: anthropicModel.trim() } : {}), daily_allowance: allowance ? Math.min(5000, Math.max(1, Number(allowance))) : null })}>Save</Button>
+          <Button size="sm" loading={save.isPending} onClick={() => save.mutate({ owner, monthly_budget_usd: Number(budget) || 0, notes, local_model: localModel.trim(), gemini_model: geminiModel.trim(), model: anthropicModel.trim() || null, daily_allowance: allowance ? Math.min(5000, Math.max(1, Number(allowance))) : null })}>Save</Button>
           <Button size="sm" variant="ghost" onClick={() => save.mutate({ last_reviewed: indiaDay() })}>Mark reviewed today</Button>
         </div>
         {error ? <p className="text-danger-ink">{error}</p> : null}

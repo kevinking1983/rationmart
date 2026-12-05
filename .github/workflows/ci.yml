@@ -497,6 +497,9 @@ jobs:
       # fixer rvops (0168): the cash a rider carries into the day is a running balance; a shop's automatic riders saved through the Console's upsert.
       - name: Review fixes for riders' cash and shops' automatic riders (0168, rvops)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/fix-review-ops.sql
+      # rvconsole fixer (0169, review of 0165): a rider's deletion can be finished, redaction keeps product text, an empty model empties it, admin-typed models come back.
+      - name: Console review fixes (0169, fixer rvconsole)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/fix-review-console.sql
 
   e2e:
     name: End-to-end on the open-source stack
