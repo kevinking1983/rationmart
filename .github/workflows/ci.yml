@@ -535,6 +535,9 @@ jobs:
       # standing build (0173, point 130): standing orders seen ahead by staff and the shop, billed just before dispatch, the on/off switch.
       - name: Standing orders seen ahead, billed at dispatch, on or off (0173, standing)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/standing.sql
+      # signals build (0181): the "must watch" signals and their alerts; real figures beside the estimates.
+      - name: Signals and real figures (0181)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/signals.sql
 
   e2e:
     name: End-to-end on the open-source stack
