@@ -62,3 +62,10 @@ Deno.test("a failed send never carries MSG91's key, the number or the text", asy
   assertEquals((await sendSms(db, "login_otp", "+919876543210", ["482913"], env, echoed)).includes("secretAuthKey123456"), false);
   assertEquals(smsSafeText("plain words"), "plain words");
 });
+
+// recall build (0195): the recall's safety notice and the instant refund's text take two values each.
+Deno.test("smsValues: the recall notice and the instant refund", () => {
+  assertEquals(smsValues("refund_instant", "", ["120", "RT26482910365571"]), ["120", "RT26482910365571"]);
+  assertEquals(smsValues("recall", "", ["Toor Dal 1 kg", "RT26482910365571"]), ["Toor Dal 1 kg", "RT26482910365571"]);
+  assertEquals(smsValues("recall", "", ["Toor Dal 1 kg"]), null);
+});
