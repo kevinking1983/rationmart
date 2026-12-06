@@ -149,7 +149,9 @@ function SizeCards({ sizes, selected, onSelect, loose }: { sizes: Product[]; sel
  */
 function DescribedFirstPaint({ d }: { d: DescribedProduct }) {
   return (
-    <article className="pt-4" aria-busy="true">
+    <article className="pt-4" aria-busy="true" data-described="">
+      {/* leftovers build (point 22): a visitor last on Business sees this wait, not the household description (globals.css). */}
+      <div className="described-b2b-wait hidden py-20 text-center"><Spinner /></div>
       <div className="grid gap-6 md:grid-cols-2 md:gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-8">
         <figure className="md:sticky md:top-56 md:self-start xl:top-40">
           <Gallery images={d.images} name={d.name} isVeg={null} />
