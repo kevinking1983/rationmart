@@ -83,3 +83,8 @@ filtered: `needs-5dec.md`.
 ## 5 Dec 2026, 2-day sheets and the rider scorecard (as built, opsreports build, 0179)
 Ops › 2-day plan's three print buttons and the new print page (pick list, bag labels, load sheets), Reports › Rider
 scorecard (per rider and the online log) and the Settings card "2-day bags and the rider report": `opsreports-5dec.md`.
+<!-- forecast build (0188) -->
+## 6 Dec 2026, the forecast's month start and festivals, booked mornings (as built, forecast build, 0188)
+Reports › Forecast (the boosts per item, the month-start and festival lifts), Buying › What to buy (the Booked
+column, "N short", Only what falls short), the falling-short line in Needs you today and the Settings card
+Forecast: month start and festivals: `forecast-6dec.md`.
