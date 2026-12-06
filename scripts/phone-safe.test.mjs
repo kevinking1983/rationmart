@@ -248,6 +248,8 @@ const KEYS = {
     "ration-permission-later-*": "level 3: when a permission was put off (Later)",
     "ration.install-id": "level 3: a random id for the waitlist's daily limit, not a person's",
     "ration.speed.opened": "level 3: the app has opened before (speed timing's second opening; no person, no data)",
+    // leftovers build: no name, phone or address; a day at most, gone once the list is saved and at logout.
+    "ration.first-list-answers": "level 3: the first monthly list's answers (people, rice or wheat, food at home, budget) while logging in",
   },
   rider: {
     "ration-rider-battery-asked": "level 3: the battery setting was asked about",

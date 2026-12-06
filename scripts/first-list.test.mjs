@@ -104,9 +104,15 @@ test("the screens use the shared words and no longer say \"from the brands you u
   // Both apps open the first list at /monthly-list (the Home card's Start a list).
   assert.ok(fs.existsSync(new URL("../apps/mobile/src/app/monthly-list.tsx", import.meta.url)));
   assert.ok(fs.existsSync(new URL("../apps/web/src/app/monthly-list/page.tsx", import.meta.url)));
-  // The answers wait in memory only (nothing on the phone).
+  // The answers wait in memory; leftovers build: a visitor's answers alone are also kept on the phone through the login
+  // (one key, a day at most, removed once the list is saved; never the safe, never the whole store persisted).
   const store = fs.readFileSync(new URL("../apps/mobile/src/stores/firstList.ts", import.meta.url), "utf8");
-  assert.doesNotMatch(store, /persist|AsyncStorage|SecureStore/);
+  assert.doesNotMatch(store, /persist\(|SecureStore/);
+  assert.match(store, /AsyncStorage\.setItem\(FIRST_LIST_KEY, JSON\.stringify\(\{ answers, at: Date\.now\(\) \}\)\)/);
+  assert.match(store, /done: \(\) => \{[\s\S]*?AsyncStorage\.removeItem\(FIRST_LIST_KEY\)/);
+  assert.match(store, /FIRST_LIST_KEEP_MS = 24 \* 60 \* 60 \* 1000/);
+  assert.match(fs.readFileSync(new URL("../apps/mobile/src/app/monthly-list.tsx", import.meta.url), "utf8"), /make\(answers, !signedIn\)/);
+  assert.match(fs.readFileSync(new URL("../apps/mobile/src/app/_layout.tsx", import.meta.url), "utf8"), /restoreFirstList\(\)/);
 });
 
 test("the database reasons talk about the food, not the person's habits", () => {
