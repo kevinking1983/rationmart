@@ -24,7 +24,7 @@ export default function ReferPage() {
   const on = useWalletOn();
   // money build (0161): the reward is a setting (Console > Settings > Wallet).
   const rewardPaise = useReferralReward();
-  const reward = rewardPaise ? formatInr(rewardPaise) : "a reward";
+  const reward = rewardPaise ? formatInr(rewardPaise) : word("account.aReward");
   const profile = useAuth((s) => s.profile);
   const [code, setCode] = useState(linkCode);
   const [msg, setMsg] = useState<string | null>(null);
@@ -33,7 +33,8 @@ export default function ReferPage() {
     mutationFn: () => profileApi.applyReferral(code),
     onSuccess: (ok) => setMsg(ok ? word("account.referralAppliedYouBoth", { reward }) : word("account.thatCodeIsnT")),
   });
-  const invite = profile?.referral_code ? `Shop daily needs on RationMart and get ${reward} off your first order with my code ${profile.referral_code}: ${referralLink(env.siteUrl, profile.referral_code)}` : "";
+  // leftovers build (point 16, decided 3 Dec 2026): the reward is wallet money for both, once the friend's first order is delivered.
+  const invite = profile?.referral_code ? word("account.shopDailyNeedsWith", { code: profile.referral_code, reward, link: referralLink(env.siteUrl, profile.referral_code) }) : "";
   return (
     <div className="mx-auto max-w-2xl space-y-4 py-6">
       <PageHead title={word("account.referFriends")} back="/account" />
@@ -44,7 +45,7 @@ export default function ReferPage() {
           <div className="rounded-tile bg-primary-dark p-5 text-on-primary">
             <p className="text-small font-extrabold uppercase tracking-wide text-gold-on-green">{word("account.yourCode")}</p>
             <p className="mt-1 text-display font-black tracking-wider">{profile.referral_code}</p>
-            <p className="mt-1 text-caption text-on-primary-muted">{word("account.theyGet")}{reward}{word("account.offTheirFirstOrder")}{reward}{word("account.afterItSDelivered")}</p>
+            <p className="mt-1 text-caption text-on-primary-muted">{word("account.youAndYourFriend", { reward })}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Button variant="accent" size="sm" onClick={async () => setShared(await shareMessage(invite))}>{word("account.shareYourCode")}</Button>
               <a href={whatsappLink(invite)} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center rounded-xl bg-white/15 px-3 text-label font-extrabold text-on-primary hover:bg-white/25">{word("common.whatsapp")}</a>
