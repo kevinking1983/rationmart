@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { NotifierTap } from "@/components/NotifierTap";
+import { useArrivalNote } from "@/lib/arrival";
 import { useCartFollowsStore } from "@/lib/cartFollows";
 import { AppearanceSync } from "@/stores/appearance";
 import { useAuth } from "@/stores/auth";
@@ -27,6 +28,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
   }, [hydrated, refreshStore]);
   // Before a location the cart holds the default list's prices; once set, it moves to the store (0098).
   useCartFollowsStore();
+  // sources build (0190): a link's label (and "the website") handed to the account once logged in.
+  useArrivalNote();
 
   return (
     <QueryClientProvider client={client}>
