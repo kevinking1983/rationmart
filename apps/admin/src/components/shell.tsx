@@ -106,6 +106,8 @@ const STAFF_NAV: NavGroup[] = [
       ["/orders/history", "All orders"],
       ["/ops/photo-orders", "Photo orders"],
       ["/ops/cash", "Cash and UPI"],
+      // closeday build (0187, point 146): store staff close their store's day (the store's morning page).
+      ["/morning", "Close the day"],
       ["/store-support", "Store support"],
       ["/assistant", "Assistant (AI)"],
       ["/ops/packing", "Packing"],
@@ -122,7 +124,7 @@ const STAFF_NAV: NavGroup[] = [
     ],
   },
 ];
-const STAFF_PATHS = /^\/($|orders(\/|$)|ops\/|store-support(\/|$)|assistant$|inventory\/throw-out$|stock\/transfers$)/;
+const STAFF_PATHS = /^\/($|orders(\/|$)|ops\/|store-support(\/|$)|assistant$|inventory\/throw-out$|stock\/transfers$|morning$)/;
 
 /** Admins also work the Support desk and decide the refunds that need a second person. */
 const ADMIN_NAV: NavGroup[] = [

@@ -1,0 +1,14 @@
+# Close the day, and Goods arrived without batch and expiry (6 Dec 2026, build closeday, 0187; not drawn: next mockups)
+
+Close the day is a record only: it changes no order, stock or money, and nothing is AI. Console 1 builds it, so
+Console 2 has it (today's work, not a figure: Console 2's real-figures lists do not change it).
+
+| Screen | Before | Now |
+|---|---|---|
+| Console › Morning page `/morning`, one store (admins) | the numbers, **Needs you today** for the store | + card **Close the day** (`#close-the-day`): the store and its day, "Yesterday: Closed with N open at 10:41 pm by Ravi: note" or **Not closed**; **Close the day** opens the store's open lines (Needs you today's, plus **Rider cash still at the store, not handed to the admin** with its rupees and **N orders not delivered yet**), each with **Open <list> ›**, and a note box: **Close anyway** (a note of 3 to 300 characters is needed while lines are open) or **Close the day** (nothing open), **Not now**; once closed: "Today: Closed with N open …", **What was open when it was closed**, **Show the days closed, last two weeks** |
+| Console › Morning page `/morning`, all stores (admins) | the numbers, Needs you today, Per store yesterday | + card **Close the day, yesterday**: "N not closed" or "Every store closed"; each dark store and godown with **Not closed** (red, first) or "Closed with N open at … by …: note" and the lines then; **Open ›** to the store's page |
+| Console › Morning page `/morning` (store staff, new for them) | "This page is for admins" | page **Close the day**: one chip per store when they work at more than one, and the store's **Close the day** card (Open links only for their own lists: Orders, Cash) |
+| Console menu (store staff) | | + **Close the day** (`/morning`), after Cash and UPI |
+| Console › Dashboard › Alerts (admins) | | + "Stores not closed for the day by the time in Settings": one line per store and day, **Its morning page**, **Seen** (keeps it, greyed); quiet: it never rings; it closes once the store closes the day, or at the next day's alert time. **Time in Settings** |
+| Console › Settings › Orders and delivery | | + card **Close the day** (`#close-the-day`): **Alert when a store is not closed by** (time, 11 pm to start, 12:00 to 23:59), **Save**, the change history (settings log "Close the day (the alert time)") |
+| Console › Buying › Purchase orders › Receive (Goods arrived) | columns Item, Due, Received, Rejected, Price (₹), **Batch / lot**, **Expiry**, Arrived cold? | the **Batch / lot** and **Expiry** boxes are gone (the owner: a batch is one supplier delivery, its Influx ID; shelved first in, first out); the note under the table says so. The AI bill reading still shows a batch or expiry printed on the bill, but filling the form no longer types them |

@@ -11,6 +11,8 @@ import { CatalogSettingsCard } from "@/components/browse";
 import { CloudServerSettingsCard } from "@/components/cloud-server";
 // cash build (0171): the rider cash limit, the store alert amount and the two handover times.
 import { CashRulesCard } from "@/components/cash";
+// closeday build (0187, point 146): the time a store not closed for the day raises the quiet alert.
+import { CloseDaySettingsCard } from "@/components/close-day";
 // opsreports build (0179).
 import { OpsReportRulesCard } from "@/components/rider-report";
 // discover build (0118): the home rows (on or off, minimums, combo names).
@@ -174,6 +176,8 @@ export default function SettingsPage() {
         { id: "standing-orders", title: "Standing orders", el: <StandingSwitchCard /> },
         // opsreports build (0179): the 2-day bag labels' bag size and the rider scorecard's "reached the store" distance.
         { id: "ops-report-rules", title: "2-day bags and the rider report", el: <OpsReportRulesCard /> },
+        // closeday build (0187, point 146): Close the day's alert time.
+        { id: "close-the-day", title: "Close the day", el: <CloseDaySettingsCard /> },
       ],
     },
     {

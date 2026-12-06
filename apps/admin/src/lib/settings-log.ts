@@ -124,6 +124,8 @@ export const SETTING_LABEL: Record<string, string> = {
   what_if_assumptions: "What-if assumptions",
   // cash build (0171).
   cash_rules: "Cash (rider cash limit, store alert amount, handover times)",
+  // closeday build (0187, point 146).
+  close_day: "Close the day (the alert time)",
   // veg build (0180).
   veg_home: "Vegetarian home (shelves without food)",
   // signals build (0181): the real figures' settings and the bag purchases.
