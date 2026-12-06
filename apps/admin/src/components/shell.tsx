@@ -66,6 +66,8 @@ const CONSOLE_NAV: NavGroup[] = [
       ["/stores", "Stores"],
       ["/stores/log", "Store open/close and busy log"],
       ["/stores/clawbacks", "Shop clawbacks"],
+      // reports build (0192, point 157): where customers looked for us and found no store.
+      ["/stores/demand", "Where people want us"],
       ["/sections", "Sections"],
       // waitlist build (0139): the waitlist without a login, per area (counts, downloads, "We're now open", the daily limit).
       ["/waitlist", "Area waitlist"],
@@ -157,6 +159,9 @@ const ADMIN_NAV: NavGroup[] = [
       ["/reports/usage", "Usage and returning customers"],
       // sources build (0190): where each customer came from (review point 151).
       ["/reports/sources", "Where customers came from"],
+      // reports build (0192, points 153 and 155): the monthly ration scorecard and complaints per 100 sold.
+      ["/reports/ration-scorecard", "Monthly ration scorecard"],
+      ["/reports/complaints", "Complaints per 100 sold"],
       ["/reports/payments", "Payments"],
       ["/reports/login-codes", "Login codes"],
       // speed build (0152): the seven speed targets, report pages, slow questions, catalogue purges.

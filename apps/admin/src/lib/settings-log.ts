@@ -142,6 +142,8 @@ export const SETTING_LABEL: Record<string, string> = {
   // search build (0191): customer words added, changed or removed (by hand, or an AI suggestion accepted), and the AI's settings.
   customer_words: "Customer words",
   search_word_ai: "AI words for searches that find nothing",
+  // reports build (0192).
+  complaint_settings: "Complaint line (per 100 sold, at least sold)",
 };
 
 export const settingLabel = (key: string) => SETTING_LABEL[key] ?? key.replace(/_/g, " ");
@@ -233,6 +235,9 @@ const FIELD_LABEL: Record<string, string> = {
   // sources build (0190).
   per_home_on: "One welcome offer per home",
   home_metres: "The same home: within (m)",
+  // reports build (0192).
+  line_per_100: "Complaints per 100 sold above",
+  min_sold: "Once at least sold",
 };
 
 /** Columns kept in paise: shown in rupees. */
