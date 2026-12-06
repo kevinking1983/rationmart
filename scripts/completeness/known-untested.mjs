@@ -59,7 +59,7 @@ export const UNTESTED_FUNCTIONS = {
 
 /** Console pages no journey visits and no test names (the page, or a component or lib file it shows). */
 export const UNTESTED_PAGES = [
-  "/ai/reports", "/ai/scorecard", "/assistant", "/buying/claims", "/buying/orders", "/buying/scorecard",
+  "/ai/reports", "/ai/scorecard", "/assistant", "/buying/claims", "/buying/orders", /* reports build: "/buying/scorecard" now tested (scripts/ration-reports.test.mjs) */
   "/buying/suggestions", "/buying/suppliers", "/company", "/control-room", "/coupons", "/dishes", "/festivals",
   "/inventory", "/inventory/throw-out", "/ops/morning", "/ops/morning/pick-list", "/ops/packing",
   "/ops/photo-orders", "/ops/shelves", "/ops/two-day/calendar", "/orders/checks", "/orders/failed",
@@ -69,7 +69,7 @@ export const UNTESTED_PAGES = [
   "/products/requests", "/products/review", "/products/sizes", "/reports/alerts", "/reports/ask",
   "/reports/forecast", "/reports/login-codes", "/reports/payments", "/reports/stock-health", "/reports/unmet-demand",
   "/reports/usage", "/riders", "/riders/roster", "/stock/batches", "/store-support/[id]",
-  "/store-support/new", "/store-support", "/stores/clawbacks", "/stores", "/support/agents", "/support/approvals",
+  "/store-support/new", "/store-support", "/stores/clawbacks", /* reports build: "/stores" now named (scripts/ration-reports.test.mjs) */ "/support/agents", "/support/approvals",
   "/support/new",
   // rv-customer review (5 Dec 2026): counted as tested only because a test reads a part other pages share too
   // (lib/csv.ts's CSV writer; the rider-report and browse components); no test reads or visits these pages.

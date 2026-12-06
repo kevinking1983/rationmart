@@ -110,3 +110,8 @@ Reports › Search quality (new page), the AI's words for searches that find not
 Reports › Forecast (the boosts per item, the month-start and festival lifts), Buying › What to buy (the Booked
 column, "N short", Only what falls short), the falling-short line in Needs you today and the Settings card
 Forecast: month start and festivals: `forecast-6dec.md`.
+<!-- reports build (0192) -->
+## 6 Dec 2026, the monthly ration scorecard, complaints per 100 sold, where people want us (as built, reports build, 0192)
+Reports › Monthly ration scorecard (cohorts month by month, the three staple bands with their trend), Reports ›
+Complaints per 100 sold (per product, supplier and store, by type), the supplier scorecard's new column, Settings ›
+Complaint line and its Needs you today line, Stores › Where people want us (the heat map): `reports-6dec.md`.

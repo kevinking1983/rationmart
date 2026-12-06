@@ -28,6 +28,12 @@ export const FILTERED = {
   "/reports/riders": ["riderScorecard", "onlineLog"],
   // sources build (0190): Reports > Where customers came from (review point 151).
   "/reports/sources": ["customerSources"],
+  // reports build (0192): the monthly ration scorecard (point 153), complaints per 100 sold (point 155) and its figure on
+  // the supplier scorecard (the button moves that column), and the map of where people want us (point 157: today's orders).
+  "/reports/ration-scorecard": ["rationScorecard"],
+  "/reports/complaints": ["complaints"],
+  "/buying/scorecard": ["complaints"],
+  "/stores/demand": ["expansionMap"],
   // rv-customer review: Settings > Business Home has the "Real numbers" button too (signals build, 0181): its real buying
   // comes from Business orders. It was listed under NO_ORDER_FIGURES, which the check did not see (the button is in
   // the component the page shows, components/b2b-home.tsx).
@@ -69,7 +75,7 @@ export const ONE_AT_A_TIME = [
   "/riders", "/riders/roster",
   "/stores/clawbacks", "/partner/clawbacks", "/partner/photo-orders",
   // Buying is with suppliers: no customer order is in it.
-  "/buying/orders", "/buying/claims", "/buying/suppliers", "/buying/scorecard",
+  "/buying/orders", "/buying/claims", "/buying/suppliers",
   "/coupons",
 ];
 
