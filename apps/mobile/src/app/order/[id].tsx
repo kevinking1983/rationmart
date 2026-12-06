@@ -13,6 +13,7 @@ import { OptionCard } from "@/components/checkout/OptionCard";
 import { ShareOrder } from "@/components/forOthers/ShareOrder";
 import { DeliveryEstimate } from "@/components/orders/DeliveryEstimate";
 import { DoorCode } from "@/components/orders/DoorCode";
+import { HowHeard } from "@/components/orders/HowHeard";
 import { MapOrFallback } from "@/components/orders/MapOrFallback";
 import { OrderBill } from "@/components/orders/OrderBill";
 import { OrderCold } from "@/components/orders/OrderCold";
@@ -179,6 +180,9 @@ export default function OrderScreen() {
               </View>
             </View>
           ) : null}
+
+          {/* sources build (0190): the optional one-tap "How did you hear about us?" after the first order. */}
+          {placed === "1" ? <HowHeard orderId={o.id} /> : null}
 
           {adjustments.data?.length ? (
             <View style={s.success}>

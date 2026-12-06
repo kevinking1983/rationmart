@@ -50,6 +50,9 @@ const appLinks = (host) => {
         { scheme: "https", host, pathPrefix: "/where/" },
         // m-account build: a family cart invite (/family/join?code=...), from the next app build too.
         { scheme: "https", host, pathPrefix: "/family/" },
+        // sources build (0190): a poster's, leaflet's or message's labelled link keeps its label in the app (the next
+        // app build; until then it opens the website, which keeps it for the website).
+        { scheme: "https", host, pathPrefix: "/from/" },
       ],
       category: ["BROWSABLE", "DEFAULT"],
     },
