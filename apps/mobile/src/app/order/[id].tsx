@@ -361,6 +361,11 @@ export default function OrderScreen() {
           <TaxInvoiceButton order={o} />
 
           <Button title={word("order.orderTheseAgain")} fullWidth onPress={() => void reorder(o)} style={{ marginTop: 8 }} />
+          {/* leftovers build: a delivered Business order can become a standing order with its items. */}
+          {o.channel === "b2b" && o.status === "delivered" && !o.standing_order_id ? (
+            <Button title={word("order.repeatIt")} accessibilityLabel={word("order.repeatItAsA")} variant="secondary" fullWidth
+              onPress={() => router.push({ pathname: "/account/standing-setup", params: { from: o.id } })} />
+          ) : null}
           {openTickets.map((t) => (
             <Pressable key={t.id} onPress={() => router.push({ pathname: "/help/[id]", params: { id: t.id } })} style={s.ticket} accessibilityRole="button">
               <Ionicons name="chatbubbles-outline" size={22} color={c.primaryInk} />
