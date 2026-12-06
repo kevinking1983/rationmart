@@ -570,6 +570,9 @@ jobs:
       # rv-customer review (0184): a website waitlist sign-up that joins again in the app is told when a store opens near the app's spot.
       - name: Waitlist joined again in the app (0184, rv-customer)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-customer.sql
+      # forecast build (0188, points 147 and 144): the forecast knows the 1st of the month and festivals (Settings, then learned); "what to buy" counts the booked mornings; the early "falling short" line.
+      - name: Forecast month start and festivals, booked mornings (0188, forecast)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/forecast-calendar.sql
 
   e2e:
     name: End-to-end on the open-source stack
