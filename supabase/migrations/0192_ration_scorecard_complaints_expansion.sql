@@ -76,11 +76,12 @@ begin
     ), cg as (
       select * from core.notify_category_groups()
     ), fam as (
-      -- Each family that ordered in a month shown, and how many of the staple groups it bought from us that month.
+      -- Each family that ordered in a month shown, and how many of the staple groups it bought from us that month (an
+      -- order whose items all went is still an order: the family counts, with no staples).
       select lo.user_id, lo.month, count(distinct cg.group_key) as groups
         from lo
-        join public.order_items oi on oi.order_id = lo.id and oi.quantity > 0
-        join public.products pr on pr.id = oi.product_id
+        left join public.order_items oi on oi.order_id = lo.id and oi.quantity > 0
+        left join public.products pr on pr.id = oi.product_id
         left join cg on cg.category_id = pr.category_id
        where lo.month between v_first and v_last
        group by lo.user_id, lo.month
@@ -181,7 +182,7 @@ language sql stable security definer set search_path = public as $$
        where p_with_supplier and m.reference = it.order_number and m.store_id = it.store_id and m.kind = 'sale'
          and (m.product_id = it.product_id or m.size_product_id = it.product_id)
        group by a.batch_id
-       order by sum(-a.quantity) desc, a.batch_id
+       order by abs(sum(a.quantity)) desc, a.batch_id  -- signed like the stock line (- out); by size either way
        limit 1
     ) b on true;
 $$;
