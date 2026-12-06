@@ -387,14 +387,14 @@ isOneToOne: false
                   ]
                 },"b2b_auto_price_settings": {
                   Row: {
-                    "enabled": boolean,"every_hours": number,"hold_move_pct": number,"id": boolean,"updated_at": string,"updated_by": string | null
+                    "at_hour": number,"enabled": boolean,"every_hours": number,"hold_move_pct": number,"id": boolean,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "enabled"?: boolean,"every_hours"?: number,"hold_move_pct"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                    "at_hour"?: number,"enabled"?: boolean,"every_hours"?: number,"hold_move_pct"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "enabled"?: boolean,"every_hours"?: number,"hold_move_pct"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                    "at_hour"?: number,"enabled"?: boolean,"every_hours"?: number,"hold_move_pct"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -1005,14 +1005,14 @@ isOneToOne: false
                   ]
                 },"cash_rules": {
                   Row: {
-                    "id": boolean,"rider_cash_limit": number,"rider_handover_hours": number,"store_alert_amount": number,"store_handover_hours": number,"updated_at": string,"updated_by": string | null
+                    "id": boolean,"rider_cash_limit": number,"rider_handover_hours": number,"store_alert_amount": number,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: boolean,"rider_cash_limit"?: number,"rider_handover_hours"?: number,"store_alert_amount"?: number,"store_handover_hours"?: number,"updated_at"?: string,"updated_by"?: string | null
+                    "id"?: boolean,"rider_cash_limit"?: number,"rider_handover_hours"?: number,"store_alert_amount"?: number,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "id"?: boolean,"rider_cash_limit"?: number,"rider_handover_hours"?: number,"store_alert_amount"?: number,"store_handover_hours"?: number,"updated_at"?: string,"updated_by"?: string | null
+                    "id"?: boolean,"rider_cash_limit"?: number,"rider_handover_hours"?: number,"store_alert_amount"?: number,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -3639,14 +3639,14 @@ isOneToOne: false
                   ]
                 },"order_items": {
                   Row: {
-                    "basin_amount": number | null,"basin_unit": string | null,"change": string | null,"gst_rate": number,"hsn_code": string | null,"id": string,"image_url": string | null,"line_total": number,"mrp": number,"name": string,"order_id": string,"original_quantity": number | null,"product_id": string,"quantity": number,"substitute_for": string | null,"tax_amount": number,"taxable_value": number,"unit_label": string,"unit_price": number
+                    "basin_amount": number | null,"basin_unit": string | null,"change": string | null,"gst_rate": number,"hsn_code": string | null,"id": string,"image_url": string | null,"line_total": number,"mrp": number,"name": string,"order_id": string,"original_quantity": number | null,"price_kept_at": string | null,"product_id": string,"quantity": number,"substitute_for": string | null,"tax_amount": number,"taxable_value": number,"unit_label": string,"unit_price": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "basin_amount"?: number | null,"basin_unit"?: string | null,"change"?: string | null,"gst_rate"?: number,"hsn_code"?: string | null,"id"?: string,"image_url"?: string | null,"line_total": number,"mrp": number,"name": string,"order_id": string,"original_quantity"?: number | null,"product_id": string,"quantity": number,"substitute_for"?: string | null,"tax_amount": number,"taxable_value": number,"unit_label": string,"unit_price": number
+                    "basin_amount"?: number | null,"basin_unit"?: string | null,"change"?: string | null,"gst_rate"?: number,"hsn_code"?: string | null,"id"?: string,"image_url"?: string | null,"line_total": number,"mrp": number,"name": string,"order_id": string,"original_quantity"?: number | null,"price_kept_at"?: string | null,"product_id": string,"quantity": number,"substitute_for"?: string | null,"tax_amount": number,"taxable_value": number,"unit_label": string,"unit_price": number
                   }
                   Update: {
-                    "basin_amount"?: number | null,"basin_unit"?: string | null,"change"?: string | null,"gst_rate"?: number,"hsn_code"?: string | null,"id"?: string,"image_url"?: string | null,"line_total"?: number,"mrp"?: number,"name"?: string,"order_id"?: string,"original_quantity"?: number | null,"product_id"?: string,"quantity"?: number,"substitute_for"?: string | null,"tax_amount"?: number,"taxable_value"?: number,"unit_label"?: string,"unit_price"?: number
+                    "basin_amount"?: number | null,"basin_unit"?: string | null,"change"?: string | null,"gst_rate"?: number,"hsn_code"?: string | null,"id"?: string,"image_url"?: string | null,"line_total"?: number,"mrp"?: number,"name"?: string,"order_id"?: string,"original_quantity"?: number | null,"price_kept_at"?: string | null,"product_id"?: string,"quantity"?: number,"substitute_for"?: string | null,"tax_amount"?: number,"taxable_value"?: number,"unit_label"?: string,"unit_price"?: number
                   }
                   Relationships: [
                     {

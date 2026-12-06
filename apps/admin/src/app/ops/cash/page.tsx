@@ -4,7 +4,7 @@ import type { CashHandover, CashRow } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, useState } from "react";
 
-import { CASH_KEY, CashNeedsLook, RiderAnswer, RiderCashCard, StoreCashCard, type CashOnly } from "@/components/cash";
+import { CASH_KEY, CashNeedsLook, CashRulesCard, RiderAnswer, RiderCashCard, StoreCashCard, type CashOnly } from "@/components/cash";
 import { FilterNote } from "@/components/filter-note";
 import { EmptyState, PageHead } from "@/components/page-head";
 import { Button, Card, Field, Select, Spinner, Stat, Table, fmtTime, rupees, toPaise } from "@/components/ui";
@@ -142,7 +142,7 @@ export default function CashPage() {
       </div>
       {done ? <p className="rounded-btn bg-mint px-3 py-2 text-sm text-mint-ink">{done}</p> : null}
       {/* cash build (0171): what needs a look and the riders' cash (admins), the cash at the stores (staff and admins). */}
-      {only ? <FilterNote onClear={() => setOnly(null)}>{only === "unconfirmed" ? "cash handovers not confirmed in time (by the rider, or by the admin who took a store's cash)" : "riders and stores holding cash above the limit"}.</FilterNote> : null}
+      {only ? <FilterNote onClear={() => setOnly(null)}>{only === "unconfirmed" ? "cash handovers the rider has not confirmed in time" : "riders and stores holding cash above the limit"}.</FilterNote> : null}
       {adminUser && only !== "over" ? <CashNeedsLook storeId={storeId || null} only={only} /> : null}
       {only ? null : cash.isLoading ? <Spinner /> : cash.error ? <p className="text-sm text-danger-ink">{describeError(cash.error)}</p> : !rows.length ? (
         <EmptyState title="No cash or UPI on this day" hint="Pay-on-delivery collections and handovers show here per rider. Pick another day or location." />
@@ -201,6 +201,8 @@ export default function CashPage() {
       )}
       <StoreCashCard storeId={storeId || null} admin={adminUser} only={only} />
       {adminUser && only !== "unconfirmed" ? <RiderCashCard only={only} /> : null}
+      {/* money build (0189): every rider-cash number is adjustable here too (also Settings > Prices and money > Rider cash). */}
+      {only ? null : <CashRulesCard admin={adminUser} />}
     </div>
   );
 }

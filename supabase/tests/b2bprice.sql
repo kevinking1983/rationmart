@@ -45,8 +45,8 @@ declare
 begin
   if v_admin is null or v_staff is null or v_cat is null then raise exception 'test people or the catalogue missing (run after smoke.sql and the seeds)'; end if;
 
-  -- 1. Defaults: Off, every hour, 30%; two groups.
-  if (select enabled or every_hours <> 1 or hold_move_pct <> 30 from public.b2b_auto_price_settings) then raise exception 'defaults should be Off, hourly, 30%%'; end if;
+  -- 1. Defaults: Off, once a day at 4 pm India time (money build, 0189), 30%; two groups.
+  if (select enabled or every_hours <> 24 or at_hour <> 16 or hold_move_pct <> 30 from public.b2b_auto_price_settings) then raise exception 'defaults should be Off, daily at 4 pm, 30%%'; end if;
   if (select margin_pct from public.b2b_price_groups where key = 'vegetables') <> 25 or (select source from public.b2b_price_groups where key = 'staples') <> 'dca' then
     raise exception 'starting groups wrong';
   end if;
@@ -113,7 +113,9 @@ begin
   perform pg_temp.expect_error('select public.admin_set_b2b_price_group(''staples'', ''{"commodities": ["sugar", "tomato"]}'')', 'COMMODITY_IN_OTHER_GROUP:tomato');
   perform pg_temp.expect_error('select public.admin_set_b2b_price_group(''staples'', ''{"commodities": ["mango"]}'')', 'UNKNOWN_COMMODITY');
   perform pg_temp.expect_error('select public.admin_set_b2b_price_group(''staples'', ''{"round_to": 7}'')', 'BAD_REQUEST');
-  v := public.admin_set_b2b_auto_prices('{"enabled": true}');
+  perform pg_temp.expect_error('select public.admin_set_b2b_auto_prices(''{"at_hour": 24}'')', 'BAD_REQUEST');
+  -- Every hour (from 4 pm), so the checks of the job below do not depend on the time of day they run at.
+  v := public.admin_set_b2b_auto_prices('{"enabled": true, "every_hours": 1}');
   if not (v->>'enabled')::boolean then raise exception 'could not switch On'; end if;
   perform public.admin_set_b2b_price_group('vegetables', '{"margin_pct": 20}');
   perform public.admin_set_b2b_price_group('vegetables', '{"margin_pct": 25}');

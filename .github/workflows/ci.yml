@@ -570,6 +570,9 @@ jobs:
       # rv-customer review (0184): a website waitlist sign-up that joins again in the app is told when a store opens near the app's spot.
       - name: Waitlist joined again in the app (0184, rv-customer)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-customer.sql
+      # money build (0189): rider cash 24 hours and the store alerted by amount only; B2B prices read once a day at 4 pm; Console 2's standing-order price kept until the next reading, its Delivered bills.
+      - name: Rider cash values, B2B prices once a day, Console 2 on standing orders (0189, money)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/money.sql
 
   e2e:
     name: End-to-end on the open-source stack

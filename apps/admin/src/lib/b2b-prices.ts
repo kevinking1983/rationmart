@@ -36,6 +36,10 @@ export interface B2bPriceGroup {
 export interface B2bAutoPriceSettings {
   enabled: boolean;
   every_hours: number;
+  /** money build (0189): the hour of the day (India time, 0-23) the readings are counted from; 16 to start. */
+  at_hour: number;
+  /** The next reading time (the hourly job starts it within that hour). */
+  next_at: string | null;
   hold_move_pct: number;
   updated_at: string;
   groups: B2bPriceGroup[];
@@ -199,7 +203,7 @@ export const b2bPrices = {
   page: () => rpc<B2bAutoPrices>("admin_b2b_auto_prices"),
   backupLine: (query: string, storeId: string | null, offset = 0) =>
     rpc<B2bBackupLine>("admin_b2b_backup_line", { p_query: query || null, p_store_id: storeId || null, p_offset: offset }),
-  setSettings: (patch: Partial<Pick<B2bAutoPriceSettings, "enabled" | "every_hours" | "hold_move_pct">>) =>
+  setSettings: (patch: Partial<Pick<B2bAutoPriceSettings, "enabled" | "every_hours" | "at_hour" | "hold_move_pct">>) =>
     rpc<B2bAutoPriceSettings>("admin_set_b2b_auto_prices", { p_patch: patch }),
   setGroup: (key: string, patch: Partial<Pick<B2bPriceGroup, "name" | "source" | "margin_pct" | "round_to" | "commodities">>) =>
     rpc<B2bAutoPriceSettings>("admin_set_b2b_price_group", { p_key: key, p_patch: patch }),
@@ -248,3 +252,10 @@ export const formulaWords = (g: Pick<B2bPriceGroup, "source" | "margin_pct" | "r
   const round = ROUNDINGS.find((r) => r.value === g.round_to)?.label.toLowerCase() ?? "";
   return `${g.source === "agmarknet" ? "Mandi price" : "Retail price"}${margin}, ${round}`;
 };
+
+/** money build (0189): an hour of the day as the Console says it ("4 pm", "12 am"). */
+export const hourWords = (h: number): string => `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? "am" : "pm"}`;
+
+/** How often the sources are read, in words: "once a day at 4 pm" or "every 6 hours from 4 pm" (India time). */
+export const readingWords = (everyHours: number, atHour: number): string =>
+  everyHours >= 24 ? `once a day at ${hourWords(atHour)}` : `every ${everyHours === 1 ? "hour" : `${everyHours} hours`} from ${hourWords(atHour)}`;

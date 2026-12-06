@@ -33,7 +33,7 @@ begin
   -- A month of rider cash the store received before the cash build (Rs 1,000 a day, long handed on the old way).
   insert into public.cash_handovers (store_id, rider_id, amount, received_by, note, created_at, rider_confirm)
   select v_store, v_rider, 100000, v_staff, 'End of shift', now() - make_interval(days => g), false from generate_series(3, 32) g;
-  -- Since the build: Rs 500 handed over by the rider 3 days ago (older than the 48-hour store handover time).
+  -- Since the build: Rs 500 handed over by the rider 3 days ago (no time limit at the store since the money build, 0189).
   insert into public.cash_handovers (store_id, rider_id, amount, received_by, note, created_at)
   values (v_store, v_rider, 50000, v_staff, 'End of shift', now() - interval '3 days') returning id into v_new;
 
@@ -42,8 +42,8 @@ begin
   end if;
   perform pg_temp.act(v_admin, 'authenticated');
   v := (select x from jsonb_array_elements(public.cash_overview(v_store)->'stores') x where (x->>'store_id')::uuid = v_store);
-  if (v->>'received')::bigint <> 50000 or (v->>'at_store')::bigint <> 50000 or (v->>'late')::bigint <> 50000 or (v->>'over')::boolean then
-    raise exception 'Ops > Cash: received, at the store and late count from the build on: %', v;
+  if (v->>'received')::bigint <> 50000 or (v->>'at_store')::bigint <> 50000 or v ? 'late' or (v->>'over')::boolean then
+    raise exception 'Ops > Cash: received and at the store count from the build on (no "late" since 0189): %', v;
   end if;
   perform pg_temp.act(null, null);
 
@@ -51,9 +51,9 @@ begin
   if exists (select 1 from public.console_alerts where kind = 'cash' and closed_at is null and details->>'what' = 'store_amount' and details->>'key' = v_store::text) then
     raise exception 'no "above the alert amount" for cash received before the build';
   end if;
-  if (select (details->>'amount')::bigint from public.console_alerts
-       where kind = 'cash' and closed_at is null and details->>'what' = 'store_late' and details->>'key' = v_store::text) is distinct from 50000 then
-    raise exception 'store late: only the Rs 500 received since the build: %',
+  -- money build (0189): the store is alerted only by the amount it holds, never by time.
+  if exists (select 1 from public.console_alerts where kind = 'cash' and closed_at is null and details->>'key' = v_store::text) then
+    raise exception 'no store alert below the alert amount: %',
       (select jsonb_agg(details) from public.console_alerts where kind = 'cash' and closed_at is null and details->>'key' = v_store::text);
   end if;
 

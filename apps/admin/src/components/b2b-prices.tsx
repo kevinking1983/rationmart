@@ -8,7 +8,7 @@ import { useDialog } from "@/components/dialog";
 import { EmptyState, LinkButton, NotForRole, PageHead, Tabs, Tag, Toolbar } from "@/components/page-head";
 import { SettingChanges } from "@/components/setting-changes";
 import {
-  ROUNDINGS, SOURCE_CREDIT, SOURCE_NAMES, ageWords, b2bBackupKey, b2bPrices, b2bPricesKey, dayWords, describeB2bPriceError, formulaWords, inr,
+  ROUNDINGS, SOURCE_CREDIT, SOURCE_NAMES, ageWords, b2bBackupKey, b2bPrices, b2bPricesKey, dayWords, describeB2bPriceError, formulaWords, hourWords, inr, readingWords,
   type B2bAutoItem, type B2bAutoPriceSettings, type B2bAutoPrices, type B2bPriceGroup, type B2bPriceHold, type Cap, type PriceSource,
 } from "@/lib/b2b-prices";
 import { isAdmin, useAuth } from "@/stores/auth";
@@ -64,6 +64,7 @@ function SettingsForm({ s }: { s: B2bAutoPriceSettings }) {
   const qc = useQueryClient();
   const ask = useDialog();
   const [hours, setHours] = useState(String(s.every_hours));
+  const [atHour, setAtHour] = useState(String(s.at_hour));
   const [move, setMove] = useState(String(s.hold_move_pct));
   const [saved, setSaved] = useState(false);
   const save = useMutation({
@@ -72,7 +73,8 @@ function SettingsForm({ s }: { s: B2bAutoPriceSettings }) {
   });
   const h = Number(hours);
   const m = Number(move);
-  const ok = Number.isInteger(h) && h >= 1 && h <= 24 && Number.isFinite(m) && m >= 1 && m <= 100;
+  const at = Number(atHour);
+  const ok = Number.isInteger(h) && h >= 1 && h <= 24 && Number.isInteger(at) && at >= 0 && at <= 23 && Number.isFinite(m) && m >= 1 && m <= 100;
   const toggle = async () => {
     const on = !s.enabled;
     const yes = await ask.confirm(on
@@ -84,17 +86,22 @@ function SettingsForm({ s }: { s: B2bAutoPriceSettings }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <Tag tone={s.enabled ? "mint" : "grey"}>{s.enabled ? "On" : "Off"}</Tag>
-        <span className="text-sm text-ink">{s.enabled ? `Reading the sources every ${s.every_hours === 1 ? "hour" : `${s.every_hours} hours`}.` : "Prices are frozen: only a person changes them."}</span>
+        <span className="text-sm text-ink">{s.enabled ? `Reading the sources ${readingWords(s.every_hours, s.at_hour)} (India time)${s.next_at ? `; next ${fmtDate(s.next_at)}` : ""}.` : "Prices are frozen: only a person changes them."}</span>
         <Button size="sm" variant={s.enabled ? "secondary" : "primary"} loading={save.isPending && save.variables?.enabled !== undefined} onClick={() => void toggle()}>
           {s.enabled ? "Switch off" : "Switch on"}
         </Button>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Field label="Read the sources every (hours)" type="number" min={1} max={24} value={hours} onChange={(e) => { setSaved(false); setHours(e.target.value); }} />
+        {/* money build (0189): once a day at 4 pm to start: the mandi's prices are mostly in by then, before the 7 pm standing-order message. */}
+        <Select label="At what time (India time)" value={atHour} onChange={(e) => { setSaved(false); setAtHour(e.target.value); }}>
+          {Array.from({ length: 24 }, (_, x) => <option key={x} value={x}>{hourWords(x)}</option>)}
+        </Select>
         <Field label="A move of more than this waits for a person (%)" type="number" min={1} max={100} step="0.5" value={move} onChange={(e) => { setSaved(false); setMove(e.target.value); }} />
       </div>
+      <p className="text-xs text-muted">Once a day at 4 pm to start: the mandi prices are mostly in by the afternoon, prices are set before the 7 pm standing-order message, and a held move leaves you time to decide. The readings count from this time (every 6 hours from 4 pm: 4 pm, 10 pm, 4 am, 10 am); each starts within that hour.</p>
       <div className="flex flex-wrap items-center gap-3">
-        <Button disabled={!ok} loading={save.isPending && save.variables?.enabled === undefined} onClick={() => save.mutate({ every_hours: h, hold_move_pct: m })}>Save</Button>
+        <Button disabled={!ok} loading={save.isPending && save.variables?.enabled === undefined} onClick={() => save.mutate({ every_hours: h, at_hour: at, hold_move_pct: m })}>Save</Button>
         {saved ? <span className="text-sm text-mint-ink">Saved.</span> : null}
         {save.error ? <span className="text-sm text-danger-ink">{describeB2bPriceError(save.error)}</span> : null}
       </div>
@@ -214,7 +221,7 @@ function StatusLine({ d }: { d: B2bAutoPrices }) {
     <Card>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
         <span>Automatic prices <Tag tone={s.enabled ? "mint" : "grey"}>{s.enabled ? "On" : "Off"}</Tag></span>
-        <span className="text-muted">{s.enabled ? `Every ${s.every_hours === 1 ? "hour" : `${s.every_hours} hours`}; moves over ${pct(s.hold_move_pct)} wait for you.` : "Frozen: only a person changes prices."}</span>
+        <span className="text-muted">{s.enabled ? `Read ${readingWords(s.every_hours, s.at_hour)} (India time); moves over ${pct(s.hold_move_pct)} wait for you.` : "Frozen: only a person changes prices."}</span>
         {/* Present or Missing only, never the key (the server's settings file holds it). */}
         <span>data.gov.in key (DATA_GOV_IN_API_KEY): <Tag tone={d.key === "present" ? "mint" : d.key === "missing" ? "danger" : "grey"}>{d.key === "present" ? "Present" : d.key === "missing" ? "Missing" : "Not checked yet"}</Tag></span>
         <span className="text-muted">{last ? `Last reading ${fmtDate(last.finished_at!)}` : "No reading yet"}</span>
