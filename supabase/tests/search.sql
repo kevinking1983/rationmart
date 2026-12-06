@@ -267,10 +267,17 @@ begin
   exception when others then
     raise exception 'the AI role cannot read its inputs: %', sqlerrm;
   end;
-  -- The AI's own step runs as the AI role: every search already has its suggestion waiting, so it makes none again.
-  if public.ai_search_words_make() <> 0 then
-    raise exception 'the AI made a suggestion again for a search already waiting';
+  -- The AI's own step runs as the AI role and only hands its suggestions back: the planted searches, each cleaned.
+  if not exists (select 1 from jsonb_array_elements(public.ai_search_words_make()) x where x->>'query' = 'tomoto' and x->'word'->>'means' = 'tomato')
+     or exists (select 1 from jsonb_array_elements(public.ai_search_words_make()) x where x->>'query' ~ '\d{5}') then
+    raise exception 'the AI''s suggestions as the AI role: %', public.ai_search_words_make();
   end if;
+  -- It cannot write them itself: only the job's own login runs the recorder.
+  begin
+    perform public.ai_search_word_record('[{"query": "made up"}]', 'x');
+    raise exception 'the AI role recorded its own suggestion';
+  exception when insufficient_privilege then null;
+  end;
   reset role;
   -- Through the API (a request with the AI header but without the AI functions' key) it is refused.
   perform set_config('request.method', 'POST', true);

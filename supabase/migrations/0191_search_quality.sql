@@ -19,12 +19,14 @@
 --    Settings card; 7 to start), at night, the AI suggests a customer word for each of the top no-result searches:
 --    method customer_word_v1, which runs in RATION's database (no outside provider, no cost): the closest customer
 --    word already known ("kandi papu" is close to "kandi pappu", which means toor dal) or catalogue word ("tomoto" is
---    close to "tomato"), by letter-trigram likeness, kept only when that word finds items. Personal details are taken
+--    close to "tomato"), by letter-trigram likeness or sounding the same, kept only when that word finds items. Personal details are taken
 --    out of the searches before the AI reads them (public.ai_redact, the AI features' rule: numbers, emails,
 --    addresses, pin codes, names), and a search that is only personal details is dropped.
 --    The AI part runs as the database role ai_service (0040): the job switches to it, and as ai_service it can only
---    read its inputs (ai_search_word_inputs) and write its recommendations (ai_search_word_record, which writes
---    ai_recommendations and nothing else). Each suggestion is one recommendation (which service and version, why, the
+--    read its inputs (ai_search_word_inputs) and work out its suggestions (ai_search_words_make), both read-only, as
+--    the AI role's rule has it (supabase/tests/admin-assistant.sql: read-only functions only). The job then switches
+--    back to its own login and writes them as recommendations (ai_search_word_record, which writes ai_recommendations
+--    and nothing else, cleans each search again and skips one already waiting; the AI role cannot run it). Each suggestion is one recommendation (which service and version, why, the
 --    search's counts), shown in Console > Words, plan and freshness marked AI with Accept / Edit / Reject. Accept and
 --    Edit go through admin_save_word, the same function a person uses, as the admin (settings log), and then ai_decide
 --    records the decision under the admin. Nothing is added by the AI itself.
@@ -36,7 +38,8 @@
 -- ai_search_word_inputs, ai_search_word_record, ai_search_words_make, run_search_words, schedule_search_words_job,
 -- core.search_word_clean, core.search_word_skeleton, core.search_word_candidates. A row in ai_features. Triggers log_setting_change on
 -- search_words and search_word_settings.
--- Replaced: core.setup_jobs (from 0178, with the new job added). Nothing else existing is replaced or altered.
+-- Replaced: core.setup_jobs (from 0178, with the new job added) and core.setup_switches (from 0178, with Customer words'
+-- show_as_name marked not a feature). Nothing else existing is replaced or altered.
 -- As in 0062, nothing here runs without a login.
 
 -- ---------------------------------------------------------------------------------------------
@@ -174,7 +177,7 @@ insert into public.ai_features (key, name, purpose, success_measure, fallback, m
    'Once a week (adjustable in Settings), for each of the top searches that found nothing, suggests a customer word: the closest word customers already use, or the closest catalogue word, when it finds items. Personal details are taken out of the searches first. An admin accepts, edits or rejects each one in Words, plan and freshness; Accept adds the word through the same function a person uses, under that admin.',
    'Share of suggestions accepted or edited; fewer searches that find nothing (Reports > Search quality).',
    'Admins read the no-result searches on Reports > Search quality or Unmet demand and add words themselves.', 0, '{local}',
-   'Runs in RATION''s database (method customer_word_v1): no outside provider, no cost. Made at night once every N days (Settings) while not Off, as the AI role, which can only read its inputs and write its suggestions.')
+   'Runs in RATION''s database (method customer_word_v1): no outside provider, no cost. Made at night once every N days (Settings) while not Off, as the AI role, which can only read its inputs and work out its suggestions; the job records them for an admin to decide.')
 on conflict (key) do nothing;
 
 create table public.search_word_settings (
@@ -220,7 +223,7 @@ $$;
 
 -- The closest words for a search: customer words already known (with what they mean) and catalogue words (the
 -- words of active products' names, the categories and what customer words mean), by letter-trigram likeness
--- (pg_trgm; a longer word inside a search of several words counts too), or 75 % when they sound the same (the same
+-- (pg_trgm; a longer word inside a search of several words counts too), or 70 to 95 % when they sound the same (the same
 -- consonants, 3 or more), each kept only when what it means finds active items. Best first, one per meaning.
 create or replace function core.search_word_candidates(p_query text, p_limit integer default 3)
 returns jsonb language sql stable set search_path = public as $$
@@ -237,7 +240,10 @@ returns jsonb language sql stable set search_path = public as $$
   scored as (
     select v.*, greatest(extensions.similarity(p_query, v.word),
                          case when length(v.word) >= 4 and p_query like '% %' then 0.9 * extensions.word_similarity(v.word, p_query) else 0 end,
-                         case when length(q.sk) >= 3 and core.search_word_skeleton(v.word) = q.sk then 0.75 else 0 end) as sim
+                         -- Sounds the same (the same consonants): 70%, more the more letters they share, so "mccaen" is
+                         -- "mccain" before "machine".
+                         case when length(q.sk) >= 3 and core.search_word_skeleton(v.word) = q.sk
+                              then 0.7 + 0.25 * extensions.similarity(p_query, v.word) else 0 end) as sim
       from vocab v cross join q
   ),
   best as (
@@ -346,7 +352,7 @@ $$;
 -- The AI itself (method customer_word_v1). It runs as the caller: the job switches to the AI role first, so here
 -- it can only read its inputs and record its suggestions.
 create or replace function public.ai_search_words_make()
-returns integer language plpgsql set search_path = public as $$
+returns jsonb language plpgsql stable set search_path = public as $$
 declare
   v jsonb := public.ai_search_word_inputs();
   x jsonb;
@@ -378,13 +384,14 @@ begin
                                                'word', null, 'why', v_why, 'closeness', c->'closeness', 'like', c->>'word');
     end if;
   end loop;
-  return public.ai_search_word_record(v_items, 'customer_word_v1');
+  return v_items;
 end;
 $$;
 
 -- The nightly job (a fixed schedule: allowed automation). Off: nothing. Not yet N days since the last run: nothing
 -- (an hour's slack, so a run every 7 nights never slips a night). Otherwise it notes the run, switches to the AI role
--- and lets the AI make its suggestions. The role is set for this function only (its "set role" clause: it starts as
+-- for the AI's part (reading its inputs, working out its suggestions), switches back and records them as
+-- recommendations. The role is set for this function only (its "set role" clause: it starts as
 -- the database login that runs it, and that comes back when it returns, so nothing after it runs as the AI).
 -- Deliberately not security definer: a function that runs with its owner's rights cannot switch roles. Only the
 -- database's own sessions may run it (the timetable and the tests); p_force runs it even when not due.
@@ -393,6 +400,7 @@ returns jsonb language plpgsql set search_path = public set role = 'none' as $$
 declare
   s public.search_word_settings;
   v_last timestamptz;
+  v_items jsonb;
   v_n integer;
 begin
   if not coalesce((select f.mode <> 'off' from public.ai_features f where f.key = 'search_words'), false) then
@@ -404,8 +412,12 @@ begin
     return jsonb_build_object('due', false, 'last_run', v_last);
   end if;
   insert into public.search_word_runs default values;
+  -- The AI part as the AI role: it reads its inputs and hands back its suggestions, nothing more.
   perform set_config('role', 'ai_service', true);
-  v_n := public.ai_search_words_make();
+  v_items := public.ai_search_words_make();
+  -- Back to the job's own login, which writes them as recommendations (the AI role cannot run the recorder).
+  perform set_config('role', 'none', true);
+  v_n := public.ai_search_word_record(v_items, 'customer_word_v1');
   return jsonb_build_object('due', true, 'made', v_n);
 end;
 $$;
@@ -554,6 +566,86 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------------------------
+-- 4b. "Built, waiting for you" (0178) checks every true/false column of a table that writes the settings log: Customer
+-- words now do (show_as_name, one word's choice, not a feature). As 0178, with that row added.
+-- ---------------------------------------------------------------------------------------------
+create or replace function core.setup_switches()
+returns table (key text, table_name text, column_name text, feature boolean, label text, does text, href text)
+language sql immutable as $$
+  select x.table_name || '.' || x.column_name, x.table_name, x.column_name, x.feature, x.label, x.does, x.href
+    from (values
+      -- Ready features: listed on the card while Off.
+      ('b2b_auto_price_settings', 'enabled', true, 'Automatic B2B prices',
+       'Sets the wholesale shops'' loose staples and vegetables from the government''s mandi and retail prices every hour; a move over 30 % waits for you.',
+       '/settings#b2b-auto-prices'),
+      ('busy_rules', 'is_on', true, 'When riders are busy',
+       'Stretches the 10-minute promise, or pauses new 10-minute orders, when a store has too many open orders per rider online.',
+       '/riders/rules'),
+      ('notify_settings', 'is_on', true, 'Reminders to customers',
+       'Sends each customer a reminder when an item they buy often is due again (the reminders'' sender).',
+       '/notifications'),
+      ('reviewer_login_settings', 'is_on', true, 'Reviewer logins and the demo store',
+       'Lets the app stores'' reviewers log in with a fixed code and order from the demo store.',
+       '/settings#reviewer-logins'),
+      ('wallet_settings', 'is_on', true, 'Wallet',
+       'Customers see and spend their RATION wallet; refunds can go to it.',
+       '/settings#wallet'),
+      ('app_download_settings', 'is_on', true, 'Get the app on the website',
+       'Shows a "Get the app" button and a weekly popup on the website, with the link to the customer app.',
+       '/settings#app-download'),
+      ('ordering_settings', 'customer_ordering_open', true, 'Customers can order',
+       'Opens ordering to customers in the app and on the website (the owner''s switch).',
+       '/settings#owner'),
+      ('payment_settings', 'online_on', true, 'Pay online',
+       'Customers pay online (UPI, cards, net banking) at checkout.',
+       '/settings#payment-options'),
+      ('payment_settings', 'cod_on', true, 'Pay on delivery',
+       'Customers pay the rider in cash or UPI at the door.',
+       '/settings#payment-options'),
+      ('standing_settings', 'is_on', true, 'Standing orders made ahead',
+       'Makes businesses'' standing orders ahead of their day, so stock and riders are planned.',
+       '/settings#standing-orders'),
+      ('stock_level_settings', 'alerts_on', true, 'Low-stock alerts',
+       'Alerts the store and admins when an item falls to its stock level.',
+       '/settings#low-stock-levels'),
+      ('delivery_rules', 'group_on', true, 'Grouping orders on one trip',
+       'Lets a rider take nearby 10-minute orders together on one trip.',
+       '/riders/rules'),
+      -- Not features: choices within a feature, or a mode that is Off on purpose.
+      ('ai_features', 'keep_for_training', false, 'Keep AI requests for training', 'A per-feature privacy choice of the owner (DPDP), not a feature.', null),
+      ('combo_names', 'active', false, 'A combo''s name in use', 'One row''s choice on Home rows.', null),
+      ('door_rules', 'code_b2b', false, 'Delivery code for B2B orders', 'A rule within At the door.', null),
+      ('home_row_settings', 'because_on', false, 'Home row: because you bought', 'A choice of what the home screen shows.', null),
+      ('home_row_settings', 'big_packs_on', false, 'Home row: big packs', 'A choice of what the home screen shows.', null),
+      ('home_row_settings', 'brands_on', false, 'Home row: brands', 'A choice of what the home screen shows.', null),
+      ('home_row_settings', 'combos_on', false, 'Home row: combos', 'A choice of what the home screen shows.', null),
+      ('home_row_settings', 'deals_on', false, 'Home row: deals', 'A choice of what the home screen shows.', null),
+      ('home_row_settings', 'different_on', false, 'Home row: something different', 'A choice of what the home screen shows.', null),
+      ('home_row_settings', 'fresh_on', false, 'Home row: fresh', 'A choice of what the home screen shows.', null),
+      ('home_row_settings', 'new_on', false, 'Home row: new', 'A choice of what the home screen shows.', null),
+      ('home_row_settings', 'recent_on', false, 'Home row: recently bought', 'A choice of what the home screen shows.', null),
+      ('home_row_settings', 'regional_on', false, 'Home row: regional', 'A choice of what the home screen shows.', null),
+      ('home_row_settings', 'top_up_on', false, 'Home row: top up', 'A choice of what the home screen shows.', null),
+      ('home_row_settings', 'trending_on', false, 'Home row: trending', 'A choice of what the home screen shows.', null),
+      ('morning_settings', 'end_message_on', false, 'Morning deliveries: the end message', 'A choice within morning deliveries.', null),
+      ('notify_settings', 'group_items', false, 'Reminders: group items', 'A rule within the reminders.', null),
+      ('notify_settings', 'no_same_hook', false, 'Reminders: no same hook twice', 'A rule within the reminders.', null),
+      ('notify_settings', 'pack_adjust', false, 'Reminders: adjust for pack size', 'A rule within the reminders.', null),
+      ('notify_settings', 'skip_offers_off', false, 'Reminders: skip customers with offers off', 'A rule within the reminders.', null),
+      ('notify_settings', 'store_hours_only', false, 'Reminders: store hours only', 'A rule within the reminders.', null),
+      ('opening_soon_settings', 'is_on', false, 'Opening soon', 'The before-opening mode: Off once the first store opens, on purpose.', null),
+      ('payment_settings', 'card_on', false, 'Pay online: cards', 'A method within Pay online.', null),
+      ('payment_settings', 'netbanking_on', false, 'Pay online: net banking', 'A method within Pay online.', null),
+      ('payment_settings', 'upi_on', false, 'Pay online: UPI', 'A method within Pay online.', null),
+      ('pricing_settings', 'staples_never_surged', false, 'Staples never surged', 'A rule within the price guard.', null),
+      ('server_settings', 'laptop_ai_rule', false, 'The laptop rule for AI buttons', 'A rule within the cloud server.', null),
+      ('support_settings', 'approve_full_order', false, 'Approval for a whole order''s refund', 'A rule within support limits.', null),
+      -- search build (0191): Customer words now write the settings log, so their one true/false column is listed here.
+      ('search_words', 'show_as_name', false, 'A customer word shown as the name', 'One word''s choice in Customer words.', null)
+    ) as x (table_name, column_name, feature, label, does, href);
+$$;
+
+-- ---------------------------------------------------------------------------------------------
 -- 5. "Built, waiting for you" (0178): the new timed job is in its list. As 0178, with ration-search-words added.
 -- ---------------------------------------------------------------------------------------------
 create or replace function core.setup_jobs()
@@ -605,14 +697,15 @@ grant execute on function public.admin_search_quality(integer, uuid, text), publ
   public.admin_search_word_suggestions(), public.admin_search_word_decide(uuid, text, jsonb, text), public.admin_search_word_settings(),
   public.admin_set_search_word_settings(jsonb)
   to authenticated, service_role;
--- The AI role: its inputs, its own suggestions and its maker; nothing that writes words, orders, stock, prices or people.
+-- The AI role: its inputs and its maker, both read-only; nothing that writes (not even the recorder, which only the job's
+-- own login runs), so no word, order, stock, price or person.
 revoke execute on function public.ai_search_word_inputs(), public.ai_search_word_record(jsonb, text), public.ai_search_words_make()
   from public, anon, authenticated, service_role;
 do $$
 begin
   if exists (select 1 from pg_roles where rolname = 'ai_service') then
-    execute 'grant execute on function public.ai_search_word_inputs(), public.ai_search_word_record(jsonb, text), public.ai_search_words_make() to ai_service';
+    execute 'grant execute on function public.ai_search_word_inputs(), public.ai_search_words_make() to ai_service';
     execute 'revoke execute on function public.admin_save_word(text, text, text, boolean, uuid), public.admin_search_word_decide(uuid, text, jsonb, text),
-             public.admin_set_search_word_settings(jsonb), public.run_search_words(boolean) from ai_service';
+             public.admin_set_search_word_settings(jsonb), public.run_search_words(boolean), public.ai_search_word_record(jsonb, text) from ai_service';
   end if;
 end $$;
