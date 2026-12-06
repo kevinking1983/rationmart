@@ -32,6 +32,7 @@ function kindWord(k: MessageKindLabel): string {
     case "product": return word("product.product");
     case "open": return word("account.messageKindOpen");
     case "news": return word("account.messageKindNews");
+    case "statement": return word("account.messageKindStatement");
     default: return word("account.messageKindMessage");
   }
 }

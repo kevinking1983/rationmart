@@ -154,6 +154,23 @@ export const invoiceColumns = (inv: Pick<Invoice, "inter_state">, width: number)
 /** The invoice's PDF file. */
 export const invoicePdf = (inv: Invoice): Uint8Array => {
   const doc = new PdfDoc(`Tax invoice ${inv.invoice_number}`, inv.seller.legal_name);
+  drawInvoice(doc, inv);
+  return doc.bytes();
+};
+
+/**
+ * Several invoices in one PDF file (statement build, 0193: "all the month's invoices in one PDF"): each laid out
+ * exactly as its own file, on its own pages, numbered within the invoice ("page 1 of 2").
+ */
+export const invoicesPdf = (invs: Invoice[], title: string, author: string): Uint8Array => {
+  const doc = new PdfDoc(title, author);
+  for (const inv of invs) drawInvoice(doc, inv);
+  return doc.bytes();
+};
+
+/** Draws one invoice on new pages at the end of the file (its footers count its own pages). */
+export const drawInvoice = (doc: PdfDoc, inv: Invoice): void => {
+  const firstPage = doc.pages.length;
   const W = A4.width;
   const inner = W - 2 * M;
   const cols = invoiceColumns(inv, inner);
@@ -312,11 +329,11 @@ export const invoicePdf = (inv: Invoice): Uint8Array => {
   page!.text(W - M, y + 30, "Authorised signatory", { size: 8, align: "right", gray: 0.35 });
 
   // ---- Footers: "Made on RationMart" and the page numbers.
-  doc.pages.forEach((p, i) => {
+  const mine = doc.pages.slice(firstPage);
+  mine.forEach((p, i) => {
     p.line(M, A4.height - M - 14, W - M, A4.height - M - 14, 0.3, 0.7);
-    p.text(M, A4.height - M, `Made on ${inv.made_on} from order #${inv.order_number} - page ${i + 1} of ${doc.pages.length}`, { size: 7, gray: 0.35 });
+    p.text(M, A4.height - M, `Made on ${inv.made_on} from order #${inv.order_number} - page ${i + 1} of ${mine.length}`, { size: 7, gray: 0.35 });
   });
-  return doc.bytes();
 };
 
 /** The file's name: "Tax invoice SBW-26-27-000418.pdf". */
