@@ -1,6 +1,6 @@
 "use client";
 
-import { SHARE_TOKEN, describeForOthersError, type LocationRequestForReceiver } from "@ration/api";
+import { SHARE_TOKEN, describeForOthersError, floorFields, floorFormError, type LocationRequestForReceiver } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { useRequireLogin } from "@/components/account/useRequireLogin";
 import { AppButtons } from "@/components/forOthers/OpenInApp";
 import { PointPicker } from "@/components/forOthers/PointPicker";
+import { FloorLift } from "@/components/location/FloorLift";
 import { Button, Spinner, TextField } from "@/components/ui";
 import { forOthersApi } from "@/lib/api";
 import { getBrowserPosition, maps, type ResolvedAddress } from "@/lib/maps";
@@ -68,6 +69,9 @@ function AnswerForm({ token, request: r, onSent }: { token: string; request: Loc
   const [house, setHouse] = useState(r.line1 ?? "");
   const [landmark, setLandmark] = useState(r.landmark ?? "");
   const [sharePhone, setSharePhone] = useState(!!r.share_phone);
+  // leftovers build (0185): heavy items to the door; the floor and the lift, as the address forms ask.
+  const [floor, setFloor] = useState<number | null>(r.floor ?? null);
+  const [lift, setLift] = useState<boolean | null>(r.lift ?? null);
   const [locating, setLocating] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [editing, setEditing] = useState(!r.answered_by_me);
@@ -103,6 +107,8 @@ function AnswerForm({ token, request: r, onSent }: { token: string; request: Loc
     mutationFn: async () => {
       if (!place) throw new Error("Put the pin on your door first, or use your current location.");
       if (!house.trim()) throw new Error("Add your house, flat or building, so the delivery partner finds the door.");
+      const floorProblem = floorFormError(floor, lift);
+      if (floorProblem) throw new Error(floorProblem);
       // rvcust (finding 4): still unnamed (the lookup above has not answered): named now, as the app does.
       const named = unnamed(place) ? await maps.reverseGeocode(place).catch(() => place) : place;
       return forOthersApi.locationRequest.answer(token, {
@@ -115,6 +121,7 @@ function AnswerForm({ token, request: r, onSent }: { token: string; request: Loc
         city: named.city || null,
         state: named.state || null,
         pincode: named.pincode || null,
+        ...floorFields(floor, lift),
       });
     },
     onSuccess: (next) => {
@@ -149,6 +156,7 @@ function AnswerForm({ token, request: r, onSent }: { token: string; request: Loc
       {place?.line1 || place?.label ? <p className="rounded-xl bg-mint px-3 py-2 text-label font-semibold" aria-live="polite">{place.line1 || place.label}</p> : null}
       <TextField label={word("common.houseFlatOrBuilding")} placeholder={word("common.forExamplePlot14")} value={house} onChange={(e) => setHouse(e.target.value)} maxLength={120} />
       <TextField label={word("common.landmarkOptional")} placeholder={word("common.forExampleNearThe")} value={landmark} onChange={(e) => setLandmark(e.target.value)} maxLength={120} />
+      <FloorLift floor={floor} lift={lift} onFloor={setFloor} onLift={setLift} />
       <label className="flex cursor-pointer items-center gap-3 text-label">
         <input type="checkbox" className="h-5 w-5 accent-[var(--primary)]" checked={sharePhone} onChange={(e) => setSharePhone(e.target.checked)} />
         {word("common.shareMyPhoneNumber")}{from}{word("common.forThisDelivery")}

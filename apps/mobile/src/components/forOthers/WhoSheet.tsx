@@ -1,10 +1,11 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { FOR_WHOM_CHOICES, describeForOthersError, locationRequestMessage, locationRequestUrl, openingSoonLine, promiseLabel, type ForWhom, type MyLocationRequest } from "@ration/api";
+import { FOR_WHOM_CHOICES, describeForOthersError, floorFields, floorFormError, locationRequestMessage, locationRequestUrl, openingSoonLine, promiseLabel, type ForWhom, type MyLocationRequest } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, Share, StyleSheet, Switch, View } from "react-native";
 
+import { FloorLift } from "@/components/location/FloorLift";
 import { Button, Sheet, TextField, Typography } from "@/components/ui";
 import { addressesApi, type Address, type AddressInput } from "@/lib/api/addresses";
 import { findServingAll } from "@/lib/api/stores";
@@ -58,6 +59,9 @@ const pointOfAnswer = async (r: MyLocationRequest): Promise<ReceiverPoint | null
     state: r.state ?? named?.state ?? "",
     pincode: r.pincode ?? named?.pincode ?? "",
     requestId: r.id,
+    // leftovers build (0185): the receiver's floor and lift, when they gave them.
+    floor: r.floor ?? null,
+    lift: r.lift ?? null,
   };
 };
 
@@ -99,7 +103,7 @@ export function WhoSheet() {
     void pointOfAnswer(answered).then((point) => {
       if (!point) return;
       const shared = answered.phone ? normaliseIndianMobile(answered.phone) : null;
-      useWho.getState().setDraft({ point, house: "", ...(shared && !useWho.getState().draft.phone.trim() ? { phone: shared.slice(2) } : {}) });
+      useWho.getState().setDraft({ point, house: "", floor: point.floor ?? null, lift: point.lift ?? null, ...(shared && !useWho.getState().draft.phone.trim() ? { phone: shared.slice(2) } : {}) });
     });
   }, [answered, draft.point?.requestId]);
 
@@ -176,7 +180,11 @@ export function WhoSheet() {
       const problem = receiverProblem({ name: draft.name, phoneOk: !!phone, hasPoint: !!point, house: draft.house, needsHouse: !!point && !point.house, forName: draft.forName, family: familyNew });
       if (problem) throw new Error(problem);
       if (serving.isSuccess && !served) throw new Error("We don't deliver there yet. Pick another place.");
-      const p = point!;
+      // leftovers build (0185): the floor and the lift, as the address forms ask them (heavy items to the door).
+      const floorProblem = floorFormError(draft.floor, draft.lift);
+      if (floorProblem) throw new Error(floorProblem);
+      const fl = floorFields(draft.floor, draft.lift);
+      const p = { ...point!, ...fl };
       const house = draft.house.trim() || p.house;
       const input: AddressInput = {
         label: "other",
@@ -195,6 +203,7 @@ export function WhoSheet() {
         for_name: familyNew ? draft.forName.trim() || null : null,
         saved: familyNew || draft.save,
         location_request_id: p.requestId,
+        ...fl,
       };
       if (input.saved) {
         const a: Address = await addressesApi.create(userId, input);
@@ -376,6 +385,7 @@ export function WhoSheet() {
           {point && !point.house ? (
             <TextField label={word("common.houseFlatOrBuilding")} placeholder={word("forOthers.forExamplePlot14")} value={draft.house} onChangeText={(v) => setDraft({ house: v })} maxLength={120} />
           ) : null}
+          {point ? <FloorLift floor={draft.floor} lift={draft.lift} onFloor={(floor) => setDraft({ floor })} onLift={(lift) => setDraft({ lift })} /> : null}
 
           <TextField
             label={word("common.noteForTheDelivery")}

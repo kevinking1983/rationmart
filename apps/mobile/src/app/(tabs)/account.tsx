@@ -113,7 +113,7 @@ export default function AccountScreen() {
   const code = profile?.referral_code ?? "";
   // money build (0161): the reward is a setting (Console > Settings > Wallet).
   const rewardPaise = useReferralReward();
-  const reward = rewardPaise ? formatInr(rewardPaise) : "a reward";
+  const reward = rewardPaise ? formatInr(rewardPaise) : word("account.aReward");
   const soonOn = useLocation((st) => !!st.openingSoon?.on);
   const soonCity = useLocation((st) => st.openingSoon?.city ?? "Hyderabad");
   const shareCode = () =>
@@ -280,7 +280,7 @@ export default function AccountScreen() {
             <SettingRow icon="receipt-outline" title={word("account.dues")} subtitle={word("account.nothingDueNow")} onPress={() => router.push("/account/dues")} />
           ) : null}
           {!easyMode && walletOn && code ? (
-            <SettingRow icon="gift-outline" title={word("account.referFriends")} subtitle={word("account.codeTheyGetOff", { code, reward, reward2: reward })} onPress={shareCode} accessibilityHint={word("account.opensTheShareMenu")} />
+            <SettingRow icon="gift-outline" title={word("account.referFriends")} subtitle={word("account.codeTheyGetOff", { code, reward })} onPress={shareCode} accessibilityHint={word("account.opensTheShareMenu")} />
           ) : null}
         </Group>
 

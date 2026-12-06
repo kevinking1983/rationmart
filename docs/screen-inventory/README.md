@@ -91,3 +91,8 @@ scorecard (per rider and the online log) and the Settings card "2-day bags and t
 ## 6 Dec 2026, Account > Messages (as built, messages build, 0186)
 Account › Messages in the app and on the website (and their Account rows), Console › Notifications' tab Messages in
 Account (didn't reach the phone), the Settings card Messages in Account and its Needs you today line: `messages-6dec.md`.
+<!-- leftovers build (0185) -->
+## 6 Dec 2026, unfinished parts of approved points (leftovers build, 0185)
+Floor and lift on "Who is this for?" and the location page, the pool's heavy orders, the CSV's standing and delivery
+time columns, Repeat it, the Business messages switch, See a sample (the PDF), the referral text and the late
+catalogue refresh as a Dashboard alert: `leftovers-6dec.md`.

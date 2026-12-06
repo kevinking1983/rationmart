@@ -144,6 +144,15 @@ html[data-easy] {
   font-size: 120%;
 }
 
+/* leftovers build (point 22): a visitor last on Business waits for the B2B gate instead of seeing a product
+   page's saved household description for a moment (data-section is set before the first paint). */
+html[data-section="b2b"] [data-described] > :not(.described-b2b-wait) {
+  display: none;
+}
+html[data-section="b2b"] [data-described] > .described-b2b-wait {
+  display: block;
+}
+
 body {
   background: var(--page);
   color: var(--ink);

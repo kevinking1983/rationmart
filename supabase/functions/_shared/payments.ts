@@ -12,6 +12,8 @@
  *   checkSubmittedRefunds asks the gateway about refunds left "submitted" for hours (their webhook
  *                         was lost) and records the answer as the webhook would (money build, 0161).
  *   checkSubmittedExtraRefunds  the same for money paid twice (extra_payments; rvmoney, 0167).
+ *   closeStandingCheckouts  closes at the gateway the online checkouts of prepaid standing orders that went
+ *                         to cash at the door at the delivery-day switch (leftovers build, 0185).
  */
 import {
   type CashfreeConfig,
@@ -329,4 +331,66 @@ export const checkSubmittedExtraRefunds = async (db: Db, cfg: GatewayConfigs, f:
     }
   }
   return { processed, failed };
+};
+
+// ------------------------------------------------------------------------------------------------
+// leftovers build (0185): a prepaid standing order not paid by the delivery-day switch is paid at the
+// door (core.standing_to_door); its online checkout is closed there and queued here, so the customer
+// cannot pay it online as well. Cashfree: a payment that went through meanwhile is recorded (paid; the
+// database refunds what is not due), otherwise the order is terminated (closed). Razorpay orders cannot be
+// closed: a payment found is recorded (paid), otherwise nothing more is done (gone; a later payment is
+// refunded by confirm_payment as before). An error is tried again on the next run, for a day.
+// ------------------------------------------------------------------------------------------------
+
+interface StandingCheckout {
+  payment_id: string;
+  order_id: string;
+  provider: string;
+  provider_order_id: string | null;
+  tries: number;
+}
+
+export const closeStandingCheckouts = async (db: Db, cfg: GatewayConfigs, f: Fetch = fetch): Promise<{ closed: number; paid: number; gone: number; failed: number }> => {
+  const due = (await call(db, "standing_checkouts_to_close", { p_limit: 20 })) as StandingCheckout[] | null;
+  const out = { closed: 0, paid: 0, gone: 0, failed: 0 };
+  for (const c of due ?? []) {
+    let outcome: "closed" | "paid" | "gone" | null = null;
+    let error: string | null = null;
+    try {
+      if (!c.provider_order_id) outcome = "gone";
+      else if (c.provider === "cashfree") {
+        const cashfree = await cashfreeFor(db, cfg, c.order_id);
+        if (!cashfree) continue; // the keys are not set here: left for a run that has them
+        const state = await settleCashfreeOrder(db, cashfree, c.order_id, c.provider_order_id, f);
+        if (state === "paid") outcome = "paid";
+        else if (await terminateCashfreeOrder(cashfree, c.provider_order_id, f)) outcome = "closed";
+        else error = "Cashfree did not close the checkout";
+      } else if (c.provider === "razorpay") {
+        if (!cfg.razorpay) continue;
+        const captured = (await fetchRazorpayOrderPayments(cfg.razorpay, c.provider_order_id)).filter((p) => p.status === "captured");
+        for (const p of captured) {
+          await call(db, "confirm_payment", {
+            p_order_id: c.order_id,
+            p_provider_order_id: c.provider_order_id,
+            p_provider_payment_id: p.id,
+            p_method: mapRazorpayMethod(p.method),
+            p_raw: p,
+            p_amount: p.amount,
+            p_provider: "razorpay",
+          });
+        }
+        outcome = captured.length ? "paid" : "gone";
+      } else outcome = "gone";
+    } catch (e) {
+      error = e instanceof Error ? e.message : String(e);
+    }
+    try {
+      await call(db, "standing_checkout_closed", { p_payment_id: c.payment_id, p_outcome: outcome, p_error: error });
+    } catch (e) {
+      console.error(`standing checkout ${c.payment_id}:`, e instanceof Error ? e.message : e);
+    }
+    if (outcome) out[outcome]++;
+    else out.failed++;
+  }
+  return out;
 };

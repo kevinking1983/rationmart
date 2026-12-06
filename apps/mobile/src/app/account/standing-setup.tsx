@@ -26,7 +26,7 @@ import {
   type StandingOrder,
 } from "@/lib/api/b2b";
 import { catalogApi } from "@/lib/api/catalog";
-import { ordersApi } from "@/lib/api/orders";
+import { ordersApi, type Order } from "@/lib/api/orders";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
 import { useCart } from "@/stores/cart";
@@ -58,13 +58,15 @@ const FREQUENCIES = [
  */
 export default function StandingSetupScreen() {
   const { colors: c } = useTheme();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, from } = useLocalSearchParams<{ id?: string; from?: string }>();
   const userId = useAuth((st) => st.session?.user.id ?? "");
   const business = useBusinessProfile();
   const shop = useLocation((st) => st.stores.b2b ?? null);
   const mine = useQuery({ queryKey: ["standing", userId], queryFn: () => b2bOrdersApi.standingMine(), enabled: !!userId });
   const existing = id ? mine.data?.standing.find((x) => x.id === id) ?? null : null;
-  if (mine.isLoading || business.isLoading) return <ActivityIndicator color={c.primaryInk} style={{ marginTop: 48 }} accessibilityLabel={word("common.loading")} />;
+  // leftovers build: a past order's "Repeat it" starts a new standing order with that order's items.
+  const repeat = useQuery({ queryKey: ["order", from, "repeat"], queryFn: () => ordersApi.get(from!), enabled: !!from && !id });
+  if (mine.isLoading || business.isLoading || repeat.isLoading) return <ActivityIndicator color={c.primaryInk} style={{ marginTop: 48 }} accessibilityLabel={word("common.loading")} />;
   if (!(existing?.store_id ?? shop?.id)) {
     return (
       <Screen padded edges={["bottom"]}>
@@ -74,8 +76,20 @@ export default function StandingSetupScreen() {
       </Screen>
     );
   }
-  return <Setup key={existing?.id ?? "new"} id={id ?? null} existing={existing} />;
+  return <Setup key={existing?.id ?? from ?? "new"} id={id ?? null} existing={existing} repeat={id ? null : repeat.data ?? null} />;
 }
+
+/** leftovers build: the lines of a past order to repeat (removed lines and lines without a product left out). */
+const linesOfOrder = (o: Order): Line[] => {
+  const out: Line[] = [];
+  for (const i of o.order_items) {
+    if (!i.product_id || i.quantity <= 0 || i.change === "removed") continue;
+    const had = out.find((x) => x.product_id === i.product_id);
+    if (had) had.quantity = Math.min(500, had.quantity + i.quantity);
+    else out.push({ product_id: i.product_id, quantity: Math.min(500, i.quantity), name: i.name, unit_label: i.unit_label, image: i.image_url, price: i.unit_price });
+  }
+  return out;
+};
 
 /** The lists of a standing order as the form starts. */
 const listsOf = (existing: StandingOrder | null): Record<string, Line[]> => {
@@ -84,7 +98,7 @@ const listsOf = (existing: StandingOrder | null): Record<string, Line[]> => {
   return Object.keys(by).length ? by : { "0": [] };
 };
 
-function Setup({ id, existing }: { id: string | null; existing: StandingOrder | null }) {
+function Setup({ id, existing, repeat }: { id: string | null; existing: StandingOrder | null; repeat?: Order | null }) {
   const s = useStyles();
   const { colors: c } = useTheme();
   const qc = useQueryClient();
@@ -105,7 +119,9 @@ function Setup({ id, existing }: { id: string | null; existing: StandingOrder | 
   const [days, setDays] = useState<number[]>(existing?.days.length ? existing.days : [1]);
   const [monthDay, setMonthDay] = useState(existing?.month_day ?? 1);
   const [sameList, setSameList] = useState(existing?.same_list ?? true);
-  const [lists, setLists] = useState<Record<string, Line[]>>(() => listsOf(existing));
+  // leftovers build: "Repeat it" fills the list with the past order's items when it was from this shop.
+  const repeatHere = !existing && repeat && repeat.channel === "b2b" && repeat.store_id === storeId ? repeat : null;
+  const [lists, setLists] = useState<Record<string, Line[]>>(() => (repeatHere ? { "0": linesOfOrder(repeatHere) } : listsOf(existing)));
   const [tab, setTab] = useState(0);
   const [win, setWindow] = useState<{ from: string; to: string } | null>(existing ? { from: existing.window_from, to: existing.window_to } : null);
   const [payment, setPayment] = useState<StandingInput["payment"]>(existing?.payment ?? "cod");
@@ -232,6 +248,8 @@ function Setup({ id, existing }: { id: string | null; existing: StandingOrder | 
               </Pressable>
             </View>
           ))}
+          {repeatHere ? <Typography variant="caption" tone="muted">{word("account.repeatingOrder", { order_number: repeatHere.order_number })}</Typography> : null}
+          {!existing && repeat && !repeatHere ? <Typography variant="caption" tone="gold">{word("account.repeatOtherShop", { order_number: repeat.order_number })}</Typography> : null}
           {adding ? (
             <View style={{ gap: 8 }}>
               <TextField label={word("account.findAnItemAt")} value={query} onChangeText={setQuery} autoCorrect={false} placeholder={word("account.forExampleIdliRava")} />

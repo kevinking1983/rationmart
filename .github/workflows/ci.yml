@@ -128,7 +128,7 @@ jobs:
       # b2bbill build (0155): the GST tax invoice's PDF (words, figures, CGST/SGST or IGST columns, a well-formed file) and its request.
       - name: The tax invoice PDF (b2bbill)
         working-directory: supabase/functions
-        run: deno check tax-invoice/index.ts && deno test --allow-env tax-invoice/
+        run: deno check tax-invoice/index.ts tax-invoice/sample.ts && deno test --allow-env --allow-read=../../apps/web/public tax-invoice/  # --allow-read: the sample PDF (leftovers build)
       # build pay (0160): the Razorpay webhook finds the order only through its Razorpay order, and catches repeats without an event id.
       - name: The Razorpay webhook (build pay)
         working-directory: supabase/functions
@@ -576,6 +576,9 @@ jobs:
       # messages build (0186, point 150): Account > Messages, didn't reach the phone, kept 90 days.
       - name: Account messages (message_add, own messages, didn't reach the phone, 90 days)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/messages.sql
+      # leftovers build (0185): the approved points' unfinished parts (heavy rule in the pool and re-trips, floor on "Ask them", shops for a business with a type, standing checkouts closed at the switch, Business messages, Home marks, the purge alert, the spice lines).
+      - name: Approved leftovers (0185, leftovers)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/leftovers.sql
 
   e2e:
     name: End-to-end on the open-source stack

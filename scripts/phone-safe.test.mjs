@@ -248,6 +248,8 @@ const KEYS = {
     "ration-permission-later-*": "level 3: when a permission was put off (Later)",
     "ration.install-id": "level 3: a random id for the waitlist's daily limit, not a person's",
     "ration.speed.opened": "level 3: the app has opened before (speed timing's second opening; no person, no data)",
+    // leftovers build: no name, phone or address; a day at most, gone once the list is saved and at logout.
+    "ration.first-list-answers": "level 3: the first monthly list's answers (people, rice or wheat, food at home, budget) while logging in",
   },
   rider: {
     "ration-rider-battery-asked": "level 3: the battery setting was asked about",
@@ -271,6 +273,9 @@ const INDIRECT = {
   "apps/mobile/src/lib/safe.ts": "the locked safe itself (expo-secure-store)",
   "apps/rider/src/lib/safe.ts": "the locked safe itself (expo-secure-store)",
 };
+
+/** leftovers build (point 24): the one file that may use expo-file-system, to delete the photo picker's copies (never to write). */
+const DELETE_ONLY = { "apps/mobile/src/lib/pickerCopies.ts": "deletes the photo picker's copies in the cache (after sending, at logout)" };
 
 /** Storage that would bypass this list. */
 const FORBIDDEN_IMPORTS = ["expo-file-system", "expo-sqlite", "react-native-mmkv", "@tanstack/query-async-storage-persister", "@tanstack/react-query-persist-client", "@tanstack/query-sync-storage-persister", "idb-keyval"];
@@ -392,7 +397,10 @@ test("every key written straight to storage is listed (level 1 is never written)
     const consts = constantsOf(app);
     const seen = new Set();
     for (const { rel, text } of FILES[app]) {
-      for (const imp of FORBIDDEN_IMPORTS) assert.ok(!text.includes(`"${imp}"`), `${rel}: ${imp} would save to the phone outside this list`);
+      for (const imp of FORBIDDEN_IMPORTS) {
+        if (imp === "expo-file-system" && DELETE_ONLY[rel]) continue;
+        assert.ok(!text.includes(`"${imp}"`), `${rel}: ${imp} would save to the phone outside this list`);
+      }
       assert.ok(!/\bindexedDB\b|document\.cookie\s*=/.test(text), `${rel}: indexedDB or a cookie written by hand`);
       for (const m of text.matchAll(/\b(AsyncStorage|localStorage|sessionStorage|SecureStore|\bs)\.(setItem|setItemAsync|multiSet|mergeItem|multiMerge)\(\s*([^,]+?)\s*,/g)) {
         if (m[1] === "s" && !rel.endsWith("lib/wipe.ts")) continue;
@@ -538,5 +546,20 @@ test("a replaced photo gets a new web address (the Console's uploads carry the t
   for (const abs of walk(path.join(ROOT, "apps/admin/src"))) {
     const text = fs.readFileSync(abs, "utf8");
     for (const m of text.matchAll(/admin\.uploadImage\(([^\n]*)/g)) assert.match(m[1], /Date\.now\(\)/, path.relative(ROOT, abs));
+  }
+});
+
+// leftovers build (point 24): the photo picker's copies are deleted, and the file that does it only deletes.
+test("the photo picker's copies: the one expo-file-system file only deletes, after sending and at logout", () => {
+  for (const rel of Object.keys(DELETE_ONLY)) {
+    const text = uncomment(fs.readFileSync(path.join(ROOT, rel), "utf8"));
+    assert.match(text, /from "expo-file-system"/, rel);
+    assert.doesNotMatch(text, /\.(write|create|copy|move|rename|open|bytes|text|base64|download\w*|upload\w*)\s*\(|new\s+(UploadTask|DownloadTask)/, `${rel}: may only delete`);
+    assert.match(text, /\.delete\(\)/, rel);
+  }
+  const wipe = fs.readFileSync(path.join(ROOT, "apps/mobile/src/lib/wipe.ts"), "utf8");
+  assert.match(wipe, /clearPickerCopies\(\)/, "logout clears the picker's folder");
+  for (const rel of ["apps/mobile/src/lib/photo.ts", "apps/mobile/src/components/support/SupportPhotos.tsx", "apps/mobile/src/app/photo-order.tsx"]) {
+    assert.match(fs.readFileSync(path.join(ROOT, rel), "utf8"), /deletePickerCopies\(/, `${rel}: deletes its copies`);
   }
 });

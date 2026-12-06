@@ -565,6 +565,9 @@ export const notHereYetText = (area: string | null | undefined): string =>
 export const businessJoinedText = (area: string | null | undefined): string =>
   `You're on the list for business delivery in ${area?.trim() || "this area"}. We'll send one message when a wholesale shop delivers there.`;
 
-/** Account › Notifications: the Business messages (an order message the business waits for, always on). */
+/**
+ * Account › Notifications: the Business messages switch (leftovers build, 0185: the Business reminders, b2b_ topics).
+ * The standing order's evening estimate and the Business orders' updates always come (the business's own orders).
+ */
 export const BUSINESS_MESSAGES_LINE =
-  "Your standing order's estimate the evening before (change or skip it until the cut-off), and your Business orders' updates. Always on: they are your own orders.";
+  "Reminders for your business: new stock at your shop, season and festival orders. Your standing order's estimate the evening before and your Business orders' updates always come: they are your own orders.";

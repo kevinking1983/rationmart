@@ -10,7 +10,7 @@ import { Badge, Button, Card, Checkbox, Field, Select, Spinner, Table, fmtDate }
 import { CHANNEL_LABEL, PAYMENT_LABEL, admin, describeError, qk } from "@/lib/api";
 import { allOrders, searchOrders, type OrderFilters, type OrderSearchRow } from "@/lib/console-a";
 // b2border build (0151): the Standing tag and the chosen delivery time on B2B rows.
-import { B2bOrderTimes, useB2bOrderBits } from "@/components/b2b-orders";
+import { B2bOrderTimes, fetchB2bOrderBits, useB2bOrderBits, type B2bOrderBits } from "@/components/b2b-orders";
 import { recordedCsv } from "@/lib/export-log";
 import { isAdmin, useAuth } from "@/stores/auth";
 import { formatInr, indiaDay, type OrderStatus, type PaymentMethod } from "@ration/shared";
@@ -29,14 +29,17 @@ const istDateTime = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString("sv-SE", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
 const rupees = (paise: number) => (paise / 100).toFixed(2);
 
-const exportRows = (rows: OrderSearchRow[]) => [
+// leftovers build: B2B orders' Standing tag and chosen delivery time as the list shows them (the last three columns).
+const exportRows = (rows: OrderSearchRow[], b2b: Record<string, B2bOrderBits> = {}) => [
   ["Order", "Placed (India time)", "Location", "Location code", "Section", "Status", "Failed delivery", "Payment", "Customer", "Customer phone", "Lines", "Units",
-    "Items (₹)", "Discount (₹)", "Delivery fee (₹)", "Handling fee (₹)", "Tip (₹)", "Total (₹)", "Coupon", "Rider", "Delivered (India time)", "Cancelled (India time)", "Cancel reason"],
+    "Items (₹)", "Discount (₹)", "Delivery fee (₹)", "Handling fee (₹)", "Tip (₹)", "Total (₹)", "Coupon", "Rider", "Delivered (India time)", "Cancelled (India time)", "Cancel reason",
+    "Standing order", "Deliver from (India time)", "Deliver to (India time)"],
   ...rows.map((o) => [
     o.order_number, istDateTime(o.created_at), o.store_name, o.store_code, CHANNEL_LABEL[o.channel] ?? o.channel, STATUS_LABEL[o.status as OrderStatus] ?? o.status,
     o.failed ? "Yes" : "", PAYMENT_LABEL[o.payment_method as PaymentMethod] ?? o.payment_method, o.customer_name, o.customer_phone, o.items, o.units,
     rupees(o.subtotal), rupees(o.discount), rupees(o.delivery_fee), rupees(o.handling_fee), rupees(o.tip), rupees(o.total), o.coupon_code, o.rider_name,
     istDateTime(o.delivered_at), istDateTime(o.cancelled_at), o.cancel_reason,
+    b2b[o.id]?.standing_order_id ? "Yes" : "", istDateTime(b2b[o.id]?.deliver_from ?? null), istDateTime(b2b[o.id]?.deliver_to ?? null),
   ]),
 ];
 
@@ -92,7 +95,8 @@ export default function OrderHistoryPage() {
     setError(null);
     try {
       const all = await allOrders(filters);
-      await recordedCsv("orders", `orders-${indiaDay()}.csv`, exportRows(all), filters);
+      const b2b = await fetchB2bOrderBits(all.filter((o) => o.channel === "b2b").map((o) => o.id));
+      await recordedCsv("orders", `orders-${indiaDay()}.csv`, exportRows(all, b2b), filters);
     } catch (e) {
       setError(describeError(e));
     } finally {

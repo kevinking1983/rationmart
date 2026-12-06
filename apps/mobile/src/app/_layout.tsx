@@ -20,6 +20,7 @@ import { ThemedStatusBar, ThemeProvider, useTheme } from "@/lib/theme";
 import { capPhotoCache } from "@/lib/wipe";
 import { useAppearanceReady } from "@/stores/appearance";
 import { useAuth } from "@/stores/auth";
+import { restoreFirstList } from "@/stores/firstList";
 
 SplashScreen.preventAutoHideAsync();
 // Public photos saved on the phone: at most 250 MB (point 24).
@@ -45,6 +46,8 @@ export default function RootLayout() {
   const update = useAppUpdate("customer");
 
   useEffect(() => initialise(), [initialise]);
+  // leftovers build: the first monthly list's answers, kept through a login the app was closed in.
+  useEffect(() => void restoreFirstList(), []);
 
   // Registers this phone when notifications are already allowed; asking waits for the first order
   // (order/[id].tsx) or Account > Turn on notifications: never every permission on first open.

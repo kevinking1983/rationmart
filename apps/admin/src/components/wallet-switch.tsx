@@ -1,7 +1,9 @@
 "use client";
 
-import { WALLET_SWITCH_STALE_MS, createWalletApi, describeWalletError, type WalletSettings } from "@ration/api";
-import { formatInr } from "@ration/shared";
+import { WALLET_SWITCH_STALE_MS, createWalletApi, describeWalletError, referralLink, type WalletSettings } from "@ration/api";
+import { COMPANY, formatInr } from "@ration/shared";
+// leftovers build (point 16): the customers' share message, from the shared words list.
+import { word } from "@ration/shared/src/words";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -111,6 +113,12 @@ function ReferralRewardForm({ v }: { v: WalletSettings }) {
         <div className="w-32"><Field label="₹ to each side" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} error={valid ? null : "₹0 to ₹1,000"} /></div>
         <Button size="sm" disabled={!valid || paise === v.referral_reward} loading={save.isPending} onClick={() => save.mutate()}>Save</Button>
       </div>
+      {/* leftovers build (point 16): what a customer's share message says with the saved reward. */}
+      {v.referral_reward > 0 ? (
+        <p className="text-xs text-muted">
+          A customer&apos;s share message: &ldquo;{word("account.useMyCodeFor", { value: word("account.getGroceriesInMinutes"), code: "ABCD12", reward: formatInr(v.referral_reward), SITE_URL: referralLink(COMPANY.website, "ABCD12") })}&rdquo;
+        </p>
+      ) : null}
       {save.error ? <p className="text-sm text-danger">{describeError(save.error)}</p> : null}
     </div>
   );

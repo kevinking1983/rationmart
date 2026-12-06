@@ -147,6 +147,8 @@ export interface NotificationPrefs {
   order_updates: boolean;
   offers: OffersFrequency;
   updated_at: string | null;
+  /** leftovers build (0185): Business reminders (the b2b_ topics) on or off; until chosen, as Offers decides it. */
+  business_messages?: boolean;
 }
 
 /** The one-tap rating card: the last delivered order still open for rating (14 days). */
@@ -291,6 +293,8 @@ export const createDiscoverApi = (client: Client) => {
       /** Leave a field out to keep it. */
       set: (p: { order_updates?: boolean; offers?: OffersFrequency }) =>
         rpc<NotificationPrefs>("notification_prefs_set", { p_order_updates: p.order_updates ?? null, p_offers: p.offers ?? null }),
+      /** leftovers build (0185): Business messages on or off. */
+      setBusiness: (on: boolean) => rpc<NotificationPrefs>("notification_business_set", { p_on: on }),
     },
 
     lastOrderToRate: async (): Promise<LastOrderToRate | null> => (await rpc<LastOrderToRate | null>("last_order_to_rate")) ?? null,

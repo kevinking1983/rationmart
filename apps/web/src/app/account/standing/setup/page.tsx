@@ -13,6 +13,7 @@ import {
   windowChoices,
   windowWords,
   type StandingInput,
+  type Order,
   type StandingOrder,
 } from "@ration/api";
 import { formatInr } from "@ration/shared";
@@ -61,15 +62,19 @@ export default function StandingSetupPage() {
 }
 
 function StandingSetup() {
-  const id = useSearchParams().get("id");
-  const userId = useRequireLogin(id ? `/account/standing/setup?id=${id}` : "/account/standing/setup");
+  const params = useSearchParams();
+  const id = params.get("id");
+  // leftovers build: a past order's "Repeat it" starts a new standing order with that order's items.
+  const from = id ? null : params.get("from");
+  const userId = useRequireLogin(id ? `/account/standing/setup?id=${id}` : from ? `/account/standing/setup?from=${encodeURIComponent(from)}` : "/account/standing/setup");
   const router = useRouter();
   const business = useBusinessProfile();
   const shop = useLocation((st) => st.stores.b2b ?? null);
   const mine = useQuery({ queryKey: ["standing", userId], queryFn: () => b2bOrdersApi.standingMine(), enabled: !!userId });
   const existing = id ? mine.data?.standing.find((x) => x.id === id) ?? null : null;
+  const repeat = useQuery({ queryKey: ["order", from, "repeat"], queryFn: () => ordersApi.get(from!), enabled: !!userId && !!from });
   const head = <PageHead title={id ? word("account.changeForGood") : word("common.standingOrder")} back="/account/standing" backLabel={word("account.standingOrders")} />;
-  if (!userId || mine.isLoading || business.isLoading) return <div className="mx-auto max-w-2xl py-6">{head}<Skeleton className="h-64" /></div>;
+  if (!userId || mine.isLoading || business.isLoading || repeat.isLoading) return <div className="mx-auto max-w-2xl py-6">{head}<Skeleton className="h-64" /></div>;
   if (!(existing?.store_id ?? shop?.id)) {
     return (
       <div className="mx-auto max-w-2xl py-6">
@@ -79,8 +84,20 @@ function StandingSetup() {
       </div>
     );
   }
-  return <div className="mx-auto max-w-2xl py-6">{head}<Setup key={existing?.id ?? "new"} id={id} existing={existing} userId={userId} /></div>;
+  return <div className="mx-auto max-w-2xl py-6">{head}<Setup key={existing?.id ?? from ?? "new"} id={id} existing={existing} userId={userId} repeat={repeat.data ?? null} /></div>;
 }
+
+/** leftovers build: the lines of a past order to repeat (removed lines and lines without a product left out). */
+const linesOfOrder = (o: Order): Line[] => {
+  const out: Line[] = [];
+  for (const i of o.order_items) {
+    if (!i.product_id || i.quantity <= 0 || i.change === "removed") continue;
+    const had = out.find((x) => x.product_id === i.product_id);
+    if (had) had.quantity = Math.min(500, had.quantity + i.quantity);
+    else out.push({ product_id: i.product_id, quantity: Math.min(500, i.quantity), name: i.name, unit_label: i.unit_label, image: i.image_url, price: i.unit_price });
+  }
+  return out;
+};
 
 /** The lists of a standing order as the form starts. */
 const listsOf = (existing: StandingOrder | null): Record<string, Line[]> => {
@@ -89,7 +106,7 @@ const listsOf = (existing: StandingOrder | null): Record<string, Line[]> => {
   return Object.keys(by).length ? by : { "0": [] };
 };
 
-function Setup({ id, existing, userId }: { id: string | null; existing: StandingOrder | null; userId: string }) {
+function Setup({ id, existing, userId, repeat }: { id: string | null; existing: StandingOrder | null; userId: string; repeat?: Order | null }) {
   const qc = useQueryClient();
   const router = useRouter();
   const business = useBusinessProfile();
@@ -108,7 +125,9 @@ function Setup({ id, existing, userId }: { id: string | null; existing: Standing
   const [days, setDays] = useState<number[]>(existing?.days.length ? existing.days : [1]);
   const [monthDay, setMonthDay] = useState(existing?.month_day ?? 1);
   const [sameList, setSameList] = useState(existing?.same_list ?? true);
-  const [lists, setLists] = useState<Record<string, Line[]>>(() => listsOf(existing));
+  // leftovers build: "Repeat it" fills the list with the past order's items when it was from this shop.
+  const repeatHere = !existing && repeat && repeat.channel === "b2b" && repeat.store_id === storeId ? repeat : null;
+  const [lists, setLists] = useState<Record<string, Line[]>>(() => (repeatHere ? { "0": linesOfOrder(repeatHere) } : listsOf(existing)));
   const [tab, setTab] = useState(0);
   const [win, setWindow] = useState<{ from: string; to: string } | null>(existing ? { from: existing.window_from, to: existing.window_to } : null);
   const [payment, setPayment] = useState<StandingInput["payment"]>(existing?.payment ?? "cod");
@@ -224,6 +243,8 @@ function Setup({ id, existing, userId }: { id: string | null; existing: Standing
             </li>
           ))}
         </ul>
+        {repeatHere ? <p className="mt-2 text-caption text-muted">{word("account.repeatingOrder", { order_number: repeatHere.order_number })}</p> : null}
+        {!existing && repeat && !repeatHere ? <p className="mt-2 text-caption text-gold-ink">{word("account.repeatOtherShop", { order_number: repeat.order_number })}</p> : null}
         {adding ? (
           <div className="mt-2 space-y-2">
             <TextField label={word("account.findAnItemAt")} value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" placeholder={word("account.forExampleIdliRava")} />

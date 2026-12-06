@@ -276,6 +276,11 @@ function OrderDetail() {
         {/* b2bbill build (0155): the shop's GST tax invoice of a B2B order (off until delivered). */}
         <TaxInvoiceButton order={o} />
         <Button full onClick={() => void reorder()}>{word("account.reorderTheseItems")}</Button>
+        {/* leftovers build: a delivered Business order can become a standing order with its items. */}
+        {o.channel === "b2b" && o.status === "delivered" && !o.standing_order_id ? (
+          <Link href={`/account/standing/setup?from=${encodeURIComponent(o.id)}`} aria-label={word("order.repeatItAsA")}
+            className="flex h-12 w-full items-center justify-center rounded-xl border-[1.5px] border-primary-ink bg-card text-label font-extrabold text-primary-ink hover:bg-mint">{word("order.repeatIt")}</Link>
+        ) : null}
         {o.status !== "pending_payment" ? (
           <Card>
             <h2 className="text-card-title font-extrabold">{word("account.needHelp")}</h2>
