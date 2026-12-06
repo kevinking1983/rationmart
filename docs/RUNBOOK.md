@@ -100,7 +100,7 @@ Razorpay is the backup gateway and is Off today (Cashfree is the main one).
    | --- | --- |
    | minute | `ration-rider-offers`, `ration-rider-assign`, `ration-order-wait`, `ration-store-ops`, `ration-home-packages`, `ration-catalog-purge`, `ration-waitlist-sms` |
    | 5 minutes | `ration-payments-worker`, `ration-expire-proposals`, `ration-morning-jobs`, `ration-b2b-jobs` |
-   | 10 minutes | `ration-expire-unpaid`, `ration-notifier`, `ration-two-day-plan`, `ration-cash-checks` (the rider cash alerts, 0171) |
+   | 10 minutes | `ration-expire-unpaid`, `ration-notifier`, `ration-two-day-plan`, `ration-cash-checks` (the rider cash alerts, 0171), `ration-close-day` (the quiet alert for a store not closed for the day, 0187) |
    | hour | `ration-account-deletions` (minute 23), `ration-b2b-prices` (minute 13; does nothing while the automatic B2B prices are Off) |
    | day | `ration-housekeeping` (03:17), `ration-stock-levels` (20:37), `ration-analytics-nightly` (20:07), `ration-discover-nightly` (20:52), `ration-cron-history` (21:41, keeps 14 days of the jobs' run history), `ration-speed-signals` (18:11, 23:41 in India: opens an admin alert for each speed signal crossed, 0181) |
    | week (Sunday) | `ration-shelf-guide-weekly` and `ration-speed-weekly` (21:47) |
