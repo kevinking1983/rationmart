@@ -22,6 +22,8 @@ import type { RealFigurePart, RealFigures } from "@ration/api";
 import type { OnlineLog, RiderScorecard } from "@ration/api";
 // sources build (0190).
 import type { CustomerSourcesReport } from "@ration/api";
+// reports build (0192).
+import type { ComplaintsArgs, ComplaintsReport, ExpansionArgs, ExpansionMap, RationScorecard, RationScorecardArgs } from "@ration/api";
 import type { Tables } from "@ration/shared";
 import type { ComponentType } from "react";
 
@@ -107,6 +109,13 @@ export interface StatsReports {
   // sources build (0190):
   /** Reports > Where customers came from (admin_customer_sources; core report_customer_sources_core with p_exclude / p_only); the last `weeks` India weeks. */
   customerSources: { args: { weeks: number }; result: CustomerSourcesReport };
+  // reports build (0192):
+  /** Reports > Monthly ration scorecard (admin_ration_scorecard; core report_ration_scorecard_core with p_exclude / p_only); the 12 months up to `month`. */
+  rationScorecard: { args: RationScorecardArgs; result: RationScorecard };
+  /** Reports > Complaints and the supplier scorecard's figure (admin_complaints_report; core report_complaints_core with p_exclude / p_only). */
+  complaints: { args: ComplaintsArgs; result: ComplaintsReport };
+  /** Stores > Where people want us (admin_expansion_map; core report_expansion_map_core with p_exclude / p_only): today's orders follow the lists, the cells and waitlist spots belong to no order. */
+  expansionMap: { args: ExpansionArgs; result: ExpansionMap };
 }
 
 export type StatsReport = keyof StatsReports;

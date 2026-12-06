@@ -141,3 +141,6 @@ export * from "./messages";
 // sources build (0190): where each customer came from (labelled links and QR codes, "How did you hear about us?",
 // Reports > Where customers came from) and one welcome offer per home (kept Off; the refusals list).
 export * from "./sources";
+// reports build (0192, points 153, 155 and 157): Reports > Monthly ration scorecard, Reports > Complaints (and the
+// complaint line), Stores > Where people want us.
+export * from "./rationReports";
