@@ -35,8 +35,8 @@ export default function MarginPage() {
   if (!adminUser) return <NotForRole crumbs={["Reports"]} title="Profit by location" />;
   const r = rep.data;
   const totals = (r?.stores ?? []).reduce(
-    (t, s) => ({ orders: t.orders + s.orders, sales: t.sales + s.item_sales, margin: t.margin + s.gross_margin, refunds: t.refunds + s.refunds, writeoffs: t.writeoffs + s.write_offs, failed: t.failed + (s.served_no_income ?? 0), profit: t.profit + (s.true_profit ?? 0) }),
-    { orders: 0, sales: 0, margin: 0, refunds: 0, writeoffs: 0, failed: 0, profit: 0 },
+    (t, s) => ({ orders: t.orders + s.orders, sales: t.sales + s.item_sales, margin: t.margin + s.gross_margin, refunds: t.refunds + s.refunds, writeoffs: t.writeoffs + s.write_offs, failed: t.failed + (s.served_no_income ?? 0), profit: t.profit + (s.true_profit ?? 0), instantFees: t.instantFees + (s.instant_refund_fees ?? 0), instant: t.instant + (s.instant_refunds ?? 0) }),
+    { orders: 0, sales: 0, margin: 0, refunds: 0, writeoffs: 0, failed: 0, profit: 0, instantFees: 0, instant: 0 },
   );
 
   return (
@@ -61,8 +61,10 @@ export default function MarginPage() {
             <Stat label="Refunds and credits" value={formatInr(totals.refunds)} />
             <Stat label="Written off" value={formatInr(totals.writeoffs)} />
             <Stat label="Served, no income (failed deliveries)" value={formatInr(totals.failed)} />
+            {/* recall build (0195, point 216): the gateway's fees for refunds sent at the instant speed (Settings > Small refunds in minutes). */}
+            {totals.instant ? <Stat label="Instant refund fees" value={formatInr(totals.instantFees)} sub={`${totals.instant} instant refund(s)`} /> : null}
           </StatGrid>
-          {r.stores.length ? <Card><Table head={["Location", "Orders", "Avg. order", "Item sales", "Cost", "Margin", "Margin %", "Cost known for", "Fees", "Discounts", "Refunds", "Written off", "Served, no income"]}>
+          {r.stores.length ? <Card><Table head={["Location", "Orders", "Avg. order", "Item sales", "Cost", "Margin", "Margin %", "Cost known for", "Fees", "Discounts", "Refunds", "Written off", "Served, no income", ...(totals.instant ? ["Instant refund fees"] : [])]}>
             {r.stores.map((s) => (
               <tr key={s.store_id}>
                 <td className="px-3 py-2 font-bold">{s.name}<span className="block text-xs text-muted">{s.code}</span></td>
@@ -78,6 +80,7 @@ export default function MarginPage() {
                 <td className="px-3 py-2">{formatInr(s.refunds)}</td>
                 <td className="px-3 py-2">{formatInr(s.write_offs)}</td>
                 <td className="px-3 py-2">{s.failed_orders ? <>{formatInr(s.served_no_income ?? 0)}<span className="block text-xs text-muted">{s.failed_orders} failed</span></> : "—"}</td>
+                {totals.instant ? <td className="px-3 py-2">{s.instant_refunds ? <>{formatInr(s.instant_refund_fees ?? 0)}<span className="block text-xs text-muted">{s.instant_refunds} instant</span></> : "—"}</td> : null}
               </tr>
             ))}
           </Table></Card> : <EmptyState title="No delivered orders in this period." hint="Pick other dates or another location." />}
@@ -93,7 +96,7 @@ export default function MarginPage() {
               </Card>
             ))}
           </div>
-          <Definitions keys={["orders", "item_sales", "fees", "discounts", "cogs", "gross_margin", "true_profit", "refunds", "write_offs", "served_no_income"]} />
+          <Definitions keys={["orders", "item_sales", "fees", "discounts", "cogs", "gross_margin", "true_profit", "refunds", "write_offs", "served_no_income", "instant_refund_fees"]} />
         </>
       )}
     </div>

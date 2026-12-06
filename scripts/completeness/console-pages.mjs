@@ -67,6 +67,8 @@ export const ONE_AT_A_TIME = [
   "/people", "/people/[id]", "/people/wallet", "/people/deletions",
   // Riders and tabs pays each rider what is owed; Console 2's orders go on the tab on purpose (Owner > Rider tabs).
   "/riders", "/riders/roster",
+  // recall build (0195, point 221): Stock > Recall acts on one recall's batches and orders (its counts are of that recall).
+  "/stock/recall",
   "/stores/clawbacks", "/partner/clawbacks", "/partner/photo-orders",
   // Buying is with suppliers: no customer order is in it.
   "/buying/orders", "/buying/claims", "/buying/suppliers", "/buying/scorecard",

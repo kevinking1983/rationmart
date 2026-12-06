@@ -260,6 +260,7 @@ begin
   v := public.admin_set_instant_refunds('{"is_on": true, "fee_paise": 300}');
   if not (v->>'is_on')::boolean or (v->>'max_paise')::bigint <> 50000 or (v->>'fee_paise')::bigint <> 300 or v->>'updated_by_name' is null then raise exception 'On: %', v; end if;
   if not exists (select 1 from public.admin_settings_log where setting = 'instant_refunds') then raise exception 'not in the settings log'; end if;
+  if not (public.admin_instant_refunds()->>'is_on')::boolean or (public.admin_instant_refunds()->>'sms_ready')::boolean then raise exception 'the card: On, its SMS not ready'; end if;
 
   -- On: up to ₹500 instant with the fee; above standard; a B2B order's as before.
   insert into public.refunds (payment_id, amount, status, next_attempt_at) values (pay, 50000, 'pending', now() - interval '1 minute') returning id into r1;

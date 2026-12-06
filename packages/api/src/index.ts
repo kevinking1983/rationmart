@@ -141,3 +141,6 @@ export * from "./messages";
 // sources build (0190): where each customer came from (labelled links and QR codes, "How did you hear about us?",
 // Reports > Where customers came from) and one welcome offer per home (kept Off; the refusals list).
 export * from "./sources";
+// recall build (0195, points 221 and 216): Stock > Recall (a recall in one step, customers told) and small refunds
+// in minutes (Settings, kept Off).
+export * from "./recall";

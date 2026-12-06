@@ -142,6 +142,8 @@ export const SETTING_LABEL: Record<string, string> = {
   // search build (0191): customer words added, changed or removed (by hand, or an AI suggestion accepted), and the AI's settings.
   customer_words: "Customer words",
   search_word_ai: "AI words for searches that find nothing",
+  // recall build (0195, point 216).
+  instant_refunds: "Small refunds in minutes (the switch, up to how much, the instant fee)",
 };
 
 export const settingLabel = (key: string) => SETTING_LABEL[key] ?? key.replace(/_/g, " ");
@@ -233,6 +235,9 @@ const FIELD_LABEL: Record<string, string> = {
   // sources build (0190).
   per_home_on: "One welcome offer per home",
   home_metres: "The same home: within (m)",
+  // recall build (0195, point 216).
+  max_paise: "Instant up to",
+  fee_paise: "Instant fee (each)",
 };
 
 /** Columns kept in paise: shown in rupees. */
@@ -244,6 +249,8 @@ const MONEY = new Set([
   "rider_cash_limit", "store_alert_amount",
   // signals build (0181): a bag purchase's amount.
   "amount",
+  // recall build (0195, point 216).
+  "max_paise", "fee_paise",
 ]);
 
 export const fieldLabel = (key: string): string => {

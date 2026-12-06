@@ -37,6 +37,8 @@ import { OwnerSettingsCard } from "@/components/owner-settings";
 import { PhotoOrderSettingsCard } from "@/components/photo-order-settings";
 import { PricingSettingsCard } from "@/components/prices";
 import { SettingChanges } from "@/components/setting-changes";
+// recall build (0195, point 216): small refunds in minutes (kept Off).
+import { InstantRefundsCard } from "@/components/instant-refunds";
 import { SmsMessagesCard } from "@/components/sms-messages";
 // details build (0109): the shelf life by kind.
 import { ShelfLifeSettingsCard } from "@/components/shelf-life";
@@ -220,7 +222,7 @@ export default function SettingsPage() {
     {
       id: "money",
       title: "Prices and money",
-      hint: "Price limits, how customers pay, the wallet and rider cash.",
+      hint: "Price limits, how customers pay, the wallet, rider cash and small refunds in minutes.",
       cards: [
         { id: "prices", title: "Price guard limits, staffing and price areas", el: <PricingSettingsCard /> },
         // b2bprice build (0174): the wholesale shops' prices from government sources (On / Off, how often, the move held, the formula per group).
@@ -231,6 +233,8 @@ export default function SettingsPage() {
         { id: "wallet-credit", title: "Wallet credit by admins", el: <WalletCreditCard />, pair: true },
         // cash build (0171): rider cash limit, store alert amount, handover times (also on Riders > Delivery rules).
         { id: "rider-cash", title: "Rider cash", el: <CashRulesCard admin={admin} /> },
+        // recall build (0195, point 216): small refunds at the instant speed (kept Off), the amount and the fee.
+        { id: "instant-refunds", title: "Small refunds in minutes", el: <InstantRefundsCard /> },
       ],
     },
     {

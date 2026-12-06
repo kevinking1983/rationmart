@@ -50,7 +50,7 @@
 -- public.admin_set_instant_refunds, public.record_refund_speed.
 -- Altered: public.stock_batches (+ origin_batch_id; the "no batch" pool index stock_batches_pool_idx re-made with
 -- origin_batch_id is null); public.refunds (+ speed, instant_fee; trigger refunds_speed); public.sms_messages (the kind
--- check: + recall, refund_instant, and their two rows).
+-- check: + recall, refund_instant, and their two rows); public.metric_definitions (+ instant_refund_fees).
 -- Replaced (latest definition in brackets): public.stock_pool (0052), core.transfer_arrive (0183), public.refunds_sms
 -- (0111), public.claim_due_refunds (0065; dropped and made again with the speed), public.order_bill (0161),
 -- public.report_admin_margin_report_core (0161), core.setup_switches (0191; + instant_refund_settings.is_on).
@@ -126,7 +126,9 @@ begin
     exit when v_left <= 0;
     v_take := least(v_left, b.quantity_left);
     -- recall build (0195): the delivery the units left from (null: the "no batch" pool or a batch by hand).
-    select coalesce(sb.origin_batch_id, case when sb.source_movement_id is not null then sb.id end) into v_origin
+    select coalesce(sb.origin_batch_id,
+                    case when exists (select 1 from public.stock_movements sm where sm.id = sb.source_movement_id and sm.kind in ('intake', 'opening'))
+                         then sb.id end) into v_origin
       from public.stock_batches sb where sb.id = b.from_batch_id;
     if p_how = 'back' and b.from_batch_id is not null and exists (select 1 from public.stock_batches where id = b.from_batch_id) then
       perform public.batch_move(b.from_batch_id, m.id, v_take);
@@ -1305,6 +1307,11 @@ language sql immutable as $$
       ('search_words', 'show_as_name', false, 'A customer word shown as the name', 'One word''s choice in Customer words.', null)
     ) as x (table_name, column_name, feature, label, does, href);
 $$;
+
+-- Reports > Margin: how the new cost line is worked out ("How these figures are worked out").
+insert into public.metric_definitions (key, name, definition) values
+  ('instant_refund_fees', 'Instant refund fees', 'Small refunds in minutes (Settings): the gateway''s fee for each refund sent at the instant speed and confirmed in the period (by the gateway''s confirmation), at the fee set when the refund was queued. A cost, counted by the order''s location.')
+on conflict (key) do nothing;
 
 -- ---------------------------------------------------------------------------------------------
 -- 7. Grants (as in 0062: nothing without a login; the helpers for the database only)

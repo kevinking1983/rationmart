@@ -1216,6 +1216,8 @@ export const en = {
   "account.messageKindOpen": "Delivery area",
   "account.messageKindNews": "From RationMart",
   "account.messageKindMessage": "Message",
+  // recall build (0195, point 221): a recall's safety notice in Account > Messages.
+  "account.messageKindSafety": "Safety notice",
 
   // ai
   "ai.acceptMakesThisChange": "Accept: makes this change for you",
