@@ -9,6 +9,8 @@ import { CashAlerts } from "@/components/cash";
 import { StoreOpsAlerts } from "@/components/store-ops";
 // signals build (0181).
 import { SpeedSignalAlerts } from "@/components/speed-signals";
+// leftovers build (0185): the catalogue pages' late refresh, as an alert.
+import { CatalogPurgeAlerts } from "@/components/speed";
 import { Button, Card, Checkbox, Field, Spinner, fmtDate, rupees, toPaise } from "@/components/ui";
 import { controls, describeControlError, supportApi, walletCreditLimits } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
@@ -44,6 +46,8 @@ export function AlertsCard({ storeId }: { storeId: string | null }) {
         <CashAlerts alerts={alerts.data} onSeen={(id) => seen.mutate(id)} busy={seen.isPending} />
         {/* signals build (0181): a speed signal over its trigger line (admins). */}
         <SpeedSignalAlerts alerts={alerts.data} onSeen={(id) => seen.mutate(id)} busy={seen.isPending} />
+        {/* leftovers build (0185): catalogue pages not cleared at Cloudflare (admins). */}
+        <CatalogPurgeAlerts alerts={alerts.data} onSeen={(id) => seen.mutate(id)} busy={seen.isPending} />
         {stock.length ? (
           <div>
             <p className="mb-1 text-xs text-muted">Items at or below their low-stock level (worked out from expected sales over the next few days and the supplier&apos;s lead time). Each closes by itself once stock is back above it.</p>

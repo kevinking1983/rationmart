@@ -1,12 +1,11 @@
 "use client";
 
-import { SPEED_TARGETS, describeSpeedError, formatMs, parseGoalMs, type SpeedSettings, type SpeedTargetKey } from "@ration/api";
+import { SPEED_TARGETS, describeSpeedError, formatMs, parseGoalMs, type ConsoleAlert, type SpeedSettings, type SpeedTargetKey } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
 import { speed } from "@/lib/api";
-import { isAdmin, useAuth } from "@/stores/auth";
 
 import { SettingChanges } from "./setting-changes";
 import { Button, Card, Field, fmtDate } from "./ui";
@@ -110,17 +109,30 @@ export function SpeedTargetsCard() {
   );
 }
 
-/** On every Console page for admins: catalogue pages Cloudflare has not forgotten after the setting's minutes. */
-export function CatalogPurgeBanner() {
-  const admin = isAdmin(useAuth((s) => s.profile));
-  const q = useQuery({ queryKey: ["catalog-purge-alert"], queryFn: speed.purgeAlert, enabled: admin, refetchInterval: 60_000, retry: 1 });
-  const a = q.data;
-  if (!admin || !a?.alert) return null;
+/**
+ * Dashboard > Alerts (admins): catalogue pages Cloudflare has not forgotten after the setting's minutes. leftovers
+ * build (0185): one of the Console's alerts (kind catalog_purge, opened and closed by run_catalog_purge), no
+ * longer a banner of its own on every page. Seen marks it; it closes once the pages are cleared.
+ */
+export function CatalogPurgeAlerts({ alerts, onSeen, busy }: { alerts: ConsoleAlert[]; onSeen: (id: string) => void; busy: boolean }) {
+  const mine = (alerts as (Omit<ConsoleAlert, "kind"> & { kind: string })[]).filter((a) => a.kind === "catalog_purge");
+  if (!mine.length) return null;
   return (
-    <p className="border-b border-danger bg-danger-tint px-4 py-1.5 text-xs text-danger-ink" role="alert">
-      <b>Catalogue pages:</b> {a.late} changed {a.late === 1 ? "page has" : "pages have"} not been cleared at Cloudflare for {a.minutes} minutes or more
-      {a.oldest_at ? <> (waiting since {fmtDate(a.oldest_at)})</> : null}; customers may still see the old description or photo until it expires (5 minutes).
-      {a.last_error ? <> Last answer: {a.last_error}.</> : null} <Link href="/reports/speed#purge" className="font-semibold underline">Reports &gt; Speed</Link>
-    </p>
+    <ul className="divide-y divide-line-soft rounded-lg border border-danger/30 bg-danger-tint">
+      {mine.map((a) => {
+        const d = a.details as { late?: number; minutes?: number; oldest_at?: string | null; last_error?: string | null };
+        const late = d.late ?? 0;
+        return (
+          <li key={a.id} className={`flex flex-wrap items-center gap-2 px-3 py-1.5 ${a.seen_at ? "opacity-60" : ""}`}>
+            <span className="min-w-0 flex-1">
+              <b>Catalogue pages:</b> {late} changed {late === 1 ? "page has" : "pages have"} not been cleared at Cloudflare for {d.minutes ?? "–"} minutes or more
+              {d.oldest_at ? <> (waiting since {fmtDate(d.oldest_at)})</> : null}; customers may still see the old description or photo until it expires (5 minutes).
+              {d.last_error ? <> Last answer: {d.last_error}.</> : null} <Link href="/reports/speed#purge" className="font-semibold text-primary-ink">Reports &gt; Speed</Link>
+            </span>
+            {a.seen_at ? <span className="text-xs text-muted">seen</span> : <Button size="sm" variant="ghost" loading={busy} onClick={() => onSeen(a.id)}>Seen</Button>}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

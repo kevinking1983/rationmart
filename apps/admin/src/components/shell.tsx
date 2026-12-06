@@ -15,7 +15,6 @@ import { VIEW_AS_LABEL, homeFor, isAccountant, isAdmin, isPartner, isStaff, isSu
 
 import { ConsoleAlertRinger } from "./alert-ringer";
 import { BackupCopyBanner } from "./cloud-server";
-import { CatalogPurgeBanner } from "./speed";
 import { DialogProvider } from "./dialog";
 import { SosBanner } from "./door";
 import { GateCard, shownPhone, type LoginIconName } from "./login-frame";
@@ -593,8 +592,8 @@ function Gate({ children }: { children: React.ReactNode }) {
         {adminUser ? <SosBanner /> : null}
         {/* The owner's PC has not copied a backup for days (0115, cloud build). */}
         {adminUser ? <BackupCopyBanner /> : null}
-        {/* speed build (0152): changed catalogue pages Cloudflare has not forgotten after 5 minutes. */}
-        {adminUser ? <CatalogPurgeBanner /> : null}
+        {/* speed build (0152): changed catalogue pages Cloudflare has not forgotten: leftovers build (0185) made it one of
+            the Console's alerts (Dashboard > Alerts), no longer a banner here. */}
         {/* Cold-wait and road-map alerts (0095): a sound and a pop-up on every page while the Console is open. */}
         {adminUser || (area === "console" && profile?.role === "store_staff") ? <ConsoleAlertRinger /> : null}
         <main className="flex-1 p-4 md:p-6">{children}</main>
