@@ -593,6 +593,9 @@ jobs:
       # forecast build (0188, points 147 and 144): the forecast knows the 1st of the month and festivals (Settings, then learned); "what to buy" counts the booked mornings; the early "falling short" line.
       - name: Forecast month start and festivals, booked mornings (0188, forecast)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/forecast-calendar.sql
+      # rideroffer build (0197, point 219): the rider's offer shows km as pay counts it, the expected pay, a tip already given and the area name only (offers with and without a tip; never the address, name or phone).
+      - name: The rider's offer shows the distance and the pay (0197, rideroffer)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rideroffer.sql
 
   e2e:
     name: End-to-end on the open-source stack

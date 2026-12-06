@@ -103,7 +103,21 @@ export interface RiderOffer {
   store_kind: string;
   items: number;
   cash_to_collect: number;
+  /** rideroffer build (0197, point 219): worked out on the server, shown from memory only (never stored on the phone).
+   *  Store to drop as pay counts it (straight line x road factor, one decimal). Missing on an older server. */
+  km?: number | null;
+  /** The expected pay for this trip: drop + km, or the minimum if higher (paise). Null: no tab (a shop's own rider). */
+  drop_pay?: number | null;
+  km_pay?: number | null;
+  pay?: number | null;
+  /** A tip the customer already gave (paise; 0 when none). */
+  tip?: number | null;
+  /** The drop's area name only ("Kukatpally"): never the address, name or phone. */
+  area?: string | null;
 }
+
+// The offer's trip lines (point 219) live in riderOffer.ts (no imports, so the node tests run it as it is).
+export * from "./riderOffer";
 
 export type RiderProblem = "vehicle" | "accident" | "damaged" | "wrong_items" | "address" | "cash_refused" | "other";
 /** What the rider can report after pickup, in the order the app lists them. */
