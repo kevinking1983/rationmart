@@ -2,7 +2,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 
 import type { CashfreeConfig } from "./cashfree.ts";
 import type { RazorpayConfig } from "./razorpay.ts";
-import { checkSubmittedExtraRefunds, checkSubmittedRefunds, type Db, processDueRefunds, processExtraRefunds, reconcileUnpaidOrders, settleCashfreeOrder } from "./payments.ts";
+import { checkSubmittedExtraRefunds, checkSubmittedRefunds, closeStandingCheckouts, type Db, processDueRefunds, processExtraRefunds, reconcileUnpaidOrders, settleCashfreeOrder } from "./payments.ts";
 
 const cashfree: CashfreeConfig = { appId: "app", secretKey: "secret", env: "sandbox", baseUrl: "https://cf.test/pg", returnUrl: null, hostedUrl: null, notifyUrl: null };
 
@@ -216,4 +216,29 @@ Deno.test("rvmoney: money paid twice whose refund was left submitted is asked ab
   // Without Cashfree keys nothing is asked (they are handed again in 6 hours).
   const none = fakeDb({ claim_submitted_extra_refunds: due });
   assertEquals(await checkSubmittedExtraRefunds(none.db, { cashfree: null, razorpay: null }, f), { processed: 0, failed: 0 });
+});
+
+// leftovers build (0185): prepaid standing orders that went to cash at the door at the delivery-day switch.
+Deno.test("standing checkouts: paid ones recorded, open ones closed at Cashfree, Razorpay left, a refusal tried again", async () => {
+  const due = [
+    { payment_id: "p_paid", order_id: "o1", provider: "cashfree", provider_order_id: "cf_paid", tries: 0 },
+    { payment_id: "p_open", order_id: "o2", provider: "cashfree", provider_order_id: "cf_open", tries: 0 },
+    { payment_id: "p_stuck", order_id: "o3", provider: "cashfree", provider_order_id: "cf_stuck", tries: 2 },
+    { payment_id: "p_rzp", order_id: "o4", provider: "razorpay", provider_order_id: "order_9", tries: 0 },
+  ];
+  const { db, calls } = fakeDb({ standing_checkouts_to_close: due, confirm_payment: "placed" });
+  const seen: string[] = [];
+  const f = ((url: string, init?: RequestInit) => {
+    seen.push(`${init?.method ?? "GET"} ${url}`);
+    if (init?.method === "PATCH") return Promise.resolve(url.includes("cf_stuck") ? new Response("no", { status: 400 }) : Response.json({ order_status: "TERMINATED" }));
+    if (url.includes("cf_paid")) return Promise.resolve(payments(["SUCCESS"]));
+    return Promise.resolve(payments(["USER_DROPPED"]));
+  }) as typeof fetch;
+  // Razorpay without keys here: left for a run that has them (nothing recorded).
+  assertEquals(await closeStandingCheckouts(db, { cashfree, razorpay: null }, f), { closed: 1, paid: 1, gone: 0, failed: 1 });
+  const answers = calls.filter((c) => c.fn === "standing_checkout_closed").map((c) => [c.args.p_payment_id, c.args.p_outcome, c.args.p_error]);
+  assertEquals(answers, [["p_paid", "paid", null], ["p_open", "closed", null], ["p_stuck", null, "Cashfree did not close the checkout"]]);
+  assertEquals(seen.includes("PATCH https://cf.test/pg/orders/cf_paid"), false);
+  assertEquals(seen.includes("PATCH https://cf.test/pg/orders/cf_open"), true);
+  assertEquals(calls.filter((c) => c.fn === "confirm_payment").length, 1);
 });

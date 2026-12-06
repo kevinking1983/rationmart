@@ -20,6 +20,8 @@ import type { MorningReport, ScorecardReport } from "@ration/api";
 import type { RealFigurePart, RealFigures } from "@ration/api";
 // opsreports build (0179).
 import type { OnlineLog, RiderScorecard } from "@ration/api";
+// sources build (0190).
+import type { CustomerSourcesReport } from "@ration/api";
 import type { Tables } from "@ration/shared";
 import type { ComponentType } from "react";
 
@@ -102,6 +104,9 @@ export interface StatsReports {
   riderScorecard: { args: { week: string | null }; result: RiderScorecard };
   /** Reports > Rider scorecard, the online log (admin_online_log; core report_online_log_core with p_exclude / p_only): orders follow the lists, riders online do not. */
   onlineLog: { args: { day: string | null; storeId: string | null }; result: OnlineLog };
+  // sources build (0190):
+  /** Reports > Where customers came from (admin_customer_sources; core report_customer_sources_core with p_exclude / p_only); the last `weeks` India weeks. */
+  customerSources: { args: { weeks: number }; result: CustomerSourcesReport };
 }
 
 export type StatsReport = keyof StatsReports;

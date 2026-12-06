@@ -39,6 +39,11 @@ export default function NotificationsScreen() {
     mutationFn: (p: { order_updates?: boolean; offers?: OffersFrequency }) => myAccountApi.notifications.set(p),
     onSuccess: (next: NotificationPrefs) => qc.setQueryData(accountKeys.notifications(userId), next),
   });
+  // leftovers build (0185): the Business messages switch.
+  const saveBusiness = useMutation({
+    mutationFn: (on: boolean) => myAccountApi.notifications.setBusiness(on),
+    onSuccess: (next: NotificationPrefs) => qc.setQueryData(accountKeys.notifications(userId), next),
+  });
   const p = prefs.data;
 
   const turnOnPhone = async () => {
@@ -88,10 +93,15 @@ export default function NotificationsScreen() {
                 right={<Switch value={p.order_updates} onValueChange={setOrderUpdates} disabled={save.isPending} trackColor={{ false: c.line, true: c.primary }} thumbColor={c.card} accessibilityLabel={word("account.orderUpdates")} />}
               />
             </Group>
-            {/* b2border build (0151): Business messages. The standing order's evening message is the business's own order: always sent. */}
+            {/* b2border build (0151): Business messages. The standing order's evening message is the business's own order: always sent.
+                leftovers build (0185): the Business reminders can be switched off here. */}
             {hasBusiness ? (
               <Group label={word("common.business")}>
-                <SettingRow title={word("account.businessMessages")} subtitle={BUSINESS_MESSAGES_LINE} value={word("account.alwaysOn")} />
+                <SettingRow
+                  title={word("account.businessMessages")}
+                  subtitle={BUSINESS_MESSAGES_LINE}
+                  right={<Switch value={p.business_messages ?? true} onValueChange={(on) => saveBusiness.mutate(on)} disabled={saveBusiness.isPending} trackColor={{ false: c.line, true: c.primary }} thumbColor={c.card} accessibilityLabel={word("account.businessMessages")} />}
+                />
               </Group>
             ) : null}
             <Group label={word("account.offers")}>
@@ -106,7 +116,7 @@ export default function NotificationsScreen() {
                 <Typography variant="small" tone="muted">{OFFERS_CHOICES.find((o) => o.value === p.offers)?.hint}</Typography>
               </View>
             </Group>
-            {save.isError ? <Typography variant="caption" tone="danger" style={s.note} accessibilityLiveRegion="polite">{word("account.thatDidnTSave")}</Typography> : null}
+            {save.isError || saveBusiness.isError ? <Typography variant="caption" tone="danger" style={s.note} accessibilityLiveRegion="polite">{word("account.thatDidnTSave")}</Typography> : null}
           </>
         )}
       </ScrollView>

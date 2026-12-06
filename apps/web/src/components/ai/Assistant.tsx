@@ -328,7 +328,7 @@ export function ShoppingAssistant({ storeId, voiceOn, listPhotoOn, productPhotoO
     const c = convRef.current.card;
     const [p] = await catalogApi.byIds(storeId, [productId]).catch(() => []);
     if (!p || p.available <= 0) return;
-    add(p, storeId);
+    add(p, storeId, { from: "mira" });
     setNotice(word("common.addedToYourCart", { name: p.name }));
     if (c?.recommendationId && !usedCards.current.has(c.recommendationId)) {
       usedCards.current.add(c.recommendationId);
@@ -374,7 +374,7 @@ export function ShoppingAssistant({ storeId, voiceOn, listPhotoOn, productPhotoO
       for (const d of chosen) {
         const p = products.find((x) => x.id === d.choice);
         if (!p) continue;
-        for (let i = 0; i < Math.min(d.packs, MAX_PER_LINE); i++) add(p, storeId);
+        for (let i = 0; i < Math.min(d.packs, MAX_PER_LINE); i++) add(p, storeId, { from: "mira" });
       }
       await Promise.all(Object.entries(Assistant.decisions(c)).map(([id, status]) => aiApi.decide(id, status).catch(() => {})));
       const done = Assistant.added(c);
@@ -400,7 +400,7 @@ export function ShoppingAssistant({ storeId, voiceOn, listPhotoOn, productPhotoO
     const o = convRef.current.offer;
     if (!o) return;
     const [p] = await catalogApi.byIds(storeId, [o.product_id]).catch(() => []);
-    if (p && p.available > 0) add(p, storeId);
+    if (p && p.available > 0) add(p, storeId, { from: "mira" });
     await respond(Assistant.offerAdded(convRef.current));
   }
 
@@ -661,6 +661,7 @@ export function ShoppingAssistant({ storeId, voiceOn, listPhotoOn, productPhotoO
             setPhotoResult(null);
           }}
           report={{ feature: "photo_search", asked: word("common.aPhotoNotKept"), recommendationId: photoResult.id }}
+          source={() => ({ from: "mira" })}
         />
       ) : null}
 

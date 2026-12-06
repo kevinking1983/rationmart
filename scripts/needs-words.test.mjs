@@ -17,17 +17,21 @@ process.removeAllListeners("warning");
 const W = await import("../apps/admin/src/lib/needs-words.ts");
 
 const root = new URL("../", import.meta.url);
-const mig = readFileSync(new URL("supabase/migrations/0178_needs_you_today.sql", root), "utf8");
+// The latest definition of each function wins (a later build replaces it whole, as messages, 0186, does
+// core.needs_you_today to add its line).
+const migrations = readdirSync(new URL("supabase/migrations/", root)).filter((f) => f.endsWith(".sql")).sort()
+  .map((f) => readFileSync(new URL(`supabase/migrations/${f}`, root), "utf8"));
 const fnBody = (name) => {
+  const mig = migrations.findLast((m) => m.includes(`create or replace function ${name}(`));
+  assert.ok(mig, name);
   const at = mig.indexOf(`create or replace function ${name}(`);
-  assert.ok(at >= 0, name);
   return mig.slice(at, mig.indexOf("\n$$;", at));
 };
 
 test("every line the database sends has words, in a group the card knows", () => {
   const body = fnBody("core.needs_you_today");
   const keys = new Set([...body.matchAll(/'key',\s*'([a-z0-9_]+)'/g)].map((m) => m[1]));
-  assert.ok(keys.size >= 18, `found ${keys.size} keys`);
+  assert.ok(keys.size >= 19, `found ${keys.size} keys`);
   for (const k of keys) assert.ok(W.NEED_WORDS[k], `no words for ${k}`);
   for (const k of Object.keys(W.NEED_WORDS)) assert.ok(keys.has(k), `${k} has words but the database never sends it`);
   const groups = new Set([...body.matchAll(/'group',\s*'([a-z]+)'/g)].map((m) => m[1]));
@@ -52,6 +56,10 @@ test("each line in plain words, one and many", () => {
   assert.equal(W.needText({ key: "refunds_failed", count: 1 }), "1 refund failed: the gateway could not pay it back");
   assert.equal(W.needText({ key: "low_stock", count: 1200 }), "1,200 items at or below their stock level");
   assert.equal(W.needText({ key: "some_new_line", count: 2 }), "2 some new line");
+  // forecast build (0188): the "falling short" line names each item, its store and the shortfall.
+  assert.equal(W.needText({ key: "falling_short", count: 2 }), "2 items falling short before the supplier can deliver");
+  assert.deepEqual(W.shortItemsText({ items: [{ name: "Toned Milk", unit_label: "500 ml", store_code: "HYD01", short_by: 12 }] }), ["Toned Milk 500 ml at HYD01, 12 short"]);
+  assert.deepEqual(W.shortItemsText({}), []);
 });
 
 test("how long the oldest has waited", () => {
@@ -68,12 +76,16 @@ test("how long the oldest has waited", () => {
 
 test("every timed job the migrations schedule is in the list the card checks", () => {
   const dir = new URL("supabase/migrations/", root);
+  // search build (0191): core.setup_jobs is replaced by later migrations as jobs are added; read the newest one.
+  const latest = readdirSync(dir).filter((f) => f.endsWith(".sql")).sort().reverse()
+    .map((f) => readFileSync(new URL(f, dir), "utf8")).find((sql) => sql.includes("create or replace function core.setup_jobs("));
+  const jobsBody = latest.slice(latest.indexOf("create or replace function core.setup_jobs("), latest.indexOf("\n$$;", latest.indexOf("create or replace function core.setup_jobs(")));
   const scheduled = new Set();
   for (const f of readdirSync(dir).filter((f) => f.endsWith(".sql"))) {
     const sql = readFileSync(new URL(f, dir), "utf8");
     for (const m of sql.matchAll(/cron\.schedule\(\s*'(ration-[a-z0-9-]+)'/g)) scheduled.add(m[1]);
   }
-  const listed = new Set([...fnBody("core.setup_jobs").matchAll(/\('(ration-[a-z0-9-]+)'/g)].map((m) => m[1]));
+  const listed = new Set([...jobsBody.matchAll(/\('(ration-[a-z0-9-]+)'/g)].map((m) => m[1]));
   assert.ok(scheduled.size > 0);
   for (const j of scheduled) assert.ok(listed.has(j), `${j} is scheduled but not in core.setup_jobs()`);
   for (const j of listed) assert.ok(scheduled.has(j), `${j} is in core.setup_jobs() but never scheduled`);

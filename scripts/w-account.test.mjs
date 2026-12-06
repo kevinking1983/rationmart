@@ -36,7 +36,7 @@ test("your savings on this order: MRP, the coupon and a waived delivery fee, nev
   assert.equal(R.orderSavings(bill(100, 0, 0), 0), 100);
 });
 
-const ready = { ...R.EMPTY_RECEIVER, name: "Ravi Kumar", phone: "9848012345", house: "Plot 14", point: { lat: 17.46, lng: 78.36, label: "Kondapur", line1: "Kondapur, Hyderabad", city: "Hyderabad", state: "Telangana", pincode: "500084" } };
+const ready = { ...R.EMPTY_RECEIVER, name: "Ravi Kumar", phone: "9848012345", house: "Plot 14", floor: 3, lift: false, point: { lat: 17.46, lng: 78.36, label: "Kondapur", line1: "Kondapur, Hyderabad", city: "Hyderabad", state: "Telangana", pincode: "500084" } };
 
 test("someone else: what is missing before Deliver to <name>", () => {
   assert.equal(R.receiverProblem(R.EMPTY_RECEIVER), "Add who receives it.");
@@ -45,6 +45,10 @@ test("someone else: what is missing before Deliver to <name>", () => {
   assert.equal(R.receiverProblem({ ...ready, house: " " }), "Add the house, flat or building.");
   assert.equal(R.receiverProblem({ ...ready, point: { ...ready.point, pincode: "" } }), "Add the 6-digit pincode.");
   assert.equal(R.receiverProblem(ready), null);
+  // leftovers build (0185): the floor and the lift, as the address forms ask them.
+  assert.equal(R.receiverProblem({ ...ready, floor: null }), "Choose the floor (Ground if it is a house).");
+  assert.equal(R.receiverProblem({ ...ready, lift: null }), "Choose Yes or No for the lift.");
+  assert.equal(R.receiverProblem({ ...ready, floor: 0, lift: null }), null);
 });
 
 test("someone else's address: kind someone_else, saved or one-time, never the default, the request kept", () => {
@@ -58,6 +62,9 @@ test("someone else's address: kind someone_else, saved or one-time, never the de
   assert.equal(a.line2, "Kondapur, Hyderabad");
   assert.equal(a.landmark, "Near the park");
   assert.equal(a.location_request_id, "req-1");
+  assert.equal(a.floor, 3);
+  assert.equal(a.lift, false);
+  assert.equal(R.receiverAddress({ ...ready, floor: 0, lift: true }).lift, null);
   assert.equal(R.receiverAddress(ready).saved, true);
 });
 

@@ -230,8 +230,11 @@ export function OrderRetripCard({ orderId, canAsk }: { orderId: string; canAsk: 
   return (
     <Card title="Re-trip for a heavy load">
       <p className="text-sm">
-        Low estimate {Number(c.low_kg).toFixed(1)} kg · the {c.vehicle_type}&apos;s limit {c.limit_kg} kg + {c.margin_pct}% = {Number(c.threshold_kg).toFixed(1)} kg.
+        Low estimate {Number(c.low_kg).toFixed(1)} kg{c.about ? " (some items without a weight)" : ""} · the {c.vehicle_type}&apos;s limit {c.limit_kg} kg + {c.margin_pct}% = {Number(c.threshold_kg).toFixed(1)} kg.
       </p>
+      {c.heavy_order && c.vehicle_type === "bike" && c.heavy_kg != null ? (
+        <p className="mt-1 text-xs text-muted">A heavy order (Delivery rules: above {c.heavy_kg} kg) on a bike: the bike&apos;s limit here is the heavy weight.</p>
+      ) : null}
       {t ? (
         <p className="mt-2 text-sm">
           <Badge value={t.status === "approved" ? "delivered" : t.status === "rejected" ? "cancelled" : "open"} label={t.status === "pending" ? "Waiting for an admin" : t.status === "approved" ? "Approved" : "Rejected"} />{" "}

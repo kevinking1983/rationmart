@@ -29,6 +29,28 @@ export interface ForecastItem {
   adjusted_days: number;
   wanted_while_out: number;
   units_history: number;
+  /** forecast build (0188, point 147): what lifts its next 14 days ("month start", a festival's name). */
+  boosts?: string[];
+}
+
+/** forecast build (0188, point 147): the boosted days of a forecast's next 14 days and where each factor came from. */
+export type ForecastFactorBasis = "item" | "store" | "settings";
+export interface ForecastCalendar {
+  month?: { days_1_to: number; factor: number; basis: ForecastFactorBasis; days: string[] };
+  /** day: the festival; on: a boosted day before it. */
+  festivals?: { festival: string; day: string; on: string; factor: number; basis: ForecastFactorBasis }[];
+}
+
+/** Console > Settings: the forecast's calendar (forecast_settings, 0188). */
+export interface ForecastSettings {
+  month_start_days: number;
+  month_start_pct: number;
+  festival_days: number;
+  festival_pct: number;
+  learn_month_days: number;
+  learn_festival_days: number;
+  updated_at: string;
+  updated_by_name?: string | null;
 }
 
 export interface ForecastHistoryDay {
@@ -50,6 +72,8 @@ export interface ForecastReport {
   method: string;
   /** Worked out now (with order lists) rather than read from the nightly forecasts. */
   live: boolean;
+  /** forecast build (0188): the calendar's settings the forecast was made with. */
+  settings?: Omit<ForecastSettings, "updated_by_name"> | null;
   items: ForecastItem[];
   item: (Pick<ForecastItem, "product_id" | "item_code" | "name" | "unit_label" | "mape" | "wape" | "bias" | "accuracy_days"> & {
     method: string;
@@ -57,6 +81,9 @@ export interface ForecastReport {
     /** Monday .. Sunday. */
     dow_index: number[] | null;
     error_sd: number | null;
+    month_factor?: number | null;
+    month_basis?: ForecastFactorBasis | null;
+    calendar?: ForecastCalendar | null;
     history: ForecastHistoryDay[];
     forecast: { day: string; units: number }[];
   }) | null;

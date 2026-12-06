@@ -68,7 +68,7 @@ export const UNTESTED_PAGES = [
   "/people/deletions", "/people", "/people/wallet", "/pricing", "/products/leeway", "/products/links",
   "/products/requests", "/products/review", "/products/sizes", "/reports/alerts", "/reports/ask",
   "/reports/forecast", "/reports/login-codes", "/reports/payments", "/reports/stock-health", "/reports/unmet-demand",
-  "/reports/usage", "/riders", "/riders/roster", "/rules", "/stock/batches", "/store-support/[id]",
+  "/reports/usage", "/riders", "/riders/roster", "/stock/batches", "/store-support/[id]",
   "/store-support/new", "/store-support", "/stores/clawbacks", "/stores", "/support/agents", "/support/approvals",
   "/support/new",
   // rv-customer review (5 Dec 2026): counted as tested only because a test reads a part other pages share too

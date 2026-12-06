@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { Sheet, Toggle } from "@/components/account/parts";
 import { addressText } from "@/components/location/SavedAddresses";
+import { FloorLift } from "@/components/location/FloorLift";
 import { PointPicker } from "@/components/forOthers/PointPicker";
 import { Button, TextField } from "@/components/ui";
 import { forOthersApi, storesApi } from "@/lib/api";
@@ -160,6 +161,8 @@ function SomeoneElse({ receiver, setReceiver, section, start }: { receiver: Rece
       phone: receiver.phone || (a.phone ?? "").replace(/\D/g, "").slice(-10),
       requestId: a.id,
       shared: true,
+      // leftovers build (0185): their floor and lift, when they gave them.
+      ...(a.floor != null ? { floor: a.floor, lift: a.lift ?? null } : {}),
     });
   };
   const p = receiver.point;
@@ -201,6 +204,7 @@ function SomeoneElse({ receiver, setReceiver, section, start }: { receiver: Rece
           )}
         </div>
       ) : null}
+      {p ? <FloorLift floor={receiver.floor} lift={receiver.lift} onFloor={(floor) => set({ floor })} onLift={(lift) => set({ lift })} /> : null}
       <TextField label={word("common.noteForTheDelivery")} name="receiver-note" maxLength={200} placeholder={word("checkout.ringTheBellAsk", { value: first ?? word("common.them") })} value={receiver.note} onChange={(e) => set({ note: e.target.value })} />
       <Toggle checked={receiver.save} onChange={(save) => set({ save })} label={word("checkout.saveForNextTime", { value: first ?? word("common.them") })} />
       <p className="flex gap-2 rounded-card bg-sunken p-3 text-caption text-muted">

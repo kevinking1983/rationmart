@@ -73,14 +73,24 @@ export function useB2bOrderBits(ids: string[]) {
     queryKey: ["b2b-order-bits", key],
     enabled: ids.length > 0,
     staleTime: 60_000,
-    queryFn: async (): Promise<Record<string, B2bOrderBits>> => {
-      // The columns are newer than the generated types (0151): an untyped client.
-      const { data, error } = await (supabase as unknown as SupabaseClient)
-        .from("orders").select("id, channel, standing_order_id, deliver_from, deliver_to, business_snapshot").in("id", key.split(","));
-      if (error) throw new Error(error.message);
-      return Object.fromEntries(((data ?? []) as (B2bOrderBits & { id: string })[]).map((o) => [o.id, o]));
-    },
+    queryFn: () => fetchB2bOrderBits(key.split(",")),
   });
+}
+
+/**
+ * The same bits for any number of orders, read 200 at a time (leftovers build: All orders' CSV export has
+ * the Standing and delivery-time columns too).
+ */
+export async function fetchB2bOrderBits(ids: string[]): Promise<Record<string, B2bOrderBits>> {
+  const out: Record<string, B2bOrderBits> = {};
+  for (let i = 0; i < ids.length; i += 200) {
+    // The columns are newer than the generated types (0151): an untyped client.
+    const { data, error } = await (supabase as unknown as SupabaseClient)
+      .from("orders").select("id, channel, standing_order_id, deliver_from, deliver_to, business_snapshot").in("id", ids.slice(i, i + 200));
+    if (error) throw new Error(error.message);
+    for (const o of (data ?? []) as (B2bOrderBits & { id: string })[]) out[o.id] = o;
+  }
+  return out;
 }
 
 /** Settings › Orders and delivery › Business orders. */

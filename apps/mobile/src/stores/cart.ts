@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-import { linesAt, storeIdOf, type CartLineIssue } from "@ration/api";
+import { addSourcePayload, linesAt, storeIdOf, type AddSource, type CartLineIssue } from "@ration/api";
 
 import { analytics } from "@/lib/analytics";
 import { recordAtPaint } from "@/lib/speed";
@@ -48,8 +48,9 @@ interface CartState {
   /** The payment method the customer asked the assistant for; the cart preselects it once (not saved). */
   prefillPay: "online" | "cod" | "ration_wallet" | null;
   setPrefillPay: (pay: "online" | "cod" | "ration_wallet" | null) => void;
-  add: (product: Product, storeId: string) => void;
-  increment: (productId: string) => void;
+  /** search build (0191): `source`, where the add came from (search, a Home place, Mira, a dish, a list), for Reports > Search quality. */
+  add: (product: Product, storeId: string, source?: AddSource | null) => void;
+  increment: (productId: string, source?: AddSource | null) => void;
   decrement: (productId: string) => void;
   remove: (productId: string) => void;
   setCoupon: (code: string | null) => void;
@@ -71,8 +72,9 @@ interface CartState {
 export const MAX_PER_LINE = 50;
 
 /** Cart changes go to RATION's shopping reports (what was added or taken out, and where). */
-const trackLine = (state: { section: Section; storeId: string | null }, productId: string, quantity: number, added: boolean) =>
-  analytics.track({ event: added ? "add_to_cart" : "remove_from_cart", product_id: productId, quantity, section: state.section, store_id: storeIdOf(state.storeId) });
+// search build (0191): an add carries where it came from (addSourcePayload), if the screen said.
+const trackLine = (state: { section: Section; storeId: string | null }, productId: string, quantity: number, added: boolean, source?: AddSource | null) =>
+  analytics.track({ event: added ? "add_to_cart" : "remove_from_cart", product_id: productId, quantity, section: state.section, store_id: storeIdOf(state.storeId), payload: added ? addSourcePayload(source) : null });
 
 export const useCart = create<CartState>()(
   persist(
@@ -86,7 +88,7 @@ export const useCart = create<CartState>()(
       prefillPay: null,
       setPrefillPay: (prefillPay) => set({ prefillPay }),
 
-      add: (p, storeId) => {
+      add: (p, storeId, source) => {
         const t0 = Date.now(); // speed build (0152)
         const current = get();
         // The cart keeps its lines when the store changes: CartFollowsStore moves them (moveTo).
@@ -113,18 +115,18 @@ export const useCart = create<CartState>()(
         }
         set({ lines, storeId: cartStore });
         if (lines[p.id] && lines[p.id].quantity !== existing?.quantity) {
-          trackLine({ section: get().section, storeId }, p.id, lines[p.id].quantity, true);
+          trackLine({ section: get().section, storeId }, p.id, lines[p.id].quantity, true, source);
           // speed build (0152): from the tap to the cart changing on screen.
           recordAtPaint("add_to_cart", t0);
         }
       },
 
-      increment: (id) => {
+      increment: (id, source) => {
         const line = get().lines[id];
         if (!line) return;
         const quantity = Math.min(line.quantity + 1, line.available, MAX_PER_LINE);
         set({ lines: { ...get().lines, [id]: { ...line, quantity, cutFrom: quantity !== line.quantity ? null : line.cutFrom } } });
-        if (quantity !== line.quantity) trackLine(get(), id, quantity, true);
+        if (quantity !== line.quantity) trackLine(get(), id, quantity, true, source);
       },
 
       decrement: (id) => {

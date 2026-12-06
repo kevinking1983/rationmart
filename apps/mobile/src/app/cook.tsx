@@ -120,7 +120,7 @@ export default function CookScreen() {
                 disabled={!chosen}
                 loading={adder.busy}
                 style={{ marginTop: 12 }}
-                onPress={() => void adder.run(() => addLines(planCartLines(lines, ticked)))}
+                onPress={() => void adder.run(() => addLines(planCartLines(lines, ticked), { from: "dish", dish: dish?.name }))}
               />
             ) : (
               <Button title={word("common.setDeliveryLocation")} style={{ marginTop: 12 }} onPress={() => router.push("/location")} />

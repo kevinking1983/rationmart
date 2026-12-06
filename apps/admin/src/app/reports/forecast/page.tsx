@@ -22,6 +22,21 @@ const FORECAST = "var(--gold-ink)";
 
 type Item = NonNullable<ForecastReport["item"]>;
 
+// forecast build (0188, point 147): where the month-start and festival lifts came from.
+const BASIS: Record<string, string> = { item: "learned from this item", store: "learned from this location", settings: "from Settings" };
+const times = (f: number) => `×${Number(f).toFixed(2)}`;
+function calendarText(c: NonNullable<Item["calendar"]>): string {
+  const parts: string[] = [];
+  if (c.month) parts.push(`Month start (days 1 to ${c.month.days_1_to}): ${times(c.month.factor)}, ${BASIS[c.month.basis] ?? c.month.basis}`);
+  const seen = new Set<string>();
+  for (const f of c.festivals ?? []) {
+    if (seen.has(f.festival)) continue;
+    seen.add(f.festival);
+    parts.push(`${f.festival} on ${f.day}: ${times(f.factor)} on the days before it, ${BASIS[f.basis] ?? f.basis}`);
+  }
+  return parts.join(" · ");
+}
+
 /** History against forecast: what was ordered (solid), the forecast made for each day (dashed), days out of stock (shaded). */
 function ForecastChart({ item }: { item: Item }) {
   const [hover, setHover] = useState<number | null>(null);
@@ -123,8 +138,10 @@ export default function ForecastPage() {
         <>
           <AiSuggestion title="Demand forecast (AI)" note="Information only: nothing happens from it.">
             <p>
-              Method: day-of-week effects and exponential smoothing over the last 56 days (as of {d.as_of}{d.made_at ? `, worked out ${fmtDate(d.made_at)}` : ""}{d.live ? ", now" : ", nightly"}).
-              Error is the weighted average miss over the last 14 days; bias above 0 means it forecast too much. It changes nothing: Reorder suggestions use it, and you decide every order.
+              Method: day-of-week effects and exponential smoothing over the last 56 days (as of {d.as_of}{d.made_at ? `, worked out ${fmtDate(d.made_at)}` : ""}{d.live ? ", now" : ", nightly"}){d.method ? ` (${d.method})` : ""}.
+              {/* forecast build (0188, point 147): the month start and festivals. */}
+              {d.settings ? ` It expects ${d.settings.month_start_pct}% more on days 1 to ${d.settings.month_start_days} of the month and ${d.settings.festival_pct}% more of a festival's own items on the ${d.settings.festival_days} days before it, until it has learned the real lift from orders (Settings > Forecast: month start and festivals).` : ""}
+              {" "}Error is the weighted average miss over the last 14 days; bias above 0 means it forecast too much. It changes nothing: Reorder suggestions use it, and you decide every order.
             </p>
           </AiSuggestion>
           {d.item ? (
@@ -134,6 +151,7 @@ export default function ForecastPage() {
                   <span>Next 7 days: <b>{d.item.forecast.slice(0, 7).reduce((n, f) => n + Number(f.units), 0).toFixed(1)}</b></span>
                   <span>Error: <b>{pct(d.item.wape)}</b> (MAPE {pct(d.item.mape)}, over {d.item.accuracy_days} days in stock)</span>
                   <span>Bias: <b>{signedPct(d.item.bias)}</b></span>
+                  {d.item.calendar ? <span>{calendarText(d.item.calendar)}</span> : null}
                   {d.item.dow_index ? <span>By weekday: {d.item.dow_index.map((v, i) => `${DAYS[i]} ${Number(v).toFixed(2)}`).join(" · ")}</span> : null}
                 </div>
                 {d.item.history.length ? <ForecastChart item={d.item} /> : <p className="text-muted">No history for this item here.</p>}
@@ -154,7 +172,7 @@ export default function ForecastPage() {
               <Table head={["Item", "Next 7 days", "Next 14 days", "A day", "Error", "Bias", "Days out", "Looked for while out"]}>
                 {d.items.map((i) => (
                   <tr key={i.product_id} className={i.product_id === item ? "bg-cream" : ""}>
-                    <td className="px-3 py-2"><button type="button" className="text-left font-bold text-primary-ink underline" onClick={() => setItem(i.product_id)}>{i.name}</button> <span className="block text-xs text-muted">{i.item_code} · {i.unit_label}</span></td>
+                    <td className="px-3 py-2"><button type="button" className="text-left font-bold text-primary-ink underline" onClick={() => setItem(i.product_id)}>{i.name}</button> <span className="block text-xs text-muted">{i.item_code} · {i.unit_label}</span>{i.boosts?.length ? <span className="block text-xs text-gold-ink">More expected: {i.boosts.join(", ")}</span> : null}</td>
                     <td className="px-3 py-2">{Number(i.next_7).toFixed(1)}</td>
                     <td className="px-3 py-2">{Number(i.next_14).toFixed(1)}</td>
                     <td className="px-3 py-2">{i.per_day}</td>

@@ -3,6 +3,7 @@ import { KEEP_AT_LOGOUT, PIN_KEY, keysToWipe } from "@ration/shared/src/phoneSaf
 import { Image } from "expo-image";
 import { Platform } from "react-native";
 
+import { clearPickerCopies } from "@/lib/pickerCopies";
 import { safe } from "@/lib/safe";
 import { useRecentSearches } from "@/stores/recentSearches";
 import { useVoice } from "@/stores/voice";
@@ -40,4 +41,6 @@ export const wipePhone = async (): Promise<void> => {
   }
   Image.clearMemoryCache().catch(() => undefined);
   await Image.clearDiskCache().catch(() => undefined);
+  // leftovers build (point 24): the photo picker's copies (lists, support photos) go too.
+  clearPickerCopies();
 };

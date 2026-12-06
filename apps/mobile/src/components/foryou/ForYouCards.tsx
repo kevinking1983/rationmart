@@ -77,7 +77,7 @@ export function PantryCard({ items, onLater }: { items: TopUpItem[]; onLater: ()
       ))}
       {adder.note ? <Text style={s.note} accessibilityLiveRegion="polite">{adder.note}</Text> : null}
       <View style={s.actions}>
-        <Button title={word("common.addTheseToCart")} size="sm" loading={adder.busy} onPress={() => void adder.run(() => addProducts(items))} />
+        <Button title={word("common.addTheseToCart")} size="sm" loading={adder.busy} onPress={() => void adder.run(() => addProducts(items, adder.source))} />
         <Button title={word("common.notNow")} size="sm" variant="secondary" onPress={onLater} />
       </View>
     </View>
@@ -125,7 +125,7 @@ export function MonthlyListCard({ plan, storeId }: { plan: SavedPlan | null; sto
       {adder.note ? <Text style={s.note} accessibilityLiveRegion="polite">{adder.note}</Text> : null}
       <View style={s.actions}>
         <Button title={word("common.takeALook")} size="sm" onPress={() => router.push("/monthly")} />
-        <Button title={word("foryou.addAllToCart")} size="sm" variant="secondary" loading={adder.busy} onPress={() => void adder.run(() => addLines(plan.items))} />
+        <Button title={word("foryou.addAllToCart")} size="sm" variant="secondary" loading={adder.busy} onPress={() => void adder.run(() => addLines(plan.items, adder.source))} />
       </View>
     </View>
   );

@@ -13,6 +13,7 @@ import { OptionCard } from "@/components/checkout/OptionCard";
 import { ShareOrder } from "@/components/forOthers/ShareOrder";
 import { DeliveryEstimate } from "@/components/orders/DeliveryEstimate";
 import { DoorCode } from "@/components/orders/DoorCode";
+import { HowHeard } from "@/components/orders/HowHeard";
 import { MapOrFallback } from "@/components/orders/MapOrFallback";
 import { OrderBill } from "@/components/orders/OrderBill";
 import { OrderCold } from "@/components/orders/OrderCold";
@@ -179,6 +180,9 @@ export default function OrderScreen() {
               </View>
             </View>
           ) : null}
+
+          {/* sources build (0190): the optional one-tap "How did you hear about us?" after the first order. */}
+          {placed === "1" ? <HowHeard orderId={o.id} /> : null}
 
           {adjustments.data?.length ? (
             <View style={s.success}>
@@ -361,6 +365,11 @@ export default function OrderScreen() {
           <TaxInvoiceButton order={o} />
 
           <Button title={word("order.orderTheseAgain")} fullWidth onPress={() => void reorder(o)} style={{ marginTop: 8 }} />
+          {/* leftovers build: a delivered Business order can become a standing order with its items. */}
+          {o.channel === "b2b" && o.status === "delivered" && !o.standing_order_id ? (
+            <Button title={word("order.repeatIt")} accessibilityLabel={word("order.repeatItAsA")} variant="secondary" fullWidth
+              onPress={() => router.push({ pathname: "/account/standing-setup", params: { from: o.id } })} />
+          ) : null}
           {openTickets.map((t) => (
             <Pressable key={t.id} onPress={() => router.push({ pathname: "/help/[id]", params: { id: t.id } })} style={s.ticket} accessibilityRole="button">
               <Ionicons name="chatbubbles-outline" size={22} color={c.primaryInk} />

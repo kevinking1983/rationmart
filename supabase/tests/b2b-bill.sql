@@ -240,6 +240,12 @@ begin
   -- time, 2 lines as ordered; b: answered after 40 min, delivered after its time, one line reduced; c: cancelled by
   -- the shop's staff; d: not answered, cancelled by no one.
   delete from public.order_events where order_id in (select id from public.orders where store_id = v_ts);
+  -- The orders sections 1 to 3 made carry fixed dates (2 to 7 Dec 2026), which fall inside "last whole week" when the
+  -- tests run in the week of 7 Dec: move them back 10 weeks, out of the scorecard's four weeks, so only this
+  -- section's orders are measured whatever day the tests run.
+  update public.orders set created_at = created_at - interval '70 days', delivered_at = delivered_at - interval '70 days',
+         deliver_from = deliver_from - interval '70 days', deliver_to = deliver_to - interval '70 days'
+   where store_id in (v_ts, v_ts2);
   o1 := pg_temp.b2b(v_ts, v_biz, 'delivered', core.ist_day_start(v_mon) + interval '8 hours',
                     jsonb_build_array(jsonb_build_array(v_rava, 1, 115000), jsonb_build_array(v_oil, 1, 195000)), v_snap,
                     p_delivered => core.ist_day_start(v_mon + 1) + interval '7 hours');

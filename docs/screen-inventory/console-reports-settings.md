@@ -142,6 +142,13 @@ Filters: Period (24 h / 7 / 30 / 90 days), Location. Six stats; the last has lin
 Searches that found nothing in stock (table), Items wanted while out of stock (table), Why checkouts failed (list).
 Counts: **0 buttons · 1 link · 2 inputs · 0 tabs.**
 
+### Search quality · `/reports/search-quality` · no mockup yet (6 Dec 2026 build, search, 0191)
+Filters: Period (24 h / 7 / 30 / 90 days), Location, tabs Customers / Business shops. Five stats (searches, found
+nothing, found only out of stock, typed again, led to an add). Adds by where they came from, Adds from search by
+position, Searches that found nothing (link **Customer words ›**, and the AI's waiting suggestions), Adds from Home by
+place, Searches typed again. Details in `search-6dec.md`.
+Counts: **0 buttons · 2 links · 2 inputs · 2 tabs.**
+
 ### Usage and returning customers · `/reports/usage` · mockup `Reports-Usage.dc.html`
 Filters: From, To, Location, Channel (All / App / Website / B2B); red line when From is after To. Stats: Visits,
 Visits that ordered, Carts left, Checkouts that failed, App downloads from the website. The way to an order (funnel),

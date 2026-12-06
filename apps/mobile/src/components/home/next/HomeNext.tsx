@@ -22,6 +22,7 @@ import { StyleSheet, View } from "react-native";
 
 import { BannerCarousel } from "@/components/catalog/BannerCarousel";
 import { Button, Typography } from "@/components/ui";
+import { AddSourceProvider } from "@/lib/addSource";
 import { discoverApi } from "@/lib/api/discover";
 import { makeStyles, useTheme } from "@/lib/theme";
 
@@ -147,7 +148,7 @@ export function HomeNext({
     void qc.invalidateQueries({ queryKey: [HOME_KEY, "personal-package"] });
   };
 
-  const place = (p: HomePlace) => {
+  const placeBody = (p: HomePlace) => {
     switch (p.kind) {
       case "kitchen":
         return <KitchenBasics place={p as HomePlace<HomeProduct>} topUp={topUp} categories={store.categories} />;
@@ -165,6 +166,8 @@ export function HomeNext({
         return <ProductPlace place={p as HomePlace<HomeProduct>} area={area} section={section} />;
     }
   };
+  // search build (0191): every ADD in a place says which Home place it came from (Reports > Search quality).
+  const place = (p: HomePlace) => <AddSourceProvider source={{ from: "home", place: p.kind }}>{placeBody(p)}</AddSourceProvider>;
 
   const ours = (name: string) => {
     switch (name) {
@@ -191,7 +194,7 @@ export function HomeNext({
 
   return (
     <>
-      <Hero hero={hero} />
+      <AddSourceProvider source={{ from: "home", place: "hero" }}><Hero hero={hero} /></AddSourceProvider>
       <SideCard fresh={freshOrdered} newCustomer={signedIn && !!personal?.new_customer} />
       <Chips chips={store.chips} />
       {signedIn ? null : <SignInCard />}
@@ -209,7 +212,7 @@ export function HomeNext({
           <LazyBlock key={b.name} placeholder={160}>{ours(b.name)}</LazyBlock>
         ),
       )}
-      {rows < ENOUGH_ROWS ? everyday(easyMode ? 3 : 6) : null}
+      {rows < ENOUGH_ROWS ? <AddSourceProvider source={{ from: "home", place: "everyday" }}>{everyday(easyMode ? 3 : 6)}</AddSourceProvider> : null}
       <HomeEndLine onTop={onTop} />
     </>
   );

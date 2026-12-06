@@ -1,0 +1,164 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Title (Tax invoice SAMPLE/26-27/000001) /Author (Sample Wholesale Traders \(a sample, not a real shop\)) /Producer (RationMart) >>
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 6819 >>
+stream
+BT /F2 18 Tf 0 g 36 789.89 Td (TAX INVOICE) Tj ET
+BT /F1 8 Tf 0.35 g 484.58 797.89 Td (Original for the buyer) Tj ET
+BT /F1 8 Tf 0.35 g 36 775.89 Td (Invoice number) Tj ET
+BT /F2 8.5 Tf 0 g 116 775.89 Td (SAMPLE/26-27/000001) Tj ET
+BT /F1 8 Tf 0.35 g 36 763.89 Td (Invoice date) Tj ET
+BT /F1 8.5 Tf 0 g 116 763.89 Td (3 Dec 2026) Tj ET
+BT /F1 8 Tf 0.35 g 36 751.89 Td (Order) Tj ET
+BT /F1 8.5 Tf 0 g 116 751.89 Td (#SAMPLE - standing order, Thursday) Tj ET
+BT /F1 8 Tf 0.35 g 36 739.89 Td (Place of supply) Tj ET
+BT /F1 8.5 Tf 0 g 116 739.89 Td (Telangana \(36\)) Tj ET
+BT /F1 8 Tf 0.35 g 36 727.89 Td (Reverse charge) Tj ET
+BT /F1 8.5 Tf 0 g 116 727.89 Td (No) Tj ET
+BT /F2 7 Tf 0.35 g 36 709.89 Td (SELLER) Tj ET
+BT /F2 8.5 Tf 0 g 36 697.89 Td (Sample Wholesale Traders \(a sample, not) Tj ET
+BT /F2 8.5 Tf 0 g 36 686.89 Td (a real shop\)) Tj ET
+BT /F1 8.5 Tf 0 g 36 675.89 Td (Trade name: Sample Wholesale) Tj ET
+BT /F1 8.5 Tf 0 g 36 664.89 Td (1 Market Road, Hyderabad 500001) Tj ET
+BT /F1 8.5 Tf 0 g 36 653.89 Td (State: Telangana \(36\)) Tj ET
+BT /F1 8.5 Tf 0 g 36 642.89 Td (GSTIN 36AAAAA0000A1Z5) Tj ET
+BT /F2 7 Tf 0.35 g 213.09 709.89 Td (BUYER \(BILL TO\)) Tj ET
+BT /F2 8.5 Tf 0 g 213.09 697.89 Td (Your business's legal name) Tj ET
+BT /F1 8.5 Tf 0 g 213.09 686.89 Td (Trade name: Your business) Tj ET
+BT /F1 8.5 Tf 0 g 213.09 675.89 Td (Your billing address) Tj ET
+BT /F1 8.5 Tf 0 g 213.09 664.89 Td (Hyderabad 500016) Tj ET
+BT /F1 8.5 Tf 0 g 213.09 653.89 Td (State: Telangana \(36\)) Tj ET
+BT /F1 8.5 Tf 0 g 213.09 642.89 Td (GSTIN 36BBBBB1111B1Z5) Tj ET
+BT /F2 7 Tf 0.35 g 390.19 709.89 Td (DELIVERED TO) Tj ET
+BT /F2 8.5 Tf 0 g 390.19 697.89 Td (Your business) Tj ET
+BT /F1 8.5 Tf 0 g 390.19 686.89 Td (Your delivery address) Tj ET
+BT /F1 8.5 Tf 0 g 390.19 675.89 Td (Hyderabad 500016) Tj ET
+BT /F1 8.5 Tf 0 g 390.19 664.89 Td (Delivered 3 Dec 2026, 7:40 am) Tj ET
+0.93 g 36 601.89 523.28 22 re f 0 g
+BT /F2 6.5 Tf 0 g 38 614.89 Td (#) Tj ET
+BT /F2 6.5 Tf 0 g 54 614.89 Td (Item) Tj ET
+BT /F2 6.5 Tf 0 g 203.28 614.89 Td (HSN) Tj ET
+BT /F2 6.5 Tf 0 g 248.44 614.89 Td (Qty) Tj ET
+BT /F2 6.5 Tf 0 g 280.94 614.89 Td (Rate \(Rs.\)) Tj ET
+BT /F2 6.5 Tf 0 g 330.65 614.89 Td (Taxable value) Tj ET
+BT /F2 6.5 Tf 0 g 358.84 606.89 Td (\(Rs.\)) Tj ET
+BT /F2 6.5 Tf 0 g 389.92 614.89 Td (GST) Tj ET
+BT /F2 6.5 Tf 0 g 416.97 614.89 Td (CGST \(Rs.\)) Tj ET
+BT /F2 6.5 Tf 0 g 465.33 614.89 Td (SGST \(Rs.\)) Tj ET
+BT /F2 6.5 Tf 0 g 516.48 614.89 Td (Amount \(Rs.\)) Tj ET
+BT /F1 7.5 Tf 0 g 38 597.89 Td (1) Tj ET
+BT /F1 7.5 Tf 0 g 54 597.89 Td (Sona Masoori rice - 25 kg bag) Tj ET
+BT /F1 7.5 Tf 0 g 203.28 597.89 Td (1006) Tj ET
+BT /F1 7.5 Tf 0 g 255.11 597.89 Td (2) Tj ET
+BT /F1 7.5 Tf 0 g 282.09 597.89 Td (1,428.57) Tj ET
+BT /F1 7.5 Tf 0 g 344.09 597.89 Td (2,857.14) Tj ET
+BT /F1 7.5 Tf 0 g 390.36 597.89 Td (5 %) Tj ET
+BT /F1 7.5 Tf 0 g 432.52 597.89 Td (71.43) Tj ET
+BT /F1 7.5 Tf 0 g 480.52 597.89 Td (71.43) Tj ET
+BT /F1 7.5 Tf 0 g 528.09 597.89 Td (3,000.00) Tj ET
+0.3 w 0.8 G 36 592.89 m 559.28 592.89 l S
+BT /F1 7.5 Tf 0 g 38 585.89 Td (2) Tj ET
+BT /F1 7.5 Tf 0 g 54 585.89 Td (Toor dal - 5 kg) Tj ET
+BT /F1 7.5 Tf 0 g 203.28 585.89 Td (0713) Tj ET
+BT /F1 7.5 Tf 0 g 255.11 585.89 Td (3) Tj ET
+BT /F1 7.5 Tf 0 g 288.34 585.89 Td (695.24) Tj ET
+BT /F1 7.5 Tf 0 g 344.09 585.89 Td (2,085.72) Tj ET
+BT /F1 7.5 Tf 0 g 390.36 585.89 Td (5 %) Tj ET
+BT /F1 7.5 Tf 0 g 432.52 585.89 Td (52.14) Tj ET
+BT /F1 7.5 Tf 0 g 480.52 585.89 Td (52.15) Tj ET
+BT /F1 7.5 Tf 0 g 528.09 585.89 Td (2,190.01) Tj ET
+0.3 w 0.8 G 36 580.89 m 559.28 580.89 l S
+BT /F1 7.5 Tf 0 g 38 573.89 Td (3) Tj ET
+BT /F1 7.5 Tf 0 g 54 573.89 Td (Sunflower oil - 15 litre tin) Tj ET
+BT /F1 7.5 Tf 0 g 203.28 573.89 Td (1512) Tj ET
+BT /F1 7.5 Tf 0 g 255.11 573.89 Td (1) Tj ET
+BT /F1 7.5 Tf 0 g 282.09 573.89 Td (1,904.76) Tj ET
+BT /F1 7.5 Tf 0 g 344.09 573.89 Td (1,904.76) Tj ET
+BT /F1 7.5 Tf 0 g 390.36 573.89 Td (5 %) Tj ET
+BT /F1 7.5 Tf 0 g 432.52 573.89 Td (47.62) Tj ET
+BT /F1 7.5 Tf 0 g 480.52 573.89 Td (47.62) Tj ET
+BT /F1 7.5 Tf 0 g 528.09 573.89 Td (2,000.00) Tj ET
+0.3 w 0.8 G 36 568.89 m 559.28 568.89 l S
+BT /F1 7.5 Tf 0 g 38 561.89 Td (4) Tj ET
+BT /F1 7.5 Tf 0 g 54 561.89 Td (Idli rava - 5 kg) Tj ET
+BT /F1 7.5 Tf 0 g 203.28 561.89 Td (1103) Tj ET
+BT /F1 7.5 Tf 0 g 255.11 561.89 Td (2) Tj ET
+BT /F1 7.5 Tf 0 g 288.34 561.89 Td (304.76) Tj ET
+BT /F1 7.5 Tf 0 g 350.35 561.89 Td (609.52) Tj ET
+BT /F1 7.5 Tf 0 g 390.36 561.89 Td (5 %) Tj ET
+BT /F1 7.5 Tf 0 g 432.52 561.89 Td (15.24) Tj ET
+BT /F1 7.5 Tf 0 g 480.52 561.89 Td (15.24) Tj ET
+BT /F1 7.5 Tf 0 g 534.35 561.89 Td (640.00) Tj ET
+0.3 w 0.8 G 36 556.89 m 559.28 556.89 l S
+BT /F1 7.5 Tf 0 g 38 549.89 Td (5) Tj ET
+BT /F1 7.5 Tf 0 g 54 549.89 Td (Paper cups \(pack of 100\) - 1 pack) Tj ET
+BT /F1 7.5 Tf 0 g 203.28 549.89 Td (4823) Tj ET
+BT /F1 7.5 Tf 0 g 255.11 549.89 Td (5) Tj ET
+BT /F1 7.5 Tf 0 g 292.52 549.89 Td (84.75) Tj ET
+BT /F1 7.5 Tf 0 g 350.35 549.89 Td (423.75) Tj ET
+BT /F1 7.5 Tf 0 g 386.19 549.89 Td (18 %) Tj ET
+BT /F1 7.5 Tf 0 g 432.52 549.89 Td (38.14) Tj ET
+BT /F1 7.5 Tf 0 g 480.52 549.89 Td (38.14) Tj ET
+BT /F1 7.5 Tf 0 g 534.35 549.89 Td (500.03) Tj ET
+0.3 w 0.8 G 36 544.89 m 559.28 544.89 l S
+BT /F2 7.5 Tf 0 g 54 535.89 Td (Total) Tj ET
+BT /F2 7.5 Tf 0 g 344.09 535.89 Td (7,880.89) Tj ET
+BT /F2 7.5 Tf 0 g 428.35 535.89 Td (224.57) Tj ET
+BT /F2 7.5 Tf 0 g 476.35 535.89 Td (224.58) Tj ET
+BT /F2 7.5 Tf 0 g 528.09 535.89 Td (8,330.04) Tj ET
+BT /F2 8 Tf 0 g 36 518.89 Td (Amount in words: Rupees eight thousand three hundred and thirty and four paise) Tj ET
+BT /F2 8 Tf 0 g 36 507.89 Td (only) Tj ET
+BT /F1 8 Tf 0 g 36 496.89 Td (Paid: Rs. 8,330.04 by UPI at delivery, 3 Dec 2026, 7:41 am) Tj ET
+BT /F2 8 Tf 0 g 36 485.89 Td (Tax summary:) Tj ET
+BT /F1 8 Tf 0 g 36 474.89 Td (GST 5 % on Rs. 7,457.14: Rs. 372.87) Tj ET
+BT /F1 8 Tf 0 g 36 463.89 Td (GST 18 % on Rs. 423.75: Rs. 76.28) Tj ET
+BT /F1 8 Tf 0.35 g 36 452.89 Td (Prices on RationMart include GST. Supply within the state: CGST and SGST.) Tj ET
+BT /F1 8 Tf 0 g 369.28 518.89 Td (Taxable value) Tj ET
+BT /F1 8 Tf 0 g 513.92 518.89 Td (Rs. 7,880.89) Tj ET
+BT /F1 8 Tf 0 g 369.28 506.89 Td (CGST) Tj ET
+BT /F1 8 Tf 0 g 520.59 506.89 Td (Rs. 224.57) Tj ET
+BT /F1 8 Tf 0 g 369.28 494.89 Td (SGST) Tj ET
+BT /F1 8 Tf 0 g 520.59 494.89 Td (Rs. 224.58) Tj ET
+BT /F1 8 Tf 0 g 369.28 482.89 Td (Delivery) Tj ET
+BT /F1 8 Tf 0 g 529.49 482.89 Td (Rs. 0.00) Tj ET
+0.9 g 365.28 463.89 194 16 re f 0 g
+BT /F2 9 Tf 0 g 369.28 468.89 Td (Invoice total) Tj ET
+BT /F2 9 Tf 0 g 507.75 468.89 Td (Rs. 8,330.04) Tj ET
+BT /F2 8.5 Tf 0 g 325.45 425.89 Td (For Sample Wholesale Traders \(a sample, not a real shop\)) Tj ET
+BT /F1 8 Tf 0.35 g 486.36 395.89 Td (Authorised signatory) Tj ET
+0.3 w 0.7 G 36 50 m 559.28 50 l S
+BT /F1 7 Tf 0.35 g 36 36 Td (Made on RationMart from order #SAMPLE - page 1 of 1) Tj ET
+endstream
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000212 00000 n 
+0000000314 00000 n 
+0000000464 00000 n 
+0000000606 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R /Info 5 0 R >>
+startxref
+7477
+%%EOF

@@ -32,6 +32,8 @@ export default function AccountLayout() {
         <Stack.Screen name="delete" />
         {/* m-account build: notification choices, product requests, addresses by kind, your data. */}
         <Stack.Screen name="notifications" />
+        {/* messages build (0186): Account > Messages. */}
+        <Stack.Screen name="messages" />
         <Stack.Screen name="requests" />
         <Stack.Screen name="addresses" />
         <Stack.Screen name="data" />

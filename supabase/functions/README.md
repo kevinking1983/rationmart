@@ -48,7 +48,7 @@ signature or key; the service-key check (`_shared/serviceKey.ts`) never matches 
 "undefined".
 
 The database calls the functions itself through pg_net. Every start stores the functions address and the service
-key in Vault (`public.set_notify_config`), so nothing is set by hand. pg_cron runs 25 timed jobs (named `ration-...`,
+key in Vault (`public.set_notify_config`), so nothing is set by hand. pg_cron runs 26 timed jobs (named `ration-...`,
 listed in `docs/RUNBOOK.md`), among them `ration-payments-worker` every 5 minutes. A refund that fails six times is
 marked `failed`, raises a `refund_failed` Console alert and is listed on Console > Support > Failed refunds, where an
 admin tries it again or records it as paid by bank or UPI transfer.

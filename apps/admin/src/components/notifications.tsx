@@ -22,6 +22,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
+// messages build (0186): Messages in Account (didn't reach the phone).
+import { MessagesNotReachedTab } from "@/components/account-messages";
 import { useAiFeature } from "@/components/ai";
 import { useDialog } from "@/components/dialog";
 import { EmptyState, NotForRole, PageHead, StatGrid, Tabs, Tag, Toolbar } from "@/components/page-head";
@@ -39,7 +41,7 @@ import { AiBadge, Button, Card, Checkbox, Field, Select, Spinner, Stat, Table, f
 const api = createNotifierAdminApi(supabase);
 const viewKey = ["notifier"] as const;
 
-type Tab = "overview" | "knows" | "serving" | "learnt" | "outside" | "add" | "phrases" | "rules" | "messages";
+export type Tab = "overview" | "knows" | "serving" | "learnt" | "outside" | "add" | "phrases" | "rules" | "messages" | "not_reached";
 const TABS: { value: Tab; label: string }[] = [
   { value: "overview", label: "Overview" },
   { value: "knows", label: "What it knows" },
@@ -50,15 +52,17 @@ const TABS: { value: Tab; label: string }[] = [
   { value: "phrases", label: "Phrase library" },
   { value: "rules", label: "Rules" },
   { value: "messages", label: "Admin messages" },
+  // messages build (0186, point 150): every message kept in Account > Messages, and what didn't reach the phone.
+  { value: "not_reached", label: "Messages in Account" },
 ];
+export const NOTIFICATION_TABS: readonly Tab[] = TABS.map((t) => t.value);
 
 const pct = (n: number, of: number) => (of > 0 ? `${Math.round((n / of) * 1000) / 10} %` : "–");
 const SOURCE_LABEL: Record<NotifierPhrase["source"], string> = { owner: "Owner (approved 2 Dec)", seed: "Written with the build", admin: "", ai: "accepted AI suggestion" };
 
-export function NotificationsPage() {
+export function NotificationsPage({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
   const adminUser = isAdmin(useAuth((s) => s.profile));
   const q = useQuery({ queryKey: viewKey, queryFn: api.view, enabled: adminUser });
-  const [tab, setTab] = useState<Tab>("overview");
   if (!adminUser) return <NotForRole crumbs={["Admin"]} title="Notifications" />;
   const v = q.data;
   return (
@@ -71,7 +75,7 @@ export function NotificationsPage() {
       <Tabs label="Notifications" value={tab} onChange={setTab} tabs={TABS} />
       {!v ? (q.error ? <p className="text-sm text-danger-ink">{describeNotifierError(q.error)}</p> : <Spinner />) : (
         <>
-          {!v.settings.is_on && tab !== "rules" ? (
+          {!v.settings.is_on && tab !== "rules" && tab !== "not_reached" ? (
             <Card tone="cream">
               <p className="text-sm">The reminders are not being sent yet. The estimate keeps learning meanwhile. Switch them on in{" "}
                 <button type="button" className="cursor-pointer font-bold text-primary-ink underline" onClick={() => setTab("rules")}>Rules</button>.</p>
@@ -86,6 +90,7 @@ export function NotificationsPage() {
           {tab === "phrases" ? <Phrases v={v} /> : null}
           {tab === "rules" ? <Rules key={v.settings.updated_at} v={v} /> : null}
           {tab === "messages" ? <Messages v={v} /> : null}
+          {tab === "not_reached" ? <MessagesNotReachedTab /> : null}
         </>
       )}
     </div>

@@ -26,4 +26,6 @@ export const PRIVATE_PATHS = [
   "/for-you",
   // morning build (0144): the delivery app's photo at the door (a one-time upload link).
   "/door-photo",
+  // sources build (0190): a poster's or leaflet's labelled link (it only keeps the label and opens Home).
+  "/from",
 ];

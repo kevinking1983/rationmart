@@ -67,6 +67,10 @@ The new Inventory › B2B prices page and the Settings card Automatic B2B prices
 ## 5 Dec 2026, standing orders seen ahead (as built, standing build)
 Ops › Standing orders, the partner's Standing orders, Settings › Standing orders (on or off), the estimate words on
 the business's standing order screens and Pay now for a billed prepaid standing order: `standing-5dec.md`.
+<!-- closeday build (0187) -->
+## 6 Dec 2026, Close the day and Goods arrived without batch and expiry (build closeday, 0187)
+The store's Close the day card on the morning page (and its page for store staff), yesterday's for every store, the
+quiet alert on the Dashboard, Settings › Close the day, and the two boxes gone from Goods arrived: `closeday-6dec.md`.
 <!-- veg build (0180) -->
 ## 5 Dec 2026, Vegetarian home (build veg, 0180)
 "My home is vegetarian" in What RationMart remembers (app, website), how Home, categories and the rest follow it, and
@@ -83,3 +87,26 @@ filtered: `needs-5dec.md`.
 ## 5 Dec 2026, 2-day sheets and the rider scorecard (as built, opsreports build, 0179)
 Ops › 2-day plan's three print buttons and the new print page (pick list, bag labels, load sheets), Reports › Rider
 scorecard (per rider and the online log) and the Settings card "2-day bags and the rider report": `opsreports-5dec.md`.
+<!-- messages build (0186) -->
+## 6 Dec 2026, Account > Messages (as built, messages build, 0186)
+Account › Messages in the app and on the website (and their Account rows), Console › Notifications' tab Messages in
+Account (didn't reach the phone), the Settings card Messages in Account and its Needs you today line: `messages-6dec.md`.
+<!-- leftovers build (0185) -->
+## 6 Dec 2026, unfinished parts of approved points (leftovers build, 0185)
+Floor and lift on "Who is this for?" and the location page, the pool's heavy orders, the CSV's standing and delivery
+time columns, Repeat it, the Business messages switch, See a sample (the PDF), the referral text and the late
+catalogue refresh as a Dashboard alert: `leftovers-6dec.md`.
+<!-- sources build (0190) -->
+## 6 Dec 2026, where customers came from and one welcome offer per home (as built, sources build, 0190)
+Reports › Where customers came from (labelled links with QR codes, new customers by source and week, coupons, the
+answers), the one-tap "How did you hear about us?" on the first order's page (app, website), Settings › One welcome
+offer per home (Off) and Coupons' refusals: `sources-6dec.md`.
+
+## 6 Dec 2026, search measured (search build, 0191)
+Reports › Search quality (new page), the AI's words for searches that find nothing on Words, plan and freshness
+(marked AI, Accept / Edit / Reject) and its card in Settings › Reports: `search-6dec.md`. Not drawn on any board yet.
+<!-- forecast build (0188) -->
+## 6 Dec 2026, the forecast's month start and festivals, booked mornings (as built, forecast build, 0188)
+Reports › Forecast (the boosts per item, the month-start and festival lifts), Buying › What to buy (the Booked
+column, "N short", Only what falls short), the falling-short line in Needs you today and the Settings card
+Forecast: month start and festivals: `forecast-6dec.md`.

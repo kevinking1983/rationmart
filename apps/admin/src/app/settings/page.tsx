@@ -11,6 +11,8 @@ import { CatalogSettingsCard } from "@/components/browse";
 import { CloudServerSettingsCard } from "@/components/cloud-server";
 // cash build (0171): the rider cash limit, the store alert amount and the two handover times.
 import { CashRulesCard } from "@/components/cash";
+// closeday build (0187, point 146): the time a store not closed for the day raises the quiet alert.
+import { CloseDaySettingsCard } from "@/components/close-day";
 // opsreports build (0179).
 import { OpsReportRulesCard } from "@/components/rider-report";
 // discover build (0118): the home rows (on or off, minimums, combo names).
@@ -41,6 +43,8 @@ import { ShelfLifeSettingsCard } from "@/components/shelf-life";
 import { StoreOpsSettingsCard } from "@/components/store-ops";
 // freshness build (0130): what counts as short-life (the expiry typed when packing), and near expiry.
 import { FreshnessSettingsCard } from "@/components/freshness";
+// forecast build (0188, point 147).
+import { ForecastSettingsCard } from "@/components/forecast-settings";
 import { LinkButton, NotForRole, PageHead } from "@/components/page-head";
 // reports build (0142): the morning page's levels and the store scorecard's targets.
 import { MorningLevelsCard, ScorecardTargetsCard } from "@/components/report-levels";
@@ -48,10 +52,15 @@ import { MorningLevelsCard, ScorecardTargetsCard } from "@/components/report-lev
 import { SpeedTargetsCard } from "@/components/speed";
 // signals build (0181): how much data a real figure needs before it shows beside its estimate.
 import { RealFiguresSettingsCard } from "@/components/real-figures";
+// search build (0191): how often the AI suggests words for searches that find nothing.
+import { SearchWordSettingsCard } from "@/components/search-words";
 import { Card, Spinner } from "@/components/ui";
 // veg build (0180): Vegetarian home.
 import { VegHomeSettingsCard } from "@/components/veg-home";
+// messages build (0186): how many days messages stay in Account > Messages.
+import { MessagesKeepCard } from "@/components/account-messages";
 import { WalletSwitchCard } from "@/components/wallet-switch";
+import { WelcomeHomeSettingsCard } from "@/components/welcome-home";
 import { ExtensionSettingsCards, useExtension } from "@/extension";
 import { notThereYet, serverStatus, serverStatusKey } from "@/lib/cloud-server";
 import { describeError, ownerSettings, qk, tools } from "@/lib/api";
@@ -174,6 +183,8 @@ export default function SettingsPage() {
         { id: "standing-orders", title: "Standing orders", el: <StandingSwitchCard /> },
         // opsreports build (0179): the 2-day bag labels' bag size and the rider scorecard's "reached the store" distance.
         { id: "ops-report-rules", title: "2-day bags and the rider report", el: <OpsReportRulesCard /> },
+        // closeday build (0187, point 146): Close the day's alert time.
+        { id: "close-the-day", title: "Close the day", el: <CloseDaySettingsCard /> },
       ],
     },
     {
@@ -200,6 +211,8 @@ export default function SettingsPage() {
         { id: "short-life", title: "Short-life items and expiry", el: <FreshnessSettingsCard /> },
         { id: "cold-chain", title: "Cold chain", el: <StoreOpsSettingsCard /> },
         { id: "low-stock-levels", title: "Low-stock levels", el: <StockLevelSettingsCard /> },
+        // forecast build (0188, point 147): the forecast's month start and festivals.
+        { id: "forecast-calendar", title: "Forecast: month start and festivals", el: <ForecastSettingsCard /> },
         // Banned goods (0110, the "banned" build). The card has its own anchor.
         { id: "", anchor: "banned-goods", title: "Banned goods", el: <BannedGoodsSettingsCard /> },
       ],
@@ -235,13 +248,17 @@ export default function SettingsPage() {
         { id: "app-download", title: "App download on the website", el: <AppDownloadSettingsCard /> },
         { id: "login-codes", title: "Login codes", el: <LoginCodesCard /> },
         { id: "sms-messages", title: "SMS messages", el: <SmsMessagesCard /> },
+        // messages build (0186, point 150): Account > Messages kept N days.
+        { id: "messages-in-account", title: "Messages in Account", el: <MessagesKeepCard /> },
+        // sources build (0190): one welcome offer per home (review point 152), kept Off.
+        { id: "welcome-per-home", title: "One welcome offer per home", el: <WelcomeHomeSettingsCard /> },
       ],
     },
     // reports build (0142): what turns the morning page red and the scorecard's colours.
     {
       id: "reports",
       title: "Reports",
-      hint: "When a morning number turns red, the store scorecard's targets, the speed targets and signals, and when real figures show.",
+      hint: "When a morning number turns red, the store scorecard's targets, the speed targets and signals, when real figures show, and the AI's words for searches.",
       cards: [
         { id: "morning-levels", title: "Morning page levels", el: <MorningLevelsCard /> },
         { id: "scorecard-targets", title: "Store scorecard targets", el: <ScorecardTargetsCard /> },
@@ -249,6 +266,8 @@ export default function SettingsPage() {
         { id: "speed-targets", title: "Speed targets", el: <SpeedTargetsCard /> },
         // signals build (0181, point 215).
         { id: "real-figures", title: "Real figures", el: <RealFiguresSettingsCard /> },
+        // search build (0191, point 148): the AI's words for searches that find nothing (how often, which searches).
+        { id: "search-words", title: "AI words for searches that find nothing", el: <SearchWordSettingsCard /> },
       ],
     },
   ];

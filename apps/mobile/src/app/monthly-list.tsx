@@ -62,7 +62,8 @@ export default function FirstListScreen() {
   const makeList = () => {
     const problem = answersProblem(answers);
     if (problem) return setMessage(problem);
-    make(answers);
+    // leftovers build: a visitor's answers are also kept on the phone through the login (stores/firstList.ts).
+    make(answers, !signedIn);
     if (signedIn) router.replace("/account/plan");
     else askLogin({ next: "/account/plan", reason: W.loginReason });
   };

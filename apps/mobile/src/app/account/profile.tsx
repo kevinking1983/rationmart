@@ -32,7 +32,8 @@ function ProfileForm({ profile }: { profile: Profile | null }) {
   const [referral, setReferral] = useState("");
   const [applying, setApplying] = useState(false);
   const [referralMsg, setReferralMsg] = useState<{ text: string; ok: boolean } | null>(null);
-  // money build (0161): the reward is a setting (Console > Settings > Wallet).
+  // money build (0161): the reward is a setting (Console > Settings > Wallet). leftovers build: the words say it is
+  // wallet money for both once the first order is delivered (point 16), never a discount.
   const rewardPaise = useReferralReward();
 
   const applyReferral = async () => {

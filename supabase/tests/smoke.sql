@@ -494,7 +494,7 @@ begin
     exception when others then
       if sqlerrm not like 'BUSINESS_PROFILE_REQUIRED%' then raise; end if;
     end;
-    insert into public.business_profiles (user_id, business_name, gstin) values (v_user, 'Smoke Cafe', '29ABCDE1234F1ZW');
+    insert into public.business_profiles (user_id, business_name, gstin, business_type) values (v_user, 'Smoke Cafe', '29ABCDE1234F1ZW', 'tea_cafe');  -- a type too: the B2B gate needs one (0185)
     -- 3 x 16000 + 2 x 2700 = 53400, delivery 3000 => 56400
     v_res := public.b2b_place_order(v_user, v_shop, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 3), jsonb_build_object('product_id', v_milk, 'quantity', 2)), 'cod', null, 56400);
     v_o := (v_res->>'order_id')::uuid;

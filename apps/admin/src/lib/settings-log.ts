@@ -57,6 +57,8 @@ export const SETTING_LABEL: Record<string, string> = {
   // console build (r4): the support limits card too.
   support: "Support rules (refund and goodwill limits, reply times, missing-item refunds)",
   stock_levels: "Low-stock levels",
+  // forecast build (0188).
+  forecast: "Forecast: month start and festivals",
   cold_chain: "Cold chain",
   busy_rule: "When riders are busy",
   delivery_rules: "Delivery rules",
@@ -85,13 +87,15 @@ export const SETTING_LABEL: Record<string, string> = {
   morning_items: "Items on the morning list",
   // b2border build (0151).
   b2b_orders: "Business orders (standing orders' times)",
+  // messages build (0186): how many days messages stay in Account > Messages.
+  account_messages: "Messages in Account (days kept)",
   // standing build (0173): standing orders on or off.
   standing_orders: "Standing orders (on or off)",
   // b2bhome build (0154).
   b2b_home: "Business Home (bulk packs, popular, festival words)",
   b2b_profiles: "Business Home: starting profiles per type of business",
   // b2bprice build (0174).
-  b2b_auto_prices: "Automatic B2B prices (On / Off, how often, the move held)",
+  b2b_auto_prices: "Automatic B2B prices (On / Off, how often, at what time, the move held)",
   b2b_price_groups: "Automatic B2B prices: the formula per group",
   sms_sender: "SMS sender ID",
   // opensoon build (0116).
@@ -123,7 +127,9 @@ export const SETTING_LABEL: Record<string, string> = {
   speed_settings: "Speed (report pages, catalogue purge alert, signal lines)",
   what_if_assumptions: "What-if assumptions",
   // cash build (0171).
-  cash_rules: "Cash (rider cash limit, store alert amount, handover times)",
+  cash_rules: "Cash (rider cash limit, store alert amount, rider handover time)",
+  // closeday build (0187, point 146).
+  close_day: "Close the day (the alert time)",
   // veg build (0180).
   veg_home: "Vegetarian home (shelves without food)",
   // signals build (0181): the real figures' settings and the bag purchases.
@@ -131,6 +137,11 @@ export const SETTING_LABEL: Record<string, string> = {
   bag_purchases: "Bag purchases",
   // opsreports build (0179).
   ops_report_rules: "2-day bags and the rider report (bag size, reached the store)",
+  // sources build (0190).
+  welcome_rules: "One welcome offer per home (the switch, the same spot within)",
+  // search build (0191): customer words added, changed or removed (by hand, or an AI suggestion accepted), and the AI's settings.
+  customer_words: "Customer words",
+  search_word_ai: "AI words for searches that find nothing",
 };
 
 export const settingLabel = (key: string) => SETTING_LABEL[key] ?? key.replace(/_/g, " ");
@@ -197,7 +208,11 @@ const FIELD_LABEL: Record<string, string> = {
   rider_cash_limit: "Rider cash limit",
   store_alert_amount: "Alert when a store's uncollected cash passes",
   rider_handover_hours: "Rider hands cash to a store within (hours)",
+  // Gone since the money build (0189); kept for the changes logged before.
   store_handover_hours: "Store hands rider cash to the admin within (hours)",
+  // money build (0189): automatic B2B prices, the hour the readings count from.
+  every_hours: "Read the sources every (hours)",
+  at_hour: "Read the sources from (hour of the day, India time)",
   // veg build (0180).
   no_food_slugs: "Shelves without food",
   // signals build (0181).
@@ -215,6 +230,9 @@ const FIELD_LABEL: Record<string, string> = {
   // opsreports build (0179).
   bag_kg: "A 2-day bag holds (kg)",
   store_reach_m: "Reached the store within (m)",
+  // sources build (0190).
+  per_home_on: "One welcome offer per home",
+  home_metres: "The same home: within (m)",
 };
 
 /** Columns kept in paise: shown in rupees. */

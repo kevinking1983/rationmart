@@ -1,4 +1,4 @@
-import { createDiscoverApi, createFamilyCartApi } from "@ration/api";
+import { createDiscoverApi, createFamilyCartApi, createMessagesApi } from "@ration/api";
 
 import { supabase } from "@/lib/supabase";
 
@@ -8,6 +8,8 @@ import { supabase } from "@/lib/supabase";
  */
 export const myAccountApi = createDiscoverApi(supabase);
 export const familyCartApi = createFamilyCartApi(supabase);
+/** messages build (0186): Account > Messages (read from the server each time; nothing kept on the phone). */
+export const messagesApi = createMessagesApi(supabase);
 
 export const accountKeys = {
   summary: (userId: string) => ["account-summary", userId] as const,
@@ -16,4 +18,6 @@ export const accountKeys = {
   notifications: (userId: string) => ["notification-prefs", userId] as const,
   requests: (userId: string) => ["product-requests", userId] as const,
   familyCart: (userId: string) => ["family-cart", userId] as const,
+  messages: (userId: string) => ["account-messages", userId] as const,
+  messagesUnread: (userId: string) => ["account-messages-unread", userId] as const,
 };

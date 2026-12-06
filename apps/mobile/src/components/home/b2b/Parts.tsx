@@ -1,6 +1,6 @@
 import {
   INVOICE_BANNER,
-  INVOICE_SAMPLE_PARTS,
+  SAMPLE_INVOICE_PATH,
   STANDING_NONE,
   businessKitchenGroups,
   oneTapTotal,
@@ -16,12 +16,14 @@ import {
 } from "@ration/api";
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { ProductCard } from "@/components/catalog/ProductCard";
+import { SITE_URL } from "@/components/forOthers/api";
 import { ProductImage } from "@/components/catalog/ProductImage";
-import { Button, Rail, SectionHead, Sheet } from "@/components/ui";
+import { Button, Rail, SectionHead } from "@/components/ui";
 import { b2bOrdersApi, dateWords } from "@/lib/api/b2b";
 import { openWithLogin } from "@/lib/login";
 import { makeStyles } from "@/lib/theme";
@@ -64,9 +66,6 @@ const useStyles = makeStyles((c, t) =>
     titleDeep: { color: c.onPrimary },
     body: { fontSize: t.fs(12), lineHeight: t.fs(17), color: c.muted },
     foot: { flexDirection: "row", marginTop: 10 },
-    part: { paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.line, gap: 2 },
-    partLabel: { fontSize: t.fs(13), fontWeight: "800", color: c.ink },
-    partValue: { fontSize: t.fs(13), lineHeight: t.fs(18), color: c.muted },
   }),
 );
 
@@ -218,7 +217,7 @@ export function BusinessKitchen({ place, oneTap, categories }: { place: HomePlac
             title={word("common.addToCart")}
             size="sm"
             loading={adder.busy}
-            onPress={() => void adder.run(() => addProducts(tap.map((p) => ({ ...p, quantity: Math.max(1, p.quantity ?? 1) }))))}
+            onPress={() => void adder.run(() => addProducts(tap.map((p) => ({ ...p, quantity: Math.max(1, p.quantity ?? 1) })), adder.source))}
             accessibilityHint={word("home.addsToYourCart2", { value: oneTap.title ?? word("home.theseItems") })}
           />
         </View>
@@ -231,23 +230,16 @@ export function BusinessKitchen({ place, oneTap, categories }: { place: HomePlac
 /** 10. "A tax invoice with every order." See a sample shows what each invoice holds. */
 export function InvoiceBanner() {
   const s = useStyles();
-  const [open, setOpen] = useState(false);
+  // leftovers build: a real sample PDF (the website's file), not a list of the invoice's parts.
+  const open = () => void WebBrowser.openBrowserAsync(`${SITE_URL}${SAMPLE_INVOICE_PATH}`).catch(() => undefined);
   return (
     <View style={[s.banner, s.cream]}>
       <Text style={s.eyebrow}>{INVOICE_BANNER.eyebrow}</Text>
       <Text style={s.title}>{INVOICE_BANNER.title}</Text>
       <Text style={s.body}>{INVOICE_BANNER.line}</Text>
       <View style={s.foot}>
-        <Button title={word("home.seeASample")} variant="secondary" size="sm" onPress={() => setOpen(true)} />
+        <Button title={word("home.seeASample")} variant="secondary" size="sm" onPress={open} />
       </View>
-      <Sheet visible={open} onClose={() => setOpen(false)} title={word("home.whatATaxInvoice")} subtitle={word("home.thePdfOnEach")}>
-        {INVOICE_SAMPLE_PARTS.map((p) => (
-          <View key={p.label} style={s.part} accessible accessibilityLabel={`${p.label}. ${p.value}`}>
-            <Text style={s.partLabel}>{p.label}</Text>
-            <Text style={s.partValue}>{p.value}</Text>
-          </View>
-        ))}
-      </Sheet>
     </View>
   );
 }

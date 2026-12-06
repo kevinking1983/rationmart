@@ -122,7 +122,7 @@ export function CloseDish({ storeId, cartIds }: { storeId: string; cartIds: stri
       for (const n of need) {
         const p = products.find((x) => x.id === n.product_id);
         if (!p || p.available <= 0) continue;
-        for (let i = 0; i < Math.max(1, n.quantity); i++) add(p, storeId);
+        for (let i = 0; i < Math.max(1, n.quantity); i++) add(p, storeId, { from: "dish", dish: d!.name }); // search build (0191)
       }
     },
   });

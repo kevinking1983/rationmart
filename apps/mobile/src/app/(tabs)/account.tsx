@@ -17,7 +17,7 @@ import { accountApi } from "@/lib/api/account";
 import { useAiFeature } from "@/lib/api/ai";
 import { useCompany } from "@/lib/api/company";
 import { useMyDues } from "@/lib/api/door";
-import { accountKeys, familyCartApi, myAccountApi } from "@/lib/api/myAccount";
+import { accountKeys, familyCartApi, messagesApi, myAccountApi } from "@/lib/api/myAccount";
 import { useSections } from "@/lib/api/sections";
 import { b2bOrdersApi, businessDetailsComplete, businessTypeLabel, useBusinessProfile, type BusinessProfile } from "@/lib/api/b2b";
 import { useReferralReward, useWalletOn } from "@/lib/api/wallet";
@@ -82,6 +82,8 @@ export default function AccountScreen() {
   const prefs = useQuery({ queryKey: accountKeys.notifications(userId), queryFn: myAccountApi.notifications.get, enabled: on });
   const family = useQuery({ queryKey: accountKeys.familyCart(userId), queryFn: familyCartApi.get, enabled: on });
   const requests = useQuery({ queryKey: accountKeys.requests(userId), queryFn: myAccountApi.myRequests, enabled: on });
+  // messages build (0186): how many messages are not opened yet (the count on Messages).
+  const unreadMessages = useQuery({ queryKey: accountKeys.messagesUnread(userId), queryFn: messagesApi.unread, enabled: on });
   const deletion = useQuery({ queryKey: ["account-deletion", userId], queryFn: accountApi.mine, enabled: on });
   const dues = useMyDues();
   const b2b = useSections().data?.find((x) => x.channel === "b2b");
@@ -111,7 +113,7 @@ export default function AccountScreen() {
   const code = profile?.referral_code ?? "";
   // money build (0161): the reward is a setting (Console > Settings > Wallet).
   const rewardPaise = useReferralReward();
-  const reward = rewardPaise ? formatInr(rewardPaise) : "a reward";
+  const reward = rewardPaise ? formatInr(rewardPaise) : word("account.aReward");
   const soonOn = useLocation((st) => !!st.openingSoon?.on);
   const soonCity = useLocation((st) => st.openingSoon?.city ?? "Hyderabad");
   const shareCode = () =>
@@ -278,11 +280,19 @@ export default function AccountScreen() {
             <SettingRow icon="receipt-outline" title={word("account.dues")} subtitle={word("account.nothingDueNow")} onPress={() => router.push("/account/dues")} />
           ) : null}
           {!easyMode && walletOn && code ? (
-            <SettingRow icon="gift-outline" title={word("account.referFriends")} subtitle={word("account.codeTheyGetOff", { code, reward, reward2: reward })} onPress={shareCode} accessibilityHint={word("account.opensTheShareMenu")} />
+            <SettingRow icon="gift-outline" title={word("account.referFriends")} subtitle={word("account.codeTheyGetOff", { code, reward })} onPress={shareCode} accessibilityHint={word("account.opensTheShareMenu")} />
           ) : null}
         </Group>
 
         <Group label={word("common.settings")}>
+          {/* messages build (0186, point 150): every message we send, kept here. */}
+          <SettingRow
+            icon="mail-outline"
+            title={word("smart.messages")}
+            subtitle={word("account.messagesWeSentYou")}
+            value={unreadMessages.data ? word("account.messagesNew", { count: unreadMessages.data }) : null}
+            onPress={() => router.push("/account/messages")}
+          />
           {easyRow}
           <SettingRow
             title={word("account.notifications")}

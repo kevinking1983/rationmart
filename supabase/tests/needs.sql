@@ -81,8 +81,8 @@ begin
   -- A B2B price held by the 30 % check (on this store's shelf, for the test).
   insert into public.b2b_price_holds (store_id, product_id, commodity, source, source_date, source_price, basis, price_before, proposed_price, move_pct, reason, created_at)
   values (v_store, v_p, 'rice', 'dca', current_date, 9000, 'kg', 10000, 14000, 40, 'move', now() - interval '5 hours');
-  -- A handover the rider has not confirmed in 20 hours, so big the store is above its alert amount (₹30,000).
-  insert into public.cash_handovers (store_id, rider_id, amount, received_by, created_at) values (v_store, v_rider, 3000000, v_staff, now() - interval '20 hours');
+  -- A handover the rider has not confirmed in 30 hours (the handover time is 24 since 0189), so big the store is above its alert amount (₹30,000).
+  insert into public.cash_handovers (store_id, rider_id, amount, received_by, created_at) values (v_store, v_rider, 3000000, v_staff, now() - interval '30 hours');
   perform public.run_cash_checks();
 
   -- ---- Orders and delivery

@@ -6,8 +6,8 @@ export type NeedGroup = "money" | "orders" | "stock" | "customers" | "stores" | 
 export type NeedKey =
   | "refunds_failed" | "dues_open" | "b2b_prices_held" | "cash_unconfirmed" | "cash_over"
   | "approvals" | "failed_deliveries" | "b2b_late"
-  | "low_stock" | "purchase_orders" | "transfers_on_the_way" | "transfer_gaps" | "packing_mismatch"
-  | "tickets_overdue"
+  | "low_stock" | "falling_short" | "purchase_orders" | "transfers_on_the_way" | "transfer_gaps" | "packing_mismatch"
+  | "tickets_overdue" | "messages_not_reached"
   | "paused_stores"
   | "pricing_to_review" | "deletions_stuck" | "purges_stuck";
 
@@ -21,6 +21,8 @@ export interface NeedLine {
   amount?: number | null;
   /** The list already filtered to these items. */
   href: string;
+  /** forecast build (0188, point 144): "falling short" names the item, the store and the shortfall (the five largest). */
+  items?: { name: string; unit_label: string | null; store_code: string; short_by: number }[] | null;
 }
 
 export interface NeedsYouToday {
@@ -50,11 +52,15 @@ export const NEED_WORDS: Record<NeedKey, { one: string; many: string; list: stri
   failed_deliveries: { one: "failed delivery waiting for approval", many: "failed deliveries waiting for approval", list: "Approvals" },
   b2b_late: { one: "B2B order the shop has not confirmed, due within 30 minutes or late", many: "B2B orders the shop has not confirmed, due within 30 minutes or late", list: "Orders" },
   low_stock: { one: "item at or below its stock level", many: "items at or below their stock level", list: "Low-stock levels" },
+  // forecast build (0188, point 144): booked mornings plus the forecast pass stock and what is on order before the supplier can deliver.
+  falling_short: { one: "item falling short before the supplier can deliver", many: "items falling short before the supplier can deliver", list: "What to buy" },
   purchase_orders: { one: "supplier order due and not received", many: "supplier orders due and not received", list: "Purchase orders" },
   transfers_on_the_way: { one: "transfer not received yet", many: "transfers not received yet", list: "Transfers" },
   transfer_gaps: { one: "transfer line received short, to settle", many: "transfer lines received short, to settle", list: "Transfer gaps" },
   packing_mismatch: { one: "item found out of stock while packing, to recount", many: "items found out of stock while packing, to recount", list: "Stock checks" },
   tickets_overdue: { one: "support ticket past its first-reply time", many: "support tickets past their first-reply time", list: "Support inbox" },
+  // messages build (0186): the last 24 hours.
+  messages_not_reached: { one: "message that didn't reach the customer's phone (no push, no SMS)", many: "messages that didn't reach customers' phones (no push, no SMS)", list: "Messages in Account" },
   paused_stores: { one: "store paused for new 10-minute orders", many: "stores paused for new 10-minute orders", list: "Store log" },
   pricing_to_review: { one: "Pricing and margins value still to review", many: "Pricing and margins values still to review", list: "Pricing and margins" },
   deletions_stuck: { one: "account deletion past its date", many: "account deletions past their date", list: "Account deletions" },
@@ -67,6 +73,10 @@ export const needText = (l: Pick<NeedLine, "key" | "count">): string => {
   if (!w) return `${l.count} ${String(l.key).replace(/_/g, " ")}`;
   return `${l.count.toLocaleString("en-IN")} ${l.count === 1 ? w.one : w.many}`;
 };
+
+/** forecast build (0188): "Toned Milk at HYD01, 12 short" for each item a "falling short" line names. */
+export const shortItemsText = (l: Pick<NeedLine, "items">): string[] =>
+  (l.items ?? []).map((i) => `${i.name}${i.unit_label ? ` ${i.unit_label}` : ""} at ${i.store_code}, ${i.short_by.toLocaleString("en-IN")} short`);
 
 /** How long the oldest has waited: "40 min", "3 h", "2 days" ("just now" under a minute; null when unknown). */
 export const waitedText = (oldestAt: string | null | undefined, now: number = Date.now()): string | null => {

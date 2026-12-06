@@ -308,6 +308,10 @@ test("every start switches on the database's timetable: refunds, unpaid-order sw
   assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_b2b_prices_job\(\);/);
   // cash build (0171): the cash alerts, every 10 minutes.
   assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_cash_checks_job\(\);/);
+  // closeday build (0187): the quiet alert for a store not closed for the day, every 10 minutes.
+  assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_close_day_job\(\);/);
+  // search build (0191): the AI's customer-word suggestions, nightly once every N days (nothing while Off).
+  assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_search_words_job\(\);/);
 });
 
 // runner build (0164): the two-day plan, the morning jobs and the B2B jobs were scheduled only by their

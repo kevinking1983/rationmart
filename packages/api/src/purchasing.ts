@@ -114,6 +114,12 @@ export interface ReorderSuggestion {
   basis?: "forecast" | "average";
   /** The forecast's error (WAPE, a fraction) over the last 14 days, when sized from it. */
   forecast_wape?: number | null;
+  /** forecast build (0188, point 144): morning deliveries booked and paid for over the horizon, not made into orders yet (plain counting). */
+  booked?: number;
+  /** What is booked beyond the usual morning orders (already in the forecast or the average): added to the suggestion. */
+  booked_extra?: number;
+  /** Units short before a supplier order placed now can arrive (0: enough). */
+  short_by?: number;
 }
 
 export interface SupplierScorecard {

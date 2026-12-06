@@ -4,8 +4,9 @@
 --    changes nothing; once only; only the rider's own; an admin's check takes it off the list.
 -- 3. The store hands rider cash to the admin (never more than it holds) and an admin, not the same person,
 --    confirms what they took; per store: received, handed, still at the store.
--- 4. The alerts: a handover not done or not confirmed in time (rider to store, store to admin), a rider above the
---    limit, a store above its alert amount; each closes by itself once settled.
+-- 4. The alerts: a handover not done or not confirmed in time (rider to store), a rider above the limit, a store
+--    above its alert amount; each closes by itself once settled. No time limit from the store to the admin (money
+--    build, 0189): a handing waits on the list until an admin confirms it, with no alert.
 -- 5. Pausing a rider above the limit (never below it, never by itself): no new orders, orders with them carry on,
 --    the app says so; an admin unpauses. Everything here is rolled back. Runs after smoke.sql.
 \set ON_ERROR_STOP on
@@ -99,12 +100,12 @@ begin
   perform pg_temp.act(v_admin, 'authenticated');
   v := public.admin_cash_rules();
   if (v->>'rider_cash_limit')::bigint <> 500000 or (v->>'store_alert_amount')::bigint <> 2500000
-     or (v->>'rider_handover_hours')::int <> 12 or (v->>'store_handover_hours')::int <> 48 then
+     or (v->>'rider_handover_hours')::int <> 24 or v ? 'store_handover_hours' then  -- money build (0189): 24 hours, no store time
     raise exception 'settings: the starting values: %', v;
   end if;
   perform pg_temp.refused($q$select public.admin_set_cash_rules('{"rider_cash_limit": 5}')$q$, 'BAD_RULES');
   perform pg_temp.refused($q$select public.admin_set_cash_rules('{"rider_handover_hours": 0}')$q$, 'BAD_RULES');
-  perform pg_temp.refused($q$select public.admin_set_cash_rules('{"store_handover_hours": "x"}')$q$, 'BAD_RULES');
+  perform pg_temp.refused($q$select public.admin_set_cash_rules('{"rider_handover_hours": "x"}')$q$, 'BAD_RULES');
   v := public.admin_set_cash_rules('{"store_alert_amount": 100000}');
   if (v->>'store_alert_amount')::bigint <> 100000 or (v->>'rider_cash_limit')::bigint <> 500000 then
     raise exception 'settings: only the value sent changes: %', v;
@@ -113,6 +114,8 @@ begin
                    and (after->>'store_alert_amount')::bigint = 100000 and (before->>'store_alert_amount')::bigint = 2500000) then
     raise exception 'settings: the change is not in the settings log under the admin';
   end if;
+  -- The times below are worked out on a 12-hour rider handover time.
+  perform public.admin_set_cash_rules('{"rider_handover_hours": 12}');
   perform pg_temp.act(null, null);
 end $$;
 
@@ -268,19 +271,23 @@ begin
   -- Above the rider cash limit.
   a := pg_temp.alert('rider_limit', v_rider::text);
   if a.id is null or (a.details->>'held')::bigint <> 700000 or (a.details->>'limit')::bigint <> 500000 then raise exception 'alerts: rider_limit: %', to_jsonb(a); end if;
-  -- Store to admin, not done in time: ₹2,000 received 3 days ago minus ₹2,100 handed: nothing late.
-  if (pg_temp.alert('store_late', v_store::text)).id is not null and (pg_temp.alert('store_late', v_store::text)).closed_at is null then
-    raise exception 'alerts: store_late opened while the old cash was handed';
+  -- money build (0189): no time limit from the store to the admin: no "not handed in time" alert and no timer on the
+  -- admin's confirmation; the 3-day-old ₹100 waits on the list.
+  if exists (select 1 from public.console_alerts where kind = 'cash' and details->>'what' in ('store_late', 'admin_unconfirmed')) then
+    raise exception 'alerts: a store time limit opened an alert';
   end if;
-  -- Store to admin, not confirmed in time (the 3-day-old ₹100).
-  a := pg_temp.alert('admin_unconfirmed', (select id from cx where k = 's2')::text);
-  if a.id is null or a.closed_at is not null then raise exception 'alerts: admin_unconfirmed: %', to_jsonb(a); end if;
+  perform pg_temp.act(v_admin, 'authenticated');
+  if (select count(*) from jsonb_array_elements(public.cash_overview(v_store)->'to_admin') t
+       where (t->>'id')::uuid = (select id from cx where k = 's2') and t->>'match' = 'waiting' and not t ? 'late') <> 1 then
+    raise exception 'alerts: the handing waiting for the admin should stay on the list: %', public.cash_overview(v_store)->'to_admin';
+  end if;
+  perform pg_temp.act(null, null);
   -- Above the store's alert amount (₹1,000): ₹900 + ₹500 now = ₹1,400.
   a := pg_temp.alert('store_amount', v_store::text);
   if a.id is null or (a.details->>'at_store')::bigint <> 140000 then raise exception 'alerts: store_amount: %', to_jsonb(a); end if;
   -- Running again opens nothing twice.
   perform public.run_cash_checks();
-  if (select count(*) from public.console_alerts where kind = 'cash' and closed_at is null and details->>'key' in (v_rider::text, v_store::text, h3::text, (select id from cx where k = 's2')::text)) <> 5 then
+  if (select count(*) from public.console_alerts where kind = 'cash' and closed_at is null and details->>'key' in (v_rider::text, v_store::text, h3::text, (select id from cx where k = 's2')::text)) <> 4 then
     raise exception 'alerts: opened twice: %', (select jsonb_agg(details) from public.console_alerts where kind = 'cash' and closed_at is null);
   end if;
   -- The admins see them (Dashboard > Alerts); the store's staff do not.
@@ -304,18 +311,15 @@ begin
   perform public.run_cash_checks();
   if (pg_temp.alert('rider_late', v_rider::text)).close_reason is distinct from 'cash_settled' then raise exception 'alerts: rider_late did not close once handed over'; end if;
   if (pg_temp.alert('rider_unconfirmed', h3::text)).close_reason is distinct from 'cash_settled' then raise exception 'alerts: rider_unconfirmed did not close once confirmed'; end if;
-  if (pg_temp.alert('admin_unconfirmed', (select id from cx where k = 's2')::text)).close_reason is distinct from 'cash_settled' then raise exception 'alerts: admin_unconfirmed did not close once confirmed'; end if;
   -- Still ₹4,500 with the rider (below the limit) and ₹3,900 at the store (above ₹1,000).
   if (pg_temp.alert('rider_limit', v_rider::text)).closed_at is null then raise exception 'alerts: rider_limit stays below the limit'; end if;
   if (pg_temp.alert('store_amount', v_store::text)).closed_at is not null or ((pg_temp.alert('store_amount', v_store::text)).details->>'at_store')::bigint <> 390000 then
     raise exception 'alerts: store_amount not kept current: %', to_jsonb(pg_temp.alert('store_amount', v_store::text));
   end if;
-  -- Store to admin not done in time: the handover 3 days old (₹2,000) is now under the ₹2,100 handed; one more old
-  -- one makes the old cash more than was handed.
+  -- money build (0189): old cash at a store is never "late"; only the amount alerts.
   update public.cash_handovers set created_at = now() - interval '3 days' where id = (select id from cx where k = 'h2');
   perform public.run_cash_checks();
-  a := pg_temp.alert('store_late', v_store::text);
-  if a.id is null or a.closed_at is not null or (a.details->>'amount')::bigint <> 90000 then raise exception 'alerts: store_late: %', to_jsonb(a); end if;
+  if exists (select 1 from public.console_alerts where kind = 'cash' and details->>'what' = 'store_late') then raise exception 'alerts: store_late opened'; end if;
 end $$;
 
 -- ============================================================ 5. Pausing a rider

@@ -236,7 +236,7 @@ begin
 
   -- ============================================================ 3. B2B
   if not exists (select 1 from public.business_profiles where user_id = v_user) then
-    insert into public.business_profiles (user_id, business_name, gstin) values (v_user, 'Pricing Cafe', '29ABCDE1234F1ZW');
+    insert into public.business_profiles (user_id, business_name, gstin, business_type) values (v_user, 'Pricing Cafe', '29ABCDE1234F1ZW', 'tea_cafe');
   end if;
   update public.sections set is_enabled = true, invite_only = false where channel = 'b2b';
   -- Our own deliveries: minimum ₹1,500, delivery free.

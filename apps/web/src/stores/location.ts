@@ -189,6 +189,15 @@ export const useLocation = create<LocationState>()(
   ),
 );
 
+// leftovers build (point 22): the page's Business mark (set before the first paint by APPEARANCE_SCRIPT) follows the section.
+if (typeof document !== "undefined") {
+  useLocation.subscribe((s, before) => {
+    if (s.section === before.section) return;
+    if (s.section === "b2b") document.documentElement.setAttribute("data-section", "b2b");
+    else document.documentElement.removeAttribute("data-section");
+  });
+}
+
 /**
  * Call from a client effect after mount: flips `hydrated` once localStorage has been read,
  * without causing a server/client markup mismatch.

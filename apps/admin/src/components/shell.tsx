@@ -15,7 +15,6 @@ import { VIEW_AS_LABEL, homeFor, isAccountant, isAdmin, isPartner, isStaff, isSu
 
 import { ConsoleAlertRinger } from "./alert-ringer";
 import { BackupCopyBanner } from "./cloud-server";
-import { CatalogPurgeBanner } from "./speed";
 import { DialogProvider } from "./dialog";
 import { SosBanner } from "./door";
 import { GateCard, shownPhone, type LoginIconName } from "./login-frame";
@@ -106,6 +105,8 @@ const STAFF_NAV: NavGroup[] = [
       ["/orders/history", "All orders"],
       ["/ops/photo-orders", "Photo orders"],
       ["/ops/cash", "Cash and UPI"],
+      // closeday build (0187, point 146): store staff close their store's day (the store's morning page).
+      ["/morning", "Close the day"],
       ["/store-support", "Store support"],
       ["/assistant", "Assistant (AI)"],
       ["/ops/packing", "Packing"],
@@ -122,7 +123,7 @@ const STAFF_NAV: NavGroup[] = [
     ],
   },
 ];
-const STAFF_PATHS = /^\/($|orders(\/|$)|ops\/|store-support(\/|$)|assistant$|inventory\/throw-out$|stock\/transfers$)/;
+const STAFF_PATHS = /^\/($|orders(\/|$)|ops\/|store-support(\/|$)|assistant$|inventory\/throw-out$|stock\/transfers$|morning$)/;
 
 /** Admins also work the Support desk and decide the refunds that need a second person. */
 const ADMIN_NAV: NavGroup[] = [
@@ -151,7 +152,11 @@ const ADMIN_NAV: NavGroup[] = [
       // freshness build (0130).
       ["/reports/freshness", "Freshness and wastage"],
       ["/reports/unmet-demand", "Unmet customer demand"],
+      // search build (0191, point 148): searches finding nothing, adds by position, searches typed again.
+      ["/reports/search-quality", "Search quality"],
       ["/reports/usage", "Usage and returning customers"],
+      // sources build (0190): where each customer came from (review point 151).
+      ["/reports/sources", "Where customers came from"],
       ["/reports/payments", "Payments"],
       ["/reports/login-codes", "Login codes"],
       // speed build (0152): the seven speed targets, report pages, slow questions, catalogue purges.
@@ -593,8 +598,8 @@ function Gate({ children }: { children: React.ReactNode }) {
         {adminUser ? <SosBanner /> : null}
         {/* The owner's PC has not copied a backup for days (0115, cloud build). */}
         {adminUser ? <BackupCopyBanner /> : null}
-        {/* speed build (0152): changed catalogue pages Cloudflare has not forgotten after 5 minutes. */}
-        {adminUser ? <CatalogPurgeBanner /> : null}
+        {/* speed build (0152): changed catalogue pages Cloudflare has not forgotten: leftovers build (0185) made it one of
+            the Console's alerts (Dashboard > Alerts), no longer a banner here. */}
         {/* Cold-wait and road-map alerts (0095): a sound and a pop-up on every page while the Console is open. */}
         {adminUser || (area === "console" && profile?.role === "store_staff") ? <ConsoleAlertRinger /> : null}
         <main className="flex-1 p-4 md:p-6">{children}</main>

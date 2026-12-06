@@ -1,9 +1,10 @@
-import type { AiReportFeature } from "@ration/api";
+import type { AddSource, AiReportFeature } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { AiBadge, Button, Rail, Typography } from "@/components/ui";
+import { AddSourceProvider } from "@/lib/addSource";
 import { catalogApi } from "@/lib/api/catalog";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { word } from "@ration/shared/src/words";
@@ -32,7 +33,7 @@ export function AiChip() {
  * its own ADD counts as using the suggestion; "Not what I wanted" rejects it; tapping a search word
  * searches it normally (an edit). Nothing is added for the customer.
  */
-export function AiResults({ storeId, note, ids, searches, onSearch, onAdded, onReject, report, title = word("common.aiSearch") }: {
+export function AiResults({ storeId, note, ids, searches, onSearch, onAdded, onReject, report, title = word("common.aiSearch"), source }: {
   storeId: string;
   /** Report on this answer (0112): which AI feature answered, what was asked, the suggestion. */
   report?: { feature: AiReportFeature; asked: string | null; recommendationId: string | null };
@@ -44,6 +45,8 @@ export function AiResults({ storeId, note, ids, searches, onSearch, onAdded, onR
   onReject: () => void;
   /** The eyebrow ("AI SEARCH", "FIND BY PHOTO"). */
   title?: string;
+  /** search build (0191): where an add here came from, by the product's position (1 = first); none: the screen's own. */
+  source?: (position: number) => AddSource | null;
 }) {
   const s = useStyles();
   const { colors: c } = useTheme();
@@ -79,7 +82,7 @@ export function AiResults({ storeId, note, ids, searches, onSearch, onAdded, onR
       </View>
       {products.isLoading ? <ActivityIndicator color={c.primaryInk} /> : null}
       {!products.isLoading && !list.length ? <Typography variant="caption" tone="muted" style={{ paddingHorizontal: 14 }}>{word("common.nothingLikeThatAt")}</Typography> : null}
-      <Rail items={list} min={1} keyOf={(p) => p.id} renderItem={(p) => <ProductCard product={p} onAdd={onAdded} />} />
+      <Rail items={list} min={1} keyOf={(p) => p.id} renderItem={(p) => (source ? <AddSourceProvider source={source(list.indexOf(p) + 1)}><ProductCard product={p} onAdd={onAdded} /></AddSourceProvider> : <ProductCard product={p} onAdd={onAdded} />)} />
       <View style={s.actions}>
         <Button title={word("common.notWhatIWanted")} variant="ghost" size="sm" onPress={onReject} accessibilityHint={word("assistant.rejectTheAiS")} />
       </View>

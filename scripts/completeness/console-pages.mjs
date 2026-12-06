@@ -26,6 +26,8 @@ export const FILTERED = {
   "/pricing": ["realFigures"],
   // opsreports build (0179): Reports > Rider scorecard and its online log.
   "/reports/riders": ["riderScorecard", "onlineLog"],
+  // sources build (0190): Reports > Where customers came from (review point 151).
+  "/reports/sources": ["customerSources"],
   // rv-customer review: Settings > Business Home has the "Real numbers" button too (signals build, 0181): its real buying
   // comes from Business orders. It was listed under NO_ORDER_FIGURES, which the check did not see (the button is in
   // the component the page shows, components/b2b-home.tsx).
@@ -82,6 +84,8 @@ export const NO_ORDER_FIGURES = [
   "/partner/alert-check", "/partner/categories", "/partner/delivery", "/partner/hours", "/partner/listing", "/partner/settings",
   "/partner/stock", "/partner/team",
   "/ai", "/ai/reports", "/ai/scorecard", "/assistant", "/reports/login-codes",
+  // search build (0191, point 148): Reports > Search quality counts searches and adds to cart from the apps' events, no orders or money.
+  "/reports/search-quality",
   // Console 2's own pages (the extension at /x/...): its Books and lists are real figures by design.
   "/x/[...slug]",
 ];

@@ -97,7 +97,7 @@ function ListToCartForm({ storeId, useAi, useReading }: { storeId: string; useAi
       for (const c of picked) {
         const p = products.find((x) => x.id === c.productId);
         if (!p) continue;
-        for (let i = 0; i < Math.min(c.packs, MAX_PER_LINE); i++) add(p, storeId);
+        for (let i = 0; i < Math.min(c.packs, MAX_PER_LINE); i++) add(p, storeId, { from: "list", list: "typed" });
       }
       // The customer chose: record whether they kept the suggestions as they were.
       const unchanged = result.output.lines.every((l, i) => choices[i].productId === firstAvailable(l) && choices[i].packs === l.packs);

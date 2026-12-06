@@ -1,6 +1,7 @@
 import * as ImagePicker from "expo-image-picker";
 
 import { askPermission } from "@/lib/permissions";
+import { deletePickerCopies } from "@/lib/pickerCopies";
 
 export type PickedPhoto = { uri: string; media_type: "image/jpeg" | "image/png" | "image/webp"; data: string };
 
@@ -29,6 +30,8 @@ export const pickPhoto = async (from: "camera" | "library", why: string): Promis
   const res = from === "camera" ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
   if (res.canceled || !res.assets[0]?.base64) return null;
   const a = res.assets[0];
+  // leftovers build (point 24): the photo is read (base64), so the picker's copy on the phone goes now.
+  deletePickerCopies(res.assets.map((x) => x.uri));
   if ((a.base64?.length ?? 0) > 6_000_000) throw new Error("The photo is too large. Take it again a little further away.");
   const type = a.mimeType === "image/png" || a.mimeType === "image/webp" ? a.mimeType : "image/jpeg";
   return { uri: a.uri, media_type: type, data: a.base64! };

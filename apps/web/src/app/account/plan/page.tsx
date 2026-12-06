@@ -105,7 +105,7 @@ function Plan({ storeId, section, saved, plansKey }: { storeId: string; section:
     const out: string[] = [];
     for (const l of lines ?? []) {
       if (l.product.available <= 0) { out.push(l.product.name); continue; }
-      for (let i = 0; i < Math.min(l.quantity, MAX_PER_LINE, l.product.available); i++) add(l.product, storeId);
+      for (let i = 0; i < Math.min(l.quantity, MAX_PER_LINE, l.product.available); i++) add(l.product, storeId, { from: "list", list: "plan" });
       added += 1;
     }
     setNote(addedFromListNote(added, section, out));

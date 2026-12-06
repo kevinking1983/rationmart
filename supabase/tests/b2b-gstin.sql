@@ -96,7 +96,7 @@ begin
     if v_err <> 'GSTIN_REQUIRED' then raise exception 'no GSTIN: %', v_err; end if;
   end;
   -- Typed in small letters with spaces: saved as meant.
-  insert into public.business_profiles (user_id, business_name, gstin) values (v_biz, 'Gate Cafe', ' 29abcde 1234f1zw');
+  insert into public.business_profiles (user_id, business_name, gstin, business_type) values (v_biz, 'Gate Cafe', ' 29abcde 1234f1zw', 'tea_cafe');
   if (select gstin from public.business_profiles where user_id = v_biz) <> '29ABCDE1234F1ZW' then raise exception 'GSTIN not tidied'; end if;
   -- Changing it to a mistyped one is refused too.
   begin

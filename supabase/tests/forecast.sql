@@ -66,6 +66,10 @@ begin
   raise notice 'forecast method OK';
 end $$;
 
+-- forecast build (0188): the numbers below are 0059's method (weekdays and smoothing); the calendar on top of it
+-- (month start and festivals, point 147) is tested in forecast-calendar.sql. At 0 % its factors are 1.
+update public.forecast_settings set month_start_pct = 0, festival_pct = 0;
+
 -- What moves money, stock, orders, prices or people, outside the test's own location and its claimant.
 create function pg_temp.fc_state(p_store uuid, p_skip uuid) returns text language sql stable as $$
   select md5(concat_ws('|',
@@ -461,3 +465,6 @@ begin
   update public.ai_features set mode = 'off' where key in ('demand_forecast', 'delivery_time_estimate', 'analytics_alerts', 'price_sensitivity');
   raise notice 'forecast grants OK';
 end $$;
+
+-- forecast build (0188): the calendar's starting values again.
+update public.forecast_settings set month_start_pct = 30, festival_pct = 50;

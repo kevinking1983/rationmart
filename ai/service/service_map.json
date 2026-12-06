@@ -64,7 +64,7 @@
       "moments": [
         {"moment": "Sets prices", "serves": ["admin_pricing", "price_sensitivity", "market_prices", "price_review"], "gaps": ["cross-price effects", "offer uplift and bundles", "a pricing policy learned in the twin"], "batch": ["C"]},
         {"moment": "Talks to suppliers", "serves": ["admin_assistant", "admin_documents"], "gaps": ["supplier scorecards from the twin's reliability truths"], "batch": ["B", "J"]},
-        {"moment": "Keeps the catalogue", "serves": ["admin_assistant"], "gaps": ["product descriptions, tags and translations drafted for review"], "batch": ["I"]}
+        {"moment": "Keeps the catalogue", "serves": ["admin_assistant", "search_words"], "gaps": ["product descriptions, tags and translations drafted for review"], "batch": ["I"]}
       ]
     },
     {
