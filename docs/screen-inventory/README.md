@@ -110,3 +110,8 @@ Reports › Search quality (new page), the AI's words for searches that find not
 Reports › Forecast (the boosts per item, the month-start and festival lifts), Buying › What to buy (the Booked
 column, "N short", Only what falls short), the falling-short line in Needs you today and the Settings card
 Forecast: month start and festivals: `forecast-6dec.md`.
+<!-- aiwait build (0196) -->
+## 6 Dec 2026, AI suggestions waiting for you, What-if in pieces (aiwait build, 0196)
+Admin › AI waiting for you (new page: every AI suggestion waiting for a staff decision, by feature, the oldest first,
+Open to the deciding page), its line in Needs you today, Settings › AI suggestions nobody decides (Expired after 14
+days), the scorecard's Expired column, and What-if run in parts of 100 weeks: `aiwait-6dec.md`. Not drawn on any board yet.
