@@ -29,7 +29,8 @@
 --    - a second account at a home that already had a welcome benefit (a first-order coupon on a live order, or a
 --      referral's welcome reward) is refused the first-order coupon at checkout: WELCOME_USED_AT_HOME, "This welcome
 --      offer was already used at this address" (trigger welcome_home_coupon_check on coupon_redemptions, as 0087's
---      targeting check; the place-order Edge Function notes the refusal, welcome_refusal_note);
+--      targeting check; the place-order Edge Function notes the refusal, welcome_refusal_note; never when Console 2
+--      brings back an order it voided, ration.restoring);
 --    - no referral reward when the friend and the inviter share a home, or the friend's home already had one
 --      (reward_referral_on_delivery, the money build's 0161 definition with one block added);
 --    - an admin may allow one by hand, logged under them with the reason (admin_welcome_allow; a referral reward then
@@ -482,6 +483,10 @@ declare
   v_order public.orders%rowtype;
 begin
   if v_rules.id is null or not v_rules.per_home_on then
+    return new;
+  end if;
+  -- Console 2 bringing back an order it voided (ration.restoring) is no new welcome offer.
+  if coalesce(current_setting('ration.restoring', true), '') = 'on' then
     return new;
   end if;
   if not exists (select 1 from public.coupons c where c.id = new.coupon_id and c.first_order_only) then

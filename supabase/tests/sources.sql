@@ -367,6 +367,13 @@ begin
   v_o := pg_temp.order_for(v_b, 'SRCSAVE');
   update public.orders set status = 'cancelled' where id = v_o;
   delete from public.coupon_redemptions where order_id = v_o;
+  -- Console 2 bringing back an order it voided (ration.restoring) is no new welcome offer: not refused.
+  v_o := pg_temp.order_for(v_b);
+  perform set_config('ration.restoring', 'on', true);
+  insert into public.coupon_redemptions (coupon_id, user_id, order_id) select c.id, v_b, v_o from public.coupons c where c.code = 'SRCHELLO';
+  perform set_config('ration.restoring', '', true);
+  delete from public.coupon_redemptions where order_id = v_o;
+  update public.orders set status = 'cancelled' where id = v_o;
   -- Another flat of the building, and the same door far away: other homes.
   v_o := pg_temp.order_for(v_c, 'SRCHELLO');
   v_o := pg_temp.order_for(v_d, 'SRCHELLO');
