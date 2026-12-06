@@ -20,7 +20,6 @@ export interface CashRules {
   rider_cash_limit: number;
   store_alert_amount: number;
   rider_handover_hours: number;
-  store_handover_hours: number;
   updated_at?: string;
   updated_by_name?: string | null;
 }
@@ -46,10 +45,8 @@ export interface StoreCash {
   confirmed: number;
   /** Recorded by the store, not confirmed by an admin yet. */
   waiting: number;
-  /** Still at the store. */
+  /** Still at the store (no time limit to the admin since 0189: only the alert amount). */
   at_store: number;
-  /** Received longer ago than the store's handover time and not handed yet. */
-  late: number;
   /** Above the store alert amount. */
   over: boolean;
 }
@@ -70,7 +67,6 @@ export interface StoreCashHandover {
   admin_amount: number | null;
   admin_note: string | null;
   admin_by: string | null;
-  late: boolean;
   match: CashMatch;
 }
 
@@ -133,7 +129,10 @@ export interface HandoverRiderAnswer {
   checked_by: string | null;
 }
 
-/** The cash alert's case (console_alerts kind 'cash', details.what). */
+/**
+ * The cash alert's case (console_alerts kind 'cash', details.what). store_late and admin_unconfirmed are no longer
+ * opened (money build, 0189: no time limit from the store to the admin); kept for the alerts closed before.
+ */
 export type CashAlertWhat = "rider_late" | "rider_unconfirmed" | "rider_limit" | "store_late" | "admin_unconfirmed" | "store_amount";
 
 export const createCashApi = (client: Client) => ({

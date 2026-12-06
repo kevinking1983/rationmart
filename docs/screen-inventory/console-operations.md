@@ -14,14 +14,14 @@ Read from the code of `/home/user/sunproj` (main checkout, 28 Nov 2026). Paths a
 | Console · Orders · At the door | `/orders/door` | 6 | 5 | 1 | 0 |
 | Console · Orders · Check items log | `/orders/checks` | 0 | 2 | 3 | 0 |
 | Console · Ops · Photo orders | `/ops/photo-orders` | 16 | 2 | 12 | 0 |
-| Console · Ops · Cash and UPI | `/ops/cash` | 9 | 1 | 10 | 0 |
+| Console · Ops · Cash and UPI | `/ops/cash` | 12 | 1 | 13 | 0 |
 | Console · Ops · Packing | `/ops/packing` | 0 | 2 | 0 | 0 |
 | Console · Ops · 2-day plan | `/ops/two-day` | 2 | 4 | 4 | 0 |
 | Console · Ops · 2-day slots | `/ops/two-day/calendar` | 1 | 5 | 2 | 0 |
 | Console · Ops · Shelf guide | `/ops/shelves` | 7 | 2 | 16 | 2 |
 | Console · Riders · Riders and tabs | `/riders` | 12 | 8 | 21 | 2 |
 | Console · Riders · Roster (2 day) | `/riders/roster` | 5 | 2 | 4 | 0 |
-| Console · Riders · Delivery rules | `/riders/rules` | 20 | 6 | 56 | 0 |
+| Console · Riders · Delivery rules | `/riders/rules` | 20 | 6 | 55 | 0 |
 | Console · Reports · Control room | `/control-room` | 0 | 3 | 0 | 0 |
 | Console · Store support · Tickets | `/store-support` | 0 | 3 | 0 | 0 |
 | Console · Store support · Ticket | `/store-support/[id]` | 1 | 2 | 2 | 0 |
@@ -85,7 +85,7 @@ Drawn on every mockup (menu and header) and, for the banners, once on the Dashbo
 2. Console 2 owner banner (owner only).
 3. Six number tiles: Active orders (mint when any), Orders today, Revenue today, Delivered today, Low stock lines (cream when any; 5 or fewer left), Customers. Skeletons while loading. Refreshes every 30 s.
 4. Failed deliveries today line (when the figures include it): count, value served with no income; link for admins.
-5. Alerts card (admins and store staff, only while alerts are open): login-code alerts (admins), road-map engine off, cold items waiting (order links), low-stock items (name, size, store code, left, level). Each closes itself; Seen marks it read. Cash (cash build, 0171; admins): a handover not done or not confirmed in time (rider to store, store to admin), a rider above the cash limit, a store above its alert amount; a “Cash and UPI” link; Seen on each.
+5. Alerts card (admins and store staff, only while alerts are open): login-code alerts (admins), road-map engine off, cold items waiting (order links), low-stock items (name, size, store code, left, level). Each closes itself; Seen marks it read. Cash (cash build, 0171; admins): a rider's handover not done or not confirmed in time, a rider above the cash limit, a store above its alert amount; a “Cash and UPI” link; Seen on each.
 6. Live orders card: the 8 newest active orders (order number, status, items · address, total, time). Refreshes every 15 s. Empty state.
 
 **Buttons (4):**
@@ -445,7 +445,7 @@ Drawn on every mockup (menu and header) and, for the banners, once on the Dashbo
 - **Files:** app/ops/cash/page.tsx; components/cash.tsx (cash build, 0171)
 - **Who opens it:** Store staff (their locations), admins.
 - **Mockup drawn for:** store staff (the staff menu)
-- **Counts:** 9 buttons · 1 links · 10 inputs · 0 tabs
+- **Counts:** 12 buttons · 1 links · 13 inputs · 0 tabs
 
 **Sections, in order (as drawn):**
 
@@ -458,8 +458,9 @@ New (cash build, 0171, review point 128; not in the mockup):
 
 5. “Needs a look” (admins, only when there is something): handovers the rider answered differently (“Doesn't match”: the store's amount and store against the rider's, with the rider's note), each with Mark checked; and handovers not confirmed by the rider yet (red when older than the rider's handover time). Nothing changes by itself.
 6. On each handover in the rider's day list: the rider's answer as a badge (Waiting for the rider / Confirmed by the rider / Doesn't match), with the rider's amount and note, and the check note when an admin marked it checked.
-7. “Cash at the stores” (staff for their locations, admins for all): per store, Received from riders, Handed to the admin (with what is not confirmed yet), Still at the store (red above the alert amount or when older than the store's handover time); the form “Handed to the admin” for the chosen location; the list of the store's records with their badge (Waiting / Confirmed / Doesn't match), the admin's answer and late flag; admins confirm with “I took it” (another amount needs a note). The person who recorded it cannot confirm it.
+7. “Cash at the stores” (staff for their locations, admins for all): per store, Received from riders, Handed to the admin (with what is not confirmed yet), Still at the store (red above the alert amount; no time limit since the money build, 0189); the form “Handed to the admin” for the chosen location; the list of the store's records with their badge (Waiting / Confirmed / Doesn't match) and the admin's answer (a waiting one stays until an admin confirms it, never “late”); admins confirm with “I took it” (another amount needs a note). The person who recorded it cannot confirm it.
 8. “Riders' cash now” (admins): each rider's cash held, the part older than the handover time, above the limit (red), paused (by whom, why); Pause (only above the limit, with a reason the rider sees) and Unpause; a link to the limits on Delivery rules.
+9. “Rider cash” (admins, money build 0189; the same card as Settings › Prices and money › Rider cash): Rider cash limit, Rider hands cash to a store within (hours, 24 to start), Alert when a store's uncollected cash passes; Change, Save/Cancel; Last changes. Not shown while a “Needs you today” filter is on.
 
 **Buttons (9):**
 
@@ -472,12 +473,15 @@ New (cash build, 0171, review point 128; not in the mockup):
 7. “Confirm”: saves the amount taken *(shown when: confirmation open)*
 8. “Pause” / “Unpause” / “Close”: Riders' cash now: opens the reason *(shown when: admins; Pause only above the limit)*
 9. “Pause” / “Unpause”: saves it *(shown when: reason open)*
+10. “Change”: Rider cash: opens the values *(shown when: admins; money build, 0189)*
+11. “Save”: Rider cash: saves the values *(shown when: editing)*
+12. “Cancel”: Rider cash *(shown when: editing)*
 
 **Links (1):**
 
 1. “Limits and times”: → /riders/rules *(Riders' cash now)*
 
-**Inputs (fields, selects, checkboxes, radios, text areas, files) (10):**
+**Inputs (fields, selects, checkboxes, radios, text areas, files) (13):**
 
 1. “Location”: select (All locations or one)
 2. “Day”: date (max today)
@@ -489,6 +493,9 @@ New (cash build, 0171, review point 128; not in the mockup):
 8. “I took (₹)”: defaults to the store's amount *(shown when: confirmation open)*
 9. “Note (needed if the amount differs)” *(shown when: confirmation open)*
 10. “Reason (the rider sees it)” / “Note (optional)”: pause or unpause *(shown when: reason open)*
+11. “Rider cash limit (₹)” *(Rider cash, editing)*
+12. “Rider hands cash to a store within (hours)” *(Rider cash, editing)*
+13. “Alert when a store's uncollected cash passes (₹)” *(Rider cash, editing)*
 
 ## Console · Ops · Packing
 
@@ -768,7 +775,7 @@ New (cash build, 0171, review point 128; not in the mockup):
 4. At the door (own Change): B2B code tick; groups Arriving and waiting, Delivery code, Penalty and cash on delivery, Rider help; Save/Cancel; last changed; Last changes.
 5. Riders (own Change, admins only): 4 numbers with hints; Save/Cancel; last changed; Last changes.
 6. Layout change: the three own-Change cards sit in a second column.
-7. Rider cash (cash build, 0171; own Change, admins; the same card as Settings › Prices and money › Rider cash): Rider cash limit, Rider hands cash to a store within (hours), Store hands rider cash to the admin within (hours), Alert when a store's uncollected cash passes (₹), each with its hint; Save/Cancel; Last changes (settings log “Cash rules”).
+7. Rider cash (cash build, 0171; own Change, admins; the same card as Settings › Prices and money › Rider cash): Rider cash limit, Rider hands cash to a store within (hours; 24 to start since 0189), Alert when a store's uncollected cash passes (₹), each with its hint (the store's time to the admin left the card in the money build, 0189); Save/Cancel; Last changes (settings log “Cash rules”).
 
 **Buttons (20):**
 
@@ -802,7 +809,7 @@ New (cash build, 0171, review point 128; not in the mockup):
 5. “All changes to this setting”: door rules
 6. “All changes to this setting”: rider rules
 
-**Inputs (fields, selects, checkboxes, radios, text areas, files) (56):**
+**Inputs (fields, selects, checkboxes, radios, text areas, files) (55):**
 
 1. “Bike, most weight (kg)”: number / time
 2. “Bike, drops per 3 hours”: number / time
@@ -858,8 +865,7 @@ New (cash build, 0171, review point 128; not in the mockup):
 52. “Customers can rate a delivery for (days)”: whole number
 53. “Rider cash limit (₹)” *(cash rules, editing)*
 54. “Rider hands cash to a store within (hours)” *(cash rules, editing)*
-55. “Store hands rider cash to the admin within (hours)” *(cash rules, editing)*
-56. “Alert when a store's uncollected cash passes (₹)” *(cash rules, editing)*
+55. “Alert when a store's uncollected cash passes (₹)” *(cash rules, editing)*
 
 ## Console · Reports · Control room
 

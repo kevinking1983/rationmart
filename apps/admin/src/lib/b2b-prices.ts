@@ -36,6 +36,10 @@ export interface B2bPriceGroup {
 export interface B2bAutoPriceSettings {
   enabled: boolean;
   every_hours: number;
+  /** money build (0189): the hour of the day (India time, 0-23) the readings are counted from; 16 to start. */
+  at_hour: number;
+  /** The next reading time (the hourly job starts it within that hour). */
+  next_at: string | null;
   hold_move_pct: number;
   updated_at: string;
   groups: B2bPriceGroup[];
@@ -199,7 +203,7 @@ export const b2bPrices = {
   page: () => rpc<B2bAutoPrices>("admin_b2b_auto_prices"),
   backupLine: (query: string, storeId: string | null, offset = 0) =>
     rpc<B2bBackupLine>("admin_b2b_backup_line", { p_query: query || null, p_store_id: storeId || null, p_offset: offset }),
-  setSettings: (patch: Partial<Pick<B2bAutoPriceSettings, "enabled" | "every_hours" | "hold_move_pct">>) =>
+  setSettings: (patch: Partial<Pick<B2bAutoPriceSettings, "enabled" | "every_hours" | "at_hour" | "hold_move_pct">>) =>
     rpc<B2bAutoPriceSettings>("admin_set_b2b_auto_prices", { p_patch: patch }),
   setGroup: (key: string, patch: Partial<Pick<B2bPriceGroup, "name" | "source" | "margin_pct" | "round_to" | "commodities">>) =>
     rpc<B2bAutoPriceSettings>("admin_set_b2b_price_group", { p_key: key, p_patch: patch }),
@@ -219,7 +223,7 @@ export const describeB2bPriceError = (e: unknown): string => {
   if (/INVALID_TRANSITION/.test(m)) return "Someone already decided this one, or a newer reading replaced it. The page is up to date now.";
   if (/COMMODITY_IN_OTHER_GROUP/.test(m)) return "That item is already in another group. Take it out of the other group first.";
   if (/UNKNOWN_COMMODITY/.test(m)) return "One of the items is not one the government sources publish.";
-  if (/NOT_AVAILABLE/.test(m)) return "The server cannot start the reading yet (it is still being set up). The hourly job starts once it can.";
+  if (/NOT_AVAILABLE/.test(m)) return "The server cannot start the reading yet (it is still being set up). The timed reading starts once it can.";
   if (/BUSY/.test(m)) return "A reading is running now. Look again in a minute.";
   if (/NOT_FOUND/.test(m)) return "That item is not on a wholesale shop's list any more.";
   if (/BAD_REQUEST/.test(m)) return "Check the numbers: every 1 to 24 hours, a move of 1 to 100%, a margin from -50 to 200%.";
@@ -248,3 +252,10 @@ export const formulaWords = (g: Pick<B2bPriceGroup, "source" | "margin_pct" | "r
   const round = ROUNDINGS.find((r) => r.value === g.round_to)?.label.toLowerCase() ?? "";
   return `${g.source === "agmarknet" ? "Mandi price" : "Retail price"}${margin}, ${round}`;
 };
+
+/** money build (0189): an hour of the day as the Console says it ("4 pm", "12 am"). */
+export const hourWords = (h: number): string => `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? "am" : "pm"}`;
+
+/** How often the sources are read, in words: "once a day at 4 pm" or "every 6 hours from 4 pm" (India time). */
+export const readingWords = (everyHours: number, atHour: number): string =>
+  everyHours >= 24 ? `once a day at ${hourWords(atHour)}` : `every ${everyHours === 1 ? "hour" : `${everyHours} hours`} from ${hourWords(atHour)}`;

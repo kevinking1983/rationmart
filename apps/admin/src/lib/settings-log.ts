@@ -93,7 +93,7 @@ export const SETTING_LABEL: Record<string, string> = {
   b2b_home: "Business Home (bulk packs, popular, festival words)",
   b2b_profiles: "Business Home: starting profiles per type of business",
   // b2bprice build (0174).
-  b2b_auto_prices: "Automatic B2B prices (On / Off, how often, the move held)",
+  b2b_auto_prices: "Automatic B2B prices (On / Off, how often, at what time, the move held)",
   b2b_price_groups: "Automatic B2B prices: the formula per group",
   sms_sender: "SMS sender ID",
   // opensoon build (0116).
@@ -125,7 +125,7 @@ export const SETTING_LABEL: Record<string, string> = {
   speed_settings: "Speed (report pages, catalogue purge alert, signal lines)",
   what_if_assumptions: "What-if assumptions",
   // cash build (0171).
-  cash_rules: "Cash (rider cash limit, store alert amount, handover times)",
+  cash_rules: "Cash (rider cash limit, store alert amount, rider handover time)",
   // closeday build (0187, point 146).
   close_day: "Close the day (the alert time)",
   // veg build (0180).
@@ -201,7 +201,11 @@ const FIELD_LABEL: Record<string, string> = {
   rider_cash_limit: "Rider cash limit",
   store_alert_amount: "Alert when a store's uncollected cash passes",
   rider_handover_hours: "Rider hands cash to a store within (hours)",
+  // Gone since the money build (0189); kept for the changes logged before.
   store_handover_hours: "Store hands rider cash to the admin within (hours)",
+  // money build (0189): automatic B2B prices, the hour the readings count from.
+  every_hours: "Read the sources every (hours)",
+  at_hour: "Read the sources from (hour of the day, India time)",
   // veg build (0180).
   no_food_slugs: "Shelves without food",
   // signals build (0181).

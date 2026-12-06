@@ -5,7 +5,9 @@
 // * Ops > Cash: what needs a look (handovers that don't match, riders who have not confirmed), the riders' cash
 //   (pause one above the limit, with a reason; unpause), and the cash at each store (the store records handing it
 //   to the admin; an admin confirms what they took).
-// * Riders > Delivery rules > Cash: the rider cash limit, the store alert amount and the two handover times.
+// * Riders > Delivery rules > Cash, Settings > Prices and money > Rider cash and Ops > Cash and UPI: the rider cash
+//   limit, the store alert amount and the rider's handover time (money build, 0189: no time limit from the store to
+//   the admin; a store is alerted only by the amount it holds).
 // * Dashboard > Alerts: the cash alerts.
 import { cashAlertText, createCashApi, describeCashError, type CashHandover, type CashMatch, type CashRules, type ConsoleAlert } from "@ration/api";
 import { formatInr } from "@ration/shared";
@@ -207,13 +209,14 @@ export function StoreCashCard({ storeId, admin, only = null }: { storeId: string
   if (q.isLoading) return <Spinner />;
   if (q.error) return <p className="text-sm text-danger-ink">{cashError(q.error)}</p>;
   const stores = (q.data?.stores ?? []).filter((s) => only !== "over" || s.over);
-  const list = (q.data?.to_admin ?? []).filter((c) => only === "over" ? false : only === "unconfirmed" ? !c.admin_answered_at && c.late : true);
+  // money build (0189): a handing to the admin is never "late", so "not confirmed in time" leaves the list out.
+  const list = only ? [] : q.data?.to_admin ?? [];
   const rules = q.data?.rules;
   const here = storeId ? stores.find((s) => s.store_id === storeId) : null;
   return (
     <Card
       title="Cash at the stores"
-      sub={<>Rider cash each store received, handed to the admin (the admin collects in person and confirms what they took), and still at the store. Alerts: not handed within {rules?.store_handover_hours ?? "—"} hours, not confirmed in that time, or more than {formatInr(rules?.store_alert_amount ?? 0)} at a store.</>}
+      sub={<>Rider cash each store received, handed to the admin (the admin collects in person and confirms what they took), and still at the store. No time limit: a store is alerted when it holds more than {formatInr(rules?.store_alert_amount ?? 0)}, and a handing waits here until an admin confirms it.</>}
     >
       <div className="space-y-4 text-sm">
         {!stores.length ? <p className="text-muted">No rider cash received {storeId ? "at this location" : "yet"}.</p> : (
@@ -223,10 +226,9 @@ export function StoreCashCard({ storeId, admin, only = null }: { storeId: string
                 <td className="px-3 py-2 font-medium">{s.name}{s.code ? <span className="text-muted"> · {s.code}</span> : null}</td>
                 <td className="px-3 py-2">{formatInr(s.received)}</td>
                 <td className="px-3 py-2">{formatInr(s.handed)}{s.waiting ? <span className="block text-xs text-gold-ink">{formatInr(s.waiting)} not confirmed yet</span> : null}</td>
-                <td className={`px-3 py-2 font-semibold ${s.over || s.late > 0 ? "text-danger-ink" : ""}`}>
+                <td className={`px-3 py-2 font-semibold ${s.over ? "text-danger-ink" : ""}`}>
                   {formatInr(s.at_store)}
                   {s.over ? <span className="block text-xs font-normal">above the alert amount</span> : null}
-                  {s.late > 0 ? <span className="block text-xs font-normal">{formatInr(s.late)} older than {rules?.store_handover_hours} h</span> : null}
                 </td>
                 <td />
               </tr>
@@ -254,7 +256,7 @@ export function StoreCashCard({ storeId, admin, only = null }: { storeId: string
                       <span className={c.match === "mismatch" ? "block text-danger-ink" : "block text-muted"}>
                         {c.admin_by} took {formatInr(c.admin_amount ?? 0)} ({fmtDate(c.admin_answered_at)}){c.admin_note ? `: ${c.admin_note}` : ""}
                       </span>
-                    ) : c.late ? <span className="block text-danger-ink">Not confirmed within {rules?.store_handover_hours} hours.</span> : null}
+                    ) : null}
                   </span>
                   {admin && !c.admin_answered_at && !c.mine ? (
                     <Button size="sm" variant={confirming === c.id ? "ghost" : "secondary"} onClick={() => { setConfirming(confirming === c.id ? null : c.id); setTook((c.amount / 100).toFixed(2)); setTookNote(""); setError(null); setDone(null); }}>
@@ -278,15 +280,14 @@ export function StoreCashCard({ storeId, admin, only = null }: { storeId: string
   );
 }
 
-type RuleKey = "rider_cash_limit" | "store_alert_amount" | "rider_handover_hours" | "store_handover_hours";
+type RuleKey = "rider_cash_limit" | "store_alert_amount" | "rider_handover_hours";
 const RULE_ROWS: { key: RuleKey; label: string; money: boolean; hint: string }[] = [
   { key: "rider_cash_limit", label: "Rider cash limit", money: true, hint: "Above it the admins get an alert and may pause the rider from delivering (Ops > Cash). Never paused by itself." },
-  { key: "rider_handover_hours", label: "Rider hands cash to a store within", money: false, hint: "Hours from collecting it. The rider also confirms each handover in the app within this time. Later: an alert to the admins." },
-  { key: "store_handover_hours", label: "Store hands rider cash to the admin within", money: false, hint: "Hours from receiving it. The admin also confirms taking it within this time. Later: an alert to the admins." },
-  { key: "store_alert_amount", label: "Alert when a store's uncollected cash passes", money: true, hint: "No limit at the store: only an alert to the admins." },
+  { key: "rider_handover_hours", label: "Rider hands cash to a store within", money: false, hint: "Hours from collecting it (24 to start). The rider also confirms each handover in the app within this time. Later: an alert to the admins." },
+  { key: "store_alert_amount", label: "Alert when a store's uncollected cash passes", money: true, hint: "No time limit for a store to hand cash to the admin: only this alert to the admins." },
 ];
 
-/** Riders > Delivery rules > Cash: the rider cash limit, the store alert amount and the two handover times. */
+/** Riders > Delivery rules > Cash (also Settings and Ops > Cash and UPI): the rider cash limit, the store alert amount and the rider's handover time. */
 export function CashRulesCard({ admin }: { admin: boolean }) {
   const qc = useQueryClient();
   const rules = useQuery({ queryKey: [CASH_KEY, "rules"], queryFn: cashApi.admin.rules, enabled: admin });
@@ -350,7 +351,7 @@ export function CashAlerts({ alerts, onSeen, busy }: { alerts: ConsoleAlert[]; o
   return (
     <div>
       <p className="mb-1 text-xs text-muted">
-        Rider cash: handovers not done or not confirmed in time, riders above the limit, stores above their alert amount. Each closes by itself once settled.{" "}
+        Rider cash: riders&rsquo; handovers not done or not confirmed in time, riders above the limit, stores above their alert amount. Each closes by itself once settled.{" "}
         <Link href="/ops/cash" className="font-semibold text-primary-ink">Cash and UPI</Link>
       </p>
       <ul className="divide-y divide-line-soft rounded-lg border border-danger/30 bg-danger-tint">
