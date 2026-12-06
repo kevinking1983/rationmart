@@ -259,14 +259,14 @@ $$;
 -- ---------------------------------------------------------------------------------------------
 alter table public.console_alerts drop constraint console_alerts_kind_check;
 alter table public.console_alerts add constraint console_alerts_kind_check
-  -- closeday build (0187): 'close_day'. The kinds before it as 0181.
+  -- closeday build (0187): 'close_day'. The kinds before it as 0185 (catalog_purge).
   check (kind in ('low_stock', 'login_codes', 'cold_wait', 'road_map', 'no_rider', 'extra_payment', 'refund_failed', 'b2b_dues', 'cash', 'transfer_gap',
-                  'speed_signal', 'close_day'));
+                  'speed_signal', 'catalog_purge', 'close_day'));
 alter table public.console_alerts drop constraint console_alerts_close_reason_check;
 alter table public.console_alerts add constraint console_alerts_close_reason_check
-  -- closeday build (0187): 'day_closed', 'next_day'. The reasons before it as 0181.
+  -- closeday build (0187): 'day_closed', 'next_day'. The reasons before it as 0185 (purge_caught_up).
   check (close_reason in ('back_in_stock', 'level_changed', 'seen', 'not_listed', 'order_moved', 'road_map_back', 'rider_assigned',
-                          'refund_retried', 'refund_paid', 'refund_done', 'cash_settled', 'gap_settled', 'signal_back',
+                          'refund_retried', 'refund_paid', 'refund_done', 'cash_settled', 'gap_settled', 'signal_back', 'purge_caught_up',
                           'day_closed', 'next_day'));
 -- One open close-day alert per store and day.
 create unique index console_alerts_open_close_day on public.console_alerts ((details->>'key')) where kind = 'close_day' and closed_at is null;

@@ -581,6 +581,10 @@ language sql immutable as $$
       ('busy_rules', 'is_on', true, 'When riders are busy',
        'Stretches the 10-minute promise, or pauses new 10-minute orders, when a store has too many open orders per rider online.',
        '/riders/rules'),
+      -- sources build (0190, point 152): built and kept Off; turning it on is the owner's To-do (review, S).
+      ('welcome_rules', 'per_home_on', true, 'One welcome offer per home',
+       'Refuses the welcome coupon and the referral reward to a second account at the same home (the same map spot and flat), with a list of refusals an admin may allow.',
+       '/settings#welcome-per-home'),
       ('notify_settings', 'is_on', true, 'Reminders to customers',
        'Sends each customer a reminder when an item they buy often is due again (the reminders'' sender).',
        '/notifications'),
@@ -658,6 +662,8 @@ language sql immutable as $$
     ('ration-b2b-prices', 'Automatic B2B prices', 'Reads the government prices every hour (does nothing while the switch is Off).'),
     ('ration-cash-checks', 'Rider cash checks', 'Opens and closes the cash alerts every 10 minutes.'),
     ('ration-catalog-purge', 'Catalogue pages at Cloudflare', 'Tells Cloudflare to forget changed catalogue pages.'),
+    -- closeday build (0187, point 146).
+    ('ration-close-day', 'Close the day', 'Alerts the admins, quietly, about each store not closed for the day by the time in Settings, every 10 minutes.'),
     ('ration-cron-history', 'Timed jobs'' history', 'Keeps 14 days of the timed jobs'' history.'),
     ('ration-discover-nightly', 'Discover', 'The nightly discover rows.'),
     ('ration-expire-proposals', 'Unanswered B2B orders', 'Cancels B2B orders the shop did not confirm in time, and old photo lists.'),
