@@ -49,7 +49,7 @@ function ComboTile({ combo }: { combo: Combo }) {
           <Text style={s.total}>{rupees(combo.total)}</Text>
           {combo.mrp_total > combo.total ? <Text style={s.mrp}>{rupees(combo.mrp_total)}</Text> : null}
         </View>
-        <Button title={word("home.addAll")} size="sm" loading={adder.busy} onPress={() => void adder.run(() => addProducts(combo.items))} accessibilityHint={word("home.addsEachItemOf", { name: combo.name })} />
+        <Button title={word("home.addAll")} size="sm" loading={adder.busy} onPress={() => void adder.run(() => addProducts(combo.items, adder.source))} accessibilityHint={word("home.addsEachItemOf", { name: combo.name })} />
       </View>
     </View>
   );

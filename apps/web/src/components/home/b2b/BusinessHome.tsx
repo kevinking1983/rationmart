@@ -33,6 +33,7 @@ import { useState } from "react";
 
 import { ProductCard, useLocalNames } from "@/components/catalog/ProductCard";
 import { Grid, Rail, SectionHead } from "@/components/ui";
+import { useAddSource } from "@/lib/addSource";
 import { b2bOrdersApi } from "@/lib/api";
 import { addLines, rupees } from "@/lib/discover";
 import { useLocation } from "@/stores/location";
@@ -130,9 +131,10 @@ function BusinessKitchen({ place, oneTap, shop, storeId }: { place: HomePlace<Bu
   const names = useLocalNames(place.items.map((p) => p.id));
   const tap = oneTap?.items ?? [];
   const [state, setState] = useState<"idle" | "busy" | "done" | "none">("idle");
+  const source = useAddSource(); // search build (0191)
   const add = async () => {
     setState("busy");
-    const n = await addLines(storeId, tap.map((p) => ({ product_id: p.id, quantity: Math.max(1, p.quantity ?? 1) })), tap).catch(() => 0);
+    const n = await addLines(storeId, tap.map((p) => ({ product_id: p.id, quantity: Math.max(1, p.quantity ?? 1) })), tap, source).catch(() => 0);
     setState(n ? "done" : "none");
   };
   return (

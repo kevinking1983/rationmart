@@ -503,6 +503,8 @@ export const startStack = async (sys, { beforeMigrations = null } = {}) => {
  * (b2bprice build, 0174). Every 10 minutes, the cash alerts (cash build, 0171: handovers not done or
  * confirmed in time, riders above the cash limit, stores above their alert amount). Every 10 minutes, the
  * quiet alert for a store not closed for the day by the time in Settings (closeday build, 0187: point 146).
+ * Nightly, the AI's customer-word suggestions for searches that find nothing, once every N days while that AI
+ * feature is not Off (search build, 0191).
  * Scheduling again replaces the jobs of the same
  * name, so a start never doubles them.
  */
@@ -525,6 +527,7 @@ select public.schedule_waitlist_sms_job();
 select public.schedule_b2b_prices_job();
 select public.schedule_cash_checks_job();
 select public.schedule_close_day_job();
+select public.schedule_search_words_job();
 `;
 export const scheduleJobs = (profile) => {
   try {

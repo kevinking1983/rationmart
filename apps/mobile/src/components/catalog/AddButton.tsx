@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { useAddSource } from "@/lib/addSource";
 import type { Product } from "@/lib/api/catalog";
 import { selectionFeedback } from "@/lib/haptics";
 import { makeStyles, useTheme } from "@/lib/theme";
@@ -47,6 +48,8 @@ export function AddButton({ product, compact, onAdd }: Props) {
   const decrement = useCart((st) => st.decrement);
   // The store, or before a location is set the default list (0098): adding works without a location.
   const storeId = useCatalogSource();
+  // search build (0191): where this ADD is (search results, a Home place, ...), sent with the add.
+  const source = useAddSource();
 
   const tap = (fn: () => void) => () => {
     selectionFeedback();
@@ -80,7 +83,7 @@ export function AddButton({ product, compact, onAdd }: Props) {
         // Nothing to add to (B2B without a shop, or a location we do not serve): ask for the location.
         onPress={tap(() => {
           if (!storeId) return router.push("/location");
-          add(product, storeId);
+          add(product, storeId, source);
           onAdd?.();
         })}
         hitSlop={slop}
@@ -99,7 +102,7 @@ export function AddButton({ product, compact, onAdd }: Props) {
       </Pressable>
       <Text style={s.filledText} accessibilityLabel={word("common.inCart", { quantity })} accessibilityLiveRegion="polite">{quantity}</Text>
       <Pressable
-        onPress={tap(() => increment(product.id))}
+        onPress={tap(() => increment(product.id, source))}
         hitSlop={slop}
         style={s.step}
         disabled={atMax}

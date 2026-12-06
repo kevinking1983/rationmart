@@ -8,6 +8,8 @@ import { useDialog } from "@/components/dialog";
 import { EmptyState, NotForRole, PageHead } from "@/components/page-head";
 import { Button, Card, Checkbox, Field, Select, Spinner, Table } from "@/components/ui";
 import { SettingChanges } from "@/components/setting-changes";
+// search build (0191): the AI's words for searches that find nothing, each marked AI with Accept / Edit / Reject.
+import { WordSuggestionsCard } from "@/components/search-words";
 import { admin, describeError, qk, usp } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 
@@ -78,6 +80,8 @@ function Words() {
           </Table>
         </div>
       )}
+      {/* search build (0191): words added, changed or removed, by hand or an AI suggestion accepted, under the admin. */}
+      <SettingChanges setting="customer_words" />
     </Card>
   );
 }
@@ -244,8 +248,9 @@ export default function RulesPage() {
   if (!adminUser) return <NotForRole crumbs={["Admin"]} title="Words, plan and freshness" />;
   return (
     <div className="space-y-4">
-      <PageHead crumbs={["Admin"]} title="Words, plan and freshness" sub="Fixed rules the team controls (not AI). Changes apply straight away in the app and website." />
+      <PageHead crumbs={["Admin"]} title="Words, plan and freshness" sub="Fixed rules the team controls (not AI). Changes apply straight away in the app and website. The AI's word suggestions are marked AI and add nothing until an admin accepts them." />
       <Words />
+      <WordSuggestionsCard />
       <Staples />
       <Freshness />
     </div>

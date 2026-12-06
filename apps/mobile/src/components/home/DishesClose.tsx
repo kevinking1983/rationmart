@@ -57,7 +57,7 @@ function DishCard({ dish }: { dish: CloseDish }) {
           title={closeDishCta(dish)}
           size="sm"
           loading={adder.busy}
-          onPress={() => void adder.run(() => addLines(dish.need.map((n) => ({ product_id: n.product_id, quantity: n.quantity }))))}
+          onPress={() => void adder.run(() => addLines(dish.need.map((n) => ({ product_id: n.product_id, quantity: n.quantity })), { from: "dish", dish: dish.name }))}
           accessibilityHint={word("home.addsToYourCart2", { value: dish.need.map((n) => n.label).join(" and ") })}
         />
         {adder.note ? <Text style={s.note} accessibilityLiveRegion="polite">{adder.note}</Text> : null}

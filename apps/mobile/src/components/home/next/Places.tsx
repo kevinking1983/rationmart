@@ -99,7 +99,7 @@ export function KitchenBasics({ place, topUp, categories }: { place: HomePlace<H
             <Text style={s.sub}>{word("home.inOneTap2")}{rupees(topUpTotal(topUp))}</Text>
             {adder.note ? <Text style={s.note} accessibilityLiveRegion="polite">{adder.note}</Text> : null}
           </View>
-          <Button title={word("common.addToCart")} size="sm" loading={adder.busy} onPress={() => void adder.run(() => addProducts(topUp))} accessibilityHint={word("home.addsToYourCart", { names: joinNames(names, 6) })} />
+          <Button title={word("common.addToCart")} size="sm" loading={adder.busy} onPress={() => void adder.run(() => addProducts(topUp, adder.source))} accessibilityHint={word("home.addsToYourCart", { names: joinNames(names, 6) })} />
         </View>
       ) : null}
       <Rail items={place.items.slice(0, 12)} min={1} keyOf={(p) => p.id} itemWidth={132} renderItem={(p) => <ProductCard product={p} fill />} />

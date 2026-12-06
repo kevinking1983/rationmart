@@ -50,6 +50,8 @@ import { MorningLevelsCard, ScorecardTargetsCard } from "@/components/report-lev
 import { SpeedTargetsCard } from "@/components/speed";
 // signals build (0181): how much data a real figure needs before it shows beside its estimate.
 import { RealFiguresSettingsCard } from "@/components/real-figures";
+// search build (0191): how often the AI suggests words for searches that find nothing.
+import { SearchWordSettingsCard } from "@/components/search-words";
 import { Card, Spinner } from "@/components/ui";
 // veg build (0180): Vegetarian home.
 import { VegHomeSettingsCard } from "@/components/veg-home";
@@ -252,7 +254,7 @@ export default function SettingsPage() {
     {
       id: "reports",
       title: "Reports",
-      hint: "When a morning number turns red, the store scorecard's targets, the speed targets and signals, and when real figures show.",
+      hint: "When a morning number turns red, the store scorecard's targets, the speed targets and signals, when real figures show, and the AI's words for searches.",
       cards: [
         { id: "morning-levels", title: "Morning page levels", el: <MorningLevelsCard /> },
         { id: "scorecard-targets", title: "Store scorecard targets", el: <ScorecardTargetsCard /> },
@@ -260,6 +262,8 @@ export default function SettingsPage() {
         { id: "speed-targets", title: "Speed targets", el: <SpeedTargetsCard /> },
         // signals build (0181, point 215).
         { id: "real-figures", title: "Real figures", el: <RealFiguresSettingsCard /> },
+        // search build (0191, point 148): the AI's words for searches that find nothing (how often, which searches).
+        { id: "search-words", title: "AI words for searches that find nothing", el: <SearchWordSettingsCard /> },
       ],
     },
   ];

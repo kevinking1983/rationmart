@@ -54,6 +54,8 @@ export { answersFor, type Answers } from "./assistantAnswers";
 export * as Intents from "./assistantIntents";
 export type { AssistCard, AssistChange, AssistData, AssistEffects, AssistLink, AssistRoute, CardProduct, PayChoice, Resolution, TicketDraft } from "./assistantIntents";
 export * from "./usp";
+// search build (0191): Reports > Search quality and the AI's customer-word suggestions.
+export * from "./searchQuality";
 export * from "./defaultLists";
 export * from "./productDetails";
 export * from "./launch";

@@ -146,7 +146,7 @@ export default function MealPlanScreen() {
                 disabled={!pickedLines.length}
                 loading={adder.busy}
                 style={{ marginTop: 12 }}
-                onPress={() => void adder.run(() => addLines(pickedLines.map((l) => ({ product_id: l.product_id, quantity: l.quantity }))))}
+                onPress={() => void adder.run(() => addLines(pickedLines.map((l) => ({ product_id: l.product_id, quantity: l.quantity })), { from: "dish", dish: "meal plan" }))}
               />
             ) : (
               <>

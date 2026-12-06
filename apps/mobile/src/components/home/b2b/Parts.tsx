@@ -217,7 +217,7 @@ export function BusinessKitchen({ place, oneTap, categories }: { place: HomePlac
             title={word("common.addToCart")}
             size="sm"
             loading={adder.busy}
-            onPress={() => void adder.run(() => addProducts(tap.map((p) => ({ ...p, quantity: Math.max(1, p.quantity ?? 1) }))))}
+            onPress={() => void adder.run(() => addProducts(tap.map((p) => ({ ...p, quantity: Math.max(1, p.quantity ?? 1) })), adder.source))}
             accessibilityHint={word("home.addsToYourCart2", { value: oneTap.title ?? word("home.theseItems") })}
           />
         </View>

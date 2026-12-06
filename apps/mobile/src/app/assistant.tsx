@@ -363,7 +363,7 @@ export default function AssistantScreen() {
     const c = convRef.current.card;
     const [p] = await catalogApi.byIds(store.id, [productId]).catch(() => []);
     if (!p || p.available <= 0) return;
-    add(p, store.id);
+    add(p, store.id, { from: "mira" });
     setNotice(word("common.addedToYourCart", { name: p.name }));
     if (c?.recommendationId && !usedCards.current.has(c.recommendationId)) {
       usedCards.current.add(c.recommendationId);
@@ -415,7 +415,7 @@ export default function AssistantScreen() {
       for (const d of chosen) {
         const p = products.find((x) => x.id === d.choice);
         if (!p) continue;
-        for (let i = 0; i < Math.min(d.packs, MAX_PER_LINE); i++) add(p, store.id);
+        for (let i = 0; i < Math.min(d.packs, MAX_PER_LINE); i++) add(p, store.id, { from: "mira" });
       }
       await Promise.all(Object.entries(Assistant.decisions(c)).map(([id, status]) => aiApi.decide(id, status).catch(() => {})));
       const done = Assistant.added(c);
@@ -441,7 +441,7 @@ export default function AssistantScreen() {
     const o = convRef.current.offer;
     if (!o || !store) return;
     const [p] = await catalogApi.byIds(store.id, [o.product_id]).catch(() => []);
-    if (p && p.available > 0) add(p, store.id);
+    if (p && p.available > 0) add(p, store.id, { from: "mira" });
     await respond(Assistant.offerAdded(convRef.current));
   }
 
@@ -733,6 +733,7 @@ export default function AssistantScreen() {
                 setPhotoResult(null);
               }}
               report={{ feature: "photo_search", asked: word("common.aPhotoNotKept"), recommendationId: photoResult.id }}
+              source={() => ({ from: "mira" })}
             />
           ) : null}
         </View>

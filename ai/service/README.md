@@ -58,7 +58,7 @@ JSON, `python3 -m ai.service.servicemap --write` remakes the table below.
 | Support agent | Decides a refund | nothing yet | complaint-photo checks as information (refunds stay with people) | K |
 | Buyer and pricing admin | Sets prices | Assistant: price cuts and price changes, Price sensitivity, Government market prices, Price review from the web | cross-price effects; offer uplift and bundles; a pricing policy learned in the twin | C |
 | Buyer and pricing admin | Talks to suppliers | Admin assistant, Assistant: delivery slips and supplier price lists | supplier scorecards from the twin's reliability truths | B, J |
-| Buyer and pricing admin | Keeps the catalogue | Admin assistant | product descriptions, tags and translations drafted for review | I |
+| Buyer and pricing admin | Keeps the catalogue | Admin assistant, Words for searches that find nothing | product descriptions, tags and translations drafted for review | I |
 | Operations admin (control room) | Watches the day | Unusual-pattern alerts, Delivery-time estimate, Ask your data, Admin assistant | early warnings per area (the company-health cockpit) | N |
 | Operations admin (control room) | Plans the reminders | Notifications: topic and phrase ideas | - | N |
 | Operations admin (control room) | Keeps the system safe | Login-code advice | account security signals; incident diagnosis | K, L |

@@ -11,6 +11,7 @@ import { BusinessHome } from "@/components/home/b2b/BusinessHome";
 // home build (0148): the household Home from the two prepared packages.
 import { HomeNext } from "@/components/home/next/HomeNext";
 import { FeaturedShelves } from "@/components/home/ShelfRail";
+import { AddSourceProvider } from "@/lib/addSource";
 import { useBusinessPackage, useShopPackage } from "@/lib/b2bHome";
 import { usePersonalPackage, useStorePackage } from "@/lib/homePackage";
 import { homeReady } from "@/lib/speed";
@@ -73,15 +74,18 @@ function BusinessHomePage({ storeId }: { storeId: string }) {
   }, [settled]);
   return (
     <div className="pb-4">
-      <BusinessHome
-        storeId={storeId}
-        shop={shop.data}
-        mine={mine.data}
-        loading={shop.isLoading}
-        failed={shop.isError}
-        onRetry={() => void shop.refetch()}
-        everyday={(limit) => <FeaturedShelves storeId={storeId} limit={limit} />}
-      />
+      {/* search build (0191): adds on the Business Home count as its Home place. */}
+      <AddSourceProvider source={{ from: "home", place: "business" }}>
+        <BusinessHome
+          storeId={storeId}
+          shop={shop.data}
+          mine={mine.data}
+          loading={shop.isLoading}
+          failed={shop.isError}
+          onRetry={() => void shop.refetch()}
+          everyday={(limit) => <FeaturedShelves storeId={storeId} limit={limit} />}
+        />
+      </AddSourceProvider>
       <div className="mt-5 sm:mt-[var(--section-gap)]">
         <RequestIt className="" />
       </div>

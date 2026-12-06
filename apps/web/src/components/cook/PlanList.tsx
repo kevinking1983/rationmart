@@ -1,6 +1,6 @@
 "use client";
 
-import { planCartLines, type PlanLine } from "@ration/api";
+import { planCartLines, type AddSource, type PlanLine } from "@ration/api";
 import { formatInr } from "@ration/shared";
 import { useEffect, useMemo, useState } from "react";
 
@@ -30,13 +30,14 @@ export function useTicks(lines: { label: string; suggested: boolean; product: un
  * when suggested; "Probably already in your kitchen" on what the customer bought recently. One Add
  * puts the ticked lines in the cart at their packs (the customer's own tap; nothing is added by itself).
  */
-export function PlanList({ storeId, lines, ticked, toggle }: { storeId: string; lines: PlanLine[]; ticked: Set<string>; toggle: (label: string) => void }) {
+// search build (0191): `source`, a dish or the festival list, goes with each add.
+export function PlanList({ storeId, lines, ticked, toggle, source }: { storeId: string; lines: PlanLine[]; ticked: Set<string>; toggle: (label: string) => void; source?: AddSource | null }) {
   const [state, setState] = useState<"idle" | "busy" | "done">("idle");
   const chosen = planCartLines(lines, ticked);
   const total = lines.reduce((n, l) => n + (l.product && ticked.has(l.label) ? (l.line_total ?? 0) : 0), 0);
   const add = async () => {
     setState("busy");
-    await addLines(storeId, chosen).catch(() => 0);
+    await addLines(storeId, chosen, [], source).catch(() => 0);
     setState("done");
     setTimeout(() => setState("idle"), 2500);
   };

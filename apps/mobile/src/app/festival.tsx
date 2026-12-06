@@ -92,7 +92,7 @@ export default function FestivalScreen() {
                 disabled={!count}
                 loading={adder.busy}
                 style={{ marginTop: 12 }}
-                onPress={() => void adder.run(() => addLines(planCartLines(lines, ticked)))}
+                onPress={() => void adder.run(() => addLines(planCartLines(lines, ticked), { from: "list", list: "festival" }))}
               />
             ) : (
               <>
@@ -133,7 +133,7 @@ export default function FestivalScreen() {
                 size="sm"
                 loading={again.busy}
                 style={{ marginTop: 12, alignSelf: "flex-start" }}
-                onPress={() => void again.run(() => addLines(lastAvailable.map((i) => ({ product_id: i.product_id, quantity: i.quantity }))))}
+                onPress={() => void again.run(() => addLines(lastAvailable.map((i) => ({ product_id: i.product_id, quantity: i.quantity })), { from: "list", list: "festival" }))}
               />
             ) : null}
             {again.note ? <Text style={s.note} accessibilityLiveRegion="polite">{again.note}</Text> : null}

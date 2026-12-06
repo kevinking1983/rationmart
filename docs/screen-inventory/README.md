@@ -101,3 +101,7 @@ catalogue refresh as a Dashboard alert: `leftovers-6dec.md`.
 Reports › Where customers came from (labelled links with QR codes, new customers by source and week, coupons, the
 answers), the one-tap "How did you hear about us?" on the first order's page (app, website), Settings › One welcome
 offer per home (Off) and Coupons' refusals: `sources-6dec.md`.
+
+## 6 Dec 2026, search measured (search build, 0191)
+Reports › Search quality (new page), the AI's words for searches that find nothing on Words, plan and freshness
+(marked AI, Accept / Edit / Reject) and its card in Settings › Reports: `search-6dec.md`. Not drawn on any board yet.

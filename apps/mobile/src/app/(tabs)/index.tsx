@@ -27,6 +27,7 @@ import { B2bGate } from "@/components/sections/B2bGate";
 import { RetailerPicker } from "@/components/sections/RetailerPicker";
 import { InviteOnlyNotice, SectionClosed, StoreClosedNotice } from "@/components/sections/Sections";
 import { Button, Typography } from "@/components/ui";
+import { AddSourceProvider } from "@/lib/addSource";
 import { useB2bAccess } from "@/lib/api/b2b";
 import { useSectionStatus, useSections } from "@/lib/api/sections";
 import { queryKeys } from "@/lib/query";
@@ -253,6 +254,8 @@ export default function HomeScreen() {
           onRetry={() => void storePkg.refetch()}
         />
       ) : (
+        // search build (0191): adds on the Business Home count as its Home place (the business section's own figures).
+        <AddSourceProvider source={{ from: "home", place: "business" }}>
         <BusinessHome
           shop={shopPkg.data}
           mine={bizPkg.data}
@@ -264,6 +267,7 @@ export default function HomeScreen() {
           failed={shopPkg.isError}
           onRetry={() => void shopPkg.refetch()}
         />
+        </AddSourceProvider>
       )}
 
       <RequestProduct />

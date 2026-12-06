@@ -585,6 +585,11 @@ jobs:
       # sources build (0190, points 151 and 152): where each customer came from (labelled links kept until the first order, saved once there, "How did you hear about us?", the report with Console 2's lists); one welcome benefit per home, Off and On.
       - name: Where customers came from and one welcome offer per home (0190, sources)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/sources.sql
+      # search build (0191): Reports > Search quality on planted searches and adds from each source; Customer words through
+      # admin_save_word, logged under the admin; the AI's word suggestions (Off, planted right answers, personal details
+      # out, the AI role writes only its suggestions) and Accept / Edit / Reject through the human path.
+      - name: Search quality and AI words for searches that find nothing (0191, search)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/search.sql
 
   e2e:
     name: End-to-end on the open-source stack

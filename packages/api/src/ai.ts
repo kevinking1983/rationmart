@@ -29,7 +29,9 @@ export type AiFeature =
   // Login codes (0087): a fixed reading of the hourly counts suggests a higher ceiling or warns of an attack.
   | "login_code_advice"
   // notify build (0143): ideas for the reminders' topics and sentences (Console > Notifications), each decided by an admin.
-  | "notify_suggest";
+  | "notify_suggest"
+  // search build (0191): customer words suggested for the searches that find nothing, worked out in the database each week.
+  | "search_words";
 export type AiMode = "off" | "admins_only" | "on";
 export type AiDecision = "accepted" | "edited" | "rejected";
 /** Who answers: the small model on RATION's own computer, Google Gemini, or Anthropic Claude. */

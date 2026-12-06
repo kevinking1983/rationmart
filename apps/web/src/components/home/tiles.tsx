@@ -8,6 +8,7 @@ import { useState } from "react";
 
 import { useSections } from "@/components/sections/sections";
 import { SectionHead } from "@/components/ui";
+import { useAddSource } from "@/lib/addSource";
 import { discoverApi, dishesApi } from "@/lib/api";
 import { addLines, useUserId } from "@/lib/discover";
 import { useLocation } from "@/stores/location";
@@ -48,9 +49,10 @@ export const useSummary = () => {
 /** The tile that adds the due staples in one tap. */
 export function TopUpTile({ storeId, items, className = "" }: { storeId: string; items: TopUpItem[]; className?: string }) {
   const [state, setState] = useState<"idle" | "busy" | "done">("idle");
+  const source = useAddSource(); // search build (0191): the place this tile is in
   const add = async () => {
     setState("busy");
-    await addLines(storeId, items.map((p) => ({ product_id: p.id, quantity: p.quantity })), items).catch(() => 0);
+    await addLines(storeId, items.map((p) => ({ product_id: p.id, quantity: p.quantity })), items, source).catch(() => 0);
     setState("done");
   };
   return (

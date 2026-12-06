@@ -54,7 +54,7 @@ function DishList({ storeId, dish, people, setPeople }: { storeId: string; dish:
       ) : (
         <>
           {plan.data.unavailable.length ? <p className="mt-2 text-caption text-muted">{word("common.notInStockHere")}{plan.data.unavailable.join(", ")}.</p> : null}
-          <PlanList storeId={storeId} lines={plan.data.lines} ticked={ticked} toggle={toggle} />
+          <PlanList storeId={storeId} lines={plan.data.lines} ticked={ticked} toggle={toggle} source={{ from: "dish", dish: dish.name }} />
         </>
       )}
     </section>
