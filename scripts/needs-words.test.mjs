@@ -17,10 +17,14 @@ process.removeAllListeners("warning");
 const W = await import("../apps/admin/src/lib/needs-words.ts");
 
 const root = new URL("../", import.meta.url);
-const mig = readFileSync(new URL("supabase/migrations/0178_needs_you_today.sql", root), "utf8");
+// Each function's latest definition (the highest-numbered migration that makes it: 0178, or a later build that
+// replaces it, such as the forecast build's 0188 adding the "falling short" line).
+const migDir = new URL("supabase/migrations/", root);
+const migs = readdirSync(migDir).filter((f) => f.endsWith(".sql")).sort().map((f) => readFileSync(new URL(f, migDir), "utf8"));
 const fnBody = (name) => {
+  const mig = [...migs].reverse().find((m) => m.includes(`create or replace function ${name}(`));
+  assert.ok(mig, name);
   const at = mig.indexOf(`create or replace function ${name}(`);
-  assert.ok(at >= 0, name);
   return mig.slice(at, mig.indexOf("\n$$;", at));
 };
 
@@ -52,6 +56,10 @@ test("each line in plain words, one and many", () => {
   assert.equal(W.needText({ key: "refunds_failed", count: 1 }), "1 refund failed: the gateway could not pay it back");
   assert.equal(W.needText({ key: "low_stock", count: 1200 }), "1,200 items at or below their stock level");
   assert.equal(W.needText({ key: "some_new_line", count: 2 }), "2 some new line");
+  // forecast build (0188): the "falling short" line names each item, its store and the shortfall.
+  assert.equal(W.needText({ key: "falling_short", count: 2 }), "2 items falling short before the supplier can deliver");
+  assert.deepEqual(W.shortItemsText({ items: [{ name: "Toned Milk", unit_label: "500 ml", store_code: "HYD01", short_by: 12 }] }), ["Toned Milk 500 ml at HYD01, 12 short"]);
+  assert.deepEqual(W.shortItemsText({}), []);
 });
 
 test("how long the oldest has waited", () => {

@@ -9,6 +9,7 @@ import { EmptyState, NotForRole, PageHead, StatGrid } from "@/components/page-he
 import { AiBadge, Button, Card, Field, Select, Spinner, Stat, Table, toPaise } from "@/components/ui";
 import { ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { admin, describeBuyingError, purchasing, qk } from "@/lib/api";
+import { useUrlFilters } from "@/lib/url-filters";
 import { isAdmin, useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
 
@@ -16,6 +17,9 @@ import { formatInr } from "@ration/shared";
  * What to order, from a fixed formula: the demand forecast (AI, when it is on; lines marked AI) or average daily sales over 28 days counted only on
  * days the item was in stock, lead time, cover days and a safety buffer, rounded to case size and
  * minimum order, optionally within a budget. A person reviews and creates the orders.
+ * forecast build (0188, point 144): it also counts the morning deliveries families already booked (plain
+ * counting, forecast On or Off), and marks what falls short before the supplier can deliver; "Needs you today"
+ * opens it with ?view=short&store=… (only those lines, at that store).
  */
 export default function ReorderSuggestionsPage() {
   const router = useRouter();
@@ -25,6 +29,8 @@ export default function ReorderSuggestionsPage() {
   const locations = useMemo(() => (stores.data ?? []).filter((s) => s.kind === "dark_store" || s.kind === "godown"), [stores.data]);
   const [picked, setPicked] = useState("");
   const storeId = locations.some((l) => l.id === picked) ? picked : locations[0]?.id ?? "";
+  const [shortOnly, setShortOnly] = useState(false);
+  useUrlFilters({ store: setPicked, view: (v) => setShortOnly(v === "short") });
   const [budget, setBudget] = useState("");
   const [cover, setCover] = useState(7);
   const [safety, setSafety] = useState(2);
@@ -60,6 +66,9 @@ export default function ReorderSuggestionsPage() {
   const all = rows.data ?? [];
   const noSupplier = all.filter((r) => !r.supplier_id).length;
   const runningOut = all.filter((r) => r.days_left !== null && r.days_left <= r.lead_days).length;
+  const short = all.filter((r) => (r.short_by ?? 0) > 0).length;
+  const booked = all.filter((r) => (r.booked ?? 0) > 0).length;
+  const shown = shortOnly ? all.filter((r) => (r.short_by ?? 0) > 0) : all;
 
   return (
     <div className="space-y-4">
@@ -83,11 +92,19 @@ export default function ReorderSuggestionsPage() {
           <Stat label="Running out before delivery" value={runningOut} sub="days left ≤ lead time" tone={runningOut ? "danger" : "card"} />
         </StatGrid>
       ) : null}
+      {all.length ? (
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <span className={short ? "font-semibold text-danger-ink" : "text-muted"}>{short} falling short before the supplier can deliver</span>
+          <span className="text-muted">· {booked} with morning deliveries already booked (counted)</span>
+          <span className="ml-auto" />
+          <Button size="sm" variant="secondary" onClick={() => setShortOnly(!shortOnly)}>{shortOnly ? "Show all lines" : "Only what falls short"}</Button>
+        </div>
+      ) : null}
       {rows.isLoading ? <Spinner /> : rows.isSuccess && !all.length ? (
         <EmptyState title="Nothing needs reordering here" hint="No item that has sold in the last 28 days runs short within its lead time and cover." />
       ) : (
-        <Card><Table head={["", "Item", "Supplier", "Available", "On order", "Sells / day", "Days left", "Suggested", "Cost", "Why"]}>
-          {(rows.data ?? []).map((r) => {
+        <Card><Table head={["", "Item", "Supplier", "Available", "On order", "Booked", "Sells / day", "Days left", "Suggested", "Cost", "Why"]}>
+          {shown.map((r) => {
             const out = budgetPaise !== null && !r.within_budget;
             return (
               <tr key={r.product_id} className={out || !r.supplier_id ? "text-muted" : ""}>
@@ -96,6 +113,7 @@ export default function ReorderSuggestionsPage() {
                 <td className="px-3 py-2">{r.supplier ?? <span className="text-danger-ink">None set</span>}</td>
                 <td className="px-3 py-2">{r.available}</td>
                 <td className="px-3 py-2">{r.on_order || "—"}</td>
+                <td className="px-3 py-2">{r.booked ? <span title="Morning deliveries booked and paid for, not made into orders yet: plain counting">{r.booked}</span> : "—"}{r.short_by ? <span className="block text-xs font-semibold text-danger-ink">{r.short_by} short</span> : null}</td>
                 <td className="px-3 py-2">{r.daily_demand}</td>
                 <td className={`px-3 py-2 ${r.days_left !== null && r.days_left <= r.lead_days ? "font-semibold text-danger-ink" : ""}`}>{r.days_left ?? "—"}</td>
                 <td className="px-3 py-2"><input value={qty[r.product_id] ?? String(r.suggested)} onChange={(e) => setQty({ ...qty, [r.product_id]: e.target.value.replace(/\D/g, "") })} className="h-8 w-16 rounded border border-line px-2" inputMode="numeric" aria-label={`Quantity of ${r.name}`} /></td>

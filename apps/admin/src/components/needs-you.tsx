@@ -7,7 +7,7 @@ import Link from "next/link";
 import { Card, Spinner } from "@/components/ui";
 import { describeError } from "@/lib/api";
 import { needs, needsKey, notThereYet } from "@/lib/needs";
-import { NEED_WORDS, groupNeeds, needText, waitedText } from "@/lib/needs-words";
+import { NEED_WORDS, groupNeeds, needText, shortItemsText, waitedText } from "@/lib/needs-words";
 import { useNow } from "@/lib/live";
 
 /**
@@ -47,6 +47,8 @@ export function NeedsYouCard({ storeId }: { storeId: string | null }) {
                     <span className="min-w-0 flex-1">
                       {needText(l)}
                       {l.amount ? <span className="text-muted"> · {formatInr(l.amount)}</span> : null}
+                      {/* forecast build (0188, point 144): the item, the store and the shortfall. */}
+                      {l.items?.length ? <span className="block text-xs text-muted">{shortItemsText(l).join(" · ")}</span> : null}
                     </span>
                     {waited ? <span className={`text-xs ${/day/.test(waited) ? "font-bold text-danger-ink" : "text-muted"}`}>oldest waiting {waited}</span> : null}
                     <Link href={l.href} className="font-bold text-primary-ink hover:underline" aria-label={`Open ${NEED_WORDS[l.key]?.list ?? "the list"}`}>

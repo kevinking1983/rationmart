@@ -41,6 +41,8 @@ import { ShelfLifeSettingsCard } from "@/components/shelf-life";
 import { StoreOpsSettingsCard } from "@/components/store-ops";
 // freshness build (0130): what counts as short-life (the expiry typed when packing), and near expiry.
 import { FreshnessSettingsCard } from "@/components/freshness";
+// forecast build (0188, point 147).
+import { ForecastSettingsCard } from "@/components/forecast-settings";
 import { LinkButton, NotForRole, PageHead } from "@/components/page-head";
 // reports build (0142): the morning page's levels and the store scorecard's targets.
 import { MorningLevelsCard, ScorecardTargetsCard } from "@/components/report-levels";
@@ -200,6 +202,8 @@ export default function SettingsPage() {
         { id: "short-life", title: "Short-life items and expiry", el: <FreshnessSettingsCard /> },
         { id: "cold-chain", title: "Cold chain", el: <StoreOpsSettingsCard /> },
         { id: "low-stock-levels", title: "Low-stock levels", el: <StockLevelSettingsCard /> },
+        // forecast build (0188, point 147): the forecast's month start and festivals.
+        { id: "forecast-calendar", title: "Forecast: month start and festivals", el: <ForecastSettingsCard /> },
         // Banned goods (0110, the "banned" build). The card has its own anchor.
         { id: "", anchor: "banned-goods", title: "Banned goods", el: <BannedGoodsSettingsCard /> },
       ],

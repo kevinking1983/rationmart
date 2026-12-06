@@ -57,6 +57,8 @@ export const SETTING_LABEL: Record<string, string> = {
   // console build (r4): the support limits card too.
   support: "Support rules (refund and goodwill limits, reply times, missing-item refunds)",
   stock_levels: "Low-stock levels",
+  // forecast build (0188).
+  forecast: "Forecast: month start and festivals",
   cold_chain: "Cold chain",
   busy_rule: "When riders are busy",
   delivery_rules: "Delivery rules",
