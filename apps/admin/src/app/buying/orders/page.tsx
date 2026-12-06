@@ -153,12 +153,16 @@ function BillPhotos({ poId }: { poId: string }) {
   );
 }
 
-/** Goods arrived: what came, what was rejected, the batch and expiry. */
+/**
+ * Goods arrived: what came and what was rejected. closeday build (owner, 6 Dec 2026, with review point 222): no batch
+ * code or expiry is typed here: a batch is one supplier delivery (its Influx ID) and the store shelves first in, first
+ * out (stock leaves the oldest delivery first when no expiry is on record). The server still takes them, empty.
+ */
 function Receive({ po, onDone }: { po: PurchaseOrderRow; onDone: () => void }) {
   const qc = useQueryClient();
   const open = (po.purchase_order_lines ?? []).filter((l) => l.quantity_received + l.quantity_rejected < l.quantity_ordered);
   // console build (R8): the boxes start empty (what is due is in its own column), so nothing is recorded as arrived unless it is typed.
-  const [rows, setRows] = useState(() => open.map((l) => ({ line_id: l.id, product_id: l.product_id, name: l.products?.name ?? "", unit: l.products?.unit_label ?? "", due: l.quantity_ordered - l.quantity_received - l.quantity_rejected, received: "", rejected: "", price: l.unit_price ? rupees(l.unit_price) : "", batch: "", expiry: "", cold: "" })));
+  const [rows, setRows] = useState(() => open.map((l) => ({ line_id: l.id, product_id: l.product_id, name: l.products?.name ?? "", unit: l.products?.unit_label ?? "", due: l.quantity_ordered - l.quantity_received - l.quantity_rejected, received: "", rejected: "", price: l.unit_price ? rupees(l.unit_price) : "", cold: "" })));
   // Cold chain (0088): each cold line says whether it arrived cold; refused units are rejected.
   const coldOf = useQuery({ queryKey: ["po-cold", po.id], queryFn: () => productsCold(open.map((l) => l.product_id)) });
   const [bill, setBill] = useState("");
@@ -190,8 +194,6 @@ function Receive({ po, onDone }: { po: PurchaseOrderRow; onDone: () => void }) {
         ...r,
         received: l.quantity !== null ? String(l.quantity) : r.received,
         price: l.unit_price_paise !== null ? rupees(l.unit_price_paise) : r.price,
-        batch: l.batch_code ?? r.batch,
-        expiry: l.expiry ?? r.expiry,
       };
     });
     setRows(next);
@@ -208,7 +210,7 @@ function Receive({ po, onDone }: { po: PurchaseOrderRow; onDone: () => void }) {
       const missingCold = rows.find((r) => coldOf.data?.has(r.product_id) && (Number(r.received) || 0) > 0 && !r.cold);
       if (missingCold) throw new Error(`${missingCold.name} is a cold item: say whether it arrived cold.`);
       if (!rows.some((r) => (Number(r.received) || 0) > 0 || (Number(r.rejected) || 0) > 0)) throw new Error("Type what arrived (or was rejected) on at least one line.");
-      const lines: (ReceiveLineInput & { arrived_cold?: boolean | null })[] = rows.map((r) => ({ line_id: r.line_id, received: Number(r.received) || 0, rejected: Number(r.rejected) || 0, unit_price: r.price.trim() ? toPaise(r.price) : null, batch_code: r.batch.trim() || null, expiry: r.expiry || null,
+      const lines: (ReceiveLineInput & { arrived_cold?: boolean | null })[] = rows.map((r) => ({ line_id: r.line_id, received: Number(r.received) || 0, rejected: Number(r.rejected) || 0, unit_price: r.price.trim() ? toPaise(r.price) : null, batch_code: null, expiry: null,
         arrived_cold: r.cold ? r.cold === "yes" : null }));
       return purchasing.orders.receive(po.id, lines, bill);
     },
@@ -274,7 +276,7 @@ function Receive({ po, onDone }: { po: PurchaseOrderRow; onDone: () => void }) {
         ) : null}
         {aiFilled ? <p className="text-xs text-gold-ink">Filled from the AI reading of the bill. Check every line before recording.</p> : null}
         <table className="w-full">
-          <thead className="text-left text-[11px] font-bold text-muted"><tr><th className="py-1">Item</th><th>Due</th><th>Received</th><th>Rejected</th><th>Price (₹)</th><th>Batch / lot</th><th>Expiry</th>{coldOf.data?.size ? <th>Arrived cold?</th> : null}</tr></thead>
+          <thead className="text-left text-[11px] font-bold text-muted"><tr><th className="py-1">Item</th><th>Due</th><th>Received</th><th>Rejected</th><th>Price (₹)</th>{coldOf.data?.size ? <th>Arrived cold?</th> : null}</tr></thead>
           <tbody className="divide-y divide-line-soft">
             {rows.map((r, i) => (
               <tr key={r.line_id}>
@@ -283,8 +285,6 @@ function Receive({ po, onDone }: { po: PurchaseOrderRow; onDone: () => void }) {
                 <td><input value={r.received} onChange={(e) => set(i, "received", e.target.value.replace(/\D/g, ""))} placeholder="0" className="h-8 w-16 rounded border border-line px-2" inputMode="numeric" aria-label={`Received ${r.name}`} /></td>
                 <td><input value={r.rejected} onChange={(e) => set(i, "rejected", e.target.value.replace(/\D/g, ""))} className="h-8 w-16 rounded border border-line px-2" inputMode="numeric" aria-label={`Rejected ${r.name}`} /></td>
                 <td><input value={r.price} onChange={(e) => set(i, "price", e.target.value)} className="h-8 w-20 rounded border border-line px-2" inputMode="decimal" aria-label={`Price of ${r.name}`} /></td>
-                <td><input value={r.batch} onChange={(e) => set(i, "batch", e.target.value)} className="h-8 w-24 rounded border border-line px-2" aria-label={`Batch of ${r.name}`} /></td>
-                <td><input type="date" value={r.expiry} onChange={(e) => set(i, "expiry", e.target.value)} className="h-8 rounded border border-line px-2" aria-label={`Expiry of ${r.name}`} /></td>
                 {coldOf.data?.size ? (
                   <td>
                     {coldOf.data.has(r.product_id) ? (
@@ -302,7 +302,7 @@ function Receive({ po, onDone }: { po: PurchaseOrderRow; onDone: () => void }) {
         </table>
         {error ? <p className="text-danger-ink">{error}</p> : message ? <p className="text-mint-ink">{message}</p> : null}
         {!message ? <Button loading={receive.isPending} onClick={() => { setError(null); receive.mutate(); }}>Record goods received</Button> : null}
-        <p className="text-xs text-muted">Received units go into the stock register with this order&apos;s number, batch and expiry. Rejected units open a supplier claim. Anything not yet delivered stays due. A cold item that did not arrive cold is refused: it does not enter stock and counts as rejected.</p>
+        <p className="text-xs text-muted">Received units go into the stock register with this order&apos;s number, as one delivery (its Influx ID), shelved first in, first out. Rejected units open a supplier claim. Anything not yet delivered stays due. A cold item that did not arrive cold is refused: it does not enter stock and counts as rejected.</p>
       </div>
     </Card>
   );

@@ -73,7 +73,11 @@ test("every timed job the migrations schedule is in the list the card checks", (
     const sql = readFileSync(new URL(f, dir), "utf8");
     for (const m of sql.matchAll(/cron\.schedule\(\s*'(ration-[a-z0-9-]+)'/g)) scheduled.add(m[1]);
   }
-  const listed = new Set([...fnBody("core.setup_jobs").matchAll(/\('(ration-[a-z0-9-]+)'/g)].map((m) => m[1]));
+  // closeday build (0187): a later migration replaces core.setup_jobs() to add its job; the latest definition counts.
+  const latest = readdirSync(dir).filter((f) => /^\d+_.*\.sql$/.test(f)).sort()
+    .map((f) => readFileSync(new URL(f, dir), "utf8")).filter((sql) => sql.includes("create or replace function core.setup_jobs(")).at(-1);
+  const at = latest.indexOf("create or replace function core.setup_jobs(");
+  const listed = new Set([...latest.slice(at, latest.indexOf("\n$$;", at)).matchAll(/\('(ration-[a-z0-9-]+)'/g)].map((m) => m[1]));
   assert.ok(scheduled.size > 0);
   for (const j of scheduled) assert.ok(listed.has(j), `${j} is scheduled but not in core.setup_jobs()`);
   for (const j of listed) assert.ok(scheduled.has(j), `${j} is in core.setup_jobs() but never scheduled`);

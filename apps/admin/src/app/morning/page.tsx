@@ -6,6 +6,8 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
+// closeday build (0187, point 146): Close the day, on a store's page; yesterday's for every store on the all-stores page.
+import { CloseDayBoardCard, CloseDayCard } from "@/components/close-day";
 import { Definitions } from "@/components/definitions";
 import { NeedsYouCard } from "@/components/needs-you";
 import { EmptyState, NotForRole, PageHead } from "@/components/page-head";
@@ -14,16 +16,53 @@ import { Button, Card, Spinner, Table } from "@/components/ui";
 import { GuessMark } from "@/components/real-figures";
 import { ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { admin, describeError, qk, reportsNext, speed } from "@/lib/api";
+import { useWorkLocations } from "@/lib/shop";
 import { useUrlFilters } from "@/lib/url-filters";
-import { isAdmin, useAuth } from "@/stores/auth";
+import { isAdmin, isStaff, useAuth } from "@/stores/auth";
 
 /**
  * The owner's morning page (reports build, 0142; review point 7): admins land here. Nine numbers for
  * yesterday (an India day) against the same day last week, red only where a number crosses a level set
  * in Settings, with one line on where and when; "Needs you today" (grouped, needs build 0178); per store with one tap. Plain
  * figures from the database, no AI. Console 2 shows the same page with its real-figures filter.
+ * Store staff see only Close the day for their stores (closeday build, 0187): the numbers are the admins'.
  */
 export default function MorningPage() {
+  const profile = useAuth((s) => s.profile);
+  if (!isAdmin(profile) && isStaff(profile)) return <StaffCloseDay />;
+  return <AdminMorning />;
+}
+
+/** Store staff: their store's Close the day (one tap per store when they work at more than one). */
+function StaffCloseDay() {
+  const { locations, isLoading } = useWorkLocations();
+  const [storeId, setStoreId] = useState("");
+  useUrlFilters({ store: setStoreId });
+  const chosen = locations.find((s) => s.id === storeId) ?? locations[0];
+  return (
+    <div className="space-y-5">
+      <PageHead crumbs={["Close the day"]} title="Close the day" sub="At the end of the day, close your store: what is still open is saved with your name and the time." />
+      {locations.length > 1 ? (
+        <div role="group" aria-label="Store" className="flex flex-wrap gap-2">
+          {locations.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              aria-pressed={chosen?.id === s.id}
+              onClick={() => setStoreId(s.id)}
+              className={`cursor-pointer rounded-full border px-3 py-1.5 text-[13px] font-bold transition ${chosen?.id === s.id ? "border-primary bg-primary text-on-primary" : "border-line bg-card text-ink hover:bg-mint"}`}
+            >
+              {s.name}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {isLoading ? <Spinner /> : chosen ? <CloseDayCard storeId={chosen.id} /> : <EmptyState title="No store assigned yet." hint="Ask an admin to add you to your store's staff." />}
+    </div>
+  );
+}
+
+function AdminMorning() {
   const adminUser = isAdmin(useAuth((s) => s.profile));
   const [storeId, setStoreId] = useState("");
   useUrlFilters({ store: setStoreId });
@@ -76,6 +115,8 @@ export default function MorningPage() {
           </div>
           {/* needs build (0178, point 211): everything waiting for a person, grouped, with links to the filtered lists. */}
           <NeedsYouCard storeId={storeId || null} />
+          {/* closeday build (0187, point 146): the store's day and its button; on all stores, yesterday's for each store. */}
+          {storeId ? <CloseDayCard storeId={storeId} /> : <CloseDayBoardCard onOpenStore={setStoreId} />}
           {!storeId && r.per_store.length ? (
             <Card title="Per store, yesterday">
               <GuessMark uses={["bag_cost"]} className="mb-2" />
