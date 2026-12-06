@@ -2,7 +2,7 @@
 
 import {
   INVOICE_BANNER,
-  INVOICE_SAMPLE_PARTS,
+  SAMPLE_INVOICE_PATH,
   STANDING_NONE,
   arrangeBusinessHome,
   businessChips,
@@ -40,7 +40,6 @@ import { useLocation } from "@/stores/location";
 import { OrderYourWay } from "../OrderYourWay";
 import { Eyebrow, NOT_EASY, RowSkeleton, Thumb, TileButton } from "../parts";
 import { BrandTile } from "../rows";
-import { Sheet } from "../Sheet";
 import { BackToTopPill, Banners, CategoriesGrid, Chips, EndLine, Hero, SideCard } from "../next/HomeNext";
 import { word } from "@ration/shared/src/words";
 
@@ -166,9 +165,8 @@ function BusinessKitchen({ place, oneTap, shop, storeId }: { place: HomePlace<Bu
   );
 }
 
-/** 10. "A tax invoice with every order." See a sample shows what each invoice holds. */
+/** 10. "A tax invoice with every order." See a sample opens a real sample PDF (leftovers build). */
 function InvoiceBanner() {
-  const [open, setOpen] = useState(false);
   return (
     <section className="mt-[var(--section-gap)] flex flex-col gap-1 rounded-tile bg-cream p-4 sm:flex-row sm:items-center sm:gap-4 lg:p-6">
       <div className="min-w-0 flex-1">
@@ -176,17 +174,7 @@ function InvoiceBanner() {
         <p className="mt-0.5 text-title font-extrabold">{INVOICE_BANNER.title}</p>
         <p className="text-caption text-muted lg:text-body">{INVOICE_BANNER.line}</p>
       </div>
-      <TileButton tone="outline" className="mt-2 sm:mt-0" onClick={() => setOpen(true)}>{word("home.seeASample")}</TileButton>
-      <Sheet open={open} onClose={() => setOpen(false)} title={word("home.whatATaxInvoice")} subtitle={word("home.thePdfOnEach")}>
-        <dl className="divide-y divide-line">
-          {INVOICE_SAMPLE_PARTS.map((p) => (
-            <div key={p.label} className="py-2.5">
-              <dt className="text-label font-extrabold">{p.label}</dt>
-              <dd className="text-caption text-muted">{p.value}</dd>
-            </div>
-          ))}
-        </dl>
-      </Sheet>
+      <TileButton tone="outline" className="mt-2 sm:mt-0" onClick={() => window.open(SAMPLE_INVOICE_PATH, "_blank", "noopener")}>{word("home.seeASample")}</TileButton>
     </section>
   );
 }

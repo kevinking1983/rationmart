@@ -254,6 +254,10 @@ export const INVOICE_BANNER = {
   line: "GSTIN, HSN and place of supply on each one, as a PDF from the order page.",
 } as const;
 
+/** leftovers build: "See a sample" opens the website's sample tax invoice, made by the real invoice code
+ *  (supabase/functions/tax-invoice/sample.ts). The app opens it on the website's address. */
+export const SAMPLE_INVOICE_PATH = "/sample-tax-invoice.pdf";
+
 /** What a tax invoice holds, for "See a sample" (the parts, as the order page's PDF has them). */
 export const INVOICE_SAMPLE_PARTS: readonly { label: string; value: string }[] = [
   { label: "Seller", value: "The shop's name, address and GSTIN, made on RationMart" },
