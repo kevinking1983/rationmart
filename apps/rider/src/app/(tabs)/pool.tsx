@@ -109,15 +109,18 @@ export default function PoolScreen() {
   );
 }
 
+const formatKg = (kg: number) => `${Number(kg) < 10 ? Number(kg).toFixed(1) : Math.round(Number(kg))} kg`;
+
 function PoolTile({ order, action }: { order: PoolOrder; action: React.ReactNode }) {
   const s = useStyles();
   const { colors: c } = useTheme();
   const when = order.channel === "two_day" && order.slot_start && order.slot_end ? formatSlot({ slot_start: order.slot_start, slot_end: order.slot_end })
     : order.promised_at ? `by ${new Date(order.promised_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}` : null;
   const money = order.cash_to_collect > 0 ? `Collect ${formatInr(order.cash_to_collect)}` : "Prepaid";
+  const heavy = order.heavy ? " Heavy order." : "";
   return (
     <Card style={s.tile}>
-      <View accessible accessibilityLabel={`Order ${order.order_number} at ${order.store.name}, ${formatDistance(order.store_m)} from you. ${money}. ${order.items} items.`} style={s.tileBody}>
+      <View accessible accessibilityLabel={`Order ${order.order_number} at ${order.store.name}, ${formatDistance(order.store_m)} from you. ${money}. ${order.items} items.${heavy}`} style={s.tileBody}>
         <View style={s.row}>
           <Typography variant="eyebrow" style={s.flex}>{`Pick up from · ${STORE_KIND_LABEL[order.store.kind] ?? "Store"}`.toUpperCase()}</Typography>
           {order.store_m != null ? <Typography variant="label" weight="black">{formatDistance(order.store_m)}</Typography> : null}
@@ -129,6 +132,15 @@ function PoolTile({ order, action }: { order: PoolOrder; action: React.ReactNode
             Drop {order.drop_m != null ? `${formatDistance(order.drop_m)} from the store` : ""}{order.pincode ? ` · ${order.pincode}` : ""}{when ? ` · ${when}` : ""}
           </Typography>
         </View>
+        {/* leftovers build (0185): the weight, and heavy orders marked (an auto or a van takes them first). */}
+        {order.kg > 0 ? (
+          <View style={s.row}>
+            <Ionicons name="barbell-outline" size={18} color={order.heavy ? c.goldInk : c.muted} />
+            <Typography variant="label" weight={order.heavy ? "bold" : undefined} tone={order.heavy ? "gold" : "muted"} style={s.flex}>
+              {`${order.about ? "About " : ""}${formatKg(order.kg)}${order.heavy ? " · heavy order: for an auto or a van first" : ""}`}
+            </Typography>
+          </View>
+        ) : null}
         <View style={s.row}>
           <Typography variant="label" weight="bold" style={s.flex}>#{order.order_number} · {order.items} {order.items === 1 ? "item" : "items"}{order.tip > 0 ? ` · tip ${formatInr(order.tip)}` : ""}</Typography>
           <Typography variant="label" weight="heavy" tone={order.cash_to_collect > 0 ? "gold" : "mint"}>{money}</Typography>

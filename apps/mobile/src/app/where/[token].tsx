@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { SHARE_TOKEN, describeForOthersError, type LocationRequestForReceiver } from "@ration/api";
+import { SHARE_TOKEN, describeForOthersError, floorFields, floorFormError, type LocationRequestForReceiver } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -7,6 +7,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "reac
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { forOthers } from "@/components/forOthers/api";
+import { FloorLift } from "@/components/location/FloorLift";
 import { PinMapOrNothing, pinMapAvailable } from "@/components/location/PinMapOrNothing";
 import { LoginPrompt } from "@/components/LoginPrompt";
 import { Button, Screen, TextField, Typography } from "@/components/ui";
@@ -92,6 +93,9 @@ function AnswerForm({ token, request: r, bottom, onSent }: { token: string; requ
   const [house, setHouse] = useState(r.line1 ?? "");
   const [landmark, setLandmark] = useState(r.landmark ?? "");
   const [sharePhone, setSharePhone] = useState(!!r.share_phone);
+  // leftovers build (0185): heavy items to the door; the floor and the lift, as the address forms ask.
+  const [floor, setFloor] = useState<number | null>(r.floor ?? null);
+  const [lift, setLift] = useState<boolean | null>(r.lift ?? null);
   const [locating, setLocating] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [editing, setEditing] = useState(!r.answered_by_me);
@@ -134,6 +138,8 @@ function AnswerForm({ token, request: r, bottom, onSent }: { token: string; requ
     mutationFn: async () => {
       if (!point) throw new Error("Put the pin on your door first, or use your current location.");
       if (!house.trim()) throw new Error("Add your house, flat or building, so the delivery partner finds the door.");
+      const floorProblem = floorFormError(floor, lift);
+      if (floorProblem) throw new Error(floorProblem);
       const named = place ?? (await maps.reverseGeocode(point));
       return forOthers.locationRequest.answer(token, {
         lat: point.lat,
@@ -145,6 +151,7 @@ function AnswerForm({ token, request: r, bottom, onSent }: { token: string; requ
         city: named.city || null,
         state: named.state || null,
         pincode: named.pincode || null,
+        ...floorFields(floor, lift),
       });
     },
     onSuccess: (next) => {
@@ -199,6 +206,7 @@ function AnswerForm({ token, request: r, bottom, onSent }: { token: string; requ
 
       <TextField label={word("common.houseFlatOrBuilding")} placeholder={word("common.forExamplePlot14")} value={house} onChangeText={setHouse} maxLength={120} />
       <TextField label={word("common.landmarkOptional")} placeholder={word("common.forExampleNearThe")} value={landmark} onChangeText={setLandmark} maxLength={120} />
+      <FloorLift floor={floor} lift={lift} onFloor={setFloor} onLift={setLift} />
 
       <Pressable
         onPress={() => {

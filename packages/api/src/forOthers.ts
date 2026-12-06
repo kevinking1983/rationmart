@@ -155,6 +155,9 @@ export interface MyLocationRequest {
   pincode?: string | null;
   /** The receiver's number, only when they ticked "Share my phone number". */
   phone?: string | null;
+  /** leftovers build (0185): the floor (0 ground) and whether there is a lift, for heavy items. */
+  floor?: number | null;
+  lift?: boolean | null;
 }
 
 /** The receiver's screen: "<from_first_name> wants to send you something. Where should it go?" */
@@ -174,6 +177,9 @@ export interface LocationRequestForReceiver {
   line1?: string;
   landmark?: string | null;
   share_phone?: boolean;
+  /** leftovers build (0185). */
+  floor?: number | null;
+  lift?: boolean | null;
 }
 
 export interface LocationAnswer {
@@ -189,6 +195,9 @@ export interface LocationAnswer {
   city?: string | null;
   state?: string | null;
   pincode?: string | null;
+  /** leftovers build (0185): the floor (0 ground) and, above it, whether there is a lift. Optional. */
+  floor?: number | null;
+  lift?: boolean | null;
 }
 
 /** The rider's order: who receives it and, for family or someone else, who ordered it. */
@@ -275,6 +284,9 @@ export const createForOthersApi = (client: Client) => ({
         p_city: a.city ?? null,
         p_state: a.state ?? null,
         p_pincode: a.pincode ?? null,
+        // leftovers build (0185)
+        p_floor: a.floor ?? null,
+        p_lift: a.floor != null && a.floor > 0 ? a.lift ?? null : null,
       }),
   },
 

@@ -20,6 +20,9 @@ export interface ReceiverPoint {
   pincode: string;
   /** Set when the receiver shared it themselves (the rider then sees "location shared by <name>"). */
   requestId: string | null;
+  /** leftovers build (0185): the floor (0 ground) and the lift, for heavy items (shared by the receiver, or chosen in the sheet). */
+  floor?: number | null;
+  lift?: boolean | null;
 }
 
 /** "Someone else" (or a new family address) being typed in the sheet. */
@@ -33,6 +36,9 @@ export interface ReceiverDraft {
   save: boolean;
   /** "Ask <name> for their location": the open request, polled while the sheet is open. */
   request: { id: string; token: string } | null;
+  /** leftovers build (0185): the floor and the lift, asked as the address forms ask them. */
+  floor: number | null;
+  lift: boolean | null;
 }
 
 /** An order for someone else that is not saved for next time: its address is made at Place order. */
@@ -42,7 +48,7 @@ export interface OneTimeReceiver {
   point: ReceiverPoint;
 }
 
-export const EMPTY_DRAFT: ReceiverDraft = { name: "", phone: "", forName: "", house: "", point: null, save: true, request: null };
+export const EMPTY_DRAFT: ReceiverDraft = { name: "", phone: "", forName: "", house: "", point: null, save: true, request: null, floor: null, lift: null };
 
 interface WhoState {
   /** The checkout's "Who is this order for?" sheet is open (closed while the map picker is in front). */

@@ -69,6 +69,11 @@ export interface PoolOrder {
   drop_m: number | null;
   pincode: string | null;
   items: number;
+  /** leftovers build (0185): the order's weight from its items (kg; about: some items without a weight). */
+  kg: number;
+  about: boolean;
+  /** Heavier than the Delivery rules' heavy weight: an auto or a van takes it first. */
+  heavy: boolean;
 }
 
 export interface RiderPool {
@@ -80,6 +85,9 @@ export interface RiderPool {
   /** Ready orders from stores farther away than radius_m. */
   farther: number;
   orders: PoolOrder[];
+  /** leftovers build (0185): the rider's vehicle and the Delivery rules' heavy weight (kg). */
+  vehicle_type?: string | null;
+  heavy_kg?: number;
 }
 
 /** An order given to the rider automatically, waiting for them to accept it. */
@@ -193,6 +201,11 @@ export interface RetripCheck {
   margin_pct: number;
   threshold_kg: number;
   heavy: boolean;
+  /** leftovers build (0185): some items had no weight; the heavy rule's weight; heavier than it. On a bike the limit is the
+   *  lower of the bike's limit and the heavy weight. */
+  about?: boolean;
+  heavy_kg?: number;
+  heavy_order?: boolean;
   retrip: { id: string; status: "pending" | "approved" | "rejected"; requested_at: string; amount: number; decided_at: string | null; decision_note: string | null } | null;
 }
 export interface Retrip {
@@ -284,6 +297,8 @@ export const describeRiderAppError = (e: unknown): string | null => {
     LOCATION_REQUIRED: "Your location is not coming through. Turn on location and wait a few seconds, then try again.",
     RATING_CLOSED: "This delivery can no longer be rated.",
     NOT_DELIVERED: "You can rate the delivery once it has arrived.",
+    // leftovers build (0185)
+    HEAVY_ORDER_FOR_BIGGER: "This order is heavy: a rider with an auto or a van is free nearby and takes it first.",
     LOAD_NOT_HEAVY: "Even a low estimate of this order's weight is within the vehicle's limit, so a re-trip cannot be asked.",
     NO_RIDER: "The order needs a rider before a re-trip can be asked.",
     REQUEST_PENDING: "A re-trip for this order is already asked or approved.",

@@ -285,6 +285,8 @@ export default function CartScreen() {
           label: "other", recipient_name: oneTime.name, recipient_phone: oneTime.phone, line1: p.house || p.area, line2: p.house ? p.area || null : null,
           landmark: p.landmark, city: p.city, state: p.state, pincode: p.pincode, lat: p.lat, lng: p.lng, is_default: false,
           kind: "someone_else", saved: false, location_request_id: p.requestId,
+          // leftovers build (0185): the floor and the lift from the sheet.
+          floor: p.floor ?? null, lift: p.lift ?? null,
         });
         address = a.id;
         made = a.id;

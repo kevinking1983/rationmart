@@ -55,9 +55,12 @@ export interface Receiver {
   requestToken: string | null;
   /** The point came from the receiver. */
   shared: boolean;
+  /** leftovers build (0185): the floor (0 ground) and, above it, the lift, as the address forms ask (heavy items). */
+  floor: number | null;
+  lift: boolean | null;
 }
 
-export const EMPTY_RECEIVER: Receiver = { name: "", phone: "", point: null, house: "", landmark: "", note: "", save: true, requestId: null, requestToken: null, shared: false };
+export const EMPTY_RECEIVER: Receiver = { name: "", phone: "", point: null, house: "", landmark: "", note: "", save: true, requestId: null, requestToken: null, shared: false, floor: null, lift: null };
 
 /** What is missing before "Deliver to <name>"; null when ready. */
 export const receiverProblem = (r: Receiver): string | null => {
@@ -66,6 +69,9 @@ export const receiverProblem = (r: Receiver): string | null => {
   if (!r.point) return "Choose where to deliver.";
   if (!r.house.trim()) return "Add the house, flat or building.";
   if (!/^[1-9][0-9]{5}$/.test(r.point.pincode)) return "Add the 6-digit pincode.";
+  // leftovers build (0185): the address forms' floor and lift words (packages/api floorFormError).
+  if (r.floor == null || !Number.isInteger(r.floor) || r.floor < 0 || r.floor > 30) return "Choose the floor (Ground if it is a house).";
+  if (r.floor > 0 && r.lift == null) return "Choose Yes or No for the lift.";
   return null;
 };
 
@@ -88,5 +94,7 @@ export const receiverAddress = (r: Receiver) => {
     lng: p.lng,
     is_default: false,
     location_request_id: r.requestId,
+    floor: r.floor,
+    lift: r.floor != null && r.floor > 0 ? r.lift : null,
   };
 };
