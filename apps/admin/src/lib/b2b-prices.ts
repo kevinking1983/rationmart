@@ -223,7 +223,7 @@ export const describeB2bPriceError = (e: unknown): string => {
   if (/INVALID_TRANSITION/.test(m)) return "Someone already decided this one, or a newer reading replaced it. The page is up to date now.";
   if (/COMMODITY_IN_OTHER_GROUP/.test(m)) return "That item is already in another group. Take it out of the other group first.";
   if (/UNKNOWN_COMMODITY/.test(m)) return "One of the items is not one the government sources publish.";
-  if (/NOT_AVAILABLE/.test(m)) return "The server cannot start the reading yet (it is still being set up). The hourly job starts once it can.";
+  if (/NOT_AVAILABLE/.test(m)) return "The server cannot start the reading yet (it is still being set up). The timed reading starts once it can.";
   if (/BUSY/.test(m)) return "A reading is running now. Look again in a minute.";
   if (/NOT_FOUND/.test(m)) return "That item is not on a wholesale shop's list any more.";
   if (/BAD_REQUEST/.test(m)) return "Check the numbers: every 1 to 24 hours, a move of 1 to 100%, a margin from -50 to 200%.";

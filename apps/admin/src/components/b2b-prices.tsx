@@ -439,7 +439,7 @@ function Sources({ d }: { d: B2bAutoPrices }) {
               </tr>
             ))}
           </Table>
-        ) : <div className="px-4"><EmptyState compact title="No government prices read yet." hint="They show after the first reading (Read the sources now, or the hourly reading while automatic prices are on)." /></div>}
+        ) : <div className="px-4"><EmptyState compact title="No government prices read yet." hint="They show after the first reading (Read the sources now, or the timed reading while automatic prices are on)." /></div>}
         <Credit className="px-4 pt-3" />
         <p className="px-4 pt-1 text-[11px] text-muted">Source addresses: unverified. They are as the government publishes them and are not checked yet (RUNBOOK, Prices).</p>
       </Card>
@@ -449,7 +449,7 @@ function Sources({ d }: { d: B2bAutoPrices }) {
             {d.runs.map((r) => (
               <tr key={r.id}>
                 <td className="px-2 py-2 text-xs">{fmtDate(r.asked_at)}{r.finished_at ? null : <span className="block text-muted">running or not answered</span>}</td>
-                <td className="px-2 py-2 text-xs">{r.trigger === "schedule" ? "Hourly job" : r.asked_by_name ?? "A person"}</td>
+                <td className="px-2 py-2 text-xs">{r.trigger === "schedule" ? "Timed reading" : r.asked_by_name ?? "A person"}</td>
                 <td className="px-2 py-2 text-xs">
                   {r.sources.length ? r.sources.map((s, k) => (
                     <span key={k} className="block">{s.ok ? "✓" : "✗"} {s.name}{s.date ? `, ${dayWords(s.date)}` : ""}: {s.quotes} price{s.quotes === 1 ? "" : "s"}{s.error ? <span className="text-danger-ink"> · {s.error}</span> : null}</span>
