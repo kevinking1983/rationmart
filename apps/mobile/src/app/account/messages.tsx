@@ -9,7 +9,7 @@ import { accountKeys, messagesApi } from "@/lib/api/myAccount";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
-import { word, type WordKey } from "@ration/shared/src/words";
+import { word } from "@ration/shared/src/words";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -24,14 +24,17 @@ const useStyles = makeStyles((c, t) =>
   }),
 );
 
-const KIND_WORD: Record<MessageKindLabel, WordKey> = {
-  order: "account.messageKindOrder",
-  standing: "account.messageKindStanding",
-  product: "account.messageKindProduct",
-  open: "account.messageKindOpen",
-  news: "account.messageKindNews",
-  message: "account.messageKindMessage",
-};
+/** The kind's label above the title. */
+function kindWord(k: MessageKindLabel): string {
+  switch (k) {
+    case "order": return word("account.messageKindOrder");
+    case "standing": return word("common.standingOrder");
+    case "product": return word("product.product");
+    case "open": return word("account.messageKindOpen");
+    case "news": return word("account.messageKindNews");
+    default: return word("account.messageKindMessage");
+  }
+}
 
 /**
  * Account > Messages (messages build, 0186, point 150): every message we send, kept here as a backup to the
@@ -71,11 +74,11 @@ export default function MessagesScreen() {
     const to = messageRoute(m, "app");
     return (
       <Pressable key={m.id} onPress={() => open(m)} style={s.row} accessibilityRole={to ? "button" : undefined}
-        accessibilityLabel={`${m.read ? "" : `${word("account.unreadMessage")}. `}${m.title}. ${m.body}`}>
-        {m.read ? <View style={s.noDot} /> : <View style={s.dot} accessibilityLabel={word("account.unreadMessage")} />}
+        accessibilityLabel={`${m.read ? "" : `${word("home.new")}. `}${m.title}. ${m.body}`}>
+        {m.read ? <View style={s.noDot} /> : <View style={s.dot} accessibilityLabel={word("home.new")} />}
         <View style={{ flex: 1, gap: 2 }}>
           <View style={s.top}>
-            <Typography variant="small" tone="muted">{word(KIND_WORD[messageKindLabel(m.kind)])}</Typography>
+            <Typography variant="small" tone="muted">{kindWord(messageKindLabel(m.kind))}</Typography>
             <Typography variant="small" tone="muted">{messageWhen(m.at)}</Typography>
           </View>
           <Typography variant="body" weight={m.read ? "bold" : "heavy"}>{m.title}</Typography>
@@ -87,7 +90,7 @@ export default function MessagesScreen() {
 
   return (
     <Screen padded={false} edges={["bottom"]}>
-      <Stack.Screen options={{ title: word("account.messages") }} />
+      <Stack.Screen options={{ title: word("smart.messages") }} />
       <ScrollView contentContainerStyle={s.scroll}
         refreshControl={<RefreshControl refreshing={list.isRefetching} onRefresh={() => void list.refetch()} tintColor={c.primaryInk} />}>
         {list.isLoading ? (
@@ -105,7 +108,7 @@ export default function MessagesScreen() {
         ) : (
           <>
             <Typography variant="caption" tone="muted" style={s.intro}>{word("account.messagesKeptFor", { days: keepDays })}</Typography>
-            <Group label={word("account.messages")}>{messages.map(row)}</Group>
+            <Group label={word("smart.messages")}>{messages.map(row)}</Group>
             {list.hasNextPage ? (
               <View style={s.more}>
                 <Button title={word("account.showOlderMessages")} variant="secondary" loading={list.isFetchingNextPage} onPress={() => void list.fetchNextPage()} fullWidth />

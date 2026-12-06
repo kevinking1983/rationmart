@@ -243,7 +243,7 @@ export default function AccountPage() {
       <GroupTitle>{word("common.settings")}</GroupTitle>
       <Group label={word("common.settings")}>
         {/* messages build (0186, point 150): every message we send, kept here. */}
-        <Row href="/account/messages" title={word("account.messages")} sub={word("account.messagesWeSentYou")}
+        <Row href="/account/messages" title={word("smart.messages")} sub={word("account.messagesWeSentYou")}
           right={unreadMessages.data ? word("account.messagesNew", { count: unreadMessages.data }) : undefined} />
         <EasyModeRow />
         <Row href="/account/notifications" title={word("account.notifications")} sub={notificationsLine(notifications.data)} />

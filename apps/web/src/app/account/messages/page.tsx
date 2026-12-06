@@ -9,16 +9,19 @@ import { useRequireLogin } from "@/components/account/useRequireLogin";
 import { Button } from "@/components/ui";
 import { messagesApi } from "@/lib/api";
 import { useLocation } from "@/stores/location";
-import { word, type WordKey } from "@ration/shared/src/words";
+import { word } from "@ration/shared/src/words";
 
-const KIND_WORD: Record<MessageKindLabel, WordKey> = {
-  order: "account.messageKindOrder",
-  standing: "account.messageKindStanding",
-  product: "account.messageKindProduct",
-  open: "account.messageKindOpen",
-  news: "account.messageKindNews",
-  message: "account.messageKindMessage",
-};
+/** The kind's label above the title. */
+function kindWord(k: MessageKindLabel): string {
+  switch (k) {
+    case "order": return word("account.messageKindOrder");
+    case "standing": return word("common.standingOrder");
+    case "product": return word("product.product");
+    case "open": return word("account.messageKindOpen");
+    case "news": return word("account.messageKindNews");
+    default: return word("account.messageKindMessage");
+  }
+}
 
 /**
  * Account > Messages (messages build, 0186, point 150): every message we send, kept here as a backup to the
@@ -55,7 +58,7 @@ export default function MessagesPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4 py-6">
-      <PageHead title={word("account.messages")} sub={word("account.messagesKeptFor", { days: keepDays })} back="/account" />
+      <PageHead title={word("smart.messages")} sub={word("account.messagesKeptFor", { days: keepDays })} back="/account" />
       {list.isPending && userId ? <Skeleton className="h-64" /> : list.isError && !messages.length ? (
         <p className="text-body text-danger-ink">{word("account.couldNotLoadMessages")} <button type="button" className="cursor-pointer font-bold underline" onClick={() => void list.refetch()}>{word("common.tryAgain")}</button></p>
       ) : !messages.length ? (
@@ -65,16 +68,16 @@ export default function MessagesPage() {
         </div>
       ) : (
         <>
-          <Group label={word("account.messages")}>
+          <Group label={word("smart.messages")}>
             {messages.map((m) => (
               <li key={m.id}>
                 <button type="button" onClick={() => open(m)} className="flex w-full cursor-pointer items-start gap-3 px-4 py-3 text-left hover:bg-sunken">
                   {m.read ? <span aria-hidden className="mt-1.5 h-2.5 w-2.5 shrink-0" /> : (
-                    <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-primary"><span className="sr-only">{word("account.unreadMessage")}</span></span>
+                    <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-primary"><span className="sr-only">{word("home.new")}</span></span>
                   )}
                   <span className="min-w-0 flex-1">
                     <span className="flex justify-between gap-2 text-caption text-muted">
-                      <span>{word(KIND_WORD[messageKindLabel(m.kind)])}</span>
+                      <span>{kindWord(messageKindLabel(m.kind))}</span>
                       <span className="shrink-0">{messageWhen(m.at)}</span>
                     </span>
                     <span className={`block text-card-title leading-tight text-ink ${m.read ? "font-bold" : "font-extrabold"}`}>{m.title}</span>

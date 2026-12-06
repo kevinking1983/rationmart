@@ -288,7 +288,7 @@ export default function AccountScreen() {
           {/* messages build (0186, point 150): every message we send, kept here. */}
           <SettingRow
             icon="mail-outline"
-            title={word("account.messages")}
+            title={word("smart.messages")}
             subtitle={word("account.messagesWeSentYou")}
             value={unreadMessages.data ? word("account.messagesNew", { count: unreadMessages.data }) : null}
             onPress={() => router.push("/account/messages")}

@@ -42,7 +42,7 @@ test("a tap opens the order, the product, the standing orders, Home for We're no
 test("the label above a message's title: each kind, reminders and admin messages as news, any other as a message", () => {
   assert.deepEqual(["order", "standing", "product", "open", "reminder", "admin", "statement"].map(M.messageKindLabel), ["order", "standing", "product", "open", "news", "news", "message"]);
   const en = read("packages/shared/src/words/en.ts");
-  for (const k of ["Order", "Standing", "Product", "Open", "News", "Message"]) assert.match(en, new RegExp(`"account\\.messageKind${k}":`), k);
+  for (const k of ["Order", "Open", "News", "Message"]) assert.match(en, new RegExp(`"account\\.messageKind${k}":`), k);
 });
 
 test("pages join into one list (each message once); the next page starts after the last one shown", () => {

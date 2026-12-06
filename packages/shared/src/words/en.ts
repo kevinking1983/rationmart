@@ -1205,7 +1205,6 @@ export const en = {
   "account.yoursYourFamilyS": "Yours, your family's and people you send to",
   "account.yoursYourFamilySAnd": "Yours, your family's, and people you send to.",
   // messages build (0186, point 150): Account > Messages.
-  "account.messages": "Messages",
   "account.messagesWeSentYou": "Order updates and news we sent you",
   "account.messagesNew": "{count} new",
   "account.messagesKeptFor": "Every message we send you, newest first. Kept for {days} days.",
@@ -1213,10 +1212,7 @@ export const en = {
   "account.noMessagesYetSub": "Order updates and news we send you show here, even when a notification doesn't reach your phone.",
   "account.couldNotLoadMessages": "Couldn't load your messages.",
   "account.showOlderMessages": "Show older",
-  "account.unreadMessage": "New",
   "account.messageKindOrder": "Order update",
-  "account.messageKindStanding": "Standing order",
-  "account.messageKindProduct": "Product",
   "account.messageKindOpen": "Delivery area",
   "account.messageKindNews": "From RationMart",
   "account.messageKindMessage": "Message",
