@@ -83,3 +83,8 @@ filtered: `needs-5dec.md`.
 ## 5 Dec 2026, 2-day sheets and the rider scorecard (as built, opsreports build, 0179)
 Ops › 2-day plan's three print buttons and the new print page (pick list, bag labels, load sheets), Reports › Rider
 scorecard (per rider and the online log) and the Settings card "2-day bags and the rider report": `opsreports-5dec.md`.
+<!-- sources build (0190) -->
+## 6 Dec 2026, where customers came from and one welcome offer per home (as built, sources build, 0190)
+Reports › Where customers came from (labelled links with QR codes, new customers by source and week, coupons, the
+answers), the one-tap "How did you hear about us?" on the first order's page (app, website), Settings › One welcome
+offer per home (Off) and Coupons' refusals: `sources-6dec.md`.
