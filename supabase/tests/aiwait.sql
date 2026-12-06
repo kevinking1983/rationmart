@@ -47,8 +47,9 @@ begin
   insert into public.stores (name, code, address, lat, lng, service_radius_m, kind, opens_at, closes_at)
   values ('AI Waiting Store', 'AIW1', 'Market', 23.6, 88.6, 5000, 'dark_store', '00:00', '00:00') returning id into v_store;
   insert into auth.users (phone) values ('919999919601') returning id into v_cust;
-  -- Only these suggestions count in this test: the earlier tests' are closed.
-  update public.ai_recommendations set status = 'rejected' where status = 'pending';
+  -- Only these suggestions count in this test: the earlier tests' are closed and moved out of the scorecard's 30 days.
+  update public.ai_recommendations set status = case when status = 'pending' then 'rejected' else status end,
+                                       created_at = least(created_at, now() - interval '400 days');
 
   -- ============================================================ A. Who may call what
   if has_function_privilege('anon', 'public.admin_ai_waiting()', 'execute')
@@ -169,9 +170,11 @@ begin
   -- ============================================================ F. Expired by the nightly job (a fixed rule)
   perform pg_temp.act(null, null);
   perform public.purge_housekeeping();
-  if (select array_agg(id order by id) from public.ai_recommendations where status = 'expired')
+  -- (An earlier test's nightly run may have expired its own old ones: only this test's are compared.)
+  if (select array_agg(id order by id) from public.ai_recommendations where status = 'expired' and service_version = 'aiwait-test')
      <> (select array_agg(x order by x) from unnest(array[r_words_old, r_price_old, r_draft]) x) then
-    raise exception 'the ones older than 14 days expire (not What-if, not failed): %', (select jsonb_agg(feature) from public.ai_recommendations where status = 'expired');
+    raise exception 'the ones older than 14 days expire (not What-if, not failed): %',
+      (select jsonb_agg(feature) from public.ai_recommendations where status = 'expired' and service_version = 'aiwait-test');
   end if;
   if exists (select 1 from public.ai_recommendations where id in (r_words_old, r_price_old, r_draft)
               and (decided_by is not null or decided_at is null or decision_note <> 'Expired: nobody decided within 14 days')) then
