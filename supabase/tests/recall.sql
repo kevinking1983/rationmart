@@ -50,6 +50,8 @@ begin
   perform set_config('ration.any_hours', 'on', true);
   select pr.id into p from public.products pr
    where pr.is_active and pr.group_id is null and pr.owner_store_id is null and pr.cold_chain is null and not pr.is_basin
+     -- one no earlier test took a delivery of (CI runs this after every other SQL test; a date pick finds intakes)
+     and not exists (select 1 from public.stock_movements m where m.product_id = pr.id and m.kind = 'intake')
    order by pr.name, pr.id limit 1;
   insert into public.stores (name, code, address, lat, lng, service_radius_m, kind, opens_at, closes_at)
   values ('Recall Godown', 'RCG1', 'Depot', 23.60, 88.60, 5000, 'godown', '00:00', '00:00') returning id into v_g;
