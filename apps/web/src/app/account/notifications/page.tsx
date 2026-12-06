@@ -34,6 +34,11 @@ export default function NotificationsPage() {
       setAsking(false);
     },
   });
+  // leftovers build (0185): the Business messages switch.
+  const saveBusiness = useMutation({
+    mutationFn: discoverApi.notifications.setBusiness,
+    onSuccess: (next: NotificationPrefs) => qc.setQueryData(key, next),
+  });
   const p = prefs.data;
   // b2border build (0151): a business saved on the account gets Business messages.
   const hasBusiness = !!useBusinessProfile(!!userId).data;
@@ -61,13 +66,13 @@ export default function NotificationsPage() {
             ) : null}
           </li>
           {/* b2border build (0151): Business messages. The standing order's evening message is the business's own order: always sent. */}
+          {/* leftovers build (0185): the Business reminders can be switched off here. */}
           {hasBusiness ? (
-            <li className="flex flex-wrap items-center gap-3 px-4 py-3">
-              <div className="min-w-0 flex-1 basis-40">
-                <p className="text-card-title font-extrabold leading-tight">{word("account.businessMessages")}</p>
-                <p className="mt-0.5 text-caption text-muted">{BUSINESS_MESSAGES_LINE}</p>
-              </div>
-              <span className="text-label font-extrabold text-muted">{word("account.alwaysOn")}</span>
+            <li className="px-4 py-3">
+              <Toggle checked={p.business_messages ?? true} disabled={saveBusiness.isPending} onChange={(on) => saveBusiness.mutate(on)}
+                label={<span className="text-card-title font-extrabold">{word("account.businessMessages")}</span>}
+                sub={BUSINESS_MESSAGES_LINE} />
+              {saveBusiness.isError ? <p className="mt-1 text-caption text-danger-ink" role="alert">{word("account.thatDidnTSave")}</p> : null}
             </li>
           ) : null}
           <li className="flex flex-wrap items-center gap-3 px-4 py-3">
