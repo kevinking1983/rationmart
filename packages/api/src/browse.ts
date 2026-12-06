@@ -243,7 +243,8 @@ export type BrowseApi = ReturnType<typeof createBrowseApi>;
 // Website links opened in the app (Android app links)
 // ---------------------------------------------------------------------------------------------
 /** The paths of the website the app opens (assetlinks and the app's intent filters list the same). */
-export const APP_LINK_PATHS = ["/product/", "/account/orders/", "/track/", "/where/"] as const;
+// sources build (0190): a poster's, leaflet's or message's link (/from/<label>) opens in the app too.
+export const APP_LINK_PATHS = ["/product/", "/account/orders/", "/track/", "/where/", "/from/"] as const;
 
 /**
  * The app's screen for a website link: /product/<slug> is the same in both, a website order
@@ -261,6 +262,9 @@ export const appPathFor = (path: string): string => {
   if (order) return `/order/${order[1]}`;
   const shared = /^\/(track|where)\/([0-9a-f]{32})\/?$/.exec(p);
   if (shared) return `/${shared[1]}/${shared[2]}`;
+  // sources build (0190): a labelled link keeps its label for the app's /from screen.
+  const from = /^\/from\/([a-z0-9][a-z0-9-]{0,38}[a-z0-9])\/?$/i.exec(p);
+  if (from) return `/from/${from[1].toLowerCase()}`;
   // m-account build: a family cart invite (familyInviteLink) keeps its code for the join screen.
   if (/^\/family\/join\/?$/.test(p)) {
     const code = /[?&]code=([A-Za-z0-9_-]{22})(?:[&#]|$)/.exec(path)?.[1];

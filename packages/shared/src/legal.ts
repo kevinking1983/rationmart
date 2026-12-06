@@ -200,6 +200,9 @@ const privacy = (c: Company): LegalSection[] => [
       "Your choices: what to do when an item is out of stock, items you buy often and suggestions you turned off (Account > What RationMart remembers, where you can change or delete them).",
       "Your phone's notification token: to send order updates, if you allow notifications.",
       "If you use the shopping assistant: the words you type or say, and photos of a list or product you choose to send. Your phone turns your voice into text; we receive only the words.",
+      // sources build (0190, review points 151 and 152): new lines, for the lawyer's review.
+      "Where you came from: if you open RationMart through one of our poster, leaflet or message links, the link's short label (for example poster-kukatpally), and which app you use. If you choose to answer \"How did you hear about us?\" after your first order, your answer. We use them only to count which posters, offers and invites bring new customers. The website keeps the label only in the open tab (no cookie) until you log in; we use no trackers and send it to no one.",
+      "To give each home one welcome offer, we may compare the delivery address and pin of a new account's order with earlier orders' (only when that rule is on).",
       "We do not collect your card number, UPI PIN or bank login: Cashfree handles payments.",
     ],
   },
@@ -253,6 +256,8 @@ const privacy = (c: Company): LegalSection[] => [
     heading: "How long we keep it",
     body: [
       "Your account, addresses and choices: while you have an account. Deleting the account removes them.",
+      // sources build (0190): new line, for the lawyer's review.
+      "Where you came from and your answer to \"How did you hear about us?\": while you have an account. Deleting the account removes them.",
       "Bills, payments, refunds and wallet records: 8 years, as Indian tax and accounts law requires, even after you delete your account.",
       "Help requests: kept with the order they are about.",
       "Usage records: up to 13 months. An address you asked us to tell you about (when we start delivering there): up to 12 months.",

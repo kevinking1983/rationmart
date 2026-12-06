@@ -460,6 +460,9 @@ export const describeOrderError = (e: unknown): string => {
         return "This coupon has already been used.";
       case "COUPON_FIRST_ORDER_ONLY":
         return "This coupon is only for first orders.";
+      // sources build (0190, point 152): one welcome offer per home (while its switch is On).
+      case "WELCOME_USED_AT_HOME":
+        return "This welcome offer was already used at this address.";
       case "COUPON_NOT_HERE":
         return "This coupon is not for this order (it is for other stores, areas or customers).";
       case "COD_UNAVAILABLE":

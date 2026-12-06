@@ -3118,6 +3118,13 @@ export const en = {
   "smart.yourStoreIsReading": "Your store is reading it",
   "smart.yourStoreTeamReads": "Your store team reads it and calls you to confirm before packing. Or fix it yourself and add it to your cart.",
 
+  // sources (sources build, 0190, point 151): the optional one-tap "How did you hear about us?" after the first order
+  "sources.heardFriend": "Friend",
+  "sources.heardGoogle": "Google",
+  "sources.heardPoster": "Poster",
+  "sources.howDidYouHear": "How did you hear about us?",
+  "sources.oneTapIfYou": "One tap, if you like. You can skip it.",
+
   // support
   "support.attachedPhoto": "Attached photo",
   "support.optionalUpTo": "(optional, up to ",

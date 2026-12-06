@@ -133,3 +133,6 @@ export * from "./realFigures";
 // opsreports build (0179): the 2-day plan's print sheets (pick list, bag labels, load sheets), the rider scorecard
 // and the online log, and their settings (bag size, "reached the store" distance).
 export * from "./opsReports";
+// sources build (0190): where each customer came from (labelled links and QR codes, "How did you hear about us?",
+// Reports > Where customers came from) and one welcome offer per home (kept Off; the refusals list).
+export * from "./sources";
