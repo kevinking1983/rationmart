@@ -14,7 +14,7 @@ Read from the code of `/home/user/sunproj` (main checkout, 28 Nov 2026). Paths a
 | Console · Orders · At the door | `/orders/door` | 6 | 5 | 1 | 0 |
 | Console · Orders · Check items log | `/orders/checks` | 0 | 2 | 3 | 0 |
 | Console · Ops · Photo orders | `/ops/photo-orders` | 16 | 2 | 12 | 0 |
-| Console · Ops · Cash and UPI | `/ops/cash` | 9 | 1 | 10 | 0 |
+| Console · Ops · Cash and UPI | `/ops/cash` | 12 | 1 | 13 | 0 |
 | Console · Ops · Packing | `/ops/packing` | 0 | 2 | 0 | 0 |
 | Console · Ops · 2-day plan | `/ops/two-day` | 2 | 4 | 4 | 0 |
 | Console · Ops · 2-day slots | `/ops/two-day/calendar` | 1 | 5 | 2 | 0 |
@@ -445,7 +445,7 @@ Drawn on every mockup (menu and header) and, for the banners, once on the Dashbo
 - **Files:** app/ops/cash/page.tsx; components/cash.tsx (cash build, 0171)
 - **Who opens it:** Store staff (their locations), admins.
 - **Mockup drawn for:** store staff (the staff menu)
-- **Counts:** 9 buttons · 1 links · 10 inputs · 0 tabs
+- **Counts:** 12 buttons · 1 links · 13 inputs · 0 tabs
 
 **Sections, in order (as drawn):**
 
@@ -473,12 +473,15 @@ New (cash build, 0171, review point 128; not in the mockup):
 7. “Confirm”: saves the amount taken *(shown when: confirmation open)*
 8. “Pause” / “Unpause” / “Close”: Riders' cash now: opens the reason *(shown when: admins; Pause only above the limit)*
 9. “Pause” / “Unpause”: saves it *(shown when: reason open)*
+10. “Change”: Rider cash: opens the values *(shown when: admins; money build, 0189)*
+11. “Save”: Rider cash: saves the values *(shown when: editing)*
+12. “Cancel”: Rider cash *(shown when: editing)*
 
 **Links (1):**
 
 1. “Limits and times”: → /riders/rules *(Riders' cash now)*
 
-**Inputs (fields, selects, checkboxes, radios, text areas, files) (10):**
+**Inputs (fields, selects, checkboxes, radios, text areas, files) (13):**
 
 1. “Location”: select (All locations or one)
 2. “Day”: date (max today)
@@ -490,6 +493,9 @@ New (cash build, 0171, review point 128; not in the mockup):
 8. “I took (₹)”: defaults to the store's amount *(shown when: confirmation open)*
 9. “Note (needed if the amount differs)” *(shown when: confirmation open)*
 10. “Reason (the rider sees it)” / “Note (optional)”: pause or unpause *(shown when: reason open)*
+11. “Rider cash limit (₹)” *(Rider cash, editing)*
+12. “Rider hands cash to a store within (hours)” *(Rider cash, editing)*
+13. “Alert when a store's uncollected cash passes (₹)” *(Rider cash, editing)*
 
 ## Console · Ops · Packing
 
