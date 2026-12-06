@@ -83,6 +83,8 @@ export const nextMessagesBefore = (page: MessagesPage | undefined): string | nul
 export type MessageKindLabel = "order" | "standing" | "product" | "open" | "news" | "message";
 export const messageKindLabel = (kind: string): MessageKindLabel => {
   if (kind === "order" || kind === "standing" || kind === "product" || kind === "open") return kind;
+  // twoday build (0194): the 2-day window and the redelivery offer are order updates.
+  if (kind === "delivery_window" || kind === "redelivery") return "order";
   if (kind === "reminder" || kind === "admin") return "news";
   return "message";
 };

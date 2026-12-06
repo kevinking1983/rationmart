@@ -22,6 +22,9 @@ export const fetchStores = async (ids: string[]): Promise<PickupStore[]> => {
   return data ?? [];
 };
 
-/** What the partner collects at the door: a pay-on-delivery order's total less what the RATION wallet paid of it (0089), else 0. */
-export const amountToCollect = (o: Pick<Order, "payment_method" | "total" | "wallet_paid">): number =>
-  o.payment_method === "cod" ? Math.max(0, o.total - (o.wallet_paid ?? 0)) : 0;
+/**
+ * What the partner collects at the door: a pay-on-delivery order's total less what the RATION wallet paid of it (0089);
+ * on an order paid ahead, only a redelivery fee (twoday, 0194: the customer chose another slot after nobody was home).
+ */
+export const amountToCollect = (o: Pick<Order, "payment_method" | "total" | "wallet_paid" | "redelivery_fee">): number =>
+  o.payment_method === "cod" ? Math.max(0, o.total - (o.wallet_paid ?? 0)) : Math.max(0, o.redelivery_fee ?? 0);

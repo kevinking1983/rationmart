@@ -141,3 +141,6 @@ export * from "./messages";
 // sources build (0190): where each customer came from (labelled links and QR codes, "How did you hear about us?",
 // Reports > Where customers came from) and one welcome offer per home (kept Off; the refusals list).
 export * from "./sources";
+// twoday build (0194, points 217 and 218): a 2-day order's window from the released plan, the slot change once and the
+// redelivery after nobody was home (kept Off), and their Console rules.
+export * from "./twoDayOrder";

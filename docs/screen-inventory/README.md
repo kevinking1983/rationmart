@@ -110,3 +110,7 @@ Reports › Search quality (new page), the AI's words for searches that find not
 Reports › Forecast (the boosts per item, the month-start and festival lifts), Buying › What to buy (the Booked
 column, "N short", Only what falls short), the falling-short line in Needs you today and the Settings card
 Forecast: month start and festivals: `forecast-6dec.md`.
+<!-- twoday build (0194) -->
+## 6 Dec 2026, 2-day: change the slot, deliver again, the delivery window (as built, twoday build, 0194)
+The 2-day order page in the app and on the website (the window, Change delivery slot, We couldn't reach you), the
+messages at plan release, Console › Order's card 2-day delivery and the Delivery rules card 2-day customers: `twoday-6dec.md`.
