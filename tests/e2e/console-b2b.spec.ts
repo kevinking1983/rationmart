@@ -42,7 +42,8 @@ test("Built, waiting for you leads to Automatic B2B prices; switched on, a big m
   await expect(ask.getByText("Switch automatic B2B prices on?")).toBeVisible();
   await ask.getByRole("button", { name: "Switch on" }).click();
   await expect(card.getByRole("button", { name: "Switch off" })).toBeVisible();
-  await expect(card.getByText(/Reading the sources every/)).toBeVisible();
+  // (money build: read once a day at 4 pm India time by default; "every N hours from" when the owner picks fewer hours.)
+  await expect(card.getByText(/Reading the sources (once a day at|every)/)).toBeVisible();
 
   // The next reading of the government's mandi price (as the b2b-prices function sends it): the tomato at a
   // wholesale shop of this run (alone in its own price area) would go from ₹30 to ₹50, more than the 30% a
