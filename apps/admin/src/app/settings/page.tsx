@@ -52,6 +52,7 @@ import { Card, Spinner } from "@/components/ui";
 // veg build (0180): Vegetarian home.
 import { VegHomeSettingsCard } from "@/components/veg-home";
 import { WalletSwitchCard } from "@/components/wallet-switch";
+import { WelcomeHomeSettingsCard } from "@/components/welcome-home";
 import { ExtensionSettingsCards, useExtension } from "@/extension";
 import { notThereYet, serverStatus, serverStatusKey } from "@/lib/cloud-server";
 import { describeError, ownerSettings, qk, tools } from "@/lib/api";
@@ -235,6 +236,8 @@ export default function SettingsPage() {
         { id: "app-download", title: "App download on the website", el: <AppDownloadSettingsCard /> },
         { id: "login-codes", title: "Login codes", el: <LoginCodesCard /> },
         { id: "sms-messages", title: "SMS messages", el: <SmsMessagesCard /> },
+        // sources build (0190): one welcome offer per home (review point 152), kept Off.
+        { id: "welcome-per-home", title: "One welcome offer per home", el: <WelcomeHomeSettingsCard /> },
       ],
     },
     // reports build (0142): what turns the morning page red and the scorecard's colours.

@@ -152,6 +152,8 @@ const ADMIN_NAV: NavGroup[] = [
       ["/reports/freshness", "Freshness and wastage"],
       ["/reports/unmet-demand", "Unmet customer demand"],
       ["/reports/usage", "Usage and returning customers"],
+      // sources build (0190): where each customer came from (review point 151).
+      ["/reports/sources", "Where customers came from"],
       ["/reports/payments", "Payments"],
       ["/reports/login-codes", "Login codes"],
       // speed build (0152): the seven speed targets, report pages, slow questions, catalogue purges.
