@@ -105,3 +105,8 @@ offer per home (Off) and Coupons' refusals: `sources-6dec.md`.
 ## 6 Dec 2026, search measured (search build, 0191)
 Reports › Search quality (new page), the AI's words for searches that find nothing on Words, plan and freshness
 (marked AI, Accept / Edit / Reject) and its card in Settings › Reports: `search-6dec.md`. Not drawn on any board yet.
+<!-- forecast build (0188) -->
+## 6 Dec 2026, the forecast's month start and festivals, booked mornings (as built, forecast build, 0188)
+Reports › Forecast (the boosts per item, the month-start and festival lifts), Buying › What to buy (the Booked
+column, "N short", Only what falls short), the falling-short line in Needs you today and the Settings card
+Forecast: month start and festivals: `forecast-6dec.md`.
