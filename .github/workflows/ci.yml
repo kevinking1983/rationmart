@@ -593,6 +593,11 @@ jobs:
       # forecast build (0188, points 147 and 144): the forecast knows the 1st of the month and festivals (Settings, then learned); "what to buy" counts the booked mornings; the early "falling short" line.
       - name: Forecast month start and festivals, booked mornings (0188, forecast)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/forecast-calendar.sql
+      # reports build (0192, points 153, 155 and 157): the monthly ration scorecard (cohorts and the staple-group bands), complaints per
+      # 100 units sold (product, supplier, store; the line in Settings and in Needs you today), and the out-of-area cells
+      # the location check notes for the map "Where people want us"; Console 2's lists on each.
+      - name: Monthly ration scorecard, complaints per 100 sold, where people want us (0192, reports)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/ration-reports.sql
 
   e2e:
     name: End-to-end on the open-source stack
