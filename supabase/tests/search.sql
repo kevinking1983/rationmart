@@ -267,6 +267,10 @@ begin
   exception when others then
     raise exception 'the AI role cannot read its inputs: %', sqlerrm;
   end;
+  -- The AI's own step runs as the AI role: every search already has its suggestion waiting, so it makes none again.
+  if public.ai_search_words_make() <> 0 then
+    raise exception 'the AI made a suggestion again for a search already waiting';
+  end if;
   reset role;
   -- Through the API (a request with the AI header but without the AI functions' key) it is refused.
   perform set_config('request.method', 'POST', true);

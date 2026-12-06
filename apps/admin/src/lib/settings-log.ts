@@ -131,6 +131,9 @@ export const SETTING_LABEL: Record<string, string> = {
   bag_purchases: "Bag purchases",
   // opsreports build (0179).
   ops_report_rules: "2-day bags and the rider report (bag size, reached the store)",
+  // search build (0191): customer words added, changed or removed (by hand, or an AI suggestion accepted), and the AI's settings.
+  customer_words: "Customer words",
+  search_word_ai: "AI words for searches that find nothing",
 };
 
 export const settingLabel = (key: string) => SETTING_LABEL[key] ?? key.replace(/_/g, " ");

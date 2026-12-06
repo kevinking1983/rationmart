@@ -29,6 +29,8 @@ import { createTaxInvoiceApi } from "@ration/api";
 import { createSpeedApi } from "@ration/api";
 // signals build (0181): real figures beside the estimates.
 import { createRealFiguresApi } from "@ration/api";
+// search build (0191): Reports > Search quality and the AI's words for searches that find nothing.
+import { createSearchQualityApi, describeSearchWordError } from "@ration/api";
 
 import { describeBannedGoodsError } from "./banned-goods";
 import { supabase } from "./supabase";
@@ -321,3 +323,9 @@ export const taxInvoices = createTaxInvoiceApi(supabase);
 // signals build (0181, point 215): real figures beside the estimates ("Use the real figure", logged under the
 // person), the reports' guess marks and the bag purchases.
 export const realFigures = createRealFiguresApi(supabase);
+
+// search build (0191, point 148): Reports > Search quality (plain counts, no AI) and the AI's customer-word
+// suggestions for searches that find nothing (Accept / Edit / Reject in Rules > Words, through admin_save_word).
+export const searchQuality = createSearchQualityApi(supabase);
+/** Errors from the AI's word suggestions and their settings. */
+export const describeSearchQualityError = (e: unknown): string => describeSearchWordError(errorMessage(e)) ?? describeError(e);

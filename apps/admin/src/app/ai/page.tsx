@@ -43,9 +43,11 @@ const ROUTE_HINT: Record<AiFeature, string> = {
   // notify build (0143).
   notify_suggest: "Console > Admin > Notifications > Add a topic: ideas for topics and sentences from the catalogue, the festivals and search totals (no customer's data). Each is checked against design guide section 8 and waits for an admin; Accept or Edit adds it under that admin. The AI never sends its own words.",
   login_code_advice: "Runs in RATION's database when Reports > Login codes opens (counts only, no phone numbers; no cost). Suggests a higher ceiling on real growth or warns of an attack-like pattern; the ceiling changes only when an admin accepts, through Settings.",
+  // search build (0191).
+  search_words: "Runs in RATION's database once a week (how often: Settings > Search, no outside provider, no cost). It reads the searches that found nothing (phone numbers, emails and addresses taken out first) and suggests the customer word each one means. Admins Accept, Edit or Reject each in Rules > Words; Accept adds the word as a person adding it would, under that admin.",
 };
 /** Models that run in RATION's database, or no model at all (prices): no provider route or model to choose. */
-const IN_DATABASE = new Set<AiFeature>(["demand_forecast", "delivery_time_estimate", "analytics_alerts", "price_sensitivity", "shelf_guide", "price_review", "market_prices", "login_code_advice"]);
+const IN_DATABASE = new Set<AiFeature>(["demand_forecast", "delivery_time_estimate", "analytics_alerts", "price_sensitivity", "shelf_guide", "price_review", "market_prices", "login_code_advice", "search_words"]);
 
 /** Which providers the server has, from the AI service itself. */
 function ProviderStatus({ status }: { status: AiProvidersStatus | undefined }) {

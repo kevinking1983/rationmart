@@ -83,3 +83,7 @@ filtered: `needs-5dec.md`.
 ## 5 Dec 2026, 2-day sheets and the rider scorecard (as built, opsreports build, 0179)
 Ops › 2-day plan's three print buttons and the new print page (pick list, bag labels, load sheets), Reports › Rider
 scorecard (per rider and the online log) and the Settings card "2-day bags and the rider report": `opsreports-5dec.md`.
+
+## 6 Dec 2026, search measured (search build, 0191)
+Reports › Search quality (new page), the AI's words for searches that find nothing on Words, plan and freshness
+(marked AI, Accept / Edit / Reject) and its card in Settings › Reports: `search-6dec.md`. Not drawn on any board yet.

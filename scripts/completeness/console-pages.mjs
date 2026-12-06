@@ -82,6 +82,8 @@ export const NO_ORDER_FIGURES = [
   "/partner/alert-check", "/partner/categories", "/partner/delivery", "/partner/hours", "/partner/listing", "/partner/settings",
   "/partner/stock", "/partner/team",
   "/ai", "/ai/reports", "/ai/scorecard", "/assistant", "/reports/login-codes",
+  // search build (0191, point 148): Reports > Search quality counts searches and adds to cart from the apps' events, no orders or money.
+  "/reports/search-quality",
   // Console 2's own pages (the extension at /x/...): its Books and lists are real figures by design.
   "/x/[...slug]",
 ];

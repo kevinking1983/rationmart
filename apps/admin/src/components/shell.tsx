@@ -151,6 +151,8 @@ const ADMIN_NAV: NavGroup[] = [
       // freshness build (0130).
       ["/reports/freshness", "Freshness and wastage"],
       ["/reports/unmet-demand", "Unmet customer demand"],
+      // search build (0191, point 148): searches finding nothing, adds by position, searches typed again.
+      ["/reports/search-quality", "Search quality"],
       ["/reports/usage", "Usage and returning customers"],
       ["/reports/payments", "Payments"],
       ["/reports/login-codes", "Login codes"],
