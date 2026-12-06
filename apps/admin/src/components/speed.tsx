@@ -11,7 +11,7 @@ import { SettingChanges } from "./setting-changes";
 import { Button, Card, Field, fmtDate } from "./ui";
 
 // speed build (0152): Settings > Speed targets (the owner's seven goals, review point 18; values the
-// team changes, never numbers in the code) and the catalogue purge alert on every Console page. Built
+// team changes, never numbers in the code) and the catalogue purge alert (Dashboard > Alerts since the leftovers build). Built
 // once here, so Console 2 has both too.
 
 export const SPEED_SETTINGS_KEY = ["speed-settings"] as const;
