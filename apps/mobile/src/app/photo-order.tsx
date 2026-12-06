@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -28,6 +28,7 @@ import { codBlockedText, useMyDues } from "@/lib/api/door";
 import { coerceOrderError } from "@/lib/api/orders";
 import { sectionsApi, useSectionStatus } from "@/lib/api/sections";
 import { PHOTO_WHY, allowPhotos } from "@/lib/photo";
+import { deletePickerCopies } from "@/lib/pickerCopies";
 import { usePaymentOptions } from "@/lib/payments";
 import { queryKeys } from "@/lib/query";
 import { makeStyles, useTheme } from "@/lib/theme";
@@ -102,6 +103,13 @@ export default function PhotoOrderScreen() {
     return pending ? [{ ...pending, base64: null }] : [];
   });
   useEffect(() => () => usePendingPhoto.getState().set(null), []);
+  // leftovers build (point 24): the picker's copies on the phone go when the screen closes (sent or not; a sent
+  // list is in the store's storage) and when a photo is removed.
+  const keptPhotos = useRef(photos);
+  useEffect(() => {
+    keptPhotos.current = photos;
+  }, [photos]);
+  useEffect(() => () => deletePickerCopies(keptPhotos.current.map((p) => p.uri)), []);
   const [note, setNote] = useState("");
   const [chosen, setPay] = useState<"cod" | "upi">("cod");
   const onlineOk = usePaymentOptions().online;
@@ -392,7 +400,7 @@ export default function PhotoOrderScreen() {
                 <View key={p.uri}>
                   <Image source={{ uri: p.uri }} cachePolicy="memory" style={s.thumb} contentFit="cover" accessibilityLabel={word("photoOrder.listPhoto", { value: i + 1 })} />
                   {/* Inside the thumbnail: Android ignores taps outside a parent's bounds. */}
-                  <Pressable onPress={() => setPhotos(photos.filter((_, j) => j !== i))} hitSlop={8} style={s.remove} accessibilityRole="button" accessibilityLabel={word("common.removePhoto", { value: i + 1 })}>
+                  <Pressable onPress={() => { deletePickerCopies([p.uri]); setPhotos(photos.filter((_, j) => j !== i)); }} hitSlop={8} style={s.remove} accessibilityRole="button" accessibilityLabel={word("common.removePhoto", { value: i + 1 })}>
                     <Ionicons name="close" size={16} color={c.onPrimary} />
                   </Pressable>
                 </View>

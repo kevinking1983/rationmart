@@ -3,12 +3,13 @@ import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import * as WebBrowser from "expo-web-browser";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { radius, spacing } from "@/constants/theme";
 import { supportApi } from "@/lib/api/support";
 import { PHOTO_WHY, allowPhotos } from "@/lib/photo";
+import { deletePickerCopies } from "@/lib/pickerCopies";
 import { queryKeys } from "@/lib/query";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { word } from "@ration/shared/src/words";
@@ -35,12 +36,25 @@ export function usePhotoPicker(max = MAX_PHOTOS) {
     setPhotos((current) => [...current, ...picked].slice(0, max));
   };
 
+  // leftovers build (point 24): the picker's copies on the phone go once sent (clear), removed, or left with the screen.
+  const kept = useRef(photos);
+  useEffect(() => {
+    kept.current = photos;
+  }, [photos]);
+  useEffect(() => () => deletePickerCopies(kept.current.map((p) => p.uri)), []);
+
   return {
     photos,
     full: photos.length >= max,
     pick,
-    remove: (index: number) => setPhotos((current) => current.filter((_, i) => i !== index)),
-    clear: () => setPhotos([]),
+    remove: (index: number) => {
+      deletePickerCopies([photos[index]?.uri]);
+      setPhotos((current) => current.filter((_, i) => i !== index));
+    },
+    clear: () => {
+      deletePickerCopies(photos.map((p) => p.uri));
+      setPhotos([]);
+    },
   };
 }
 
