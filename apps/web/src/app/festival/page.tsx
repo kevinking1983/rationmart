@@ -85,7 +85,7 @@ function Festival({ storeId }: { storeId: string }) {
         ) : (
           <>
             {f.unavailable.length ? <p className="mt-2 text-caption text-muted">{word("common.notInStockHere")}{f.unavailable.join(", ")}.</p> : null}
-            <PlanList storeId={storeId} lines={f.lines} ticked={ticked} toggle={toggle} />
+            <PlanList storeId={storeId} lines={f.lines} ticked={ticked} toggle={toggle} source={{ from: "list", list: "festival" }} />
           </>
         )}
       </section>
@@ -99,7 +99,7 @@ function Festival({ storeId }: { storeId: string }) {
           </ul>
           <TileButton className="mt-3" busy={again === "busy"} onClick={() => void (async () => {
             setAgain("busy");
-            await addLines(storeId, lastAvailable.map((i) => ({ product_id: i.product_id, quantity: i.quantity }))).catch(() => 0);
+            await addLines(storeId, lastAvailable.map((i) => ({ product_id: i.product_id, quantity: i.quantity })), [], { from: "list", list: "festival" }).catch(() => 0);
             setAgain("done");
           })()}>{again === "done" ? word("common.added") : word("festival.addTheSameAgain")}</TileButton>
         </section>

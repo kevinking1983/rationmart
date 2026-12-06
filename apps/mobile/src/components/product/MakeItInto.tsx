@@ -81,7 +81,7 @@ function DishSheet({ dish, storeId, onClose }: { dish: DishUsing; storeId: strin
       if (!storeId) throw new Error("Choose your delivery location first.");
       const products = await catalogApi.byIds(storeId, chosen.map((l) => l.product_id));
       const byId = new Map(products.map((p) => [p.id, p]));
-      addQuantities(chosen.flatMap((l) => (byId.get(l.product_id) ? [{ product: byId.get(l.product_id)!, quantity: l.quantity }] : [])), storeId);
+      addQuantities(chosen.flatMap((l) => (byId.get(l.product_id) ? [{ product: byId.get(l.product_id)!, quantity: l.quantity }] : [])), storeId, { from: "dish", dish: dish.name });
     },
     onSuccess: () => { tapFeedback(); onClose(); },
   });

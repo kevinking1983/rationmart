@@ -30,6 +30,7 @@ import { discoverApi } from "@/components/product/api";
 import { FilterBar } from "@/components/product/FilterBar";
 import { FilterSheet } from "@/components/product/FilterSheet";
 import { AiBadge, Button, Rail, Screen, Typography } from "@/components/ui";
+import { AddSourceProvider } from "@/lib/addSource";
 import { analytics } from "@/lib/analytics";
 import { aiApi, useAiFeature } from "@/lib/api/ai";
 import { catalogApi } from "@/lib/api/catalog";
@@ -282,7 +283,8 @@ export default function SearchScreen() {
     <View style={{ paddingHorizontal: 12, paddingBottom: 12 }}>
       <AiResults storeId={storeId} note={ai.note} ids={ai.ids} searches={ai.searches} title={ai.feature === "smart_search" ? word("common.aiSearch") : word("common.findByPhoto")}
         onSearch={(t) => { dropAi(null); setText(t); }} onAdded={usedAi} onReject={() => dropAi("rejected")}
-        report={{ feature: ai.feature, asked: ai.asked, recommendationId: ai.id }} />
+        report={{ feature: ai.feature, asked: ai.asked, recommendationId: ai.id }}
+        source={ai.feature === "smart_search" && ai.asked ? (position) => ({ from: "search", query: ai.asked!, position }) : undefined} />
     </View>
   ) : null;
   const aiBar = smartOn && storeId && debounced.length >= 2 && !ai ? (
@@ -416,7 +418,12 @@ export default function SearchScreen() {
           data={shown}
           numColumns={cols}
           keyExtractor={(p) => p.id}
-          renderItem={({ item }) => <View style={s.cell}><ProductCard product={item} fill localName={names[item.id]} /></View>}
+          // search build (0191): an add here carries the words and the result's position (1 = first).
+          renderItem={({ item, index }) => (
+            <AddSourceProvider source={{ from: "search", query: debounced, position: index + 1 }}>
+              <View style={s.cell}><ProductCard product={item} fill localName={names[item.id]} /></View>
+            </AddSourceProvider>
+          )}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: bottomSpace }}
           ListHeaderComponent={

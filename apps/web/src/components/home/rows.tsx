@@ -1,6 +1,6 @@
 "use client";
 
-import { B2B_BUY_AGAIN_TITLE, buyAgainInStock, closeDishCta, dishCardLine, storeIdOf, trendingTitle, type CloseDish, type Combo, type DealItem, type FreshItem, type Product } from "@ration/api";
+import { B2B_BUY_AGAIN_TITLE, buyAgainInStock, closeDishCta, dishCardLine, storeIdOf, trendingTitle, type AddSource, type CloseDish, type Combo, type DealItem, type FreshItem, type Product } from "@ration/api";
 import { formatInr } from "@ration/shared";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -8,6 +8,7 @@ import { useState } from "react";
 
 import { ProductCard, useLocalNames } from "@/components/catalog/ProductCard";
 import { EmptyHidden, Grid, lineClasses, Rail, SectionHead } from "@/components/ui";
+import { useAddSource } from "@/lib/addSource";
 import { discoverApi, dishesApi } from "@/lib/api";
 import { addLines, buyAgainApi, rupees, useUserId } from "@/lib/discover";
 import { useLocation } from "@/stores/location";
@@ -30,11 +31,14 @@ function useRow<T>(name: string, storeId: string, fn: () => Promise<T>, enabled 
 }
 
 /** A press that adds lines and says so for a moment ("Added"). */
-function useAddOnce() {
+// search build (0191): the adds carry the source of the place this is in (a Home place), or the one given (a dish).
+function useAddOnce(own?: AddSource) {
+  const context = useAddSource();
+  const source = own ?? context;
   const [state, setState] = useState<Record<string, "busy" | "done" | "none" | undefined>>({});
   const run = async (key: string, storeId: string, lines: { product_id: string; quantity: number }[], known?: Product[]) => {
     setState((s) => ({ ...s, [key]: "busy" }));
-    const n = await addLines(storeId, lines, known).catch(() => 0);
+    const n = await addLines(storeId, lines, known, source).catch(() => 0);
     setState((s) => ({ ...s, [key]: n ? "done" : "none" }));
     setTimeout(() => setState((s) => ({ ...s, [key]: undefined })), 2500);
   };
@@ -71,7 +75,7 @@ export function DishesCloseRow({ storeId }: { storeId: string }) {
 
 /** One dish on a close-to card (home build: shared with the new Home's Cook tonight). */
 export function DishCard({ d, storeId }: { d: CloseDish; storeId: string }) {
-  const add = useAddOnce();
+  const add = useAddOnce({ from: "dish", dish: d.name });
   return (
         <article className="flex h-full flex-col overflow-hidden rounded-tile border border-line bg-card">
           <Thumb src={d.photo_url} alt={d.name} tone="cream" className="h-24 w-full sm:h-40 lg:h-48" />

@@ -68,12 +68,16 @@ test("how long the oldest has waited", () => {
 
 test("every timed job the migrations schedule is in the list the card checks", () => {
   const dir = new URL("supabase/migrations/", root);
+  // search build (0191): core.setup_jobs is replaced by later migrations as jobs are added; read the newest one.
+  const latest = readdirSync(dir).filter((f) => f.endsWith(".sql")).sort().reverse()
+    .map((f) => readFileSync(new URL(f, dir), "utf8")).find((sql) => sql.includes("create or replace function core.setup_jobs("));
+  const jobsBody = latest.slice(latest.indexOf("create or replace function core.setup_jobs("), latest.indexOf("\n$$;", latest.indexOf("create or replace function core.setup_jobs(")));
   const scheduled = new Set();
   for (const f of readdirSync(dir).filter((f) => f.endsWith(".sql"))) {
     const sql = readFileSync(new URL(f, dir), "utf8");
     for (const m of sql.matchAll(/cron\.schedule\(\s*'(ration-[a-z0-9-]+)'/g)) scheduled.add(m[1]);
   }
-  const listed = new Set([...fnBody("core.setup_jobs").matchAll(/\('(ration-[a-z0-9-]+)'/g)].map((m) => m[1]));
+  const listed = new Set([...jobsBody.matchAll(/\('(ration-[a-z0-9-]+)'/g)].map((m) => m[1]));
   assert.ok(scheduled.size > 0);
   for (const j of scheduled) assert.ok(listed.has(j), `${j} is scheduled but not in core.setup_jobs()`);
   for (const j of listed) assert.ok(scheduled.has(j), `${j} is in core.setup_jobs() but never scheduled`);

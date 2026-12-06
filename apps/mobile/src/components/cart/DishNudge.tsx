@@ -43,8 +43,9 @@ export function DishNudge({ storeId, cartIds }: { storeId: string; cartIds: stri
       for (const n of pick.need) {
         const p = products.find((x) => x.id === n.product_id);
         if (!p || p.available <= 0) continue;
-        cart.add(p, storeId);
-        for (let i = 1; i < n.quantity; i++) useCart.getState().increment(p.id);
+        // search build (0191): the dish this nudge offers is where these adds came from.
+        cart.add(p, storeId, { from: "dish", dish: pick.name });
+        for (let i = 1; i < n.quantity; i++) useCart.getState().increment(p.id, { from: "dish", dish: pick.name });
       }
     },
     onMutate: () => selectionFeedback(),

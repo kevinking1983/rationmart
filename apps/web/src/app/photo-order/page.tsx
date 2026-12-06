@@ -160,7 +160,7 @@ function Choose({ storeId, requestId, read }: { storeId: string; requestId: stri
   });
   const fixed = useMutation({
     mutationFn: async ({ list, fixId }: { list: WorkLine[]; fixId: string | null }) => {
-      const n = await addLines(storeId, cartLines(list));
+      const n = await addLines(storeId, cartLines(list), [], { from: "list", list: "photo" });
       if (!n) throw new Error("None of these are in stock right now. Send the list to your store instead.");
       if (fixId) await aiApi.decide(fixId, "accepted", "Yes, add to cart").catch(() => {});
       if (read?.id) await aiApi.decide(read.id, "edited", "Fixed with AI chat and added to the cart").catch(() => {});

@@ -161,7 +161,7 @@ export default function PlanScreen() {
     let added = 0;
     const out: string[] = [];
     for (const l of lines ?? []) {
-      if (l.product.available > 0 && addProduct(l.product, l.quantity, storeId) > 0) added += 1;
+      if (l.product.available > 0 && addProduct(l.product, l.quantity, storeId, { from: "list", list: "plan" }) > 0) added += 1;
       else if (l.product.available <= 0) out.push(l.product.name);
     }
     setNote(addedFromListNote(added, section, out));

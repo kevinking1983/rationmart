@@ -94,7 +94,7 @@ export default function ListToCartScreen() {
       if (!result || !store) return;
       const products = await catalogApi.byIds(store.id, chosen.map((x) => x.cand!.product_id));
       const byId = new Map(products.map((p) => [p.id, p]));
-      addQuantities(chosen.flatMap((x) => (byId.get(x.cand!.product_id) ? [{ product: byId.get(x.cand!.product_id)!, quantity: x.c.packs }] : [])), store.id);
+      addQuantities(chosen.flatMap((x) => (byId.get(x.cand!.product_id) ? [{ product: byId.get(x.cand!.product_id)!, quantity: x.c.packs }] : [])), store.id, { from: "list", list: "typed" });
       const unchanged = result.output.lines.every((l, i) => choices[i].productId === firstAvailable(l) && choices[i].packs === Math.max(1, l.packs));
       // The customer's own add is the decision on the AI's suggestion (accepted as it was, or edited).
       if (result.id) await aiApi.decide(result.id, unchanged ? "accepted" : "edited").catch(() => {});

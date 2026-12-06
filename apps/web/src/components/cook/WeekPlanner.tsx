@@ -38,7 +38,7 @@ export function WeekPlanner({ storeId }: { storeId: string }) {
   const chosen = plan ? plan.lines.filter((l) => ticked.has(l.product_id)) : [];
   const sum = chosen.reduce((n, l) => n + l.line_total, 0);
   const add = useMutation({
-    mutationFn: () => addLines(storeId, chosen.map((l) => ({ product_id: l.product_id, quantity: l.quantity }))),
+    mutationFn: () => addLines(storeId, chosen.map((l) => ({ product_id: l.product_id, quantity: l.quantity })), [], { from: "dish", dish: "meal plan" }),
     onSuccess: () => setAdded(true),
   });
 

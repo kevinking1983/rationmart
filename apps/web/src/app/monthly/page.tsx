@@ -82,7 +82,7 @@ function Monthly({ storeId }: { storeId: string }) {
     let n = 0;
     for (const l of lines ?? []) {
       const times = Math.min(l.quantity, MAX_PER_LINE, l.product.available);
-      for (let i = 0; i < times; i++) add(l.product, storeId);
+      for (let i = 0; i < times; i++) add(l.product, storeId, { from: "list", list: "monthly" });
       if (times > 0) n += 1;
     }
     if (!n) return setNote(word("monthly.thoseArenTIn"));

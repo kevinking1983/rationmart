@@ -37,6 +37,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ProductCard, useLocalNames } from "@/components/catalog/ProductCard";
 import { useSections } from "@/components/sections/sections";
 import { Grid, Rail, SectionHead } from "@/components/ui";
+import { AddSourceProvider, useAddSource } from "@/lib/addSource";
 import { discoverApi } from "@/lib/api";
 import { addLines, rupees } from "@/lib/discover";
 import { useLocation } from "@/stores/location";
@@ -199,9 +200,10 @@ function KitchenBasics({ place, topUp, store, storeId }: { place: HomePlace<Home
   const groups = kitchenGroups(place.items, store.categories);
   const names = useLocalNames(place.items.map((p) => p.id));
   const [state, setState] = useState<"idle" | "busy" | "done" | "none">("idle");
+  const source = useAddSource();
   const add = async () => {
     setState("busy");
-    const n = await addLines(storeId, topUp.map((p) => ({ product_id: p.id, quantity: p.quantity })), topUp).catch(() => 0);
+    const n = await addLines(storeId, topUp.map((p) => ({ product_id: p.id, quantity: p.quantity })), topUp, source).catch(() => 0);
     setState(n ? "done" : "none");
   };
   return (
@@ -479,7 +481,7 @@ export function HomeNext({ storeId, store, personal, signedIn, loading, failed, 
   return (
     <>
       <div className="mt-4 grid gap-3 sm:mt-[var(--section-gap)] lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-4">
-        <Hero store={store} />
+        <AddSourceProvider source={{ from: "home", place: "hero" }}><Hero store={store} /></AddSourceProvider>
         <SideCard fresh={freshOrdered} newCustomer={signedIn && !!personal?.new_customer} />
       </div>
       <Chips chips={store.chips} />
@@ -490,11 +492,12 @@ export function HomeNext({ storeId, store, personal, signedIn, loading, failed, 
         const key = b.type === "place" ? b.place.kind : b.name;
         return (
           <div key={key} className={easyHides.has(key) ? "" : NOT_EASY}>
-            {b.type === "place" ? place(b.place) : ours(b.name)}
+            {/* search build (0191): every ADD in a place says which Home place it came from (Reports > Search quality). */}
+            {b.type === "place" ? <AddSourceProvider source={{ from: "home", place: b.place.kind }}>{place(b.place)}</AddSourceProvider> : ours(b.name)}
           </div>
         );
       })}
-      {rows < 3 ? <section aria-label={word("home.moreToExplore")}>{everyday(signedIn ? 4 : 10)}</section> : null}
+      {rows < 3 ? <section aria-label={word("home.moreToExplore")}><AddSourceProvider source={{ from: "home", place: "everyday" }}>{everyday(signedIn ? 4 : 10)}</AddSourceProvider></section> : null}
       <EndLine />
       <BackToTopPill />
     </>

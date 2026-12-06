@@ -140,8 +140,10 @@ export const createUspApi = (client: Client) => ({
   // Admins: the rules behind it
   admin: {
     words: async (): Promise<SearchWord[]> => (await ok(client.from("search_words").select("id, term, lang, means, show_as_name").order("means").order("lang"))) as unknown as SearchWord[],
+    // search build (0191): through admin_save_word, the one function a person and an accepted AI suggestion both use
+    // (logged under the admin in the settings log).
     saveWord: async (w: Omit<SearchWord, "id"> & { id?: string }): Promise<void> => {
-      await ok(w.id ? client.from("search_words").update(w).eq("id", w.id) : client.from("search_words").insert(w));
+      await ok(untyped(client).rpc("admin_save_word", { p_term: w.term, p_lang: w.lang, p_means: w.means, p_show_as_name: w.show_as_name, p_id: w.id ?? null }));
     },
     removeWord: async (id: string): Promise<void> => {
       await ok(client.from("search_words").delete().eq("id", id));

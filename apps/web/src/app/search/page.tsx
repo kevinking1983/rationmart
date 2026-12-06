@@ -14,6 +14,7 @@ import { RequestIt, RequestSheet } from "@/components/home/ending";
 import { FilterBar, FilterPanel, type FilterValue } from "@/components/product/FilterSheet";
 import { applySearchFilters, searchGroups, sortLabel } from "@/components/product/filters";
 import { AiBadge, Pill, Rail, Spinner } from "@/components/ui";
+import { AddSourceProvider } from "@/lib/addSource";
 import { analytics } from "@/lib/analytics";
 import { aiApi, catalogApi, queryKeys } from "@/lib/api";
 import { useCategories } from "@/lib/categories";
@@ -173,7 +174,8 @@ function AiTools({ storeId, q, lens }: { storeId: string; q: string; lens: boole
         <AiResults storeId={storeId} note={shown.note} ids={shown.ids} searches={shown.searches}
           onSearch={(t) => { drop(null); router.push(`/search?q=${encodeURIComponent(t)}`); }}
           onAdded={used} onReject={() => drop("rejected")}
-          report={{ feature: shown.feature, asked: shown.feature === "smart_search" ? shown.query : word("common.aPhotoNotKept"), recommendationId: shown.id }} />
+          report={{ feature: shown.feature, asked: shown.feature === "smart_search" ? shown.query : word("common.aPhotoNotKept"), recommendationId: shown.id }}
+          source={shown.feature === "smart_search" && shown.query ? (position) => ({ from: "search", query: shown.query, position }) : undefined} />
       ) : null}
     </div>
   );
@@ -274,7 +276,12 @@ function Results({ storeId }: { storeId: string }) {
           <FilterBar panel groups={groups} value={value} onChange={(v) => setFilters({ q, v })} count={(v) => applySearchFilters(list, v).length} sortLabel={sortLabel(groups, value)} />
           {shown.length ? (
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:gap-3.5">
-              {shown.map((p) => <ProductCard key={p.id} product={p} localName={names[p.id]} />)}
+              {/* search build (0191): an add here carries the words and the result's position (1 = first). */}
+              {shown.map((p, i) => (
+                <AddSourceProvider key={p.id} source={{ from: "search", query: q, position: i + 1 }}>
+                  <ProductCard product={p} localName={names[p.id]} />
+                </AddSourceProvider>
+              ))}
             </div>
           ) : (
             <div className="py-10 text-center">

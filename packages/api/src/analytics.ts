@@ -34,6 +34,34 @@ export interface AnalyticsEvent {
   payload?: Record<string, unknown> | null;
 }
 
+/**
+ * search build (0191, review point 148): where an add to cart came from, sent in the add_to_cart event's payload
+ * ({ source }) by the app and the website, so Reports > Search quality can say what search, Home, Mira, dishes and
+ * lists bring to the cart. Search: the words as the search recorded them and the result's position (1 = first).
+ * Home: the place on Home (a row's or shelf's key). Dish: the dish's name; list: which list. An add from anywhere
+ * else (a category, the product page, the cart, buy again) carries no source and counts as "other".
+ */
+export type AddSource =
+  | { from: "search"; query: string; position: number }
+  | { from: "home"; place: string }
+  | { from: "mira" }
+  | { from: "dish"; dish?: string | null }
+  | { from: "list"; list?: string | null };
+
+/** The add_to_cart payload for a source: the search words cut and lower-cased as the search event keeps them. */
+export const addSourcePayload = (source: AddSource | null | undefined): Record<string, unknown> | null => {
+  if (!source) return null;
+  if (source.from === "search") {
+    const query = source.query.trim().toLowerCase().slice(0, 120);
+    const position = Math.max(1, Math.min(9999, Math.round(source.position)));
+    return query.length >= 2 && Number.isFinite(position) ? { source: { from: "search", query, position } } : null;
+  }
+  if (source.from === "home") return { source: { from: "home", place: source.place.slice(0, 40) } };
+  if (source.from === "dish") return { source: { from: "dish", ...(source.dish ? { dish: source.dish.slice(0, 60) } : {}) } };
+  if (source.from === "list") return { source: { from: "list", ...(source.list ? { list: source.list.slice(0, 40) } : {}) } };
+  return { source: { from: "mira" } };
+};
+
 const newSessionId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 
 /**

@@ -217,7 +217,7 @@ export default function PhotoOrderScreen() {
       if (!picked.length) throw new Error("Choose at least one item.");
       const products = await catalogApi.byIds(store.id, picked.map((l) => l.productId));
       const byId = new Map(products.map((p) => [p.id, p]));
-      addQuantities(picked.flatMap((l) => (byId.get(l.productId) ? [{ product: byId.get(l.productId)!, quantity: l.packs }] : [])), store.id);
+      addQuantities(picked.flatMap((l) => (byId.get(l.productId) ? [{ product: byId.get(l.productId)!, quantity: l.packs }] : [])), store.id, { from: "list", list: "photo" });
       const edited = final.some((l) => l.changed);
       await Promise.allSettled([
         ...(readings?.ids ?? []).filter((x): x is string => !!x).map((id) => aiApi.decide(id, edited ? "edited" : "accepted", "Fixed by the customer and added to the cart")),

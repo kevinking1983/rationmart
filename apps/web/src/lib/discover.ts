@@ -1,6 +1,6 @@
 "use client";
 
-import { createBuyAgainApi, createPhotoCallApi, type Product } from "@ration/api";
+import { createBuyAgainApi, createPhotoCallApi, type AddSource, type Product } from "@ration/api";
 import { COMPANY, type Company } from "@ration/shared";
 import { useQuery } from "@tanstack/react-query";
 
@@ -32,7 +32,8 @@ export const useCompany = (): Company => {
  * tap on "Add all", "Add the 2", "Add these to cart"), priced fresh at the catalogue source. Returns
  * how many lines went in (a line out of stock here is left out).
  */
-export async function addLines(storeId: string, lines: { product_id: string; quantity: number }[], known: Product[] = []): Promise<number> {
+// search build (0191): `source` (a Home place, a dish, a list) goes with each add.
+export async function addLines(storeId: string, lines: { product_id: string; quantity: number }[], known: Product[] = [], source?: AddSource | null): Promise<number> {
   if (!lines.length) return 0;
   const missing = lines.map((l) => l.product_id).filter((id) => !known.some((p) => p.id === id));
   const fetched = missing.length ? await catalogApi.byIds(storeId, missing) : [];
@@ -42,7 +43,7 @@ export async function addLines(storeId: string, lines: { product_id: string; qua
     const p = all.find((x) => x.id === l.product_id);
     if (!p || p.orderable === false || p.available <= 0) continue;
     const n = Math.max(1, Math.min(l.quantity, MAX_PER_LINE, p.available));
-    for (let i = 0; i < n; i++) useCart.getState().add(p, storeId);
+    for (let i = 0; i < n; i++) useCart.getState().add(p, storeId, source);
     added += 1;
   }
   return added;

@@ -1,6 +1,6 @@
 "use client";
 
-import type { AiImage, AiReportFeature } from "@ration/api";
+import type { AddSource, AiImage, AiReportFeature } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 
 import { AiLabel } from "@/components/ai";
@@ -26,7 +26,7 @@ export const readPhoto = (file: File) =>
  * (price and stock), in the AI's order, labelled AI. Adding one (the normal Add button) counts as
  * using the suggestion; "Not what I wanted" rejects it; a search word searches it normally (edit).
  */
-export function AiResults({ storeId, note, ids, searches, onSearch, onAdded, onReject, report }: {
+export function AiResults({ storeId, note, ids, searches, onSearch, onAdded, onReject, report, source }: {
   storeId: string;
   /** Report on this answer (0112): which AI feature answered, what was asked, the suggestion. */
   report?: { feature: AiReportFeature; asked: string | null; recommendationId: string | null };
@@ -36,6 +36,8 @@ export function AiResults({ storeId, note, ids, searches, onSearch, onAdded, onR
   onSearch?: (term: string) => void;
   onAdded: () => void;
   onReject: () => void;
+  /** search build (0191): where an add here came from, by the product's position (1 = first). */
+  source?: (position: number) => AddSource | null;
 }) {
   const products = useQuery({
     queryKey: ["ai-results", storeId, ids.join(",")],
@@ -62,7 +64,7 @@ export function AiResults({ storeId, note, ids, searches, onSearch, onAdded, onR
       ) : null}
       {products.isLoading ? <Spinner /> : null}
       {!products.isLoading && !(products.data ?? []).length ? <p className="text-sm text-muted">{word("common.nothingLikeThatAt")}</p> : null}
-      {(products.data ?? []).length ? <ProductGrid products={products.data!} onAdd={onAdded} /> : null}
+      {(products.data ?? []).length ? <ProductGrid products={products.data!} onAdd={onAdded} source={source} /> : null}
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="ghost" size="sm" onClick={onReject}>{word("common.notWhatIWanted")}</Button>
         {report ? (

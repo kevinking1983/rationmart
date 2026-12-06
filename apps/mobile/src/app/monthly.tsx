@@ -103,7 +103,7 @@ export default function MonthlyListScreen() {
   const total = (lines ?? []).reduce((n, l) => n + l.product.price * l.quantity, 0);
   const approve = () => {
     let n = 0;
-    for (const l of lines ?? []) if (l.product.available > 0 && addProduct(l.product, l.quantity, storeId) > 0) n += 1;
+    for (const l of lines ?? []) if (l.product.available > 0 && addProduct(l.product, l.quantity, storeId, { from: "list", list: "monthly" }) > 0) n += 1;
     if (!n) return setNote(word("monthly.thoseArenTIn"));
     router.push("/cart");
   };

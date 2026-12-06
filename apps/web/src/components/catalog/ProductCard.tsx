@@ -1,11 +1,12 @@
 "use client";
 
-import { cardStockLine, hasSizes, LOCAL_ITEM_NAMES_SHOWN, openingSoonLine, promiseLabel, type LocalLang, type Product } from "@ration/api";
+import { cardStockLine, hasSizes, LOCAL_ITEM_NAMES_SHOWN, openingSoonLine, promiseLabel, type AddSource, type LocalLang, type Product } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 
+import { AddSourceProvider, useAddSource } from "@/lib/addSource";
 import { catalogApi, uspApi } from "@/lib/api";
 import { useDialog } from "@/lib/dialog";
 import { env } from "@/lib/env";
@@ -67,6 +68,8 @@ const addOutline = "border-[1.5px] border-primary-ink bg-card font-extrabold tex
 export function AddButton({ product, compact, onAdd }: { product: Product; compact?: boolean; onAdd?: () => void }) {
   const quantity = useCart(selectQuantity(product.id));
   const { add, increment, decrement } = useCart();
+  // search build (0191): where this ADD is (search results, a Home place, ...), sent with the add.
+  const source = useAddSource();
   // The store, or before a location is set the default list (0098): adding works without a location.
   const storeId = useCatalogSource();
   const h = compact ? "h-8 lg:h-9 lg:min-w-[4.5rem]" : "h-9 min-w-[76px]";
@@ -74,7 +77,7 @@ export function AddButton({ product, compact, onAdd }: { product: Product; compa
   if (product.available <= 0) return <span className={`${addBase} ${h} border border-line bg-sunken text-small text-muted`}>{word("common.outOfStock2")}</span>;
   if (quantity === 0) {
     return (
-      <button type="button" onClick={() => { if (!storeId) return; add(product, storeId); onAdd?.(); }} disabled={!storeId} className={`${addBase} ${h} ${addOutline} cursor-pointer text-caption disabled:opacity-50 ${compact ? "lg:text-label" : ""}`} aria-label={word("common.addToCart2", { name: product.name })}>
+      <button type="button" onClick={() => { if (!storeId) return; add(product, storeId, source); onAdd?.(); }} disabled={!storeId} className={`${addBase} ${h} ${addOutline} cursor-pointer text-caption disabled:opacity-50 ${compact ? "lg:text-label" : ""}`} aria-label={word("common.addToCart2", { name: product.name })}>
         {word("common.add")}
       </button>
     );
@@ -83,7 +86,7 @@ export function AddButton({ product, compact, onAdd }: { product: Product; compa
     <span className={`${addBase} ${h} justify-between bg-primary px-0 text-on-primary`}>
       <button type="button" onClick={() => decrement(product.id)} className="h-full w-7 cursor-pointer font-bold" aria-label={word("common.removeOne", { name: product.name })}>−</button>
       <span className="text-caption font-extrabold">{quantity}</span>
-      <button type="button" onClick={() => increment(product.id)} disabled={quantity >= product.available} className="h-full w-7 cursor-pointer font-bold disabled:opacity-40" aria-label={word("common.addOneMore", { name: product.name })}>+</button>
+      <button type="button" onClick={() => increment(product.id, source)} disabled={quantity >= product.available} className="h-full w-7 cursor-pointer font-bold disabled:opacity-40" aria-label={word("common.addOneMore", { name: product.name })}>+</button>
     </span>
   );
 }
@@ -255,13 +258,18 @@ export function ProductCard({ product, localName, onAdd, tag, saved, onToggleSav
  * across, or with a side panel beside it (`side`: the category's sections, the search filters) three
  * and four. A list keeps every product (its last line may be shorter); rows on the home trim instead.
  */
-export function ProductGrid({ products, onAdd, side = false }: { products: Product[]; onAdd?: () => void; side?: boolean }) {
+// search build (0191): `source`, where an add here came from by the product's position (1 = first); none: the page's own.
+export function ProductGrid({ products, onAdd, side = false, source }: { products: Product[]; onAdd?: () => void; side?: boolean; source?: (position: number) => AddSource | null }) {
   const names = useLocalNames(products.map((p) => p.id));
   return (
     <div className={`grid grid-cols-3 gap-2 sm:gap-3 lg:gap-3.5 ${side ? "lg:grid-cols-4" : "sm:grid-cols-4 lg:grid-cols-6"}`}>
-      {products.map((p) => (
-        <ProductCard key={p.id} product={p} localName={names[p.id]} onAdd={onAdd} />
-      ))}
+      {products.map((p, i) =>
+        source ? (
+          <AddSourceProvider key={p.id} source={source(i + 1)}><ProductCard product={p} localName={names[p.id]} onAdd={onAdd} /></AddSourceProvider>
+        ) : (
+          <ProductCard key={p.id} product={p} localName={names[p.id]} onAdd={onAdd} />
+        ),
+      )}
     </div>
   );
 }

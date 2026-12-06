@@ -93,7 +93,7 @@ export function PhotoReadingReview({ storeId, src, recommendationId, reading, on
       for (const c of picked) {
         const p = products.find((x) => x.id === c.productId);
         if (!p) continue;
-        for (let k = 0; k < Math.min(c.packs, MAX_PER_LINE); k++) add(p, storeId);
+        for (let k = 0; k < Math.min(c.packs, MAX_PER_LINE); k++) add(p, storeId, { from: "list", list: "photo" });
       }
       // The customer's decision on the reading: kept as it was, or changed (typed or chosen).
       const unchanged = lines.every((l, i) => !l.typed && choices[i].productId === firstAvailable(reading.lines[i]) && choices[i].packs === reading.lines[i].packs);
