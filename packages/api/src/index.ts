@@ -136,3 +136,6 @@ export * from "./opsReports";
 // messages build (0186, point 150): Account > Messages (the customer's own messages, where a tap opens) and the
 // Console's "didn't reach the phone" and how long messages are kept.
 export * from "./messages";
+// sources build (0190): where each customer came from (labelled links and QR codes, "How did you hear about us?",
+// Reports > Where customers came from) and one welcome offer per home (kept Off; the refusals list).
+export * from "./sources";

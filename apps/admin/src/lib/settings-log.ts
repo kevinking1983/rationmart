@@ -135,6 +135,8 @@ export const SETTING_LABEL: Record<string, string> = {
   bag_purchases: "Bag purchases",
   // opsreports build (0179).
   ops_report_rules: "2-day bags and the rider report (bag size, reached the store)",
+  // sources build (0190).
+  welcome_rules: "One welcome offer per home (the switch, the same spot within)",
 };
 
 export const settingLabel = (key: string) => SETTING_LABEL[key] ?? key.replace(/_/g, " ");
@@ -223,6 +225,9 @@ const FIELD_LABEL: Record<string, string> = {
   // opsreports build (0179).
   bag_kg: "A 2-day bag holds (kg)",
   store_reach_m: "Reached the store within (m)",
+  // sources build (0190).
+  per_home_on: "One welcome offer per home",
+  home_metres: "The same home: within (m)",
 };
 
 /** Columns kept in paise: shown in rupees. */

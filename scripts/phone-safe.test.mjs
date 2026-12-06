@@ -264,6 +264,8 @@ const KEYS = {
     "ration.pendingOrder": "level 3, this tab only (sessionStorage): the order being paid, read once on return",
     "ration.pendingPay": "level 3, this tab only: whether that payment was a retry",
     "ration.appReturn": "level 3, this tab only: the app's way back after paying on the website",
+    // sources build (0190, point 151): no cookie; gone when the tab closes, at logout, or once the account holds it.
+    "ration.from": "level 3, this tab only (sessionStorage): the label of a poster's, leaflet's or message's link (no person), until the login hands it to the account",
   },
 };
 

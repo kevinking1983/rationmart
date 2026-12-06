@@ -8,6 +8,7 @@ import { PromoTargeting, promoDates, promoReachText, type PromoReach } from "@/c
 import { useDialog } from "@/components/dialog";
 import { EmptyState, PageHead, Tag } from "@/components/page-head";
 import { Button, Card, Checkbox, Field, Select, Spinner, Table, rupees, toPaise } from "@/components/ui";
+import { WelcomeRefusalsCard } from "@/components/welcome-home";
 import { admin, describeError, qk } from "@/lib/api";
 
 const reachOf = (c: Partial<CouponRow>): PromoReach => ({
@@ -112,6 +113,8 @@ export default function CouponsPage() {
           ))}
         </Table></Card>
       )}
+      {/* sources build (0190): welcome offers refused at the same home (review point 152), shown once the switch was On. */}
+      <WelcomeRefusalsCard />
     </div>
   );
 }

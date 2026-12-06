@@ -96,3 +96,8 @@ Account (didn't reach the phone), the Settings card Messages in Account and its 
 Floor and lift on "Who is this for?" and the location page, the pool's heavy orders, the CSV's standing and delivery
 time columns, Repeat it, the Business messages switch, See a sample (the PDF), the referral text and the late
 catalogue refresh as a Dashboard alert: `leftovers-6dec.md`.
+<!-- sources build (0190) -->
+## 6 Dec 2026, where customers came from and one welcome offer per home (as built, sources build, 0190)
+Reports › Where customers came from (labelled links with QR codes, new customers by source and week, coupons, the
+answers), the one-tap "How did you hear about us?" on the first order's page (app, website), Settings › One welcome
+offer per home (Off) and Coupons' refusals: `sources-6dec.md`.

@@ -56,6 +56,7 @@ import { VegHomeSettingsCard } from "@/components/veg-home";
 // messages build (0186): how many days messages stay in Account > Messages.
 import { MessagesKeepCard } from "@/components/account-messages";
 import { WalletSwitchCard } from "@/components/wallet-switch";
+import { WelcomeHomeSettingsCard } from "@/components/welcome-home";
 import { ExtensionSettingsCards, useExtension } from "@/extension";
 import { notThereYet, serverStatus, serverStatusKey } from "@/lib/cloud-server";
 import { describeError, ownerSettings, qk, tools } from "@/lib/api";
@@ -243,6 +244,8 @@ export default function SettingsPage() {
         { id: "sms-messages", title: "SMS messages", el: <SmsMessagesCard /> },
         // messages build (0186, point 150): Account > Messages kept N days.
         { id: "messages-in-account", title: "Messages in Account", el: <MessagesKeepCard /> },
+        // sources build (0190): one welcome offer per home (review point 152), kept Off.
+        { id: "welcome-per-home", title: "One welcome offer per home", el: <WelcomeHomeSettingsCard /> },
       ],
     },
     // reports build (0142): what turns the morning page red and the scorecard's colours.

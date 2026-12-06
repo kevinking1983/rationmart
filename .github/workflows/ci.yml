@@ -582,6 +582,9 @@ jobs:
       # money build (0189): rider cash 24 hours and the store alerted by amount only; B2B prices read once a day at 4 pm; Console 2's standing-order price kept until the next reading, its Delivered bills.
       - name: Rider cash values, B2B prices once a day, Console 2 on standing orders (0189, money)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/money.sql
+      # sources build (0190, points 151 and 152): where each customer came from (labelled links kept until the first order, saved once there, "How did you hear about us?", the report with Console 2's lists); one welcome benefit per home, Off and On.
+      - name: Where customers came from and one welcome offer per home (0190, sources)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/sources.sql
 
   e2e:
     name: End-to-end on the open-source stack

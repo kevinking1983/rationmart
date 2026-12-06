@@ -18,6 +18,7 @@ import { registerForPush, useNotificationTaps } from "@/lib/push";
 import { queryClient } from "@/lib/query";
 import { ThemedStatusBar, ThemeProvider, useTheme } from "@/lib/theme";
 import { capPhotoCache } from "@/lib/wipe";
+import { useArrivalNote } from "@/lib/api/sources";
 import { useAppearanceReady } from "@/stores/appearance";
 import { useAuth } from "@/stores/auth";
 import { restoreFirstList } from "@/stores/firstList";
@@ -73,6 +74,8 @@ export default function RootLayout() {
   useOnlineWatch();
   // Before a location the cart holds the default list's prices; once set, it moves to the store (0098).
   useCartFollowsStore();
+  // sources build (0190): a link's label and this app handed to the account once logged in.
+  useArrivalNote();
 
   // The saved Light / Dark is read before the first screen shows (theme build).
   const themeReady = useAppearanceReady();

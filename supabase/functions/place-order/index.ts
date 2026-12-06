@@ -28,6 +28,8 @@ import { onlineAmount, type PlacedOrder } from "../_shared/split.ts";
 import { adminClient, requireUser } from "../_shared/supabase.ts";
 import { carryBagsParam } from "./bags.ts";
 import { claimKey, dbKeyStore } from "./idempotency.ts";
+// sources build (0190): a welcome offer refused at a shared home is noted for the Console.
+import { isWelcomeRefusal, noteWelcomeRefusal } from "./welcome.ts";
 import { timed } from "../_shared/timing.ts";
 
 const ONLINE_METHODS = new Set(["upi", "card", "netbanking", "wallet"]);
@@ -131,7 +133,11 @@ Deno.serve(timed("place-order", async (req) => {
         // Older apps send nothing: null, and the server gives bags (their ₹5 handling fee).
         p_carry_bags: carryBagsParam(body.carry_bags),
       });
-      if (error) throw new Error(error.message);
+      if (error) {
+        // sources build (0190, point 152): the refusal rolled the order back; the list of refusals keeps it.
+        if (isWelcomeRefusal(error.message)) await noteWelcomeRefusal(db, user.id, body.address_id, body.coupon_code);
+        throw new Error(error.message);
+      }
       return await withCheckout(data as PlacedOrder);
     }
 

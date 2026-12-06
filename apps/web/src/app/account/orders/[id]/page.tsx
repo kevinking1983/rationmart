@@ -14,6 +14,8 @@ import { useLocationModal } from "@/components/location/LocationModal";
 import { PenaltyNote } from "@/components/door/PenaltyNote";
 import { ShareOrder } from "@/components/forOthers/ShareOrder";
 import { OrderBill } from "@/components/orders/OrderBill";
+// sources build (0190): "How did you hear about us?" after the first order.
+import { HowHeard } from "@/components/orders/HowHeard";
 import { TaxInvoiceButton } from "@/components/orders/TaxInvoice";
 import { OrderWait } from "@/components/orders/OrderWait";
 import { reorderLines } from "@/components/orders/reorder";
@@ -145,6 +147,7 @@ function OrderDetail() {
     <div className="grid gap-6 py-6 lg:grid-cols-[1fr_360px]">
       <div className="space-y-4">
         {placed ? <div className="rounded-box bg-mint p-4 text-body"><b className="text-mint-ink">{word("account.orderPlaced")}</b>{word("account.weHaveSentIt")}</div> : null}
+        {placed || checking ? <HowHeard orderId={o.id} /> : null}
         {checking && o.status === "pending_payment" ? <div className="rounded-xl bg-cream p-3 text-body"><b>{word("account.checkingYourPayment")}</b> {PAYMENT_CHECKING_MESSAGE}</div> : null}
         {adjustments.data?.length ? (
           <div className="space-y-1 rounded-xl bg-mint p-3 text-body">
