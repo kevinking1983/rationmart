@@ -63,6 +63,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"account_messages_settings": {
+                  Row: {
+                    "id": boolean,"keep_days": number,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: boolean,"keep_days"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "id"?: boolean,"keep_days"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "account_messages_settings_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"addresses": {
                   Row: {
                     "city": string,"created_at": string,"delivery_note": string | null,"delivery_tiles": (string)[],"floor": number | null,"for_name": string | null,"id": string,"is_default": boolean,"kind": string,"label": Database["public"]['Enums']["address_label"],"landmark": string | null,"lat": number,"lift": boolean | null,"line1": string,"line2": string | null,"lng": number,"location": unknown,"location_request_id": string | null,"pincode": string,"recipient_name": string | null,"recipient_phone": string | null,"saved": boolean,"state": string,"user_id": string
@@ -1097,6 +1117,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"close_day_settings": {
+                  Row: {
+                    "alert_at": string,"id": boolean,"started_on": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "alert_at"?: string,"id"?: boolean,"started_on"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "alert_at"?: string,"id"?: boolean,"started_on"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "close_day_settings_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"cold_intake_checks": {
                   Row: {
                     "arrived_cold": boolean,"at": string,"checked_by": string | null,"id": number,"product_id": string,"quantity": number,"reference": string | null,"source": string,"store_id": string
@@ -1401,6 +1441,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"customer_sources": {
+                  Row: {
+                    "created_at": string,"first_app": string | null,"first_order_at": string | null,"first_order_id": string | null,"heard": string | null,"heard_at": string | null,"link_at": string | null,"link_label": string | null,"source": string | null,"source_detail": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"first_app"?: string | null,"first_order_at"?: string | null,"first_order_id"?: string | null,"heard"?: string | null,"heard_at"?: string | null,"link_at"?: string | null,"link_label"?: string | null,"source"?: string | null,"source_detail"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"first_app"?: string | null,"first_order_at"?: string | null,"first_order_id"?: string | null,"heard"?: string | null,"heard_at"?: string | null,"link_at"?: string | null,"link_label"?: string | null,"source"?: string | null,"source_detail"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "customer_sources_first_order_id_fkey"
+      columns: ["first_order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "customer_sources_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"default_list_batches": {
                   Row: {
                     "created_at": string | null,"created_by": string | null,"label": string,"number": number,"section": string
@@ -1639,14 +1705,14 @@ isOneToOne: false
                   ]
                 },"demand_forecasts": {
                   Row: {
-                    "accuracy_days": number,"adjusted_days": number,"as_of": string,"bias": number | null,"censored_days": number,"dow_index": (number)[],"error_sd": number | null,"forecast": (number)[],"history_days": number,"level": number,"made_at": string,"mape": number | null,"method": string,"next_14": number,"next_7": number,"observed_days": number,"product_id": string,"store_id": string,"units_history": number,"wanted_while_out": number,"wape": number | null
+                    "accuracy_days": number,"adjusted_days": number,"as_of": string,"bias": number | null,"calendar": NonNullable<Json>,"censored_days": number,"dow_index": (number)[],"error_sd": number | null,"forecast": (number)[],"history_days": number,"level": number,"made_at": string,"mape": number | null,"method": string,"month_basis": string | null,"month_factor": number | null,"next_14": number,"next_7": number,"observed_days": number,"product_id": string,"store_id": string,"units_history": number,"wanted_while_out": number,"wape": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "accuracy_days"?: number,"adjusted_days": number,"as_of": string,"bias"?: number | null,"censored_days": number,"dow_index": (number)[],"error_sd"?: number | null,"forecast": (number)[],"history_days": number,"level": number,"made_at"?: string,"mape"?: number | null,"method"?: string,"next_14": number,"next_7": number,"observed_days": number,"product_id": string,"store_id": string,"units_history": number,"wanted_while_out": number,"wape"?: number | null
+                    "accuracy_days"?: number,"adjusted_days": number,"as_of": string,"bias"?: number | null,"calendar"?: NonNullable<Json>,"censored_days": number,"dow_index": (number)[],"error_sd"?: number | null,"forecast": (number)[],"history_days": number,"level": number,"made_at"?: string,"mape"?: number | null,"method"?: string,"month_basis"?: string | null,"month_factor"?: number | null,"next_14": number,"next_7": number,"observed_days": number,"product_id": string,"store_id": string,"units_history": number,"wanted_while_out": number,"wape"?: number | null
                   }
                   Update: {
-                    "accuracy_days"?: number,"adjusted_days"?: number,"as_of"?: string,"bias"?: number | null,"censored_days"?: number,"dow_index"?: (number)[],"error_sd"?: number | null,"forecast"?: (number)[],"history_days"?: number,"level"?: number,"made_at"?: string,"mape"?: number | null,"method"?: string,"next_14"?: number,"next_7"?: number,"observed_days"?: number,"product_id"?: string,"store_id"?: string,"units_history"?: number,"wanted_while_out"?: number,"wape"?: number | null
+                    "accuracy_days"?: number,"adjusted_days"?: number,"as_of"?: string,"bias"?: number | null,"calendar"?: NonNullable<Json>,"censored_days"?: number,"dow_index"?: (number)[],"error_sd"?: number | null,"forecast"?: (number)[],"history_days"?: number,"level"?: number,"made_at"?: string,"mape"?: number | null,"method"?: string,"month_basis"?: string | null,"month_factor"?: number | null,"next_14"?: number,"next_7"?: number,"observed_days"?: number,"product_id"?: string,"store_id"?: string,"units_history"?: number,"wanted_while_out"?: number,"wape"?: number | null
                   }
                   Relationships: [
                     {
@@ -2123,6 +2189,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"forecast_settings": {
+                  Row: {
+                    "festival_days": number,"festival_pct": number,"id": boolean,"learn_festival_days": number,"learn_month_days": number,"month_start_days": number,"month_start_pct": number,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "festival_days"?: number,"festival_pct"?: number,"id"?: boolean,"learn_festival_days"?: number,"learn_month_days"?: number,"month_start_days"?: number,"month_start_pct"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "festival_days"?: number,"festival_pct"?: number,"id"?: boolean,"learn_festival_days"?: number,"learn_month_days"?: number,"month_start_days"?: number,"month_start_pct"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "forecast_settings_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"freshness_breaches": {
                   Row: {
                     "batch_id": string | null,"created_at": string,"expiry_date": string | null,"id": number,"movement_id": string,"product_id": string,"promised_days": number,"quantity": number,"reference": string | null,"store_id": string
@@ -2463,14 +2549,14 @@ isOneToOne: false
                   ]
                 },"location_requests": {
                   Row: {
-                    "answered_at": string | null,"answered_by": string | null,"area": string | null,"cancelled_at": string | null,"city": string | null,"created_at": string,"expires_at": string,"id": string,"landmark": string | null,"lat": number | null,"line1": string | null,"lng": number | null,"phone": string | null,"pincode": string | null,"receiver_name": string,"share_phone": boolean,"state": string | null,"token_hash": string,"user_id": string
+                    "answered_at": string | null,"answered_by": string | null,"area": string | null,"cancelled_at": string | null,"city": string | null,"created_at": string,"expires_at": string,"floor": number | null,"id": string,"landmark": string | null,"lat": number | null,"lift": boolean | null,"line1": string | null,"lng": number | null,"phone": string | null,"pincode": string | null,"receiver_name": string,"share_phone": boolean,"state": string | null,"token_hash": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "answered_at"?: string | null,"answered_by"?: string | null,"area"?: string | null,"cancelled_at"?: string | null,"city"?: string | null,"created_at"?: string,"expires_at": string,"id"?: string,"landmark"?: string | null,"lat"?: number | null,"line1"?: string | null,"lng"?: number | null,"phone"?: string | null,"pincode"?: string | null,"receiver_name": string,"share_phone"?: boolean,"state"?: string | null,"token_hash": string,"user_id": string
+                    "answered_at"?: string | null,"answered_by"?: string | null,"area"?: string | null,"cancelled_at"?: string | null,"city"?: string | null,"created_at"?: string,"expires_at": string,"floor"?: number | null,"id"?: string,"landmark"?: string | null,"lat"?: number | null,"lift"?: boolean | null,"line1"?: string | null,"lng"?: number | null,"phone"?: string | null,"pincode"?: string | null,"receiver_name": string,"share_phone"?: boolean,"state"?: string | null,"token_hash": string,"user_id": string
                   }
                   Update: {
-                    "answered_at"?: string | null,"answered_by"?: string | null,"area"?: string | null,"cancelled_at"?: string | null,"city"?: string | null,"created_at"?: string,"expires_at"?: string,"id"?: string,"landmark"?: string | null,"lat"?: number | null,"line1"?: string | null,"lng"?: number | null,"phone"?: string | null,"pincode"?: string | null,"receiver_name"?: string,"share_phone"?: boolean,"state"?: string | null,"token_hash"?: string,"user_id"?: string
+                    "answered_at"?: string | null,"answered_by"?: string | null,"area"?: string | null,"cancelled_at"?: string | null,"city"?: string | null,"created_at"?: string,"expires_at"?: string,"floor"?: number | null,"id"?: string,"landmark"?: string | null,"lat"?: number | null,"lift"?: boolean | null,"line1"?: string | null,"lng"?: number | null,"phone"?: string | null,"pincode"?: string | null,"receiver_name"?: string,"share_phone"?: boolean,"state"?: string | null,"token_hash"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -2837,14 +2923,14 @@ isOneToOne: false
                   ]
                 },"notification_prefs": {
                   Row: {
-                    "offers": string,"order_updates": boolean,"updated_at": string,"user_id": string
+                    "business_messages": boolean | null,"offers": string,"order_updates": boolean,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "offers"?: string,"order_updates"?: boolean,"updated_at"?: string,"user_id": string
+                    "business_messages"?: boolean | null,"offers"?: string,"order_updates"?: boolean,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "offers"?: string,"order_updates"?: boolean,"updated_at"?: string,"user_id"?: string
+                    "business_messages"?: boolean | null,"offers"?: string,"order_updates"?: boolean,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -3029,14 +3115,14 @@ isOneToOne: false
                   ]
                 },"notify_sends": {
                   Row: {
-                    "admin_message_id": string | null,"body": string,"devices": number | null,"error": string | null,"hook": string,"id": string,"item_keys": (string)[],"occasion": string,"opened_at": string | null,"opens": NonNullable<Json>,"phrase_id": string | null,"planned_at": string,"posted_at": string | null,"product_ids": (string)[],"sent_at": string | null,"status": string,"store_id": string | null,"title": string,"topic_id": string | null,"user_id": string
+                    "admin_message_id": string | null,"body": string,"devices": number | null,"error": string | null,"hook": string,"id": string,"item_keys": (string)[],"kind": string,"occasion": string,"opened_at": string | null,"opens": NonNullable<Json>,"order_id": string | null,"phrase_id": string | null,"planned_at": string,"posted_at": string | null,"product_id": string | null,"product_ids": (string)[],"sent_at": string | null,"sms": string | null,"status": string,"store_id": string | null,"title": string,"topic_id": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "admin_message_id"?: string | null,"body": string,"devices"?: number | null,"error"?: string | null,"hook": string,"id"?: string,"item_keys"?: (string)[],"occasion": string,"opened_at"?: string | null,"opens"?: NonNullable<Json>,"phrase_id"?: string | null,"planned_at"?: string,"posted_at"?: string | null,"product_ids"?: (string)[],"sent_at"?: string | null,"status"?: string,"store_id"?: string | null,"title": string,"topic_id"?: string | null,"user_id": string
+                    "admin_message_id"?: string | null,"body": string,"devices"?: number | null,"error"?: string | null,"hook": string,"id"?: string,"item_keys"?: (string)[],"kind"?: string,"occasion": string,"opened_at"?: string | null,"opens"?: NonNullable<Json>,"order_id"?: string | null,"phrase_id"?: string | null,"planned_at"?: string,"posted_at"?: string | null,"product_id"?: string | null,"product_ids"?: (string)[],"sent_at"?: string | null,"sms"?: string | null,"status"?: string,"store_id"?: string | null,"title": string,"topic_id"?: string | null,"user_id": string
                   }
                   Update: {
-                    "admin_message_id"?: string | null,"body"?: string,"devices"?: number | null,"error"?: string | null,"hook"?: string,"id"?: string,"item_keys"?: (string)[],"occasion"?: string,"opened_at"?: string | null,"opens"?: NonNullable<Json>,"phrase_id"?: string | null,"planned_at"?: string,"posted_at"?: string | null,"product_ids"?: (string)[],"sent_at"?: string | null,"status"?: string,"store_id"?: string | null,"title"?: string,"topic_id"?: string | null,"user_id"?: string
+                    "admin_message_id"?: string | null,"body"?: string,"devices"?: number | null,"error"?: string | null,"hook"?: string,"id"?: string,"item_keys"?: (string)[],"kind"?: string,"occasion"?: string,"opened_at"?: string | null,"opens"?: NonNullable<Json>,"order_id"?: string | null,"phrase_id"?: string | null,"planned_at"?: string,"posted_at"?: string | null,"product_id"?: string | null,"product_ids"?: (string)[],"sent_at"?: string | null,"sms"?: string | null,"status"?: string,"store_id"?: string | null,"title"?: string,"topic_id"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -3046,10 +3132,22 @@ isOneToOne: false
       referencedRelation: "notify_admin_messages"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "notify_sends_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "notify_sends_phrase_id_fkey"
       columns: ["phrase_id"]
 isOneToOne: false
       referencedRelation: "notify_phrases"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notify_sends_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "products"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "notify_sends_store_id_fkey"
@@ -5445,6 +5543,40 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"search_word_runs": {
+                  Row: {
+                    "id": number,"ran_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: never,"ran_at"?: string
+                  }
+                  Update: {
+                    "id"?: never,"ran_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"search_word_settings": {
+                  Row: {
+                    "every_days": number,"id": boolean,"look_back_days": number,"min_closeness": number,"min_searches": number,"top_searches": number,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "every_days"?: number,"id"?: boolean,"look_back_days"?: number,"min_closeness"?: number,"min_searches"?: number,"top_searches"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "every_days"?: number,"id"?: boolean,"look_back_days"?: number,"min_closeness"?: number,"min_searches"?: number,"top_searches"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "search_word_settings_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"search_words": {
                   Row: {
                     "created_at": string,"id": string,"lang": string,"means": string,"show_as_name": boolean,"term": string
@@ -5807,6 +5939,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"source_links": {
+                  Row: {
+                    "archived_at": string | null,"archived_by": string | null,"created_at": string,"created_by": string | null,"kind": string,"label": string,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"archived_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"kind"?: string,"label": string,"title": string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"archived_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"kind"?: string,"label"?: string,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "source_links_archived_by_fkey"
+      columns: ["archived_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "source_links_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"speed_query_marks": {
                   Row: {
                     "calls": number,"queryid": number,"taken_at": string,"total_ms": number
@@ -5928,6 +6086,20 @@ isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
+                  ]
+                },"standing_checkouts_to_close": {
+                  Row: {
+                    "closed_at": string | null,"last_error": string | null,"order_id": string,"outcome": string | null,"payment_id": string,"provider": string,"provider_order_id": string | null,"queued_at": string,"tries": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closed_at"?: string | null,"last_error"?: string | null,"order_id": string,"outcome"?: string | null,"payment_id": string,"provider": string,"provider_order_id"?: string | null,"queued_at"?: string,"tries"?: number
+                  }
+                  Update: {
+                    "closed_at"?: string | null,"last_error"?: string | null,"order_id"?: string,"outcome"?: string | null,"payment_id"?: string,"provider"?: string,"provider_order_id"?: string | null,"queued_at"?: string,"tries"?: number
+                  }
+                  Relationships: [
+                    
                   ]
                 },"standing_order_days": {
                   Row: {
@@ -6451,6 +6623,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     },{
       foreignKeyName: "store_category_overrides_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"store_day_closes": {
+                  Row: {
+                    "closed_as": string,"closed_at": string,"closed_by": string | null,"closed_by_name": string,"day": string,"id": string,"note": string | null,"open_count": number,"open_lines": NonNullable<Json>,"store_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closed_as": string,"closed_at"?: string,"closed_by"?: string | null,"closed_by_name": string,"day": string,"id"?: string,"note"?: string | null,"open_count": number,"open_lines"?: NonNullable<Json>,"store_id": string
+                  }
+                  Update: {
+                    "closed_as"?: string,"closed_at"?: string,"closed_by"?: string | null,"closed_by_name"?: string,"day"?: string,"id"?: string,"note"?: string | null,"open_count"?: number,"open_lines"?: NonNullable<Json>,"store_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "store_day_closes_closed_by_fkey"
+      columns: ["closed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "store_day_closes_store_id_fkey"
       columns: ["store_id"]
 isOneToOne: false
       referencedRelation: "stores"
@@ -7455,6 +7653,64 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"welcome_refusals": {
+                  Row: {
+                    "allow_reason": string | null,"allowed_at": string | null,"allowed_by": string | null,"coupon_code": string | null,"home": string | null,"id": number,"kind": string,"order_id": string | null,"other_user_id": string | null,"refused_at": string,"user_id": string,"why": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "allow_reason"?: string | null,"allowed_at"?: string | null,"allowed_by"?: string | null,"coupon_code"?: string | null,"home"?: string | null,"id"?: never,"kind": string,"order_id"?: string | null,"other_user_id"?: string | null,"refused_at"?: string,"user_id": string,"why": string
+                  }
+                  Update: {
+                    "allow_reason"?: string | null,"allowed_at"?: string | null,"allowed_by"?: string | null,"coupon_code"?: string | null,"home"?: string | null,"id"?: never,"kind"?: string,"order_id"?: string | null,"other_user_id"?: string | null,"refused_at"?: string,"user_id"?: string,"why"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "welcome_refusals_allowed_by_fkey"
+      columns: ["allowed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "welcome_refusals_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "welcome_refusals_other_user_id_fkey"
+      columns: ["other_user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "welcome_refusals_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"welcome_rules": {
+                  Row: {
+                    "home_metres": number,"id": boolean,"per_home_on": boolean,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "home_metres"?: number,"id"?: boolean,"per_home_on"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "home_metres"?: number,"id"?: boolean,"per_home_on"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "welcome_rules_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"whatif_assumptions": {
                   Row: {
                     "key": string,"seed": NonNullable<Json>,"seed_source": string,"sort": number,"source": string,"sure": Json | null,"updated_at": string,"updated_by": string | null,"value": NonNullable<Json>
@@ -7547,6 +7803,9 @@ isOneToOne: false
 "admin_account_deletions":
 { Args: { "p_limit"?: number,"p_status"?: string }; Returns: Json
                            },
+"admin_account_messages":
+{ Args: { "p_from"?: string,"p_store"?: string,"p_to"?: string }; Returns: Json
+                           },
 "admin_add_bag_purchase":
 { Args: { "p_amount": number,"p_bags": number,"p_bought_on": string,"p_note"?: string }; Returns: Json
                            },
@@ -7586,6 +7845,9 @@ isOneToOne: false
                            },
 "admin_app_downloads":
 { Args: { "p_from": string,"p_to": string }; Returns: Json
+                           },
+"admin_archive_source_link":
+{ Args: { "p_archived"?: boolean,"p_label": string }; Returns: Json
                            },
 "admin_area_waitlist":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -7661,6 +7923,12 @@ isOneToOne: false
 "admin_clear_pricing_override":
 { Args: { "p_key": string,"p_store_id": string }; Returns: Json
                            },
+"admin_close_day_board":
+{ Args: { "p_day"?: string }; Returns: Json
+                           },
+"admin_close_day_settings":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "admin_close_store":
 { Args: { "p_note"?: string,"p_reason"?: string,"p_store_id": string }; Returns: string
                            },
@@ -7684,6 +7952,9 @@ isOneToOne: false
                            },
 "admin_customer":
 { Args: { "p_user_id": string }; Returns: Json
+                           },
+"admin_customer_sources":
+{ Args: { "p_weeks"?: number }; Returns: Json
                            },
 "admin_decide_clawback":
 { Args: { "p_id": string,"p_note"?: string,"p_status": string }; Returns: undefined
@@ -7785,6 +8056,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "admin_for_others_settings":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_forecast_settings":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "admin_freeze_rider":
@@ -8045,7 +8319,7 @@ isOneToOne: false
                            },
 "admin_reorder_suggestions":
 { Args: { "p_budget"?: number,"p_cover_days"?: number,"p_safety_days"?: number,"p_store_id": string }; Returns: {
-              "available": number,"basis": string,"cost": number,"daily_demand": number,"days_in_stock": number,"days_left": number,"forecast_wape": number,"item_code": string,"lead_days": number,"name": string,"on_order": number,"product_id": string,"reason": string,"suggested": number,"supplier": string,"supplier_id": string,"unit_label": string,"unit_price": number,"within_budget": boolean
+              "available": number,"basis": string,"booked": number,"booked_extra": number,"cost": number,"daily_demand": number,"days_in_stock": number,"days_left": number,"forecast_wape": number,"item_code": string,"lead_days": number,"name": string,"on_order": number,"product_id": string,"reason": string,"short_by": number,"suggested": number,"supplier": string,"supplier_id": string,"unit_label": string,"unit_price": number,"within_budget": boolean
             }[]
                            },
 "admin_replace_default_list":
@@ -8129,11 +8403,32 @@ isOneToOne: false
 "admin_save_reviewer_login":
 { Args: { "p_app": string,"p_code": string,"p_enabled": boolean,"p_id": string,"p_note": string,"p_phone": string }; Returns: string
                            },
+"admin_save_source_link":
+{ Args: { "p_kind"?: string,"p_label": string,"p_title": string }; Returns: Json
+                           },
+"admin_save_word":
+{ Args: { "p_id"?: string,"p_lang": string,"p_means": string,"p_show_as_name"?: boolean,"p_term": string }; Returns: string
+                           },
+"admin_search_quality":
+{ Args: { "p_days"?: number,"p_section"?: string,"p_store_id"?: string }; Returns: Json
+                           },
+"admin_search_word_decide":
+{ Args: { "p_action": string,"p_id": string,"p_note"?: string,"p_word"?: Json }; Returns: Json
+                           },
+"admin_search_word_settings":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_search_word_suggestions":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "admin_server_settings_set":
 { Args: { "p_patch": Json }; Returns: Json
                            },
 "admin_server_status":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_set_account_messages_settings":
+{ Args: { "p_keep_days": number }; Returns: Json
                            },
 "admin_set_auto_deliveries":
 { Args: { "p_on": boolean }; Returns: boolean
@@ -8171,6 +8466,9 @@ isOneToOne: false
 "admin_set_claim_status":
 { Args: { "p_credited_amount"?: number,"p_id": string,"p_reference"?: string,"p_status": string }; Returns: undefined
                            },
+"admin_set_close_day_settings":
+{ Args: { "p_alert_at": string }; Returns: Json
+                           },
 "admin_set_delivery_rules":
 { Args: { "p_rules": Json }; Returns: Json
                            },
@@ -8179,6 +8477,9 @@ isOneToOne: false
                            },
 "admin_set_for_others_settings":
 { Args: { "p_location_request_hours": number,"p_new_address_m": number,"p_share_hours": number }; Returns: Json
+                           },
+"admin_set_forecast_settings":
+{ Args: { "p": Json }; Returns: Json
                            },
 "admin_set_home_hero_day":
 { Args: { "p_action_label": string,"p_action_link": string,"p_kind": string,"p_line": string,"p_tiles": Json,"p_title": string }; Returns: Json
@@ -8243,6 +8544,9 @@ isOneToOne: false
 "admin_set_scorecard_target":
 { Args: { "p_amber": number,"p_key": string,"p_target": number }; Returns: Json
                            },
+"admin_set_search_word_settings":
+{ Args: { "p_patch": Json }; Returns: Json
+                           },
 "admin_set_slots_from_roster":
 { Args: { "p_on": boolean,"p_store_id": string }; Returns: undefined
                            },
@@ -8263,6 +8567,9 @@ isOneToOne: false
                            },
 "admin_set_waitlist_limits":
 { Args: { "p_per_device_day": number,"p_per_network_day": number }; Returns: Json
+                           },
+"admin_set_welcome_rules":
+{ Args: { "p_rules": Json }; Returns: Json
                            },
 "admin_setting_defaults":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -8350,6 +8657,9 @@ isOneToOne: false
                            },
 "admin_sos_alerts":
 { Args: { "p_limit"?: number,"p_open_only"?: boolean }; Returns: Json
+                           },
+"admin_source_links":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "admin_speed_report":
 { Args: { "p_weeks"?: number }; Returns: Json
@@ -8511,6 +8821,15 @@ isOneToOne: false
 { Args: { "p_phone": string }; Returns: Json
                            },
 "admin_wallet_settings":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_welcome_allow":
+{ Args: { "p_id": number,"p_reason": string }; Returns: Json
+                           },
+"admin_welcome_refusals":
+{ Args: { "p_limit"?: number }; Returns: Json
+                           },
+"admin_welcome_rules":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "admin_whatif_delete_runs":
@@ -8684,6 +9003,15 @@ isOneToOne: false
 "ai_scrub_jsonb":
 { Args: { "p": Json,"p_labels": (string)[],"p_names": (string)[] }; Returns: Json
                            },
+"ai_search_word_inputs":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"ai_search_word_record":
+{ Args: { "p_items": Json,"p_service_version": string }; Returns: number
+                           },
+"ai_search_words_make":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "ai_service_role":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -8714,7 +9042,7 @@ isOneToOne: false
 { Args: { "p_feature"?: string,"p_limit"?: number,"p_since"?: string }; Returns: Json[]
                            },
 "answer_location_request":
-{ Args: { "p_area"?: string,"p_city"?: string,"p_landmark": string,"p_lat": number,"p_line1": string,"p_lng": number,"p_pincode"?: string,"p_share_phone": boolean,"p_state"?: string,"p_token": string }; Returns: Json
+{ Args: { "p_area"?: string,"p_city"?: string,"p_floor"?: number,"p_landmark": string,"p_lat": number,"p_lift"?: boolean,"p_line1": string,"p_lng": number,"p_pincode"?: string,"p_share_phone": boolean,"p_state"?: string,"p_token": string }; Returns: Json
                            },
 "app_download_link":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -9016,8 +9344,14 @@ isOneToOne: false
 "clear_product_views":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"close_day_status":
+{ Args: { "p_store_id": string }; Returns: Json
+                           },
 "close_photo_request_fixed":
 { Args: { "p_request_id": string }; Returns: undefined
+                           },
+"close_store_day":
+{ Args: { "p_note"?: string,"p_store_id": string }; Returns: Json
                            },
 "combos":
 { Args: { "p_limit"?: number,"p_store_id": string }; Returns: Json
@@ -9390,6 +9724,12 @@ isOneToOne: false
 "household_invite_preview":
 { Args: { "p_token": string }; Returns: Json
                            },
+"how_heard_answer":
+{ Args: { "p_answer": string }; Returns: boolean
+                           },
+"how_heard_ask":
+{ Args: { "p_order_id": string }; Returns: boolean
+                           },
 "immutable_array_to_text":
 { Args: { "arr": (string)[] }; Returns: string
                            },
@@ -9532,6 +9872,9 @@ isOneToOne: false
 "match_shopping_list":
 { Args: { "p_store_id": string,"p_text": string }; Returns: Json
                            },
+"message_add":
+{ Args: { "p_body": string,"p_kind": string,"p_order_id"?: string,"p_product_id"?: string,"p_push"?: boolean,"p_store_id"?: string,"p_title": string,"p_user_id": string }; Returns: string
+                           },
 "monthly_list_smart":
 { Args: { "p_section"?: string,"p_store_id": string }; Returns: Json
                            },
@@ -9580,6 +9923,12 @@ isOneToOne: false
 "my_location_request":
 { Args: { "p_token": string }; Returns: Json
                            },
+"my_messages":
+{ Args: { "p_before"?: string,"p_limit"?: number }; Returns: Json
+                           },
+"my_messages_unread":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "my_order_share":
 { Args: { "p_order_id": string }; Returns: Json
                            },
@@ -9600,6 +9949,12 @@ isOneToOne: false
                            },
 "next_item_code":
 { Args: { "p_category_id": string,"p_owner_store_id": string }; Returns: string
+                           },
+"note_my_arrival":
+{ Args: { "p_app"?: string,"p_label"?: string }; Returns: Json
+                           },
+"notification_business_set":
+{ Args: { "p_on": boolean }; Returns: Json
                            },
 "notification_prefs_get":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -10026,7 +10381,7 @@ isOneToOne: false
                            },
 "report_admin_reorder_suggestions_core":
 { Args: { "p_budget"?: number,"p_cover_days"?: number,"p_exclude"?: (string)[],"p_only"?: (string)[],"p_safety_days"?: number,"p_store_id": string }; Returns: {
-              "available": number,"basis": string,"cost": number,"daily_demand": number,"days_in_stock": number,"days_left": number,"forecast_wape": number,"item_code": string,"lead_days": number,"name": string,"on_order": number,"product_id": string,"reason": string,"suggested": number,"supplier": string,"supplier_id": string,"unit_label": string,"unit_price": number,"within_budget": boolean
+              "available": number,"basis": string,"booked": number,"booked_extra": number,"cost": number,"daily_demand": number,"days_in_stock": number,"days_left": number,"forecast_wape": number,"item_code": string,"lead_days": number,"name": string,"on_order": number,"product_id": string,"reason": string,"short_by": number,"suggested": number,"supplier": string,"supplier_id": string,"unit_label": string,"unit_price": number,"within_budget": boolean
             }[]
                            },
 "report_ai_answer":
@@ -10034,6 +10389,9 @@ isOneToOne: false
                            },
 "report_analytics_alerts_core":
 { Args: { "p_as_of"?: string,"p_exclude"?: (string)[],"p_only"?: (string)[] }; Returns: Json
+                           },
+"report_customer_sources_core":
+{ Args: { "p_exclude"?: (string)[],"p_only"?: (string)[],"p_weeks"?: number }; Returns: Json
                            },
 "report_delivery_accuracy_core":
 { Args: { "p_as_of"?: string,"p_exclude"?: (string)[],"p_only"?: (string)[],"p_store_id"?: string }; Returns: {
@@ -10047,7 +10405,7 @@ isOneToOne: false
                            },
 "report_demand_forecast_core":
 { Args: { "p_as_of"?: string,"p_exclude"?: (string)[],"p_only"?: (string)[],"p_product_id"?: string,"p_store_id"?: string }; Returns: {
-              "accuracy_days": number,"adjusted_days": number,"as_of": string,"bias": number,"censored_days": number,"dow_index": (number)[],"error_sd": number,"forecast": (number)[],"history_days": number,"level": number,"mape": number,"next_14": number,"next_7": number,"observed_days": number,"product_id": string,"store_id": string,"units_history": number,"wanted_while_out": number,"wape": number
+              "accuracy_days": number,"adjusted_days": number,"as_of": string,"bias": number,"calendar": Json,"censored_days": number,"dow_index": (number)[],"error_sd": number,"forecast": (number)[],"history_days": number,"level": number,"mape": number,"method": string,"month_basis": string,"month_factor": number,"next_14": number,"next_7": number,"observed_days": number,"product_id": string,"store_id": string,"units_history": number,"wanted_while_out": number,"wape": number
             }[]
                            },
 "report_demand_forecast_report_core":
@@ -10307,6 +10665,9 @@ isOneToOne: false
 "run_catalog_purge":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"run_close_day_checks":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "run_discover_nightly":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -10330,6 +10691,9 @@ isOneToOne: false
                            },
 "run_rider_offer_jobs":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"run_search_words":
+{ Args: { "p_force"?: boolean }; Returns: Json
                            },
 "run_shelf_guide_weekly":
 { Args: Record<PropertyKey, never>; Returns: number
@@ -10370,6 +10734,9 @@ isOneToOne: false
 "schedule_cash_checks_job":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"schedule_close_day_job":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "schedule_cron_history_job":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -10389,6 +10756,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "schedule_rider_assign_job":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"schedule_search_words_job":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "schedule_shelf_guide_job":
@@ -10617,6 +10987,12 @@ isOneToOne: false
 { Args: { "p_limit"?: number,"p_minutes"?: number }; Returns: {
               "created_at": string,"order_id": string,"payment_started_at": string,"provider": string,"provider_order_id": string
             }[]
+                           },
+"standing_checkout_closed":
+{ Args: { "p_error"?: string,"p_outcome": string,"p_payment_id": string }; Returns: undefined
+                           },
+"standing_checkouts_to_close":
+{ Args: { "p_limit"?: number }; Returns: Json
                            },
 "standing_orders_board":
 { Args: { "p_days"?: number,"p_store_id"?: string }; Returns: Json
@@ -10868,6 +11244,9 @@ isOneToOne: false
                            },
 "wallet_is_on":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"welcome_refusal_note":
+{ Args: { "p_address_id": string,"p_coupon_code": string,"p_user_id": string }; Returns: boolean
                            },
 "within_store_hours":
 { Args: { "p_at"?: string,"p_closes": string,"p_opens": string }; Returns: boolean
