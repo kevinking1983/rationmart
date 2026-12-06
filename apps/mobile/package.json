@@ -71,6 +71,7 @@
     "install": {
       "exclude": [
         "expo",
+        "expo-file-system",
         "expo-image",
         "expo-location",
         "expo-notifications",
