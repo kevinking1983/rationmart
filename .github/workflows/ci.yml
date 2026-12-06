@@ -570,6 +570,9 @@ jobs:
       # rv-customer review (0184): a website waitlist sign-up that joins again in the app is told when a store opens near the app's spot.
       - name: Waitlist joined again in the app (0184, rv-customer)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-customer.sql
+      # sources build (0190, points 151 and 152): where each customer came from (labelled links kept until the first order, saved once there, "How did you hear about us?", the report with Console 2's lists); one welcome benefit per home, Off and On.
+      - name: Where customers came from and one welcome offer per home (0190, sources)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/sources.sql
 
   e2e:
     name: End-to-end on the open-source stack
