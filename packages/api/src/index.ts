@@ -133,3 +133,6 @@ export * from "./realFigures";
 // opsreports build (0179): the 2-day plan's print sheets (pick list, bag labels, load sheets), the rider scorecard
 // and the online log, and their settings (bag size, "reached the store" distance).
 export * from "./opsReports";
+// messages build (0186, point 150): Account > Messages (the customer's own messages, where a tap opens) and the
+// Console's "didn't reach the phone" and how long messages are kept.
+export * from "./messages";

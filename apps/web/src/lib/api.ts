@@ -6,6 +6,8 @@ import { createPricingApi } from "@ration/api";
 import { createB2bOrdersApi } from "@ration/api";
 // b2bbill build (0155)
 import { createTaxInvoiceApi } from "@ration/api";
+// messages build (0186).
+import { createMessagesApi } from "@ration/api";
 import { createAccountApi, createAddressesApi, createAiApi, createAiReportsApi, createB2bApi, createBillApi, createCatalogApi, createCompanyApi, createCouponsApi, createLaunchApi, createOrdersApi, createPreferencesApi, createPrivacyNoticeApi, createProfileApi, createSectionsApi, createStoresApi, createSupportApi, createUspApi } from "@ration/api";
 
 import { supabase } from "./supabase";
@@ -50,6 +52,8 @@ export const dishesApi = createDishesApi(supabase);
 export const pricingApi = createPricingApi(supabase);
 /** notify build (0143): a reminder's link opened (noted once), and the smart monthly list. */
 export const notifierApi = createNotifierApi(supabase);
+/** messages build (0186, point 150): Account > Messages (the customer's own messages; read from the server each time). */
+export const messagesApi = createMessagesApi(supabase);
 /** b2border build (0151): business details, delivery times, standing orders, order again. */
 export const b2bOrdersApi = createB2bOrdersApi(supabase);
 /** b2bbill build (0155): the GST tax invoice of a delivered B2B order ("Download tax invoice"). */

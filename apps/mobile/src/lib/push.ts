@@ -6,6 +6,7 @@ import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Platform } from "react-native";
 
+import { messagesApi } from "@/lib/api/myAccount";
 import { notifierApi } from "@/lib/api/notifier";
 import { askPermission } from "@/lib/permissions";
 import { supabase } from "@/lib/supabase";
@@ -124,7 +125,9 @@ export const useNotificationTaps = (enabled: boolean): void => {
     const id = response.notification.request.identifier;
     if (handled.current === id) return;
     handled.current = id;
-    const data = response.notification.request.content.data as { ticket_id?: string; order_id?: string; photo_request_id?: string };
+    const data = response.notification.request.content.data as { ticket_id?: string; order_id?: string; photo_request_id?: string; message_id?: string };
+    // messages build (0186): the message kept in Account > Messages is opened too (its unread dot goes).
+    if (data.message_id) void messagesApi.open(data.message_id).catch(() => undefined);
     // notify build (0143): a reminder opens what it is about (Search with "Ready for you", the
     // monthly list, a festival, a dish, or an admin's choice); the tap is noted once.
     if (isNotifierData(data)) {

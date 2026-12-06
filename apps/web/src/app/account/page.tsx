@@ -15,7 +15,7 @@ import { useRequireLogin } from "@/components/account/useRequireLogin";
 import { AppearanceRow, EasyModeRow } from "@/components/preferences/Appearance";
 import { useSectionStatus } from "@/components/sections/sections";
 import { Button, formatDate } from "@/components/ui";
-import { accountApi, addressesApi, b2bOrdersApi, discoverApi, queryKeys } from "@/lib/api";
+import { accountApi, addressesApi, b2bOrdersApi, discoverApi, messagesApi, queryKeys } from "@/lib/api";
 import { useBusinessProfile } from "@/lib/b2b";
 import { useMyDues } from "@/lib/door";
 import { useWalletOn } from "@/lib/wallet";
@@ -152,6 +152,8 @@ export default function AccountPage() {
   const dues = useMyDues();
   const summary = useQuery({ queryKey: ["account-summary", userId], queryFn: discoverApi.summary, enabled: !!userId, staleTime: 5 * 60_000 });
   const notifications = useQuery({ queryKey: ["notification-prefs", userId], queryFn: discoverApi.notifications.get, enabled: !!userId });
+  // messages build (0186): how many messages are not opened yet.
+  const unreadMessages = useQuery({ queryKey: ["account-messages-unread", userId], queryFn: messagesApi.unread, enabled: !!userId });
   // b2border build (0151): the business details and standing orders rows.
   const businessDetails = useBusinessProfile(!!userId && !!business?.is_enabled);
   const standing = useQuery({ queryKey: ["standing", userId], queryFn: () => b2bOrdersApi.standingMine(), enabled: !!userId && businessDetailsComplete(businessDetails.data) });
@@ -240,6 +242,9 @@ export default function AccountPage() {
       <div>
       <GroupTitle>{word("common.settings")}</GroupTitle>
       <Group label={word("common.settings")}>
+        {/* messages build (0186, point 150): every message we send, kept here. */}
+        <Row href="/account/messages" title={word("account.messages")} sub={word("account.messagesWeSentYou")}
+          right={unreadMessages.data ? word("account.messagesNew", { count: unreadMessages.data }) : undefined} />
         <EasyModeRow />
         <Row href="/account/notifications" title={word("account.notifications")} sub={notificationsLine(notifications.data)} />
         <AppearanceRow />

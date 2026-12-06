@@ -7,7 +7,7 @@ export type NeedKey =
   | "refunds_failed" | "dues_open" | "b2b_prices_held" | "cash_unconfirmed" | "cash_over"
   | "approvals" | "failed_deliveries" | "b2b_late"
   | "low_stock" | "purchase_orders" | "transfers_on_the_way" | "transfer_gaps" | "packing_mismatch"
-  | "tickets_overdue"
+  | "tickets_overdue" | "messages_not_reached"
   | "paused_stores"
   | "pricing_to_review" | "deletions_stuck" | "purges_stuck";
 
@@ -55,6 +55,8 @@ export const NEED_WORDS: Record<NeedKey, { one: string; many: string; list: stri
   transfer_gaps: { one: "transfer line received short, to settle", many: "transfer lines received short, to settle", list: "Transfer gaps" },
   packing_mismatch: { one: "item found out of stock while packing, to recount", many: "items found out of stock while packing, to recount", list: "Stock checks" },
   tickets_overdue: { one: "support ticket past its first-reply time", many: "support tickets past their first-reply time", list: "Support inbox" },
+  // messages build (0186): the last 24 hours.
+  messages_not_reached: { one: "message that didn't reach the customer's phone (no push, no SMS)", many: "messages that didn't reach customers' phones (no push, no SMS)", list: "Messages in Account" },
   paused_stores: { one: "store paused for new 10-minute orders", many: "stores paused for new 10-minute orders", list: "Store log" },
   pricing_to_review: { one: "Pricing and margins value still to review", many: "Pricing and margins values still to review", list: "Pricing and margins" },
   deletions_stuck: { one: "account deletion past its date", many: "account deletions past their date", list: "Account deletions" },
