@@ -593,6 +593,9 @@ jobs:
       # forecast build (0188, points 147 and 144): the forecast knows the 1st of the month and festivals (Settings, then learned); "what to buy" counts the booked mornings; the early "falling short" line.
       - name: Forecast month start and festivals, booked mornings (0188, forecast)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/forecast-calendar.sql
+      # twoday build (0194, points 217 and 218): the 2-day slot change once and the redelivery offer (switch Off and On), the one-hour window from the released plan, told once and once more for a change.
+      - name: 2-day slot change, redelivery and the delivery window (0194, twoday)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/twoday.sql
 
   e2e:
     name: End-to-end on the open-source stack
