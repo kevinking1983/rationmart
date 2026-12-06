@@ -17,17 +17,21 @@ process.removeAllListeners("warning");
 const W = await import("../apps/admin/src/lib/needs-words.ts");
 
 const root = new URL("../", import.meta.url);
-const mig = readFileSync(new URL("supabase/migrations/0178_needs_you_today.sql", root), "utf8");
+// The latest definition of each function wins (a later build replaces it whole, as messages, 0186, does
+// core.needs_you_today to add its line).
+const migrations = readdirSync(new URL("supabase/migrations/", root)).filter((f) => f.endsWith(".sql")).sort()
+  .map((f) => readFileSync(new URL(`supabase/migrations/${f}`, root), "utf8"));
 const fnBody = (name) => {
+  const mig = migrations.findLast((m) => m.includes(`create or replace function ${name}(`));
+  assert.ok(mig, name);
   const at = mig.indexOf(`create or replace function ${name}(`);
-  assert.ok(at >= 0, name);
   return mig.slice(at, mig.indexOf("\n$$;", at));
 };
 
 test("every line the database sends has words, in a group the card knows", () => {
   const body = fnBody("core.needs_you_today");
   const keys = new Set([...body.matchAll(/'key',\s*'([a-z0-9_]+)'/g)].map((m) => m[1]));
-  assert.ok(keys.size >= 18, `found ${keys.size} keys`);
+  assert.ok(keys.size >= 19, `found ${keys.size} keys`);
   for (const k of keys) assert.ok(W.NEED_WORDS[k], `no words for ${k}`);
   for (const k of Object.keys(W.NEED_WORDS)) assert.ok(keys.has(k), `${k} has words but the database never sends it`);
   const groups = new Set([...body.matchAll(/'group',\s*'([a-z]+)'/g)].map((m) => m[1]));

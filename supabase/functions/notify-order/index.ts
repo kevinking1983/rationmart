@@ -21,6 +21,8 @@ import { type NudgeSend, sendNudges } from "./nudge.ts";
 import { sendWaitlistSms } from "./waitlistSms.ts";
 import { sendWaitlistPush } from "./waitlistPush.ts";
 import { timed } from "../_shared/timing.ts";
+// messages build (0186): every customer message kept in Account > Messages.
+import { type InboxDeps, keepAndSend, type KeepMessage, messageData, type MessageResult, type MessageSend, NO_PHONE, type PushOutcome, sendMessages } from "./inbox.ts";
 import { isServiceCall } from "../_shared/serviceKey.ts";
 
 interface OrderRow {
@@ -155,6 +157,12 @@ interface NudgePayload {
   sends: NudgeSend[];
 }
 
+/** messages build (0186): messages the database kept and asks to push (public.message_add with p_push). */
+interface MessagePayload {
+  type: "MESSAGE";
+  sends: MessageSend[];
+}
+
 type Db = ReturnType<typeof adminClient>;
 
 /** notify build (0143): one batch of reminders (nudge.ts); what reached the phones goes back to the database. */
@@ -231,16 +239,50 @@ const smsTo = async (db: Db, userId: string, kind: SmsKind, values: string[] | n
  * devices reached; never throws (push.ts), so a push service that is down never stops the SMS.
  */
 const sendTo = (db: Db, userId: string, title: string, body: string, data: Record<string, string>, channelId = "orders"): Promise<number> =>
-  neverFails(data.status ?? data.role ?? "a", () => pushTo(db, userId, title, body, data, channelId));
+  neverFails(data.status ?? data.role ?? "a", async () => (await pushTo(db, userId, title, body, data, channelId)).devices);
 
-const pushTo = async (db: Db, userId: string, title: string, body: string, data: Record<string, string>, channelId: string): Promise<number> => {
+/** messages build (0186): the same push, answering why none was reached (kept with the message); never throws. */
+const deliver = async (db: Db, userId: string, title: string, body: string, data: Record<string, string>, channelId = "orders"): Promise<PushOutcome> => {
+  let error = "not delivered";
+  const devices = await neverFails(data.status ?? data.role ?? "a", async () => {
+    const r = await pushTo(db, userId, title, body, data, channelId);
+    if (r.error) error = r.error;
+    return r.devices;
+  }, (line) => {
+    error = line.replace(/^notify-order: .*? push not delivered \((.*)\)$/, "$1").slice(0, 300);
+    console.error(line);
+  });
+  return devices > 0 ? { devices } : { devices: 0, error };
+};
+
+/** messages build (0186): Account > Messages, through the database's own functions (service role). */
+const inbox = (db: Db): InboxDeps => ({
+  add: async (args) => {
+    const { data, error } = await db.rpc("message_add", args);
+    if (error) throw new Error(error.message);
+    return String(data);
+  },
+  report: async (r: MessageResult) => {
+    const { error } = await db.rpc("notify_sends_delivered", { p_results: [r] });
+    if (error) throw new Error(error.message);
+  },
+});
+
+/**
+ * messages build (0186): a customer message, kept in Account > Messages, pushed (push: false when the customer switched
+ * order updates off: kept, not pushed) and its result recorded with the SMS sent alongside. Returns the phones reached.
+ */
+const tell = (db: Db, m: KeepMessage, data: Record<string, string>, opts: { push?: boolean; sms?: string | null; channelId?: string } = {}): Promise<number> =>
+  keepAndSend(inbox(db), m, (extra) => (opts.push === false ? null : deliver(db, m.userId, m.title, m.body, { ...data, ...extra }, opts.channelId)), opts.sms);
+
+const pushTo = async (db: Db, userId: string, title: string, body: string, data: Record<string, string>, channelId: string): Promise<PushOutcome> => {
   if (Deno.env.get("PUSH_PROVIDER") === "ntfy") {
     const base = (Deno.env.get("NTFY_URL") ?? "http://host.docker.internal:4020").replace(/\/$/, "");
     const res = await fetch(`${base}/ration-${userId}`, { method: "POST", headers: { Title: title, Tags: "shopping_bags", Priority: "high" }, body });
-    return res.ok ? 1 : 0;
+    return res.ok ? { devices: 1 } : { devices: 0, error: `ntfy ${res.status}` };
   }
   const { data: tokens } = await db.from("push_tokens").select("token").eq("user_id", userId);
-  if (!tokens?.length) return 0;
+  if (!tokens?.length) return { devices: 0, error: NO_PHONE };
   // EXPO_ACCESS_TOKEN is needed once "enhanced push security" is switched on for the Expo project.
   const accessToken = Deno.env.get("EXPO_ACCESS_TOKEN");
   const res = await fetch("https://exp.host/--/api/v2/push/send", {
@@ -253,7 +295,8 @@ const pushTo = async (db: Db, userId: string, title: string, body: string, data:
   const result = (await res.json()) as { data?: { status: string; details?: { error?: string } }[] };
   const dead = tokens.filter((_, i) => result.data?.[i]?.details?.error === "DeviceNotRegistered").map((t) => t.token);
   if (dead.length) await db.from("push_tokens").delete().in("token", dead);
-  return tokens.length - dead.length;
+  const reached = tokens.length - dead.length;
+  return reached > 0 ? { devices: reached } : { devices: 0, error: result.data?.find((d) => d?.details?.error)?.details?.error ?? "not delivered" };
 };
 
 Deno.serve(timed("notify-order", async (req) => {
@@ -263,10 +306,19 @@ Deno.serve(timed("notify-order", async (req) => {
     const auth = req.headers.get("Authorization") ?? "";
     if (!isServiceCall(auth, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"))) throw new HttpError(401, "UNAUTHENTICATED");
 
-    const raw = (await req.json()) as WebhookPayload | SupportPayload | BackInStockPayload | ArrivedPayload | WaitingPayload | AreaOpenPayload | SmsPayload | ProductAddedPayload | PhotoMessagePayload | NudgePayload | MorningPayload | StandingPayload | WaitlistSmsPayload | WaitlistPushPayload;
+    const raw = (await req.json()) as WebhookPayload | SupportPayload | BackInStockPayload | ArrivedPayload | WaitingPayload | AreaOpenPayload | SmsPayload | ProductAddedPayload | PhotoMessagePayload | NudgePayload | MorningPayload | StandingPayload | WaitlistSmsPayload | WaitlistPushPayload | MessagePayload;
     // notify build (0143): the reminders (run_notifier).
     if (raw.type === "NUDGE") {
       const results = await nudge(adminClient(), raw.sends);
+      return json({ ok: true, sent: results.filter((r) => r.devices > 0).length, of: results.length });
+    }
+    // messages build (0186): a message the database kept (message_add with p_push); the result goes back.
+    if (raw.type === "MESSAGE") {
+      const db = adminClient();
+      const results = await sendMessages(raw.sends, (s) => deliver(db, s.user_id, s.title, s.body, messageData(s)), async (r) => {
+        const { error } = await db.rpc("notify_sends_delivered", { p_results: [r] });
+        if (error) throw new Error(error.message);
+      });
       return json({ ok: true, sent: results.filter((r) => r.devices > 0).length, of: results.length });
     }
     if (raw.type === "PHOTO_MESSAGE") {
@@ -283,18 +335,20 @@ Deno.serve(timed("notify-order", async (req) => {
       // standing build (0173): the bill of a prepaid one (pay online now, or at the door), and the switch.
       const st = raw as StandingPayload;
       switch (st.kind) {
+        // messages build (0186): each kept in Account > Messages (kind standing; the bill opens its order).
         case "bill": {
           const m = standingBillMessage(st.record);
-          return json({ ok: true, sent: await sendTo(adminClient(), st.record.user_id, m.title, m.body, { order_id: st.record.order_id, role: "customer" }) });
+          return json({ ok: true, sent: await tell(adminClient(), { userId: st.record.user_id, kind: "standing", ...m, orderId: st.record.order_id }, { order_id: st.record.order_id, role: "customer" }) });
         }
         case "paused":
         case "resumed": {
           const m = standingSwitchMessage(st.kind === "resumed", st.record.day_name);
-          return json({ ok: true, sent: await sendTo(adminClient(), st.record.user_id, m.title, m.body, { role: "customer" }) });
+          return json({ ok: true, sent: await tell(adminClient(), { userId: st.record.user_id, kind: "standing", ...m }, { role: "customer" }) });
         }
         default: {
+          // The 7 pm message (0151/0173).
           const m = standingEveningMessage(st.record);
-          return json({ ok: true, sent: await sendTo(adminClient(), st.record.user_id, m.title, m.body, { standing_order_id: st.record.standing_order_id, role: "customer" }) });
+          return json({ ok: true, sent: await tell(adminClient(), { userId: st.record.user_id, kind: "standing", ...m }, { standing_order_id: st.record.standing_order_id, role: "customer" }) });
         }
       }
     }
@@ -354,14 +408,16 @@ Deno.serve(timed("notify-order", async (req) => {
       if (words.staff) {
         for (const userId of raw.to ?? []) sent += await sendTo(db, userId, words.staff.title, words.staff.body, { order_id: r.id, role: r.channel === "b2b" ? "partner" : "staff" });
       }
-      if (words.customer) sent += await sendTo(db, r.user_id, words.customer.title, words.customer.body, { order_id: r.id, status: "waiting" });
+      // messages build (0186): the customer's part is an order update, kept in Messages.
+      if (words.customer) sent += await tell(db, { userId: r.user_id, kind: "order", ...words.customer, orderId: r.id }, { order_id: r.id, status: "waiting" });
       return json({ ok: true, sent });
     }
     if (raw.type === "AREA_OPEN") {
       const r = raw.record;
       const m = areaOpenMessage(r.kind, r.area);
       const db = adminClient();
-      const sent = await sendTo(db, r.user_id, m.title, m.body, { store_id: r.store_id, role: "customer" });
+      // messages build (0186): kept in Messages (kind open), as "We're now open".
+      const sent = await tell(db, { userId: r.user_id, kind: "open", ...m }, { store_id: r.store_id, role: "customer" });
       // customer build (0166, R37): reached no phone (no app, or the push failed): it waits again.
       if (!sent && r.id) {
         const { error } = await db.rpc("area_waitlist_not_reached", { p_id: r.id, p_store_id: r.store_id });
@@ -371,19 +427,20 @@ Deno.serve(timed("notify-order", async (req) => {
     }
     if (raw.type === "ARRIVED") {
       const r = raw.record;
-      const sent = await sendTo(adminClient(), r.user_id, "Your delivery partner is here", `Your delivery partner is at your address with order #${r.order_number}. Please answer their call.`, { order_id: r.id, status: "arrived" });
+      const sent = await tell(adminClient(), { userId: r.user_id, kind: "order", title: "Your delivery partner is here", body: `Your delivery partner is at your address with order #${r.order_number}. Please answer their call.`, orderId: r.id }, { order_id: r.id, status: "arrived" });
       return json({ ok: true, sent });
     }
     if (raw.type === "BACK_IN_STOCK") {
       const r = raw.record;
-      const sent = await sendTo(adminClient(), r.user_id, "Back in stock", `${r.name} is back. Open RationMart to add it to your cart.`, { product_id: r.product_id, store_id: r.store_id, role: "customer" });
+      // messages build (0186): kept in Messages; a tap there opens the product.
+      const sent = await tell(adminClient(), { userId: r.user_id, kind: "product", title: "Back in stock", body: `${r.name} is back. Open RationMart to add it to your cart.`, productId: r.product_id }, { product_id: r.product_id, store_id: r.store_id, role: "customer" });
       return json({ ok: true, sent });
     }
     // discover build (0118): a product the customer asked for is in.
     if (raw.type === "PRODUCT_ADDED") {
       const r = raw.record;
       const m = productAddedMessage(r.name);
-      const sent = await sendTo(adminClient(), r.user_id, m.title, m.body, { product_id: r.product_id, ...(r.store_id ? { store_id: r.store_id } : {}), role: "customer" });
+      const sent = await tell(adminClient(), { userId: r.user_id, kind: "product", ...m, productId: r.product_id }, { product_id: r.product_id, ...(r.store_id ? { store_id: r.store_id } : {}), role: "customer" });
       return json({ ok: true, sent });
     }
     // A support agent replied to a customer's ticket (trigger support_messages_notify, migration 0017).
@@ -416,11 +473,14 @@ Deno.serve(timed("notify-order", async (req) => {
       // The customer: a bill built from their photo to accept, or an order placed at once (cash on
       // delivery or the RATION wallet, 0083) confirmed, as online orders are when their payment arrives.
       const m = newOrderMessage(record);
-      // discover build (0118): order-status pushes only while order updates are on (SMS unchanged);
-      // a bill to accept is always sent (fixes build).
-      if (m && (!followsOrderUpdates(record.status) || (await wantsOrderUpdates(db, record.user_id)))) sent += await sendTo(db, record.user_id, m.title, m.body, { order_id: record.id, status: record.status });
       const smsKind = orderSmsKind("INSERT", record.status, null);
       const sms = smsKind ? await smsTo(db, record.user_id, smsKind, smsValues(smsKind, record.order_number)) : null;
+      // discover build (0118): order-status pushes only while order updates are on (SMS unchanged);
+      // a bill to accept is always sent (fixes build). messages build (0186): kept in Messages either way, with the SMS.
+      if (m) {
+        const push = !followsOrderUpdates(record.status) || (await wantsOrderUpdates(db, record.user_id));
+        sent += await tell(db, { userId: record.user_id, kind: "order", ...m, orderId: record.id }, { order_id: record.id, status: record.status }, { push, sms });
+      }
       return json({ ok: true, sent, sms });
     }
     if (payload.type !== "UPDATE" || !old_record) return json({ ok: true, skipped: true });
@@ -429,8 +489,11 @@ Deno.serve(timed("notify-order", async (req) => {
     // no SMS at 5:30 am): only the bag at the door, while order updates are on.
     if (record.channel === "morning") {
       const m = old_record.status !== record.status ? morningOrderMessage(record.status) : null;
-      if (!m || !(await wantsOrderUpdates(db, record.user_id))) return json({ ok: true, skipped: true });
-      return json({ ok: true, sent: await sendTo(db, record.user_id, m.title, m.body, { order_id: record.id, status: record.status }) });
+      if (!m) return json({ ok: true, skipped: true });
+      // messages build (0186): kept in Messages even while order updates are off (then not pushed).
+      const push = await wantsOrderUpdates(db, record.user_id);
+      const sent = await tell(db, { userId: record.user_id, kind: "order", ...m, orderId: record.id }, { order_id: record.id, status: record.status }, { push });
+      return push ? json({ ok: true, sent }) : json({ ok: true, skipped: true });
     }
     // Rider alerts: a new assignment (to accept in time), or an order becoming ready for pickup.
     const alert = riderAlert(record, old_record, record.rider_id && record.rider_id !== old_record.rider_id ? await riderAlertKind(db, record.id, record.rider_id) : "offer");
@@ -450,13 +513,11 @@ Deno.serve(timed("notify-order", async (req) => {
     const message = orderMessage(record.status, record.order_number);
     if (!message) return json({ ok: true, skipped: true, sms });
     // discover build (0118): the customer switched order updates off (Account > Notifications). A
-    // bill waiting for them (awaiting_customer) still goes (fixes build).
-    if (followsOrderUpdates(record.status) && !(await wantsOrderUpdates(db, record.user_id))) {
-      return json({ ok: true, skipped: true, sms });
-    }
-
-    const sent = await sendTo(db, record.user_id, message.title, message.body, { order_id: record.id, status: record.status });
-    return json({ ok: true, sent, sms });
+    // bill waiting for them (awaiting_customer) still goes (fixes build). messages build (0186): kept in
+    // Messages either way (not pushed while off), with the SMS sent above.
+    const push = !followsOrderUpdates(record.status) || (await wantsOrderUpdates(db, record.user_id));
+    const sent = await tell(db, { userId: record.user_id, kind: "order", ...message, orderId: record.id }, { order_id: record.id, status: record.status }, { push, sms });
+    return push ? json({ ok: true, sent, sms }) : json({ ok: true, skipped: true, sms });
   } catch (e) {
     return errorResponse(e);
   }

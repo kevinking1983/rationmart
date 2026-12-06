@@ -85,6 +85,8 @@ export const SETTING_LABEL: Record<string, string> = {
   morning_items: "Items on the morning list",
   // b2border build (0151).
   b2b_orders: "Business orders (standing orders' times)",
+  // messages build (0186): how many days messages stay in Account > Messages.
+  account_messages: "Messages in Account (days kept)",
   // standing build (0173): standing orders on or off.
   standing_orders: "Standing orders (on or off)",
   // b2bhome build (0154).

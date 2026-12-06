@@ -573,6 +573,9 @@ jobs:
       # closeday build (0187, point 146): Close the day per store (open lines saved under the person, a note when lines are open, staff their own store, admins any), the next morning's board, the quiet 11 pm alert and its setting.
       - name: Close the day (0187, closeday)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/closeday.sql
+      # messages build (0186, point 150): Account > Messages, didn't reach the phone, kept 90 days.
+      - name: Account messages (message_add, own messages, didn't reach the phone, 90 days)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/messages.sql
 
   e2e:
     name: End-to-end on the open-source stack

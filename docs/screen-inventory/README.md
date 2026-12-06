@@ -87,3 +87,7 @@ filtered: `needs-5dec.md`.
 ## 5 Dec 2026, 2-day sheets and the rider scorecard (as built, opsreports build, 0179)
 Ops › 2-day plan's three print buttons and the new print page (pick list, bag labels, load sheets), Reports › Rider
 scorecard (per rider and the online log) and the Settings card "2-day bags and the rider report": `opsreports-5dec.md`.
+<!-- messages build (0186) -->
+## 6 Dec 2026, Account > Messages (as built, messages build, 0186)
+Account › Messages in the app and on the website (and their Account rows), Console › Notifications' tab Messages in
+Account (didn't reach the phone), the Settings card Messages in Account and its Needs you today line: `messages-6dec.md`.
