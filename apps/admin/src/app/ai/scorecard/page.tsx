@@ -42,7 +42,7 @@ export default function AiScorecardPage() {
         <EmptyState title={`No AI suggestions in the last ${days} days.`} hint="Assistants start counting once they are on (AI features)." />
       ) : (
         <>
-          <Card><Table head={["Assistant", "Tasks", "Done", "Decided", "Accepted", "Accepted as is", "AI time", "Person's time", "Rejected with a note /100"]}>
+          <Card><Table head={["Assistant", "Tasks", "Done", "Decided", "Accepted", "Accepted as is", "AI time", "Person's time", "Rejected with a note /100", "Expired"]}>
             {rows.map((r) => (
               <tr key={r.feature}>
                 <td className="px-3 py-2 font-bold">{r.name}<span className="block text-xs text-muted">{r.feature}</span></td>
@@ -54,6 +54,7 @@ export default function AiScorecardPage() {
                 <td className="px-3 py-2">{t.seconds(r.ai_ms_median)}</td>
                 <td className="px-3 py-2">{t.minutes(r.decide_min_median)}</td>
                 <td className={`px-3 py-2 ${r.complaints_per_100 >= 5 ? "font-semibold text-danger-ink" : ""}`}>{r.complaints_per_100.toFixed(1)}</td>
+                <td className="px-3 py-2">{t.pct(r.expired)}</td>
               </tr>
             ))}
           </Table></Card>
@@ -69,6 +70,7 @@ export default function AiScorecardPage() {
           <li><b>Accepted as is</b>: of those decided, the share accepted exactly as suggested.</li>
           <li><b>AI time</b>: how long the AI took to answer (the middle value).</li>
           <li><b>Person&apos;s time</b>: from the suggestion to the person&apos;s decision (the middle value).</li>
+          <li><b>Expired</b>: the share nobody decided within the days in Settings; the nightly job marked them Expired (<Link href="/ai/waiting" className="font-bold text-primary-ink hover:underline">Waiting for you</Link> lists those still open).</li>
           <li><b>Rejected with a note /100</b>: rejections where the person wrote what was wrong, per 100 suggestions. A high number is worth reading in Recent suggestions on AI features.</li>
         </ul>
         <p className="mt-2 text-xs text-muted">The same definitions as the AI workshop&apos;s nightly report on the server PC (ai/service/scorecard.py).</p>

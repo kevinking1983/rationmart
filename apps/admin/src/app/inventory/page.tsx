@@ -9,6 +9,7 @@ import { PricePanel } from "@/components/prices";
 import { EmptyState, LinkButton, PageHead } from "@/components/page-head";
 import { Select, Spinner } from "@/components/ui";
 import { KIND_LABEL, admin, qk } from "@/lib/api";
+import { useUrlFilters } from "@/lib/url-filters";
 import { useAuth } from "@/stores/auth";
 
 /**
@@ -20,6 +21,8 @@ export default function InventoryPage() {
   const globalStore = useAuth((s) => s.storeId);
   const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list });
   const [picked, setPicked] = useState("");
+  // aiwait build (0196): Waiting for you opens a store's price suggestions (?store=…#prices).
+  useUrlFilters({ store: setPicked });
   const list = stores.data ?? [];
   const store = list.find((s) => s.id === picked) ?? list.find((s) => s.id === globalStore) ?? list[0];
 
@@ -43,7 +46,7 @@ export default function InventoryPage() {
         </Select>
       </div></>} />
       <ListingManager key={store.id} store={store} inventory />
-      <PricePanel key={`prices-${store.id}`} store={store} />
+      <div id="prices" className="scroll-mt-4"><PricePanel key={`prices-${store.id}`} store={store} /></div>
     </div>
   );
 }

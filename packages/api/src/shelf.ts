@@ -20,13 +20,15 @@ export type ShelfList = "easy" | "middle" | "far" | "fridge";
 export const SHELF_LISTS: readonly ShelfList[] = ["easy", "middle", "far", "fridge"];
 export const SHELF_LIST_LABEL: Record<ShelfList, string> = { easy: "Easy reach", middle: "Middle", far: "Far", fridge: "Fridge and freezer" };
 export type ShelfCold = "chilled" | "frozen";
-export type ShelfGuideStatus = "pending" | "accepted" | "edited" | "rejected" | "replaced";
+export type ShelfGuideStatus = "pending" | "accepted" | "edited" | "rejected" | "replaced" | "expired";
 export const SHELF_STATUS_LABEL: Record<ShelfGuideStatus, string> = {
   pending: "Waiting for you",
   accepted: "Accepted",
   edited: "Accepted with changes",
   rejected: "Rejected",
   replaced: "Replaced by a newer guide",
+  // aiwait build (0196): nobody decided it within Settings' days.
+  expired: "Expired: nobody decided it in time",
 };
 
 /** Why an item is where it is (admins only). */
