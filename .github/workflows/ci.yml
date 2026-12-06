@@ -570,6 +570,9 @@ jobs:
       # rv-customer review (0184): a website waitlist sign-up that joins again in the app is told when a store opens near the app's spot.
       - name: Waitlist joined again in the app (0184, rv-customer)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-customer.sql
+      # messages build (0186, point 150): Account > Messages, didn't reach the phone, kept 90 days.
+      - name: Account messages (message_add, own messages, didn't reach the phone, 90 days)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/messages.sql
 
   e2e:
     name: End-to-end on the open-source stack
