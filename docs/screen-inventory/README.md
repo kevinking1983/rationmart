@@ -123,3 +123,8 @@ expected pay and a tip already given: `rideroffer-6dec.md`. No new buttons; the 
 Admin › AI waiting for you (new page: every AI suggestion waiting for a staff decision, by feature, the oldest first,
 Open to the deciding page), its line in Needs you today, Settings › AI suggestions nobody decides (Expired after 14
 days), the scorecard's Expired column, and What-if run in parts of 100 weeks: `aiwait-6dec.md`. Not drawn on any board yet.
+<!-- reports build (0192) -->
+## 6 Dec 2026, the monthly ration scorecard, complaints per 100 sold, where people want us (as built, reports build, 0192)
+Reports › Monthly ration scorecard (cohorts month by month, the three staple bands with their trend), Reports ›
+Complaints per 100 sold (per product, supplier and store, by type), the supplier scorecard's new column, Settings ›
+Complaint line and its Needs you today line, Stores › Where people want us (the heat map): `reports-6dec.md`.

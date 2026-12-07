@@ -56,6 +56,8 @@ import { RealFiguresSettingsCard } from "@/components/real-figures";
 import { SearchWordSettingsCard } from "@/components/search-words";
 // aiwait build (0196, point 149): the days before an AI suggestion nobody decided is marked Expired.
 import { AiWaitingSettingsCard } from "@/components/ai-waiting";
+// reports build (0192, point 155): the complaint line.
+import { ComplaintSettingsCard } from "@/components/ration-reports";
 import { Card, Spinner } from "@/components/ui";
 // veg build (0180): Vegetarian home.
 import { VegHomeSettingsCard } from "@/components/veg-home";
@@ -260,7 +262,7 @@ export default function SettingsPage() {
     {
       id: "reports",
       title: "Reports",
-      hint: "When a morning number turns red, the store scorecard's targets, the speed targets and signals, when real figures show, the AI's words for searches, and when AI suggestions nobody decides expire.",
+      hint: "When a morning number turns red, the store scorecard's targets, the speed targets and signals, when real figures show, the AI's words for searches, when AI suggestions nobody decides expire, and the complaint line.",
       cards: [
         { id: "morning-levels", title: "Morning page levels", el: <MorningLevelsCard /> },
         { id: "scorecard-targets", title: "Store scorecard targets", el: <ScorecardTargetsCard /> },
@@ -272,6 +274,8 @@ export default function SettingsPage() {
         { id: "search-words", title: "AI words for searches that find nothing", el: <SearchWordSettingsCard /> },
         // aiwait build (0196, point 149): Console > AI > Waiting for you; Expired after N days.
         { id: "ai-waiting", title: "AI suggestions nobody decides", el: <AiWaitingSettingsCard /> },
+        // reports build (0192, point 155): above how many complaints per 100 sold a product is highlighted.
+        { id: "complaint-line", title: "Complaint line", el: <ComplaintSettingsCard /> },
       ],
     },
   ];

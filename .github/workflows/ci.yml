@@ -603,6 +603,11 @@ jobs:
       # Needs you today's line, the 14 days in Settings, Expired by the nightly job (with the page's own rows), counted on the AI scorecard.
       - name: AI suggestions waiting for a person, and Expired (0196, aiwait)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/aiwait.sql
+      # reports build (0192, points 153, 155 and 157): the monthly ration scorecard (cohorts and the staple-group bands), complaints per
+      # 100 units sold (product, supplier, store; the line in Settings and in Needs you today), and the out-of-area cells
+      # the location check notes for the map "Where people want us"; Console 2's lists on each.
+      - name: Monthly ration scorecard, complaints per 100 sold, where people want us (0192, reports)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/ration-reports.sql
 
   e2e:
     name: End-to-end on the open-source stack

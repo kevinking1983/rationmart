@@ -144,3 +144,6 @@ export * from "./sources";
 // statement build (0193, point 154): a monthly statement for each business (Account > Statements, the business's page
 // in the Console): the statement PDF, the CSV for Excel, all the month's invoices in one PDF.
 export * from "./statement";
+// reports build (0192, points 153, 155 and 157): Reports > Monthly ration scorecard, Reports > Complaints (and the
+// complaint line), Stores > Where people want us.
+export * from "./rationReports";

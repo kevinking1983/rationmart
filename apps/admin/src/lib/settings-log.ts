@@ -144,6 +144,8 @@ export const SETTING_LABEL: Record<string, string> = {
   search_word_ai: "AI words for searches that find nothing",
   // aiwait build (0196, point 149): the days before an AI suggestion nobody decided is marked Expired.
   ai_waiting: "AI suggestions nobody decides (days before Expired)",
+  // reports build (0192).
+  complaint_settings: "Complaint line (per 100 sold, at least sold)",
 };
 
 export const settingLabel = (key: string) => SETTING_LABEL[key] ?? key.replace(/_/g, " ");
@@ -235,6 +237,9 @@ const FIELD_LABEL: Record<string, string> = {
   // sources build (0190).
   per_home_on: "One welcome offer per home",
   home_metres: "The same home: within (m)",
+  // reports build (0192).
+  line_per_100: "Complaints per 100 sold above",
+  min_sold: "Once at least sold",
 };
 
 /** Columns kept in paise: shown in rupees. */
