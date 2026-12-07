@@ -611,6 +611,9 @@ jobs:
       # recall build (0195, points 221 and 216): Stock > Recall (find a delivery at every store, block everywhere, tell each order once, help requests); small refunds in minutes, kept Off.
       - name: Recall in one step, small refunds in minutes (0195, recall)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/recall.sql
+      # twoday build (0194, points 217 and 218): the 2-day slot change once and the redelivery offer (switch Off and On), the one-hour window from the released plan, told once and once more for a change.
+      - name: 2-day slot change, redelivery and the delivery window (0194, twoday)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/twoday.sql
 
   e2e:
     name: End-to-end on the open-source stack

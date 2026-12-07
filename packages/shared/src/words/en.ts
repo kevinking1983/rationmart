@@ -3164,6 +3164,24 @@ export const en = {
   "support.request": "{label}, request {ticket_number}, {TICKET_STATUS_CUSTOMER}",
   "support.required": "(required)",
 
+  // twoDay (twoday build, 0194, points 217 and 218): a 2-day order's delivery time, the slot change and the redelivery
+  "twoDay.arriving": "Arriving {window}",
+  "twoDay.fromThePlan": "From the delivery plan for your area. Once your order leaves the godown, follow it live here.",
+  "twoDay.timeMoved": "The plan for your area changed, so this time moved.",
+  "twoDay.changeSlot": "Change delivery slot",
+  "twoDay.changeOnce": "You can change the slot once, until {until}.",
+  "twoDay.moveHere": "Move to this slot",
+  "twoDay.moveConfirm": "Move your order to {slot}? You can change the slot only once.",
+  "twoDay.slotChanged": "Slot changed. It was {from}.",
+  "twoDay.noOtherSlot": "No other slot is free right now.",
+  "twoDay.couldNotChange": "Couldn't change the slot",
+  "twoDay.weCouldNotReach": "We couldn't reach you",
+  "twoDay.chooseAnother": "Choose another slot by {until} and we'll bring your order again. Redelivery fee {fee}, paid at the door.",
+  "twoDay.otherwiseCharge": "If you don't choose, the failed-delivery charge applies.",
+  "twoDay.deliverHere": "Deliver in this slot · {fee}",
+  "twoDay.deliverConfirm": "Deliver your order again in {slot}? Redelivery fee {fee}, paid at the door.",
+  "twoDay.comingAgain": "We'll bring your order again: {slot}. Redelivery fee {fee}, paid at the door.",
+
   // track
   "track.dailyNeedsInMinutes": "Daily needs in minutes",
   "track.followADelivery": "Follow a delivery",

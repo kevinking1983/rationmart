@@ -89,6 +89,8 @@ export const messageKindLabel = (kind: string): MessageKindLabel => {
   if (kind === "order" || kind === "standing" || kind === "product" || kind === "open" || kind === "statement") return kind;
   // recall build (0195, point 221): a recall's safety notice.
   if (kind === "recall") return "safety";
+  // twoday build (0194): the 2-day window and the redelivery offer are order updates.
+  if (kind === "delivery_window" || kind === "redelivery") return "order";
   if (kind === "reminder" || kind === "admin") return "news";
   return "message";
 };

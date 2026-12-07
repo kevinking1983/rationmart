@@ -11,6 +11,7 @@ import { useDialog } from "@/components/dialog";
 import { CheckItemsCard, LOCKED_BY_CHECK, useOrderCheck } from "@/components/check-items";
 import { OrderDoorCard } from "@/components/door";
 import { OrderRetripCard } from "@/components/riders-app";
+import { TwoDayOrderCard } from "@/components/two-day-order";
 import { OrderBillCard } from "@/components/order-bill";
 import { TaxInvoiceCard } from "@/components/tax-invoice";
 import { OrderProfitCard } from "@/components/order-profit";
@@ -239,6 +240,8 @@ export default function AdminOrderPage() {
         {canAct || isSupport(profile) ? <OrderNotesCard orderId={id} /> : null}
         <OrderDoorCard orderId={id} admin={isAdmin(profile)} onChanged={refresh} />
         <OrderRetripCard orderId={id} canAsk={canAct} />
+        {/* twoday build (0194): the window, the slot change and the redelivery of a 2-day order. */}
+        {o.channel === "two_day" ? <TwoDayOrderCard orderId={id} /> : null}
         {o.status === "delivered" && (canAct || isSupport(profile)) ? <OrderFeedbackCard orderId={id} /> : null}
         <ExtensionOrderPanel order={o} refresh={refresh} />
       </div>

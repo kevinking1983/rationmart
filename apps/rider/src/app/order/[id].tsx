@@ -29,7 +29,7 @@ import { makeStyles, useTheme } from "@/lib/theme";
 import { useRider } from "@/stores/rider";
 import { formatInr } from "@ration/shared";
 
-const ORDER_COLUMNS = "id, order_number, user_id, store_id, status, payment_method, subtotal, discount, delivery_fee, handling_fee, carry_bags, tip, total, coupon_code, promised_at, delivered_at, cancelled_at, cancel_reason, rider_id, customer_note, channel, slot_start, slot_end, business_snapshot, deliver_from, deliver_to, standing_order_id, wallet_paid, for_whom, address_snapshot, created_at, order_items(id, product_id, name, unit_label, image_url, quantity, unit_price, mrp, line_total)";
+const ORDER_COLUMNS = "id, order_number, user_id, store_id, status, payment_method, subtotal, discount, delivery_fee, handling_fee, carry_bags, tip, total, coupon_code, promised_at, delivered_at, cancelled_at, cancel_reason, rider_id, customer_note, channel, slot_start, slot_end, business_snapshot, deliver_from, deliver_to, standing_order_id, wallet_paid, redelivery_fee, for_whom, address_snapshot, created_at, order_items(id, product_id, name, unit_label, image_url, quantity, unit_price, mrp, line_total)";
 
 const STEP_LABEL: Record<string, string> = { picked_up: "Picked up from store", out_for_delivery: "Start delivery", delivered: "Delivered to customer" };
 

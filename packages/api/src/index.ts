@@ -150,3 +150,6 @@ export * from "./rationReports";
 // recall build (0195, points 221 and 216): Stock > Recall (a recall in one step, customers told) and small refunds
 // in minutes (Settings, kept Off).
 export * from "./recall";
+// twoday build (0194, points 217 and 218): a 2-day order's window from the released plan, the slot change once and the
+// redelivery after nobody was home (kept Off), and their Console rules.
+export * from "./twoDayOrder";

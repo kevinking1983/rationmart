@@ -28,6 +28,7 @@ import {
   type SituationKey,
   situationTemplate,
   defaultRefundDestination,
+  describeTwoDayRulesError, // twoday build (0194)
 } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -615,7 +616,8 @@ function FailedDeliveryCard({ data, admin, onDone }: { data: TicketData; admin: 
       return desk.requestFailedDelivery(data.ticket.id, reason, goods, note.trim());
     },
     onSuccess: (r) => { setError(null); setNote(""); setDone(r.status === "done" ? "Done: the order is cancelled as a failed delivery." : "Sent to an admin for approval."); onDone(); },
-    onError: (e) => { setDone(null); setError(describeDeskError(e)); },
+    // twoday build (0194): REDELIVERY_OFFERED while a 2-day customer can still choose another slot.
+    onError: (e) => { setDone(null); setError(describeTwoDayRulesError(e) ?? describeDeskError(e)); },
   });
   if (!o || (!OUT_FOR_DELIVERY.includes(o.status) && !done)) return null;
   return (

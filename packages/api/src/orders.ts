@@ -102,6 +102,8 @@ export interface Order {
   bill_photo_path?: string | null;
   /** What the RATION wallet pays of the order now (0089); the rest is paid online or on delivery. */
   wallet_paid?: number;
+  /** twoday (0194): a redelivery fee added to the order (in its delivery fee and total), collected at the door. */
+  redelivery_fee?: number;
   photo_request_id?: string | null;
   /** Who the order is for (0120): from the address's kind. */
   for_whom?: "me" | "family" | "someone_else";
@@ -112,7 +114,7 @@ export interface Order {
 }
 
 export const ORDER_COLUMNS =
-  "id, order_number, user_id, store_id, status, payment_method, subtotal, discount, delivery_fee, handling_fee, tip, total, coupon_code, promised_at, delivered_at, cancelled_at, cancel_reason, rider_id, customer_note, channel, slot_start, slot_end, business_snapshot, deliver_from, deliver_to, standing_order_id, standing_estimate, standing_billed_at, standing_prepaid, respond_by, bill_photo_path, photo_request_id, wallet_paid, for_whom, address_snapshot, created_at, order_items(id, product_id, name, unit_label, image_url, quantity, unit_price, mrp, line_total, original_quantity, change, substitute_for)";
+  "id, order_number, user_id, store_id, status, payment_method, subtotal, discount, delivery_fee, handling_fee, tip, total, coupon_code, promised_at, delivered_at, cancelled_at, cancel_reason, rider_id, customer_note, channel, slot_start, slot_end, business_snapshot, deliver_from, deliver_to, standing_order_id, standing_estimate, standing_billed_at, standing_prepaid, respond_by, bill_photo_path, photo_request_id, wallet_paid, redelivery_fee, for_whom, address_snapshot, created_at, order_items(id, product_id, name, unit_label, image_url, quantity, unit_price, mrp, line_total, original_quantity, change, substitute_for)";
 
 export interface PlaceOrderInput {
   store_id: string;

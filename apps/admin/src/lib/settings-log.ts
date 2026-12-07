@@ -63,6 +63,8 @@ export const SETTING_LABEL: Record<string, string> = {
   busy_rule: "When riders are busy",
   delivery_rules: "Delivery rules",
   door_rules: "At the door",
+  // twoday build (0194): the slot change, the redelivery fee and the delivery window.
+  two_day_rules: "2-day customers (slot change, redelivery, delivery window)",
   catalogue: "Ratings and the area waitlist",
   rider_rules: "Rider app rules",
   rider_pay: "Rider pay rates",

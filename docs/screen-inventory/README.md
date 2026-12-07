@@ -133,3 +133,7 @@ days), the scorecard's Expired column, and What-if run in parts of 100 weeks: `a
 Reports › Monthly ration scorecard (cohorts month by month, the three staple bands with their trend), Reports ›
 Complaints per 100 sold (per product, supplier and store, by type), the supplier scorecard's new column, Settings ›
 Complaint line and its Needs you today line, Stores › Where people want us (the heat map): `reports-6dec.md`.
+<!-- twoday build (0194) -->
+## 6 Dec 2026, 2-day: change the slot, deliver again, the delivery window (as built, twoday build, 0194)
+The 2-day order page in the app and on the website (the window, Change delivery slot, We couldn't reach you), the
+messages at plan release, Console › Order's card 2-day delivery and the Delivery rules card 2-day customers: `twoday-6dec.md`.

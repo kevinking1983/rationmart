@@ -53,7 +53,7 @@
 -- check: + recall, refund_instant, and their two rows); public.metric_definitions (+ instant_refund_fees).
 -- Replaced (latest definition in brackets): public.stock_pool (0052), core.transfer_arrive (0183), public.refunds_sms
 -- (0111), public.claim_due_refunds (0065; dropped and made again with the speed), public.order_bill (0161),
--- public.report_admin_margin_report_core (0161), core.setup_switches (0191; + instant_refund_settings.is_on).
+-- public.report_admin_margin_report_core (0161), core.setup_switches (0191; + instant_refund_settings.is_on, keeping 0194's two_day_rules row).
 -- As in 0062: nothing here is callable without a login; record_refund_speed only by the server (service role).
 
 -- ---------------------------------------------------------------------------------------------
@@ -1274,6 +1274,10 @@ language sql immutable as $$
       ('delivery_rules', 'group_on', true, 'Grouping orders on one trip',
        'Lets a rider take nearby 10-minute orders together on one trip.',
        '/riders/rules'),
+      -- twoday build (0194, point 217): built and kept Off; turning it on is the owner's To-do (review, S).
+      ('two_day_rules', 'slot_change_on', true, '2-day: change the slot once, and deliver again',
+       'Lets a 2-day customer move their order to another free slot once, until the cut-off, and, when nobody was home, choose another slot for the redelivery fee instead of the failed-delivery charge.',
+       '/riders/rules#two-day-customers'),
       -- Not features: choices within a feature, or a mode that is Off on purpose.
       ('ai_features', 'keep_for_training', false, 'Keep AI requests for training', 'A per-feature privacy choice of the owner (DPDP), not a feature.', null),
       ('combo_names', 'active', false, 'A combo''s name in use', 'One row''s choice on Home rows.', null),

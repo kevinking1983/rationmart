@@ -22,6 +22,7 @@ import { reorderLines } from "@/components/orders/reorder";
 import { OrderCold } from "@/components/orders/OrderCold";
 import { RateDelivery } from "@/components/orders/RateDelivery";
 import { RateItem } from "@/components/orders/RateItem";
+import { TwoDayChoices, TwoDayWindowLine, twoDayOrderKey, useTwoDayOrder } from "@/components/orders/TwoDay";
 import { browseApi } from "@/lib/browse";
 import { Button, Card, Empty, Spinner, formatTime } from "@/components/ui";
 import { b2bApi, ordersApi, queryKeys, supportApi } from "@/lib/api";
@@ -56,6 +57,7 @@ function OrderDetail() {
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders", filter: `id=eq.${id}` }, () => {
         void qc.invalidateQueries({ queryKey: queryKeys.order(id) });
         void qc.invalidateQueries({ queryKey: queryKeys.orders(userId) });
+        void qc.invalidateQueries({ queryKey: twoDayOrderKey(id) }); // twoday build (0194)
       })
       .subscribe();
     return () => {
@@ -113,6 +115,8 @@ function OrderDetail() {
   const openTickets = (tickets.data ?? []).filter((t) => t.order_id === id && isOpenTicket(t));
 
   const o = order.data;
+  // twoday build (0194): a 2-day order's window from the released plan, and its slot choices.
+  const twoDay = useTwoDayOrder(id, !!userId && o?.channel === "two_day" && !!o?.slot_start && isActiveStatus(o.status));
   if (order.isLoading || !userId) return <div className="py-20 text-center"><Spinner /></div>;
   if (!o) return <Empty title={word("common.orderNotFound")} action={word("common.yourOrders")} href="/account/orders" />;
 
@@ -204,7 +208,7 @@ function OrderDetail() {
         <Card>
           <h2 className="text-title font-black">{STATUS_LABEL[o.status]}</h2>
           <p className="text-body text-muted">
-            {isActiveStatus(o.status) && o.slot_start && o.slot_end ? word("account.deliverySlot", { value: formatSlot({ slot_start: o.slot_start, slot_end: o.slot_end }) }) : isActiveStatus(o.status) && o.promised_at ? word("account.arrivingBy", { promised_at: formatTime(o.promised_at) }) : o.delivered_at ? word("account.deliveredAt", { delivered_at: formatTime(o.delivered_at) }) : o.cancel_reason ?? ""}
+            {isActiveStatus(o.status) && twoDay.data?.window && !twoDay.data.live ? <TwoDayWindowLine state={twoDay.data} /> : isActiveStatus(o.status) && o.slot_start && o.slot_end ? word("account.deliverySlot", { value: formatSlot({ slot_start: o.slot_start, slot_end: o.slot_end }) }) : isActiveStatus(o.status) && o.promised_at ? word("account.arrivingBy", { promised_at: formatTime(o.promised_at) }) : o.delivered_at ? word("account.deliveredAt", { delivered_at: formatTime(o.delivered_at) }) : o.cancel_reason ?? ""}
           </p>
           {isActiveStatus(o.status) && o.channel === "ten_min" ? <DeliveryEstimate orderId={o.id} /> : null}
           {isActiveStatus(o.status) || o.status === "delivered" ? (
@@ -226,12 +230,15 @@ function OrderDetail() {
             </div>
           ) : null}
         </Card>
+        {/* twoday build (0194): the slot change and the redelivery choice. */}
+        {twoDay.data && isActiveStatus(o.status) ? <TwoDayChoices orderId={o.id} state={twoDay.data} /> : null}
         <OrderWait orderId={o.id} status={o.status} />
         <OrderCold orderId={o.id} status={o.status} />
         {isActiveStatus(o.status) && !o.status.startsWith("awaiting") && o.status !== "pending_payment" ? <DoorCode orderId={o.id} status={o.status} /> : null}
         {o.status === "cancelled" ? <PenaltyNote orderId={o.id} /> : null}
         {o.status === "delivered" && o.rider_id ? <RateDelivery orderId={o.id} /> : null}
-        {isActiveStatus(o.status) && !o.status.startsWith("awaiting") && o.status !== "pending_payment" ? (
+        {/* A 2-day order shows its window until pickup, then the live map (point 218). */}
+        {isActiveStatus(o.status) && !o.status.startsWith("awaiting") && o.status !== "pending_payment" && (o.channel !== "two_day" || ["picked_up", "out_for_delivery"].includes(o.status)) ? (
           <LiveMap orderId={o.id} riderId={["picked_up", "out_for_delivery"].includes(o.status) ? o.rider_id : null} riderAssigned={!!o.rider_id} status={o.status} destination={{ lat: o.address_snapshot.lat, lng: o.address_snapshot.lng }} />
         ) : null}
         {isActiveStatus(o.status) && !o.status.startsWith("awaiting") && o.status !== "pending_payment" ? <ShareOrder order={o} /> : null}
