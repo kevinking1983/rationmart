@@ -196,7 +196,8 @@
     "0198_rv_money.sql": "a6b7dc072e00f4e4b55dfeefd4d740236687556eb458b3810d4bf8501e704747",
     "0200_rv_messages.sql": "9fe210cf49fd931aaed7bf5beae8e601d3edd1cb044ab5c2ca6c1967237b5021",
     "0201_rv_reports.sql": "5be72eafb4c07c8a408cd9fdd00eff343c801e73c8c3c58b148c64949cde9f57",
-    "0202_rv_screens.sql": "fae0ec2979533a5aacc73784379d02a80363279a4c9bb696c81c65ef00a536e4"
+    "0202_rv_screens.sql": "fae0ec2979533a5aacc73784379d02a80363279a4c9bb696c81c65ef00a536e4",
+    "0203_rv_tests.sql": "fa9604c4966a2c5118d9b39c65e828c7ffb319515907fd36f63239036ac9db39"
   },
   "accepted_edits": {
     "0060_rider_tabs.sql": [
