@@ -192,7 +192,8 @@
     "0194_two_day_slot_window.sql": "269effd653c00332351943d14b914ca23adc2f04fa847ad11ab57d10a6f915dc",
     "0195_recall_instant_refunds.sql": "66ab71226d9450ec62f378a365ad943fa24df66e387d166e04f65cfcd69a1f2f",
     "0196_ai_waiting_whatif_pieces.sql": "f994836302b1dcb6b2811de8947f6002796285ccb89f96004dda339dd6778f6f",
-    "0197_rider_offer_pay.sql": "9b134f599492ae408d1d755f6cbf0de9e8c4b46d48b4a4cd015a2353a1634a73"
+    "0197_rider_offer_pay.sql": "9b134f599492ae408d1d755f6cbf0de9e8c4b46d48b4a4cd015a2353a1634a73",
+    "0198_rv_money.sql": "a6b7dc072e00f4e4b55dfeefd4d740236687556eb458b3810d4bf8501e704747"
   },
   "accepted_edits": {
     "0060_rider_tabs.sql": [
