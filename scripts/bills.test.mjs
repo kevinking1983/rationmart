@@ -146,6 +146,19 @@ test("a refund that went back two ways is one line, only when it really splits (
   assert.equal(B.refundSplitText(0, "upi", 5000), "₹50 back to your wallet (it came from your wallet)", "nothing back to UPI: no ₹0 part");
 });
 
+// recall build (0195, point 216): "in minutes" only for a refund sent at the instant speed; Off (no speed) as before.
+test("a small refund sent at the instant speed says minutes; standard and Off say 5 to 7 working days", () => {
+  const line = (extra) => ({ kind: "refund", label: "Refund: help request #BILL-T2", amount: 30000, to: "original", method: "upi", state: "on_the_way", counts: true, sign: -1, at: "x", ...extra });
+  const v = B.billView({ ...bill, after: [line({ speed: "instant" }), line({ speed: "standard" }), line({ speed: null }), line({}), line({ speed: "instant", state: "done", at: "2026-11-20T20:00:00Z" })] });
+  assert.deepEqual(v.after.map(txt), [
+    "Refund: help request #BILL-T2 | -₹300 | To your UPI · on its way, should reach you in minutes",
+    "Refund: help request #BILL-T2 | -₹300 | To your UPI · on its way, usually 5 to 7 working days",
+    "Refund: help request #BILL-T2 | -₹300 | To your UPI · on its way, usually 5 to 7 working days",
+    "Refund: help request #BILL-T2 | -₹300 | To your UPI · on its way, usually 5 to 7 working days",
+    "Refund: help request #BILL-T2 | -₹300 | To your UPI · done on 21 Nov 2026",
+  ]);
+});
+
 test("GST by rate, CGST + SGST, IGST, rate not set", () => {
   const v = B.billView(bill);
   assert.deepEqual(v.gst.map(txt), [

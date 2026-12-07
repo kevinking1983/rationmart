@@ -114,7 +114,19 @@ export interface MessageSend {
   body: string;
   order_id?: string;
   product_id?: string;
+  /**
+   * recall build (0195): an SMS to send with it (a kind of Console > Settings > SMS messages and its values, in
+   * order), e.g. a recall's safety notice; its result is reported with the push's.
+   */
+  sms?: { kind: string; values: string[] };
 }
+
+/** A send's SMS when it is well formed (a plain kind word and text values), else none. */
+const smsOf = (x: unknown): MessageSend["sms"] => {
+  const v = x as { kind?: unknown; values?: unknown } | null;
+  if (!v || typeof v.kind !== "string" || !/^[a-z][a-z_]{1,29}$/.test(v.kind) || !Array.isArray(v.values) || !v.values.every((y) => typeof y === "string")) return undefined;
+  return { kind: v.kind, values: v.values as string[] };
+};
 
 /** The entries that make sense (an id, a customer, words), each once. */
 export const messageSends = (sends: unknown): MessageSend[] => {
@@ -123,7 +135,8 @@ export const messageSends = (sends: unknown): MessageSend[] => {
   for (const s of Array.isArray(sends) ? (sends as Partial<MessageSend>[]) : []) {
     if (typeof s?.id !== "string" || !s.id || typeof s.user_id !== "string" || !s.user_id || typeof s.body !== "string" || !s.body.trim() || seen.has(s.id)) continue;
     seen.add(s.id);
-    out.push({ id: s.id, user_id: s.user_id, kind: s.kind, title: String(s.title ?? "RationMart"), body: s.body, order_id: s.order_id, product_id: s.product_id });
+    const sms = smsOf(s.sms);
+    out.push({ id: s.id, user_id: s.user_id, kind: s.kind, title: String(s.title ?? "RationMart"), body: s.body, order_id: s.order_id, product_id: s.product_id, ...(sms ? { sms } : {}) });
   }
   return out;
 };
@@ -137,20 +150,35 @@ export const messageData = (s: MessageSend): Record<string, string> => {
   return d;
 };
 
-/** Pushes each database message and reports each result as soon as it is known; one failure never stops the rest. */
+/**
+ * Pushes each database message and reports each result as soon as it is known; one failure never stops the rest.
+ * sms (recall build, 0195): sends the SMS a message carries (its result: "sent", or why not); a failed SMS never
+ * stops the push, nor the push the SMS.
+ */
 export const sendMessages = async (
   sends: unknown,
   push: (s: MessageSend) => Promise<PushOutcome>,
   report: (r: MessageResult) => Promise<void>,
   log: (line: string) => void = console.log,
+  sms?: (s: MessageSend & { sms: NonNullable<MessageSend["sms"]> }) => Promise<string>,
 ): Promise<MessageResult[]> => {
   const out: MessageResult[] = [];
   for (const s of messageSends(sends)) {
     let r: MessageResult;
+    let smsResult: string | null = null;
+    if (s.sms && sms) {
+      try {
+        smsResult = await sms(s as MessageSend & { sms: NonNullable<MessageSend["sms"]> });
+      } catch (e) {
+        smsResult = `failed: ${e instanceof Error ? e.message.slice(0, 100) : String(e).slice(0, 100)}`;
+      }
+    }
     try {
-      r = messageResult(s.id, await push(s));
+      r = messageResult(s.id, await push(s), smsResult);
     } catch (e) {
       r = { id: s.id, devices: 0, error: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200) };
+      const st = smsState(smsResult);
+      if (st) r.sms = st;
     }
     out.push(r);
     await report(r).catch((e) => log(`notify-order: a message sent but its result not kept (${e instanceof Error ? e.message : String(e)})`));

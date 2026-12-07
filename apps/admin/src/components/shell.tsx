@@ -49,6 +49,8 @@ const CONSOLE_NAV: NavGroup[] = [
       // transfer build (0172): transfer sheets on the way, confirmed by the receiving store.
       ["/stock/transfers", "Transfers"],
       ["/stock/batches", "Batches and expiry"],
+      // recall build (0195, point 221): a recall in one step, customers told.
+      ["/stock/recall", "Recall"],
       ["/stock/checks", "Stock checks"],
       ["/products", "Products"],
       ["/products/review", "To review"],

@@ -146,6 +146,8 @@ export const SETTING_LABEL: Record<string, string> = {
   ai_waiting: "AI suggestions nobody decides (days before Expired)",
   // reports build (0192).
   complaint_settings: "Complaint line (per 100 sold, at least sold)",
+  // recall build (0195, point 216).
+  instant_refunds: "Small refunds in minutes (the switch, up to how much, the instant fee)",
 };
 
 export const settingLabel = (key: string) => SETTING_LABEL[key] ?? key.replace(/_/g, " ");
@@ -240,6 +242,9 @@ const FIELD_LABEL: Record<string, string> = {
   // reports build (0192).
   line_per_100: "Complaints per 100 sold above",
   min_sold: "Once at least sold",
+  // recall build (0195, point 216).
+  max_paise: "Instant up to",
+  fee_paise: "Instant fee (each)",
 };
 
 /** Columns kept in paise: shown in rupees. */
@@ -251,6 +256,8 @@ const MONEY = new Set([
   "rider_cash_limit", "store_alert_amount",
   // signals build (0181): a bag purchase's amount.
   "amount",
+  // recall build (0195, point 216).
+  "max_paise", "fee_paise",
 ]);
 
 export const fieldLabel = (key: string): string => {

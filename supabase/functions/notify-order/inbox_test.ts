@@ -76,3 +76,31 @@ Deno.test("the database's own messages: each pushed and reported, a bad entry sk
   assertEquals(out, [{ id: "m1", devices: 1 }, { id: "m2", devices: 0, error: "Expo is down" }, { id: "m3", devices: 0, error: NO_PHONE }]);
   assertEquals(reported.length, 3);
 });
+
+// recall build (0195, point 221): a recall's safety notice goes as a notification and an SMS; both results are reported.
+Deno.test("a database message with an SMS: sent alongside the push, its result reported; a bad SMS entry is dropped", async () => {
+  const sends = [
+    { id: "r1", user_id: "u1", kind: "recall", title: "Safety notice", body: "Please do not use it.", order_id: "o1", sms: { kind: "recall", values: ["Toor Dal 1 kg", "RT26000001"] } },
+    { id: "r2", user_id: "u2", kind: "recall", title: "Safety notice", body: "Please do not use it.", sms: { kind: "recall", values: ["Toor Dal 1 kg", "RT26000002"] } },
+    { id: "r3", user_id: "u3", kind: "recall", title: "Safety notice", body: "Please do not use it.", sms: { kind: "Not A Kind", values: [1] } },
+  ];
+  assertEquals(messageSends(sends).map((s) => !!s.sms), [true, true, false]);
+  const texts: string[] = [];
+  const reported: MessageResult[] = [];
+  const out = await sendMessages(
+    sends,
+    (s) => (s.user_id === "u2" ? Promise.reject(new Error("Expo is down")) : Promise.resolve({ devices: 1 })),
+    (r) => (reported.push(r), Promise.resolve()),
+    () => {},
+    (s) => (texts.push(`${s.sms.kind}:${s.sms.values.join("|")}`), Promise.resolve(s.user_id === "u1" ? "sent" : "failed: 500")),
+  );
+  assertEquals(texts, ["recall:Toor Dal 1 kg|RT26000001", "recall:Toor Dal 1 kg|RT26000002"]);
+  assertEquals(out, [
+    { id: "r1", devices: 1, sms: "sent" },
+    { id: "r2", devices: 0, error: "Expo is down", sms: "failed" },
+    { id: "r3", devices: 1 },
+  ]);
+  assertEquals(reported.length, 3);
+  // Without an SMS sender (older callers) the push goes as before.
+  assertEquals(await sendMessages(sends.slice(0, 1), () => Promise.resolve({ devices: 2 }), () => Promise.resolve()), [{ id: "r1", devices: 2 }]);
+});

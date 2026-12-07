@@ -67,6 +67,11 @@ The new Inventory › B2B prices page and the Settings card Automatic B2B prices
 ## 5 Dec 2026, standing orders seen ahead (as built, standing build)
 Ops › Standing orders, the partner's Standing orders, Settings › Standing orders (on or off), the estimate words on
 the business's standing order screens and Pay now for a billed prepaid standing order: `standing-5dec.md`.
+<!-- recall build (0195) -->
+## 6 Dec 2026, a recall in one step and small refunds in minutes (build recall, 0195)
+Stock › Recall (pick a delivery or dates, block it everywhere, tell the customers, open help requests), the Safety
+notice in Account › Messages, the Settings card Small refunds in minutes (Off), the order page's "in minutes" line
+and the instant refund fees in Reports › Margin: `recall-6dec.md`.
 <!-- closeday build (0187) -->
 ## 6 Dec 2026, Close the day and Goods arrived without batch and expiry (build closeday, 0187)
 The store's Close the day card on the morning page (and its page for store staff), yesterday's for every store, the

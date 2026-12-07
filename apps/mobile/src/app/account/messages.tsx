@@ -33,6 +33,7 @@ function kindWord(k: MessageKindLabel): string {
     case "open": return word("account.messageKindOpen");
     case "news": return word("account.messageKindNews");
     case "statement": return word("account.messageKindStatement");
+    case "safety": return word("account.messageKindSafety"); // recall build (0195)
     default: return word("account.messageKindMessage");
   }
 }

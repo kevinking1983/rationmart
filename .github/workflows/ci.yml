@@ -608,6 +608,9 @@ jobs:
       # the location check notes for the map "Where people want us"; Console 2's lists on each.
       - name: Monthly ration scorecard, complaints per 100 sold, where people want us (0192, reports)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/ration-reports.sql
+      # recall build (0195, points 221 and 216): Stock > Recall (find a delivery at every store, block everywhere, tell each order once, help requests); small refunds in minutes, kept Off.
+      - name: Recall in one step, small refunds in minutes (0195, recall)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/recall.sql
 
   e2e:
     name: End-to-end on the open-source stack

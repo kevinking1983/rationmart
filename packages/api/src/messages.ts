@@ -81,11 +81,14 @@ export const nextMessagesBefore = (page: MessagesPage | undefined): string | nul
 
 /**
  * The kind's label above the title, as a key: order, standing, product, open, news (reminders and admin messages),
- * statement (a business's monthly statement, statement build 0193), message.
+ * statement (a business's monthly statement, statement build 0193), safety (a recall's safety notice, recall build
+ * 0195), message.
  */
-export type MessageKindLabel = "order" | "standing" | "product" | "open" | "news" | "statement" | "message";
+export type MessageKindLabel = "order" | "standing" | "product" | "open" | "news" | "statement" | "safety" | "message";
 export const messageKindLabel = (kind: string): MessageKindLabel => {
   if (kind === "order" || kind === "standing" || kind === "product" || kind === "open" || kind === "statement") return kind;
+  // recall build (0195, point 221): a recall's safety notice.
+  if (kind === "recall") return "safety";
   if (kind === "reminder" || kind === "admin") return "news";
   return "message";
 };
@@ -175,6 +178,8 @@ export const MESSAGE_KIND_NAME: Record<string, string> = {
   admin: "Admin messages",
   // statement build (0193).
   statement: "Monthly statements (business)",
+  // recall build (0195, point 221).
+  recall: "Recall safety notices",
 };
 export const messageKindName = (kind: string): string => MESSAGE_KIND_NAME[kind] ?? kind.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 

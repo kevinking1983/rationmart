@@ -143,6 +143,8 @@ export interface CashfreeRefund {
   order_id: string;
   refund_amount: number;
   refund_status: "SUCCESS" | "PENDING" | "PENDING_APPROVAL" | "CANCELLED" | "ONHOLD" | "REJECTED";
+  /** recall build (0195): the speed asked for and the one taken (an instant request may be taken at standard speed). */
+  refund_speed?: { requested?: string | null; accepted?: string | null; processed?: string | null; message?: string | null } | null;
 }
 
 const fail = async (code: string, res: Response): Promise<never> => {
@@ -248,11 +250,13 @@ export const createCashfreeRefund = async (
   refundId: string,
   note: string,
   f: Fetch = fetch,
+  // recall build (0195, point 216): STANDARD as always, INSTANT for a small refund while the Settings rule is On.
+  speed: "STANDARD" | "INSTANT" = "STANDARD",
 ): Promise<CashfreeRefund> => {
   const res = await f(`${c.baseUrl}/orders/${encodeURIComponent(orderId)}/refunds`, {
     method: "POST",
     headers: headers(c, { "x-idempotency-key": refundId }),
-    body: JSON.stringify({ refund_amount: toRupees(amountPaise), refund_id: refundId, refund_note: note.slice(0, 100), refund_speed: "STANDARD" }),
+    body: JSON.stringify({ refund_amount: toRupees(amountPaise), refund_id: refundId, refund_note: note.slice(0, 100), refund_speed: speed }),
   });
   if (res.status === 409) {
     await res.body?.cancel();

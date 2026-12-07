@@ -14,7 +14,7 @@ import { adminClient } from "../_shared/supabase.ts";
 import { areaOpenMessage, b2bPackMessage, followsOrderUpdates, morningEndsMessage, morningOrderMessage, newOrderMessage, orderMessage, orderUpdatesOn, photoMessage, productAddedMessage, type StandingBill, type StandingEvening, standingBillMessage, standingEveningMessage, standingSwitchMessage } from "./messages.ts";
 import { waitingMessages, type WaitingStage } from "./waiting.ts";
 import { riderAlert, type RiderAlertKind } from "./riderAlert.ts";
-import { sendSms, type SmsKind } from "../_shared/sms.ts";
+import { isSmsKind, sendSms, type SmsKind } from "../_shared/sms.ts";
 import { orderSmsKind, smsValues } from "./sms.ts";
 import { neverFails } from "./push.ts";
 import { type NudgeSend, sendNudges } from "./nudge.ts";
@@ -318,7 +318,7 @@ Deno.serve(timed("notify-order", async (req) => {
       const results = await sendMessages(raw.sends, (s) => deliver(db, s.user_id, s.title, s.body, messageData(s)), async (r) => {
         const { error } = await db.rpc("notify_sends_delivered", { p_results: [r] });
         if (error) throw new Error(error.message);
-      });
+      }, console.log, (s) => (isSmsKind(s.sms.kind) ? smsTo(db, s.user_id, s.sms.kind, smsValues(s.sms.kind, "", s.sms.values)) : Promise.resolve("bad values")));
       return json({ ok: true, sent: results.filter((r) => r.devices > 0).length, of: results.length });
     }
     if (raw.type === "PHOTO_MESSAGE") {

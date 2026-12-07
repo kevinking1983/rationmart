@@ -7,6 +7,7 @@
 // /inventory/b2b-prices, /morning, /notifications, /ops/standing, /partner/dashboard, /partner/standing,
 // /people/[id], /reports/scorecard, /reports/what-if, /settings/business-home, /stock/checks, /stock/transfers
 // and /waitlist.
+// recall build (0195): its tests took off stock_pool (supabase/tests/recall.sql) and /stock/batches (scripts/recall.test.mjs).
 
 /** Public functions no test names, by the migration that made them. */
 export const UNTESTED_FUNCTIONS = {
@@ -25,7 +26,7 @@ export const UNTESTED_FUNCTIONS = {
   "0031": ["category_code", "department_code", "next_item_code"],
   "0034": ["record_ticket_change", "support_ticket_reopen_if_free"],
   "0035": ["tracks_stock"],
-  "0036": ["batch_move", "stock_pool"],
+  "0036": ["batch_move"],
   "0041": ["ration_plan_delete"],
   "0043": ["default_list_replace", "fill_from_default_list"],
   "0051": ["app_version_parts"],
@@ -68,7 +69,7 @@ export const UNTESTED_PAGES = [
   "/people/deletions", "/people", "/people/wallet", "/pricing", "/products/leeway", "/products/links",
   "/products/requests", "/products/review", "/products/sizes", "/reports/alerts", "/reports/ask",
   "/reports/forecast", "/reports/login-codes", "/reports/payments", "/reports/stock-health", "/reports/unmet-demand",
-  "/reports/usage", "/riders", "/riders/roster", "/stock/batches", "/store-support/[id]",
+  "/reports/usage", "/riders", "/riders/roster", "/store-support/[id]",
   "/store-support/new", "/store-support", "/stores/clawbacks", /* reports build: "/stores" now named (scripts/ration-reports.test.mjs) */ "/support/agents", "/support/approvals",
   "/support/new",
   // rv-customer review (5 Dec 2026): counted as tested only because a test reads a part other pages share too

@@ -1235,6 +1235,8 @@ export const en = {
   "account.statementCouldNotMake": "Couldn't make the file. Check your internet connection and try again.",
   "account.statementNotBusiness": "Statements are for businesses. Add your business details first.",
   "account.statementOnlyYou": "Only your business and RationMart's team can see these statements.",
+  // recall build (0195, point 221): a recall's safety notice in Account > Messages.
+  "account.messageKindSafety": "Safety notice",
 
   // ai
   "ai.acceptMakesThisChange": "Accept: makes this change for you",

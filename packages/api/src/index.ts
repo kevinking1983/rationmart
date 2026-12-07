@@ -147,3 +147,6 @@ export * from "./statement";
 // reports build (0192, points 153, 155 and 157): Reports > Monthly ration scorecard, Reports > Complaints (and the
 // complaint line), Stores > Where people want us.
 export * from "./rationReports";
+// recall build (0195, points 221 and 216): Stock > Recall (a recall in one step, customers told) and small refunds
+// in minutes (Settings, kept Off).
+export * from "./recall";
