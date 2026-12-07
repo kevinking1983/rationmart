@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1.0.14";
 
-import { keepAndSend, messageArgs, messageData, type MessageResult, messageResult, messageSends, NO_PHONE, sendMessages, smsState, SWITCHED_OFF } from "./inbox.ts";
+import { followsOrderUpdatesKind, keepAndSend, messageArgs, messageData, type MessageResult, messageResult, messageSends, NO_PHONE, sendMessages, smsState, SWITCHED_OFF } from "./inbox.ts";
 
 const order = { userId: "u1", kind: "order", title: "On the way", body: "Order #RT1 is out for delivery.", orderId: "o1" };
 
@@ -103,4 +103,29 @@ Deno.test("a database message with an SMS: sent alongside the push, its result r
   assertEquals(reported.length, 3);
   // Without an SMS sender (older callers) the push goes as before.
   assertEquals(await sendMessages(sends.slice(0, 1), () => Promise.resolve({ devices: 2 }), () => Promise.resolve()), [{ id: "r1", devices: 2 }]);
+});
+
+// rv-msgs (0200): the 2-day window is an order update. A customer who switched order updates off still has it in
+// Messages, but it is not pushed (before, the database's messages were pushed whatever the switch).
+Deno.test("an order update from the database follows the Order updates switch; the redelivery offer and a recall do not", async () => {
+  assertEquals(["delivery_window", "order", "redelivery", "recall", "statement", undefined].map((k) => followsOrderUpdatesKind(k)), [true, true, false, false, false, false]);
+  const sends = [
+    { id: "w1", user_id: "off", kind: "delivery_window", title: "Your delivery time", body: "Your RationMart order comes tomorrow between 8 am and 9 am.", order_id: "o1" },
+    { id: "w2", user_id: "on", kind: "delivery_window", title: "Your delivery time", body: "Your RationMart order comes tomorrow between 8 am and 9 am.", order_id: "o2" },
+    { id: "d1", user_id: "off", kind: "redelivery", title: "We couldn't reach you", body: "Choose another slot.", order_id: "o3" },
+    { id: "r1", user_id: "off", kind: "recall", title: "Safety notice", body: "Please do not use it.", order_id: "o4" },
+  ];
+  const pushed: string[] = [];
+  const out = await sendMessages(
+    sends,
+    (s) => (pushed.push(s.id), Promise.resolve({ devices: 1 })),
+    () => Promise.resolve(),
+    () => {},
+    undefined,
+    (userId) => Promise.resolve(userId !== "off"),
+  );
+  assertEquals(pushed, ["w2", "d1", "r1"]);
+  assertEquals(out, [{ id: "w1", devices: 0, error: SWITCHED_OFF }, { id: "w2", devices: 1 }, { id: "d1", devices: 1 }, { id: "r1", devices: 1 }]);
+  // The switch unreadable: pushed, as notify-order's own order updates are.
+  assertEquals(await sendMessages(sends.slice(0, 1), () => Promise.resolve({ devices: 1 }), () => Promise.resolve(), () => {}, undefined, () => Promise.reject(new Error("db down"))), [{ id: "w1", devices: 1 }]);
 });
