@@ -93,7 +93,7 @@ Razorpay is the backup gateway and is Off today (Cashfree is the main one).
 1. Nothing to set by hand. Every start of a system stores the functions address and the service key in Vault
    (`public.set_notify_config`), serves the edge functions (no deploy step) and schedules the timed jobs again
    (`schedule_background_jobs`, `schedule_delivery_jobs`, the clean-up of the jobs' history and the rest).
-2. Check the jobs: `select jobname, schedule, active from cron.job order by jobname;`. Expect 26 (times in UTC;
+2. Check the jobs: `select jobname, schedule, active from cron.job order by jobname;`. Expect 27 (times in UTC;
    India is 5:30 ahead):
 
    | Every | Jobs |
@@ -101,8 +101,8 @@ Razorpay is the backup gateway and is Off today (Cashfree is the main one).
    | minute | `ration-rider-offers`, `ration-rider-assign`, `ration-order-wait`, `ration-store-ops`, `ration-home-packages`, `ration-catalog-purge`, `ration-waitlist-sms` |
    | 5 minutes | `ration-payments-worker`, `ration-expire-proposals`, `ration-morning-jobs`, `ration-b2b-jobs` |
    | 10 minutes | `ration-expire-unpaid`, `ration-notifier`, `ration-two-day-plan`, `ration-cash-checks` (the rider cash alerts, 0171), `ration-close-day` (the quiet alert for a store not closed for the day, 0187) |
-   | hour | `ration-account-deletions` (minute 23), `ration-b2b-prices` (minute 13; does nothing while the automatic B2B prices are Off) |
-   | day | `ration-housekeeping` (03:17), `ration-stock-levels` (20:37), `ration-analytics-nightly` (20:07), `ration-discover-nightly` (20:52), `ration-cron-history` (21:41, keeps 14 days of the jobs' run history), `ration-speed-signals` (18:11, 23:41 in India: opens an admin alert for each speed signal crossed, 0181), `ration-search-words` (21:27, 02:57 in India: the AI's customer-word suggestions once every N days, nothing while that AI feature is Off, 0191) |
+   | hour | `ration-account-deletions` (minute 23), `ration-b2b-prices` (minute 13; does nothing while the automatic B2B prices are Off; since 0189 it reads the sources only at the set time, once a day at 4 pm India time to start, and makes up a missed reading within 3 hours) |
+   | day | `ration-housekeeping` (03:17; since 0186 it also removes customers' kept messages after 90 days, and since 0196 it marks AI suggestions nobody decided within 14 days as Expired), `ration-stock-levels` (20:37), `ration-analytics-nightly` (20:07), `ration-discover-nightly` (20:52), `ration-cron-history` (21:41, keeps 14 days of the jobs' run history), `ration-speed-signals` (18:11, 23:41 in India: opens an admin alert for each speed signal crossed, 0181), `ration-search-words` (21:27, 02:57 in India: the AI's customer-word suggestions once every N days, nothing while that AI feature is Off, 0191) |
    | week (Sunday) | `ration-shelf-guide-weekly` and `ration-speed-weekly` (21:47) |
 
 3. Refunds that failed six times need a person. They raise a `refund_failed` Console alert (it rings for admins) and

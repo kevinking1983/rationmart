@@ -137,3 +137,13 @@ Complaint line and its Needs you today line, Stores › Where people want us (th
 ## 6 Dec 2026, 2-day: change the slot, deliver again, the delivery window (as built, twoday build, 0194)
 The 2-day order page in the app and on the website (the window, Change delivery slot, We couldn't reach you), the
 messages at plan release, Console › Order's card 2-day delivery and the Delivery rules card 2-day customers: `twoday-6dec.md`.
+
+## 6 Dec 2026, the pause's other changes in the existing lists (0189, the reviews 0198 to 0203)
+No board of their own:
+- **Your rider cash values (money build, 0189):** the Rider cash card now also on Ops › Cash and UPI (three numbers:
+  rider limit, rider hands cash to a store within, store alert amount; the store-hours box gone, "Late" gone from the
+  stores) in `console-operations.md`. The automatic B2B prices card's "At what time (India time)" (4 pm to start) is a
+  change to the card in `b2bprice-5dec.md`. Console 2's price edits on a standing order and Delivered with its bill are
+  owner screens (ration-owner).
+- **The reviews (0198 to 0203):** no new screen. Account › Messages shows every message of one moment and pages
+  without losing any (`messages-6dec.md`); Reorder suggestions makes drafts only from the lines on screen.
