@@ -318,7 +318,9 @@ Deno.serve(timed("notify-order", async (req) => {
       const results = await sendMessages(raw.sends, (s) => deliver(db, s.user_id, s.title, s.body, messageData(s)), async (r) => {
         const { error } = await db.rpc("notify_sends_delivered", { p_results: [r] });
         if (error) throw new Error(error.message);
-      }, console.log, (s) => (isSmsKind(s.sms.kind) ? smsTo(db, s.user_id, s.sms.kind, smsValues(s.sms.kind, "", s.sms.values)) : Promise.resolve("bad values")));
+      }, console.log, (s) => (isSmsKind(s.sms.kind) ? smsTo(db, s.user_id, s.sms.kind, smsValues(s.sms.kind, "", s.sms.values)) : Promise.resolve("bad values")),
+      // rv-msgs (0200): an order update (the 2-day window) is not pushed while the customer has order updates off.
+      (userId) => wantsOrderUpdates(db, userId));
       return json({ ok: true, sent: results.filter((r) => r.devices > 0).length, of: results.length });
     }
     if (raw.type === "PHOTO_MESSAGE") {

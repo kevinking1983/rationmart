@@ -151,9 +151,21 @@ export const messageData = (s: MessageSend): Record<string, string> => {
 };
 
 /**
+ * rv-msgs (0200): the database's messages that are order updates follow the customer's Order updates switch
+ * (Account > Notifications: "when your order is packed, on its way and delivered"), as notify-order's own order
+ * updates do: kept in Messages, not pushed while it is off. The 2-day window ("Your delivery time", "New delivery
+ * time", 0194) is one; Messages labels it an order update. Not the redelivery offer (it needs an answer, as a bill
+ * to accept does) nor a recall's safety notice.
+ */
+export const ORDER_UPDATE_KINDS: readonly string[] = ["order", "delivery_window"];
+export const followsOrderUpdatesKind = (kind: string | null | undefined): boolean => !!kind && ORDER_UPDATE_KINDS.includes(kind);
+
+/**
  * Pushes each database message and reports each result as soon as it is known; one failure never stops the rest.
  * sms (recall build, 0195): sends the SMS a message carries (its result: "sent", or why not); a failed SMS never
  * stops the push, nor the push the SMS.
+ * orderUpdatesOn (rv-msgs, 0200): the customer's Order updates switch; an order update is not pushed while it is
+ * off (reported "switched off"). Without it every message is pushed.
  */
 export const sendMessages = async (
   sends: unknown,
@@ -161,6 +173,7 @@ export const sendMessages = async (
   report: (r: MessageResult) => Promise<void>,
   log: (line: string) => void = console.log,
   sms?: (s: MessageSend & { sms: NonNullable<MessageSend["sms"]> }) => Promise<string>,
+  orderUpdatesOn?: (userId: string) => Promise<boolean>,
 ): Promise<MessageResult[]> => {
   const out: MessageResult[] = [];
   for (const s of messageSends(sends)) {
@@ -174,7 +187,8 @@ export const sendMessages = async (
       }
     }
     try {
-      r = messageResult(s.id, await push(s), smsResult);
+      const off = followsOrderUpdatesKind(s.kind) && orderUpdatesOn !== undefined && !(await orderUpdatesOn(s.user_id).catch(() => true));
+      r = messageResult(s.id, off ? null : await push(s), smsResult);
     } catch (e) {
       r = { id: s.id, devices: 0, error: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200) };
       const st = smsState(smsResult);

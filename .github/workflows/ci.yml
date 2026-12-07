@@ -617,6 +617,9 @@ jobs:
       # rv-money3 (0198): the rider's Cash today counts a redelivery fee on an order paid ahead; a refund restored by Console 2 keeps its speed.
       - name: Review of the money code (0198, rv-money3)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-money3.sql
+      # rv-msgs (0200): a kept message is never pushed again by the reminders' job; Account > Messages shows messages kept at the same moment.
+      - name: Messages pushed once and all shown (0200, rv-msgs)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-msgs.sql
 
   e2e:
     name: End-to-end on the open-source stack
