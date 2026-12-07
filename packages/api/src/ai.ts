@@ -95,7 +95,7 @@ export interface AiRecommendationRow {
   /** Text of readings not accepted is deleted after 30 days. */
   text_deleted_at: string | null;
   service_version: string | null;
-  status: "pending" | AiDecision | "failed";
+  status: "pending" | AiDecision | "failed" | "expired";
   error: string | null;
   latency_ms: number | null;
   cost_usd: number | null;

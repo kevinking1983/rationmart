@@ -103,7 +103,7 @@ function RouteEditor({ route, onChange, disabled }: { route: AiProvider[]; onCha
   );
 }
 
-const STATUS_TONE: Record<string, string> = { pending: "open", accepted: "resolved", edited: "waiting_customer", rejected: "closed", failed: "cancelled" };
+const STATUS_TONE: Record<string, string> = { pending: "open", accepted: "resolved", edited: "waiting_customer", rejected: "closed", failed: "cancelled", expired: "closed" };
 
 const OTHER_MODEL = "__other__";
 

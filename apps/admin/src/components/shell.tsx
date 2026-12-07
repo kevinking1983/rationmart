@@ -174,6 +174,8 @@ const ADMIN_NAV: NavGroup[] = [
       // pricing build (0141): every value that shapes the margin (review point 14).
       ["/pricing", "Pricing and margins"],
       ["/ai", "AI features"],
+      // aiwait build (0196, point 149): every AI suggestion waiting for a person, by feature.
+      ["/ai/waiting", "AI waiting for you"],
       ["/ai/scorecard", "AI scorecard"],
       ["/ai/reports", "AI reports"],
       ["/rules", "Words, plan and freshness"],

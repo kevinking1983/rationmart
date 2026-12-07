@@ -36,7 +36,7 @@ def by_feature(recs: pd.DataFrame) -> dict:
         decided = sum(counts.get(s, 0) for s in DECIDED)
         accepted = counts.get("accepted", 0) + counts.get("edited", 0)
         applied = int(g["applied"].notna().sum()) if "applied" in g else 0
-        out[f] = {"suggestions": int(len(g)), **{s: int(counts.get(s, 0)) for s in (*DECIDED, "failed", "pending")},
+        out[f] = {"suggestions": int(len(g)), **{s: int(counts.get(s, 0)) for s in (*DECIDED, "failed", "pending", "expired")},
                   "acceptance": round(accepted / decided, 4) if decided else None,
                   "applied_share_of_accepted": round(applied / accepted, 4) if accepted else None}
     return out

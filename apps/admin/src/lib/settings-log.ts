@@ -142,6 +142,8 @@ export const SETTING_LABEL: Record<string, string> = {
   // search build (0191): customer words added, changed or removed (by hand, or an AI suggestion accepted), and the AI's settings.
   customer_words: "Customer words",
   search_word_ai: "AI words for searches that find nothing",
+  // aiwait build (0196, point 149): the days before an AI suggestion nobody decided is marked Expired.
+  ai_waiting: "AI suggestions nobody decides (days before Expired)",
 };
 
 export const settingLabel = (key: string) => SETTING_LABEL[key] ?? key.replace(/_/g, " ");

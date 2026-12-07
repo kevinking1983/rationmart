@@ -21,16 +21,61 @@ import { BUSINESS_TYPES } from "./b2bOrders";
 type Rpc = (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }>;
 // The what-if function's errors in the same shape as the database's ("AI_OFF:…"), as invokeAdmin does
 // (kept here so this file stays free of the order code, for the node tests).
-const invoke = async <T>(client: Client, name: string, body: Record<string, unknown>): Promise<T> => {
-  const { data, error } = await client.functions.invoke<T>(name, { body });
+// aiwait build (To-discuss #318): the server stopping a request that used too much of its time or memory (the
+// edge runtime's 546 WORKER_LIMIT, a gateway timeout) is a try too big, never "check your internet connection".
+const TOO_BIG_STATUS = new Set([413, 502, 503, 504, 546]);
+const invokeWhatIf = async <T>(client: Client, body: Record<string, unknown>): Promise<T> => {
+  const { data, error } = await client.functions.invoke<T>("what-if", { body });
   if (error) {
     const ctx = (error as { context?: Response }).context;
-    const reply = ctx && typeof ctx.json === "function" ? ((await ctx.json().catch(() => null)) as { error?: string; message?: string } | null) : null;
+    const status = ctx && typeof ctx.status === "number" ? ctx.status : null;
+    const reply = ctx && typeof ctx.json === "function" ? ((await ctx.json().catch(() => null)) as { error?: string; message?: string; code?: string } | null) : null;
     if (reply?.error) throw new Error(reply.message && reply.message !== reply.error ? `${reply.error}:${reply.message}` : reply.error);
-    throw new Error(error.message);
+    if ((status !== null && TOO_BIG_STATUS.has(status)) || reply?.code === "WORKER_LIMIT") throw new Error("TOO_BIG");
+    // No answer at all (the connection dropped as the server stopped it): too big, unless the browser says it is offline.
+    const offline = typeof navigator !== "undefined" && (navigator as { onLine?: boolean }).onLine === false;
+    throw new Error(offline || status !== null ? error.message : "TOO_BIG");
   }
   return data as T;
 };
+
+/** One piece of a try as the function answers it (signed; sent back as it is to put the try together). */
+export interface WhatIfPiece {
+  piece: number;
+  pieces: number;
+  check: string;
+  data: unknown;
+  sig: string;
+}
+
+/**
+ * aiwait build (To-discuss #317): a try in pieces of 100 weeks. The first piece says how many there are; the rest go
+ * two at a time; then the pieces go back to be put together and recorded as one try (the same answer as one run).
+ * progress(done, of) after each piece.
+ */
+export const runWhatIfInPieces = async (
+  send: (body: Record<string, unknown>) => Promise<unknown>,
+  body: { change: WhatIfChange; weeks: number; label: string },
+  progress?: (done: number, of: number) => void,
+): Promise<WhatIfRun> => {
+  const first = (await send({ ...body, piece: 0 })) as WhatIfPiece;
+  const of = first.pieces;
+  const got: WhatIfPiece[] = [first];
+  progress?.(1, of + 1);
+  let next = 1;
+  const worker = async () => {
+    while (next < of) {
+      const k = next++;
+      got.push((await send({ ...body, piece: k })) as WhatIfPiece);
+      progress?.(got.length, of + 1);
+    }
+  };
+  await Promise.all([worker(), worker()]);
+  const run = (await send({ ...body, pieces: got.sort((a, b) => a.piece - b.piece) })) as WhatIfRun;
+  progress?.(of + 1, of + 1);
+  return run;
+};
+
 const ok = async <T>(p: PromiseLike<{ data: unknown; error: unknown }>): Promise<T> => {
   const { data, error } = await p;
   if (error) throw error;
@@ -968,6 +1013,9 @@ export const describeReportsError = (e: unknown): string => {
   if (m.startsWith("BAD_REQUEST")) return "Check the values: something is missing or outside what can be tried.";
   if (m.startsWith("NOT_FOUND")) return "That idea is no longer there.";
   if (m.startsWith("NOT_A_PRICE")) return "Only delivery values and minimums go to Pricing and margins.";
+  // aiwait build (To-discuss #318): the server stopped it; never "check your internet connection".
+  if (m.startsWith("TOO_BIG")) return "This try was too big: use fewer weeks.";
+  if (m.startsWith("INPUTS_CHANGED")) return "The values changed while the try ran. Try again.";
   return "Could not load. Check your internet connection and try again.";
 };
 
@@ -988,8 +1036,12 @@ export const createReportsNextApi = (client: Client) => {
       resetAssumptions: (): Promise<WhatIfInputs> => ok<WhatIfInputs>(rpc("admin_whatif_reset_assumptions")),
       /** whatif build (0177): each assumption's "how sure" ({key: {from, to}}, or null to take it as exact). */
       setSure: (values: Partial<Record<AssumptionKey, WhatIfSure | null>>): Promise<WhatIfInputs> => ok<WhatIfInputs>(rpc("admin_whatif_set_sure", { p_sure: values })),
-      /** Try it: the simulation (Edge Function what-if) runs and stores the result (not yet saved to compare). */
-      run: (change: WhatIfChange, weeks: number, label: string): Promise<WhatIfRun> => invoke<WhatIfRun>(client, "what-if", { change, weeks, label }),
+      /**
+       * Try it: the simulation (Edge Function what-if) runs in pieces of 100 weeks and stores the result once (not yet
+       * saved to compare). aiwait build: progress(done, of) after each piece.
+       */
+      run: (change: WhatIfChange, weeks: number, label: string, progress?: (done: number, of: number) => void): Promise<WhatIfRun> =>
+        runWhatIfInPieces((body) => invokeWhatIf(client, body), { change, weeks, label }, progress),
       saved: (): Promise<WhatIfRun[]> => ok<WhatIfRun[]>(rpc("admin_whatif_runs")),
       /** One try (its recommendation), saved or not. */
       get: (id: string): Promise<WhatIfRun> => ok<WhatIfRun>(rpc("admin_whatif_run", { p_id: id })),

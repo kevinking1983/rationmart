@@ -86,6 +86,8 @@ export const NO_ORDER_FIGURES = [
   "/ai", "/ai/reports", "/ai/scorecard", "/assistant", "/reports/login-codes",
   // search build (0191, point 148): Reports > Search quality counts searches and adds to cart from the apps' events, no orders or money.
   "/reports/search-quality",
+  // aiwait build (0196, point 149): AI suggestions waiting for a person; counts suggestions, no orders or money.
+  "/ai/waiting",
   // Console 2's own pages (the extension at /x/...): its Books and lists are real figures by design.
   "/x/[...slug]",
 ];

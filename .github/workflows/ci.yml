@@ -599,6 +599,10 @@ jobs:
       # statement build (0193, point 154): a business's monthly statement (both GST cases, how paid, totals per seller, missing invoices), who may see it, "statement ready" on the 1st, once.
       - name: Monthly statement for each business (0193, statement)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/statement.sql
+      # aiwait build (0196, point 149): Console > AI > Waiting for you (staff-decided suggestions by feature, oldest first, each with its page),
+      # Needs you today's line, the 14 days in Settings, Expired by the nightly job (with the page's own rows), counted on the AI scorecard.
+      - name: AI suggestions waiting for a person, and Expired (0196, aiwait)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/aiwait.sql
 
   e2e:
     name: End-to-end on the open-source stack

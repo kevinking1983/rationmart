@@ -1,5 +1,7 @@
 /**
  * POST /what-if  Body: { change, weeks, label }   (an admin, logged in)
+ *   aiwait build (To-discuss #317): with piece: k, one piece of the try, signed (pieces.ts); with pieces: [...], the
+ *   pieces put together and the try recorded once. The Console sends a try in pieces of 100 weeks.
  * Reports > What-if: tries a change on the simulation (model.ts), records it as the service's
  * recommendation (ai_recommendations) and answers the try as admin_whatif_run shows it. An estimate only: nothing changes for real
  * customers. "Use this value" happens in the Console, through Pricing and margins, after the admin's
@@ -15,8 +17,9 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { aiRecordKey } from "../_shared/serviceKey.ts";
+import { pieceKey } from "./pieces.ts";
 import { requireUser } from "../_shared/supabase.ts";
-import { handleWhatIf } from "./handler.ts";
+import { handleWhatIfRequest } from "./handler.ts";
 import { timed } from "../_shared/timing.ts";
 
 Deno.serve(timed("what-if", async (req) => {
@@ -30,7 +33,7 @@ Deno.serve(timed("what-if", async (req) => {
       global: { headers: { Authorization: req.headers.get("Authorization") ?? "", "x-ration-service": "ai", "x-ration-ai-key": await aiRecordKey(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) } },
       auth: { persistSession: false },
     });
-    const answer = await handleWhatIf(await req.json().catch(() => null), {
+    const answer = await handleWhatIfRequest(await req.json().catch(() => null), {
       // console build (R29): the limits every AI feature has, before the simulation runs.
       begin: async () => {
         const { error } = await db.rpc("ai_begin", { p_feature: "what_if" });
@@ -41,6 +44,8 @@ Deno.serve(timed("what-if", async (req) => {
         if (error) throw new HttpError(error.message.startsWith("FORBIDDEN") ? 403 : 400, error.message.split(":")[0] || "FORBIDDEN");
         return data;
       },
+      // aiwait build: the pieces' signing key, from the service key (never the key itself, never sent anywhere).
+      secret: () => pieceKey(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")),
       record: async (run) => {
         const { data, error } = await db.rpc("ai_record_recommendation", { ...run });
         if (error) throw new Error(error.message);

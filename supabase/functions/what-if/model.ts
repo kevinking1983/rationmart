@@ -559,35 +559,74 @@ export const drawAssumptions = (a: Assumptions, keys: string[], sure: Record<str
     return withAssumption(acc, k, triangular(r(), lo, mode, hi));
   }, a);
 
-type Figures = Record<string, number>;
+export type Figures = Record<string, number>;
 /** One simulated week of a kind of change: the tried figures and (unless only those are asked) today's. */
-type Week = (input: ModelInput, seed: number, triedOnly: boolean) => { t: Figures; b: Figures | null };
+export type Week = (input: ModelInput, seed: number, triedOnly: boolean) => { t: Figures; b: Figures | null };
 
 const quantileOf = (xs: Figures[], k: string, q: number) => quantile(xs.map((x) => x[k]), q);
 const whole = (x: number) => Math.round(x);
 const money = (x: number) => Math.round(x / 100) * 100; // whole rupees
 const pct = (x: number) => Math.round(x * 10) / 10;
 
-/** The weeks for the ranges: each week its own draw of the unsure assumptions, the same for both sides. */
-const runWeeks = (input: ModelInput, weeks: number, week: Week) => {
+/** The seed of simulated week w (and, from it, the week's own random stream): a piece starting at week w starts here. */
+export const weekSeed = (input: ModelInput, w: number): number => (input.seed ?? 20261203) + w * 7919;
+
+/**
+ * The simulated weeks from..to (to not included), each week its own draw of the unsure assumptions, the same for
+ * both sides. Week w always gets the same draws, so weeks run in pieces (aiwait build, To-discuss #317) are the
+ * very weeks one run would make.
+ */
+export const weekFiguresWith = (input: ModelInput, from: number, to: number, week: Week): { t: Figures[]; b: Figures[] } => {
   const seed = input.seed ?? 20261203;
   const keys = sureKeys(input);
   const t: Figures[] = [];
   const b: Figures[] = [];
-  for (let w = 0; w < weeks; w++) {
+  for (let w = from; w < to; w++) {
     const inp = keys.length ? { ...input, assumptions: drawAssumptions(input.assumptions, keys, input.sure ?? {}, rng((seed ^ 0x2545f491) + w * 7919)) } : input;
-    const x = week(inp, seed + w * 7919, false);
+    const x = week(inp, weekSeed(input, w), false);
     t.push(x.t);
     b.push(x.b ?? x.t);
   }
+  return { t, b };
+};
+
+/** The ranges of the simulated weeks: where 8 in 10 landed, the middle, and today's middle. */
+const rangesOf = (t: Figures[], b: Figures[]) => {
   const range = (k: string, round: (x: number) => number): Range => ({
     low: round(quantileOf(t, k, 0.1)),
     mid: round(quantileOf(t, k, 0.5)),
     high: round(quantileOf(t, k, 0.9)),
     now: round(quantileOf(b, k, 0.5)),
   });
-  return { keys, range, lost: { mid: whole(quantileOf(t, "lost", 0.5)), now: whole(quantileOf(b, "lost", 0.5)) } };
+  // Only the kinds with lost orders read it (morning deliveries have none).
+  const lost = () => ({ mid: whole(quantileOf(t, "lost", 0.5)), now: whole(quantileOf(b, "lost", 0.5)) });
+  return { range, lost };
 };
+
+
+/** How many weeks each "what moves this answer most" line runs (at most 50; fewer when many are unsure). */
+export const driverWeeks = (input: ModelInput, weeks: number): number => {
+  const keys = sureKeys(input);
+  return keys.length ? Math.max(10, Math.min(50, weeks, Math.floor(400 / keys.length))) : 0;
+};
+
+/** One unsure assumption alone at the ends of its range, the others at their values, over the first weeks. */
+const driverLine = (input: ModelInput, key: string, dw: number, week: Week, answer: string): Driver => {
+  const seed = input.seed ?? 20261203;
+  const at = (x: number) => {
+    const inp = { ...input, assumptions: withAssumption(input.assumptions, key, x) };
+    const xs: number[] = [];
+    for (let w = 0; w < dw; w++) xs.push(week(inp, seed + w * 7919, true).t[answer]);
+    return money(quantile(xs, 0.5));
+  };
+  const { lo, hi } = sureSpan(input.assumptions, key, input.sure![key]);
+  const plain = typeof (input.assumptions as unknown as Record<string, unknown>)[key] === "number";
+  return { key, from: plain ? lo : Math.round(lo * 1000) / 10, to: plain ? hi : Math.round(hi * 1000) / 10, at_from: at(lo), at_to: at(hi) };
+};
+
+/** Biggest gap first (then by name). */
+export const sortDrivers = (lines: Driver[]): Driver[] =>
+  [...lines].sort((x, y) => Math.abs(y.at_to - y.at_from) - Math.abs(x.at_to - x.at_from) || x.key.localeCompare(y.key));
 
 /**
  * "What moves this answer most": each unsure assumption alone at the ends of its range (the others at their
@@ -597,21 +636,8 @@ const runWeeks = (input: ModelInput, weeks: number, week: Week) => {
 export const driversOf = (input: ModelInput, weeks: number, week: Week, answer: string): Driver[] => {
   const keys = sureKeys(input);
   if (!keys.length) return [];
-  const seed = input.seed ?? 20261203;
-  const dw = Math.max(10, Math.min(50, weeks, Math.floor(400 / keys.length)));
-  const at = (key: string, x: number) => {
-    const inp = { ...input, assumptions: withAssumption(input.assumptions, key, x) };
-    const xs: number[] = [];
-    for (let w = 0; w < dw; w++) xs.push(week(inp, seed + w * 7919, true).t[answer]);
-    return money(quantile(xs, 0.5));
-  };
-  return keys
-    .map((key) => {
-      const { lo, hi } = sureSpan(input.assumptions, key, input.sure![key]);
-      const plain = typeof (input.assumptions as unknown as Record<string, unknown>)[key] === "number";
-      return { key, from: plain ? lo : Math.round(lo * 1000) / 10, to: plain ? hi : Math.round(hi * 1000) / 10, at_from: at(key, lo), at_to: at(key, hi) };
-    })
-    .sort((x, y) => Math.abs(y.at_to - y.at_from) - Math.abs(x.at_to - x.at_from) || x.key.localeCompare(y.key));
+  const dw = driverWeeks(input, weeks);
+  return sortDrivers(keys.map((key) => driverLine(input, key, dw, week, answer)));
 };
 
 const weeksOf = (input: ModelInput) => Math.max(10, Math.min(2000, Math.round(input.weeks)));
@@ -626,21 +652,9 @@ const storesWeek: Week = (input, seed, triedOnly) => {
 
 /** Runs the tried change and today's values over the same simulated weeks. */
 export const simulate = (input: ModelInput): ModelResult => {
-  if (input.change.type === "b2b") return simulateB2B(input, input.change);
-  if (input.change.type === "morning") return simulateMorning(input);
-  const weeks = weeksOf(input);
-  const { keys, range, lost } = runWeeks(input, weeks, storesWeek);
-  return {
-    orders: range("orders", whole),
-    basket: range("basket", money),
-    profit: range("profit", money),
-    on_time: range("onTime", pct),
-    lost_orders: lost,
-    stores: [...build(input, true).areas.map((x) => x.id)],
-    weeks,
-    margin_source: input.real.costed_lines >= REAL_MARGIN_LINES && input.real.margin_pct !== null ? "real" : "assumption",
-    ...(keys.length ? { unsure: keys, drivers: driversOf(input, weeks, storesWeek, "profit") } : {}),
-  };
+  const weeks = simulatedWeeks(input);
+  const { t, b } = weekFigures(input, 0, weeks);
+  return resultOf(input, t, b, driverLines(input, sureKeys(input)));
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -777,23 +791,7 @@ const morningWeek: Week = (input, seed, triedOnly) => {
 };
 
 /** A change to the morning delivery prices, tried and today's over the same simulated weeks. */
-export const simulateMorning = (input: ModelInput): ModelResult => {
-  const weeks = weeksOf(input);
-  const { keys, range } = runWeeks(input, weeks, morningWeek);
-  return {
-    section: "morning",
-    orders: range("orders", whole),
-    basket: range("basket", money),
-    profit: range("profit", money),
-    fee: range("fee", (x) => Math.round(x)),
-    on_time: null,
-    lost_orders: { mid: 0, now: 0 },
-    stores: morningAreas(input).map((x) => x.id),
-    weeks,
-    margin_source: input.real.morning?.cost_rate ? "real" : "assumption",
-    ...(keys.length ? { unsure: keys, drivers: driversOf(input, weeks, morningWeek, "profit") } : {}),
-  };
-};
+export const simulateMorning = (input: ModelInput): ModelResult => simulate({ ...input, change: input.change.type === "morning" ? input.change : { type: "morning", store_id: null, values: {} } });
 
 // ---------------------------------------------------------------------------------------------
 // B2B (b2bbill build, 0155): see the top of the file.
@@ -885,25 +883,7 @@ const b2bWeek: Week = (input, seed, triedOnly) => {
 };
 
 /** The B2B change tried and today's values over the same simulated weeks. */
-export const simulateB2B = (input: ModelInput, c: B2BChange): ModelResult => {
-  const inp = { ...input, change: c };
-  const weeks = weeksOf(inp);
-  const { keys, range, lost } = runWeeks(inp, weeks, b2bWeek);
-  return {
-    section: "b2b",
-    orders: range("orders", whole),
-    basket: range("basket", money),
-    sales: range("sales", money),
-    profit: null,
-    on_time: range("onTime", pct),
-    lost_orders: lost,
-    stores: buildB2B(inp, c, true).shops.map((x) => x.id),
-    weeks,
-    margin_source: null,
-    // whatif build (0177): for B2B the answer is the shops' sales (no profit of ours yet).
-    ...(keys.length ? { unsure: keys, drivers: driversOf(inp, weeks, b2bWeek, "sales") } : {}),
-  };
-};
+export const simulateB2B = (input: ModelInput, c: B2BChange): ModelResult => simulate({ ...input, change: c });
 
 /** The change as the function accepts it (anything else is refused with BAD_REQUEST). */
 export const readChange = (raw: unknown): Change | null => {
@@ -1004,4 +984,86 @@ export const readChange = (raw: unknown): Change | null => {
     return { type: "bags", store_id: store, bag_fee: Math.round(fee) };
   }
   return null;
+};
+
+// ---------------------------------------------------------------------------------------------
+// The same simulation in pieces (aiwait build; To-discuss #317 and #318): what each kind of change runs on, its
+// week, the answer "what moves this answer most" follows, and how its results read. simulate() is these steps over
+// every week at once; pieces.ts runs the same steps a piece at a time and puts the weeks back together, so the
+// answer is the same.
+// ---------------------------------------------------------------------------------------------
+type Ranges = ReturnType<typeof rangesOf>;
+interface Kind {
+  week: Week;
+  answer: "profit" | "sales";
+  result: (r: Ranges, input: ModelInput, weeks: number) => Omit<ModelResult, "unsure" | "drivers">;
+}
+
+const KIND_STORES: Kind = {
+  week: storesWeek,
+  answer: "profit",
+  result: ({ range, lost }, input, weeks) => ({
+    orders: range("orders", whole),
+    basket: range("basket", money),
+    profit: range("profit", money),
+    on_time: range("onTime", pct),
+    lost_orders: lost(),
+    stores: [...build(input, true).areas.map((x) => x.id)],
+    weeks,
+    margin_source: input.real.costed_lines >= REAL_MARGIN_LINES && input.real.margin_pct !== null ? "real" : "assumption",
+  }),
+};
+const KIND_MORNING: Kind = {
+  week: morningWeek,
+  answer: "profit",
+  result: ({ range }, input, weeks) => ({
+    section: "morning",
+    orders: range("orders", whole),
+    basket: range("basket", money),
+    profit: range("profit", money),
+    fee: range("fee", (x) => Math.round(x)),
+    on_time: null,
+    lost_orders: { mid: 0, now: 0 },
+    stores: morningAreas(input).map((x) => x.id),
+    weeks,
+    margin_source: input.real.morning?.cost_rate ? "real" : "assumption",
+  }),
+};
+const KIND_B2B: Kind = {
+  week: b2bWeek,
+  // whatif build (0177): for B2B the answer is the shops' sales (no profit of ours yet).
+  answer: "sales",
+  result: ({ range, lost }, input, weeks) => ({
+    section: "b2b",
+    orders: range("orders", whole),
+    basket: range("basket", money),
+    sales: range("sales", money),
+    profit: null,
+    on_time: range("onTime", pct),
+    lost_orders: lost(),
+    stores: buildB2B(input, input.change as B2BChange, true).shops.map((x) => x.id),
+    weeks,
+    margin_source: null,
+  }),
+};
+const kindOf = (input: ModelInput): Kind => (input.change.type === "b2b" ? KIND_B2B : input.change.type === "morning" ? KIND_MORNING : KIND_STORES);
+
+/** How many weeks a try simulates (10 to 2,000). */
+export const simulatedWeeks = (input: ModelInput): number => weeksOf(input);
+
+/** The simulated weeks from..to of a try: each week's figures, tried (t) and today's (b). */
+export const weekFigures = (input: ModelInput, from: number, to: number): { t: Figures[]; b: Figures[] } =>
+  weekFiguresWith(input, Math.max(0, from), Math.min(to, weeksOf(input)), kindOf(input).week);
+
+/** "What moves this answer most" for these unsure assumptions (unsorted; sortDrivers puts them in order). */
+export const driverLines = (input: ModelInput, keys: string[]): Driver[] => {
+  const kind = kindOf(input);
+  const dw = driverWeeks(input, weeksOf(input));
+  return keys.map((key) => driverLine(input, key, dw, kind.week, kind.answer));
+};
+
+/** The try's results from all its weeks' figures and its drivers' lines. */
+export const resultOf = (input: ModelInput, t: Figures[], b: Figures[], drivers: Driver[]): ModelResult => {
+  const keys = sureKeys(input);
+  return { ...kindOf(input).result(rangesOf(t, b), input, weeksOf(input)), ...(keys.length ? { unsure: keys, drivers: sortDrivers(drivers) } : {}) };
 };

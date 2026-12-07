@@ -89,3 +89,38 @@ test("refusals in words: a morning try needs a store taking bookings", () => {
   assert.match(R.describeReportsError(new Error("NO_STORES")), /no store this change applies to/);
   assert.match(R.describeReportsError(new Error("BAD_VALUE:fee_sensitivity")), /outside what this setting allows/);
 });
+
+// aiwait build (To-discuss #317 and #318): the try in pieces of 100 weeks, put together once; a try the server
+// stops says it was too big, never "check your internet connection".
+test("a try goes in pieces, then is put together and recorded once", async () => {
+  const sent = [];
+  const send = async (body) => {
+    sent.push(body);
+    if (body.piece !== undefined) return { piece: body.piece, pieces: 10, check: "c", data: {}, sig: `s${body.piece}` };
+    return { id: "rec", results: { weeks: 1000 } };
+  };
+  const seen = [];
+  const run = await R.runWhatIfInPieces(send, { change: { type: "bags", store_id: null, bag_fee: 700 }, weeks: 1000, label: "bags" }, (d, of) => seen.push([d, of]));
+  assert.equal(run.id, "rec");
+  assert.equal(sent.filter((b) => b.piece !== undefined).length, 10, "every piece once");
+  assert.deepEqual(sent.filter((b) => b.piece !== undefined).map((b) => b.piece).sort((a, b) => a - b), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  const last = sent.at(-1);
+  assert.deepEqual(last.pieces.map((p) => p.piece), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], "the pieces go back in order");
+  assert.equal(last.weeks, 1000);
+  assert.deepEqual(seen.at(-1), [11, 11]);
+  assert.equal(sent.filter((b) => b.pieces).length, 1, "recorded once");
+});
+
+test("a try the server stopped: too big, never the internet", async () => {
+  const client = (status, body) => ({
+    rpc: () => Promise.resolve({ data: null, error: null }),
+    functions: { invoke: async () => ({ data: null, error: Object.assign(new Error("Edge Function returned a non-2xx status code"), { context: status === null ? undefined : new Response(body, { status }) }) }) },
+  });
+  const tryIt = (c) => R.createReportsNextApi(c).whatIf.run({ type: "bags", store_id: null, bag_fee: 700 }, 500, "bags").then(() => "ok", (e) => R.describeReportsError(e));
+  assert.equal(await tryIt(client(546, '{"code":"WORKER_LIMIT","message":"Function failed due to not having enough compute resources"}')), "This try was too big: use fewer weeks.");
+  assert.equal(await tryIt(client(504, "timeout")), "This try was too big: use fewer weeks.");
+  assert.equal(await tryIt(client(null, "")), "This try was too big: use fewer weeks.", "the connection dropped as the server stopped it");
+  assert.equal(await tryIt(client(429, '{"error":"AI_TOO_FAST","message":"AI_TOO_FAST"}')), "Too many tries in a minute. Wait a moment and try again.");
+  assert.equal(await tryIt(client(409, '{"error":"INPUTS_CHANGED","message":"The values changed while the try ran. Try again."}')), "The values changed while the try ran. Try again.");
+  assert.ok(!(await tryIt(client(546, "{}"))).includes("internet"));
+});

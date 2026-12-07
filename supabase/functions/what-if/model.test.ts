@@ -1,7 +1,8 @@
 import { assert, assertAlmostEquals, assertEquals, assertRejects } from "jsr:@std/assert@1";
 
 import { HttpError } from "../_shared/http.ts";
-import { type DbInputs, handleWhatIf } from "./handler.ts";
+import { type DbInputs, handleWhatIf, handleWhatIfPiece, handleWhatIfRequest } from "./handler.ts";
+import { combinePieces, inputsCheck, PIECE_WEEKS, pieceKey, planOf, runPiece, type SignedPiece } from "./pieces.ts";
 import {
   averageMorningFee,
   type Assumptions,
@@ -485,4 +486,98 @@ Deno.test("whatif build: the request reads how sure and the new values, and need
     HttpError,
     "morning bookings",
   );
+});
+
+// ---------------------------------------------------------------------------------------------
+// aiwait build (To-discuss #317 and #318): the try in pieces of 100 weeks, the same answer as one run
+// ---------------------------------------------------------------------------------------------
+const SECRET = "test-secret";
+const allPieces = async (x: ModelInput): Promise<SignedPiece[]> => {
+  const out: SignedPiece[] = [];
+  for (let k = 0; k < planOf(x).length; k++) out.push(await runPiece(x, k, SECRET));
+  return out;
+};
+
+Deno.test("aiwait: a 1,000-week try in pieces of 100 is the same answer as one run, each piece its own random start", async () => {
+  const x = input({ type: "fees", section: "ten_min", store_id: null, values: { delivery_fee: 2500, free_delivery_from: 29900 } }, { weeks: 1000 });
+  const plan = planOf(x);
+  assertEquals(PIECE_WEEKS, 100);
+  assertEquals(plan.length, 10);
+  assertEquals(plan.map((p) => p.part === "weeks" ? [p.from, p.to] : null), Array.from({ length: 10 }, (_, i) => [i * 100, i * 100 + 100]));
+  const pieces = await allPieces(x);
+  const starts = pieces.map((p) => (p.data.part === "weeks" ? p.data.start : null));
+  assertEquals(new Set(starts).size, 10, "each piece starts at its own random start");
+  const { results, log } = await combinePieces(x, [...pieces].reverse(), SECRET);
+  assertEquals(results, simulate(x));
+  assertEquals(results.weeks, 1000);
+  assertEquals(log.weeks.map((w) => w.start), starts);
+  assertEquals(log.drivers, 0);
+});
+
+Deno.test("aiwait: pieces with how sure (the drivers in their own pieces), B2B and morning deliveries: the same answer", async () => {
+  const sure = { fee_sensitivity: { from: 1, to: 6 }, late_loss: { from: 0.2, to: 1 }, item_margin_pct: { from: 12, to: 18 } };
+  const tries = [
+    input({ type: "fees", section: "ten_min", store_id: null, values: { min_order: 14900 } }, { weeks: 250, sure }),
+    b2bInput(b2b({ values: { delivery_fee: 6000 } }), { weeks: 130, sure: { basket_b2b: { from: 80, to: 120 } } }),
+    newInput({ type: "morning", store_id: null, values: { stop_cost: 2500 } }, { weeks: 120, sure: { morning_households: { from: 1, to: 4 } } }),
+  ];
+  for (const x of tries) {
+    const plan = planOf(x);
+    assert(plan.some((p) => p.part === "drivers"), "the drivers have pieces");
+    assertEquals(plan.filter((p) => p.part === "weeks").length, Math.ceil(x.weeks / 100));
+    const { results } = await combinePieces(x, await allPieces(x), SECRET);
+    assertEquals(results, simulate(x));
+  }
+  // Three unsure assumptions with 50 weeks each: two to a piece (about 100 weeks of work).
+  assertEquals(planOf(tries[0]).filter((p) => p.part === "drivers").map((p) => p.part === "drivers" ? p.keys.length : 0), [2, 1]);
+});
+
+Deno.test("aiwait: only the try's own pieces, all of them, signed here, from the inputs as they are now", async () => {
+  const x = input({ type: "fees", section: "ten_min", store_id: null, values: { delivery_fee: 2000 } }, { weeks: 300 });
+  const pieces = await allPieces(x);
+  await assertRejects(() => combinePieces(x, pieces.slice(1), SECRET), HttpError, "BAD_REQUEST");
+  await assertRejects(() => combinePieces(x, "nonsense", SECRET), HttpError, "BAD_REQUEST");
+  await assertRejects(() => combinePieces(x, pieces, "another key"), HttpError, "BAD_REQUEST");
+  const forged = structuredClone(pieces);
+  if (forged[1].data.part === "weeks") forged[1].data.figures.t[0][0] += 1;
+  await assertRejects(() => combinePieces(x, forged, SECRET), HttpError, "BAD_REQUEST");
+  const twice = [pieces[0], pieces[0], pieces[2]];
+  await assertRejects(() => combinePieces(x, twice, SECRET), HttpError, "BAD_REQUEST");
+  // The values changed while it ran: the fingerprint no longer matches.
+  const changed = { ...x, assumptions: { ...x.assumptions, fee_sensitivity: 4 } };
+  assert((await inputsCheck(changed)) !== (await inputsCheck(x)));
+  await assertRejects(() => combinePieces(changed, pieces, SECRET), HttpError, "values changed");
+  await assertRejects(() => runPiece(x, 3, SECRET), HttpError, "BAD_REQUEST");
+  await assertRejects(() => runPiece(x, 0, ""), HttpError, "cannot sign");
+  assertEquals(await pieceKey(undefined), "");
+  assert((await pieceKey("k1")) !== (await pieceKey("k2")));
+});
+
+Deno.test("aiwait: the request in pieces: each piece checked like a try, the try recorded once with its pieces", async () => {
+  const calls: string[] = [];
+  const seen: Record<string, unknown>[] = [];
+  const deps = {
+    begin: () => (calls.push("begin"), Promise.resolve(null)),
+    inputs: () => Promise.resolve(DB),
+    record: (run: unknown) => (calls.push("record"), seen.push(run as Record<string, unknown>), Promise.resolve("rec-p")),
+    secret: () => Promise.resolve(SECRET),
+  };
+  const body = { change: { type: "fees", section: "ten_min", store_id: null, values: { delivery_fee: 2500 } }, weeks: 500, label: "fee ₹25" };
+  const first = await handleWhatIfPiece({ ...body, piece: 0 }, deps);
+  assertEquals(first.pieces, 5);
+  const pieces = [first];
+  for (let k = 1; k < first.pieces; k++) pieces.push((await handleWhatIfRequest({ ...body, piece: k }, deps)) as SignedPiece);
+  assertEquals(calls, ["begin", "begin", "begin", "begin", "begin"], "nothing recorded for a piece");
+  const out = await handleWhatIf({ ...body, pieces }, deps);
+  assertEquals(calls.filter((c) => c === "record").length, 1, "one try");
+  const one = await handleWhatIf(body, { ...deps, record: () => Promise.resolve("rec-1") });
+  assertEquals(out.results, one.results, "the same answer as one run");
+  const summary = (seen[0] as { p_input_summary: { weeks: number; pieces: { size: number; weeks: { from: number; start: number }[] } } }).p_input_summary;
+  assertEquals(summary.weeks, 500);
+  assertEquals(summary.pieces.size, 100);
+  assertEquals(summary.pieces.weeks.map((w) => w.from), [0, 100, 200, 300, 400]);
+  await assertRejects(() => handleWhatIf({ ...body, piece: 0 }, deps), HttpError, "BAD_REQUEST");
+  await assertRejects(() => handleWhatIfPiece({ ...body, piece: 9 }, deps), HttpError, "BAD_REQUEST");
+  await assertRejects(() => handleWhatIfPiece({ ...body, piece: -1 }, deps), HttpError, "BAD_REQUEST");
+  await assertRejects(() => handleWhatIf({ ...body, pieces: "x" }, deps), HttpError, "BAD_REQUEST");
 });

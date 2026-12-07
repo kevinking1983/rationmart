@@ -223,7 +223,8 @@ export interface NotifierSuggestion {
   phrase: string;
   why: string | null;
   problems: string[];
-  status: "pending" | "accepted" | "edited" | "rejected";
+  /** expired: aiwait build (0196), nobody decided it within Settings' days. */
+  status: "pending" | "accepted" | "edited" | "rejected" | "expired";
   decided_by_name: string | null;
   decided_at: string | null;
   service_version: string | null;

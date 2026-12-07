@@ -54,6 +54,14 @@ const SAVED_KEY = ["what-if-saved"] as const;
 const HOURS = Array.from({ length: 25 }, (_, h) => h);
 const hourName = (h: number) => (h === 0 || h === 24 ? "12 am" : h === 12 ? "12 pm" : h < 12 ? `${h} am` : `${h - 12} pm`);
 
+// aiwait build (To-discuss #318): a try the server stopped says so, never "check your internet connection"
+// (that sentence stays only when the browser itself is offline).
+const tryError = (e: unknown): string => {
+  const m = describeReportsError(e);
+  const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+  return m.startsWith("Could not load") && !offline ? describeReportsError(new Error("TOO_BIG")) : m;
+};
+
 export default function WhatIfPage() {
   const adminUser = isAdmin(useAuth((s) => s.profile));
   const qc = useQueryClient();
@@ -80,6 +88,8 @@ export default function WhatIfPage() {
   const [weeks, setWeeks] = useState("500");
   const [formError, setFormError] = useState<string | null>(null);
   const [run, setRun] = useState<WhatIfRun | null>(null);
+  // aiwait build (To-discuss #317): the try goes in pieces of 100 weeks; how far it is.
+  const [progress, setProgress] = useState<{ done: number; of: number } | null>(null);
   const [usedNote, setUsedNote] = useState<string | null>(null);
   const formRef = useRef<HTMLDivElement>(null);
 
@@ -184,14 +194,16 @@ export default function WhatIfPage() {
       if (typeof c === "string") throw new Error(`FORM:${c}`);
       const w = Number(weeks);
       if (!Number.isInteger(w) || w < 10 || w > 1000) throw new Error("FORM:Simulated weeks: 10 to 1,000.");
-      return reportsNext.whatIf.run(c, w, whatIfLabel(c, c.type === "b2b" ? shops : data?.stores ?? []));
+      return reportsNext.whatIf.run(c, w, whatIfLabel(c, c.type === "b2b" ? shops : data?.stores ?? []), (done, of) => setProgress({ done, of }));
     },
     onMutate: () => {
       setFormError(null);
       setUsedNote(null);
+      setProgress(null);
     },
     onSuccess: (r) => setRun(r),
-    onError: (e) => setFormError(e instanceof Error && e.message.startsWith("FORM:") ? e.message.slice(5) : describeReportsError(e)),
+    onSettled: () => setProgress(null),
+    onError: (e) => setFormError(e instanceof Error && e.message.startsWith("FORM:") ? e.message.slice(5) : tryError(e)),
   });
 
   const saveRun = useMutation({
@@ -415,7 +427,9 @@ export default function WhatIfPage() {
                 <div className="flex flex-wrap items-end gap-3">
                   <Field className="w-36" label="Simulated weeks" inputMode="numeric" value={weeks} onChange={(e) => setWeeks(e.target.value.replace(/\D/g, ""))} />
                   <Button disabled={!data.open} loading={tryIt.isPending} onClick={() => tryIt.mutate()}>Try it</Button>
-                  <span className="pb-2 text-xs text-muted">A few seconds on the practice copy.</span>
+                  <span className="pb-2 text-xs text-muted" role="status">{tryIt.isPending && progress
+                    ? `Working: ${Math.min(progress.done, progress.of)} of ${progress.of} parts done…`
+                    : "Sent in parts of 100 weeks, then added together: 500 weeks take a few seconds."}</span>
                 </div>
                 {formError ? <p className="text-sm text-danger-ink">{formError}</p> : null}
               </div>

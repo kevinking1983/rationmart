@@ -250,7 +250,8 @@ export default function RulesPage() {
     <div className="space-y-4">
       <PageHead crumbs={["Admin"]} title="Words, plan and freshness" sub="Fixed rules the team controls (not AI). Changes apply straight away in the app and website. The AI's word suggestions are marked AI and add nothing until an admin accepts them." />
       <Words />
-      <WordSuggestionsCard />
+      {/* aiwait build (0196): Waiting for you opens the AI's word suggestions here. */}
+      <div id="word-suggestions" className="scroll-mt-4"><WordSuggestionsCard /></div>
       <Staples />
       <Freshness />
     </div>

@@ -54,6 +54,8 @@ import { SpeedTargetsCard } from "@/components/speed";
 import { RealFiguresSettingsCard } from "@/components/real-figures";
 // search build (0191): how often the AI suggests words for searches that find nothing.
 import { SearchWordSettingsCard } from "@/components/search-words";
+// aiwait build (0196, point 149): the days before an AI suggestion nobody decided is marked Expired.
+import { AiWaitingSettingsCard } from "@/components/ai-waiting";
 import { Card, Spinner } from "@/components/ui";
 // veg build (0180): Vegetarian home.
 import { VegHomeSettingsCard } from "@/components/veg-home";
@@ -258,7 +260,7 @@ export default function SettingsPage() {
     {
       id: "reports",
       title: "Reports",
-      hint: "When a morning number turns red, the store scorecard's targets, the speed targets and signals, when real figures show, and the AI's words for searches.",
+      hint: "When a morning number turns red, the store scorecard's targets, the speed targets and signals, when real figures show, the AI's words for searches, and when AI suggestions nobody decides expire.",
       cards: [
         { id: "morning-levels", title: "Morning page levels", el: <MorningLevelsCard /> },
         { id: "scorecard-targets", title: "Store scorecard targets", el: <ScorecardTargetsCard /> },
@@ -268,6 +270,8 @@ export default function SettingsPage() {
         { id: "real-figures", title: "Real figures", el: <RealFiguresSettingsCard /> },
         // search build (0191, point 148): the AI's words for searches that find nothing (how often, which searches).
         { id: "search-words", title: "AI words for searches that find nothing", el: <SearchWordSettingsCard /> },
+        // aiwait build (0196, point 149): Console > AI > Waiting for you; Expired after N days.
+        { id: "ai-waiting", title: "AI suggestions nobody decides", el: <AiWaitingSettingsCard /> },
       ],
     },
   ];

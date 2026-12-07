@@ -118,3 +118,8 @@ Forecast: month start and festivals: `forecast-6dec.md`.
 ## 6 Dec 2026, the rider's offer shows the distance and the pay (rideroffer build, 0197)
 Delivery app › "New order for you" (the offer): under the store, the items and the cash, the drop's area and km, the
 expected pay and a tip already given: `rideroffer-6dec.md`. No new buttons; the Console's rider pages unchanged.
+<!-- aiwait build (0196) -->
+## 6 Dec 2026, AI suggestions waiting for you, What-if in pieces (aiwait build, 0196)
+Admin › AI waiting for you (new page: every AI suggestion waiting for a staff decision, by feature, the oldest first,
+Open to the deciding page), its line in Needs you today, Settings › AI suggestions nobody decides (Expired after 14
+days), the scorecard's Expired column, and What-if run in parts of 100 weeks: `aiwait-6dec.md`. Not drawn on any board yet.

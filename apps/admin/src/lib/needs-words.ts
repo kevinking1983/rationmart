@@ -9,7 +9,9 @@ export type NeedKey =
   | "low_stock" | "falling_short" | "purchase_orders" | "transfers_on_the_way" | "transfer_gaps" | "packing_mismatch"
   | "tickets_overdue" | "messages_not_reached"
   | "paused_stores"
-  | "pricing_to_review" | "deletions_stuck" | "purges_stuck";
+  | "pricing_to_review" | "deletions_stuck" | "purges_stuck"
+  // aiwait build (0196, point 149).
+  | "ai_waiting";
 
 export interface NeedLine {
   group: NeedGroup;
@@ -65,6 +67,8 @@ export const NEED_WORDS: Record<NeedKey, { one: string; many: string; list: stri
   pricing_to_review: { one: "Pricing and margins value still to review", many: "Pricing and margins values still to review", list: "Pricing and margins" },
   deletions_stuck: { one: "account deletion past its date", many: "account deletions past their date", list: "Account deletions" },
   purges_stuck: { one: "catalogue page stuck at Cloudflare", many: "catalogue pages stuck at Cloudflare", list: "Speed" },
+  // aiwait build (0196, point 149): Console > AI > Waiting for you.
+  ai_waiting: { one: "AI suggestion waiting for a person to decide", many: "AI suggestions waiting for a person to decide", list: "Waiting for you" },
 };
 
 /** "3 refunds failed: the gateway could not pay them back" (an unknown key keeps its key, never breaks the card). */
