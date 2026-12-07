@@ -110,3 +110,7 @@ Reports › Search quality (new page), the AI's words for searches that find not
 Reports › Forecast (the boosts per item, the month-start and festival lifts), Buying › What to buy (the Booked
 column, "N short", Only what falls short), the falling-short line in Needs you today and the Settings card
 Forecast: month start and festivals: `forecast-6dec.md`.
+<!-- rideroffer build (0197) -->
+## 6 Dec 2026, the rider's offer shows the distance and the pay (rideroffer build, 0197)
+Delivery app › "New order for you" (the offer): under the store, the items and the cash, the drop's area and km, the
+expected pay and a tip already given: `rideroffer-6dec.md`. No new buttons; the Console's rider pages unchanged.

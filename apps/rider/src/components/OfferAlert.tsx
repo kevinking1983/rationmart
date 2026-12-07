@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import type { RiderOffer } from "@ration/api";
+import { offerDropLine, offerPayLine, offerTipLine, type RiderOffer } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Notifications from "expo-notifications";
 import { router } from "expo-router";
@@ -18,7 +18,9 @@ import { formatInr } from "@ration/shared";
  * An order given to the rider automatically: a full-screen alert that vibrates until answered,
  * with the seconds left to accept it (rider_rules.offer_accept_s). Not accepted in time, RATION
  * gives it to the next rider. Checked every 10 seconds while online, and at once when a push
- * arrives.
+ * arrives. The card shows the store, the items, the cash to collect and (point 219, 0197) how far the
+ * trip goes and what it pays, as My tab counts it: the drop's area name and km, drop + km pay or the
+ * minimum, and a tip already given. Kept in memory only, like the rest of the offer.
  */
 export function OfferAlert({ online }: { online: boolean }) {
   const qc = useQueryClient();
@@ -69,6 +71,9 @@ function OfferModal({ offer, receivedAt }: { offer: RiderOffer; receivedAt: numb
     onError: (e) => setError(tapError(e)),
   });
   const over = left <= 0;
+  const drop = offerDropLine(offer);
+  const pay = offerPayLine(offer, formatInr);
+  const tip = offerTipLine(offer, formatInr);
   return (
     <Modal visible animationType="slide" onRequestClose={() => undefined}>
       <View style={styles.wrap} accessibilityViewIsModal>
@@ -85,6 +90,15 @@ function OfferModal({ offer, receivedAt }: { offer: RiderOffer; receivedAt: numb
             <Typography variant="label" tone="muted" style={{ flex: 1 }}>#{offer.order_number} · {offer.items} {offer.items === 1 ? "item" : "items"}</Typography>
             <Typography variant="label" weight="heavy" tone={offer.cash_to_collect > 0 ? "gold" : "mint"}>{offer.cash_to_collect > 0 ? `Collect ${formatInr(offer.cash_to_collect)}` : "Prepaid"}</Typography>
           </View>
+          {drop || pay || tip ? (
+            // Point 219: how far the trip goes and what it pays, worked out on the server and shown from memory only
+            // (the phone rule): the drop's area name, never the address, name or phone.
+            <View style={styles.trip} accessible accessibilityLabel={[drop, pay, tip].filter(Boolean).join(". ")}>
+              {drop ? <Typography variant="label" weight="bold">{drop}</Typography> : null}
+              {pay ? <Typography variant="label" weight="heavy" tone="primary">{pay}</Typography> : null}
+              {tip ? <Typography variant="label" weight="heavy" tone="gold">{tip}</Typography> : null}
+            </View>
+          ) : null}
         </View>
         {error ? <Typography variant="label" tone="goldOnGreen" center accessibilityLiveRegion="polite">{error}</Typography> : null}
         <Button title={over ? "Check if it is still yours" : "Accept order"} variant="accent" size="lg" fullWidth loading={accept.isPending} disabled={decline.isPending}
@@ -104,5 +118,6 @@ const useStyles = makeStyles((c, t) =>
     brand: { marginBottom: t.space.sm },
     card: { alignSelf: "stretch", backgroundColor: c.card, borderRadius: t.radius.box, padding: t.space.lg, gap: t.space.xs },
     row: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
+    trip: { borderTopWidth: 1, borderTopColor: c.lineSoft, paddingTop: t.space.sm, marginTop: t.space.xs, gap: t.space.xs },
   }),
 );
