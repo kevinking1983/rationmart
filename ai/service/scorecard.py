@@ -11,6 +11,7 @@ PC's workshop read the same numbers:
   ai_ms_median         the model's answer time (median, milliseconds)
   decide_min_median    a person's time from suggestion to decision (median, minutes)
   complaints           rejections with a note (the person said what was wrong), per 100 suggestions
+  expired              share nobody decided within the days in Settings (marked Expired by the nightly job, 0196)
 
 From the analytics store (ai_recommendations has `has_note`, not the note) or the twin.
 """
@@ -49,6 +50,7 @@ def compute(recs: pd.DataFrame, features: pd.DataFrame | None = None, days: int 
             "ai_ms_median": float(np.median(g["latency_ms"].dropna())) if g["latency_ms"].notna().any() else None,
             "decide_min_median": round(float(wait.median()), 2) if len(wait) else None,
             "complaints_per_100": round(100 * float((note & (st == "rejected")).sum()) / n, 2),
+            "expired": round(float((st == "expired").mean()), 4),
         })
     return sorted(out, key=lambda r: -r["suggestions"])
 

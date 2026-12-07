@@ -25,6 +25,7 @@ import { TaxInvoiceButton } from "@/components/orders/TaxInvoice";
 import { reorder } from "@/components/orders/reorder";
 import { isActive, STATUS_LABEL } from "@/components/orders/status";
 import { Timeline } from "@/components/orders/Timeline";
+import { TwoDayChoices, TwoDayWindowLine, useTwoDayOrder } from "@/components/orders/TwoDay";
 import { Button, Screen, Tag, Typography } from "@/components/ui";
 import { b2bApi, orderWindowWords, STANDING_BILL_PAY_TEXT, standingBillPayable } from "@/lib/api/b2b";
 import { browseApi } from "@/lib/api/browse";
@@ -70,6 +71,7 @@ export default function OrderScreen() {
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders", filter: `id=eq.${id}` }, () => {
         void qc.invalidateQueries({ queryKey: queryKeys.order(id) });
         void qc.invalidateQueries({ queryKey: queryKeys.orders(userId) });
+        void qc.invalidateQueries({ queryKey: ["two-day-order", id] }); // twoday build (0194)
       })
       .subscribe();
     return () => {
@@ -131,6 +133,8 @@ export default function OrderScreen() {
   const billUrl = useQuery({ queryKey: ["bill-photo", billPhotoPath], queryFn: () => b2bApi.photoUrl(billPhotoPath!), enabled: !!billPhotoPath, staleTime: 30 * 60_000 }).data;
 
   const o = order.data;
+  // twoday build (0194): a 2-day order's window from the released plan, and its slot choices; refreshed by the order's live updates.
+  const twoDay = useTwoDayOrder(id, !!userId && o?.channel === "two_day" && !!o?.slot_start && isActive(o.status));
   // Help requests already open on this order (one per issue); new ones start from "Get help".
   const tickets = useSupportTickets(!!o && !isPendingOrder(o));
   const openTickets = (tickets.data ?? []).filter((t) => t.order_id === id && isOpenTicket(t));
@@ -273,7 +277,9 @@ export default function OrderScreen() {
 
           <View style={s.card}>
             <Typography variant="title">{STATUS_LABEL[o.status]}</Typography>
-            {isActive(o.status) && o.slot_start && o.slot_end ? (
+            {isActive(o.status) && twoDay.data?.window && !twoDay.data.live ? (
+              <TwoDayWindowLine state={twoDay.data} />
+            ) : isActive(o.status) && o.slot_start && o.slot_end ? (
               <Typography tone="muted">{word("order.deliverySlot")}{formatSlot({ slot_start: o.slot_start, slot_end: o.slot_end })}</Typography>
             ) : isActive(o.status) && o.promised_at ? (
               <>
@@ -316,7 +322,10 @@ export default function OrderScreen() {
           {o.status === "cancelled" ? <PenaltyNote orderId={o.id} /> : null}
           {o.status === "delivered" && o.rider_id ? <RateDelivery orderId={o.id} /> : null}
 
-          {isActive(o.status) && !reviewing ? (
+          {/* twoday build (0194): the slot change and the redelivery choice. */}
+          {twoDay.data && isActive(o.status) ? <TwoDayChoices orderId={o.id} state={twoDay.data} /> : null}
+          {/* A 2-day order shows its window until pickup, then the live map (point 218). */}
+          {isActive(o.status) && !reviewing && (o.channel !== "two_day" || ["picked_up", "out_for_delivery"].includes(o.status)) ? (
             <MapOrFallback orderId={o.id} riderId={["picked_up", "out_for_delivery"].includes(o.status) ? o.rider_id : null} riderAssigned={!!o.rider_id} status={o.status} destination={{ lat: o.address_snapshot.lat, lng: o.address_snapshot.lng }} />
           ) : null}
 

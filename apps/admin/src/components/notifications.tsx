@@ -630,7 +630,7 @@ function Suggestions({ v }: { v: NotifierView }) {
           </section>
         )) : <EmptyState compact title="No suggestions waiting" hint={aiOn ? "Ask AI for ideas when a topic needs more phrases." : undefined} />}
         {decided.length ? (
-          <p className="text-xs text-muted">Decided in the last 30 days: {count("accepted")} accepted, {count("edited")} edited, {count("rejected")} rejected.{" "}
+          <p className="text-xs text-muted">Decided in the last 30 days: {count("accepted")} accepted, {count("edited")} edited, {count("rejected")} rejected{count("expired") ? `, ${count("expired")} expired (nobody decided in time)` : ""}.{" "}
             <Link href="/ai" className="font-bold text-primary-ink hover:underline">See the log</Link></p>
         ) : null}
       </div>

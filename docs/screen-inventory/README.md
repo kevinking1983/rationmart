@@ -67,6 +67,11 @@ The new Inventory › B2B prices page and the Settings card Automatic B2B prices
 ## 5 Dec 2026, standing orders seen ahead (as built, standing build)
 Ops › Standing orders, the partner's Standing orders, Settings › Standing orders (on or off), the estimate words on
 the business's standing order screens and Pay now for a billed prepaid standing order: `standing-5dec.md`.
+<!-- recall build (0195) -->
+## 6 Dec 2026, a recall in one step and small refunds in minutes (build recall, 0195)
+Stock › Recall (pick a delivery or dates, block it everywhere, tell the customers, open help requests), the Safety
+notice in Account › Messages, the Settings card Small refunds in minutes (Off), the order page's "in minutes" line
+and the instant refund fees in Reports › Margin: `recall-6dec.md`.
 <!-- closeday build (0187) -->
 ## 6 Dec 2026, Close the day and Goods arrived without batch and expiry (build closeday, 0187)
 The store's Close the day card on the morning page (and its page for store staff), yesterday's for every store, the
@@ -91,6 +96,10 @@ scorecard (per rider and the online log) and the Settings card "2-day bags and t
 ## 6 Dec 2026, Account > Messages (as built, messages build, 0186)
 Account › Messages in the app and on the website (and their Account rows), Console › Notifications' tab Messages in
 Account (didn't reach the phone), the Settings card Messages in Account and its Needs you today line: `messages-6dec.md`.
+<!-- statement build (0193) -->
+## 6 Dec 2026, Account > Statements (as built, statement build, 0193)
+Account › Statements in the app and on the website (and their Account rows), the Statements card on a business's page in
+the Console and the message kind Statement: `statement-6dec.md`.
 <!-- leftovers build (0185) -->
 ## 6 Dec 2026, unfinished parts of approved points (leftovers build, 0185)
 Floor and lift on "Who is this for?" and the location page, the pool's heavy orders, the CSV's standing and delivery
@@ -110,3 +119,21 @@ Reports › Search quality (new page), the AI's words for searches that find not
 Reports › Forecast (the boosts per item, the month-start and festival lifts), Buying › What to buy (the Booked
 column, "N short", Only what falls short), the falling-short line in Needs you today and the Settings card
 Forecast: month start and festivals: `forecast-6dec.md`.
+<!-- rideroffer build (0197) -->
+## 6 Dec 2026, the rider's offer shows the distance and the pay (rideroffer build, 0197)
+Delivery app › "New order for you" (the offer): under the store, the items and the cash, the drop's area and km, the
+expected pay and a tip already given: `rideroffer-6dec.md`. No new buttons; the Console's rider pages unchanged.
+<!-- aiwait build (0196) -->
+## 6 Dec 2026, AI suggestions waiting for you, What-if in pieces (aiwait build, 0196)
+Admin › AI waiting for you (new page: every AI suggestion waiting for a staff decision, by feature, the oldest first,
+Open to the deciding page), its line in Needs you today, Settings › AI suggestions nobody decides (Expired after 14
+days), the scorecard's Expired column, and What-if run in parts of 100 weeks: `aiwait-6dec.md`. Not drawn on any board yet.
+<!-- reports build (0192) -->
+## 6 Dec 2026, the monthly ration scorecard, complaints per 100 sold, where people want us (as built, reports build, 0192)
+Reports › Monthly ration scorecard (cohorts month by month, the three staple bands with their trend), Reports ›
+Complaints per 100 sold (per product, supplier and store, by type), the supplier scorecard's new column, Settings ›
+Complaint line and its Needs you today line, Stores › Where people want us (the heat map): `reports-6dec.md`.
+<!-- twoday build (0194) -->
+## 6 Dec 2026, 2-day: change the slot, deliver again, the delivery window (as built, twoday build, 0194)
+The 2-day order page in the app and on the website (the window, Change delivery slot, We couldn't reach you), the
+messages at plan release, Console › Order's card 2-day delivery and the Delivery rules card 2-day customers: `twoday-6dec.md`.

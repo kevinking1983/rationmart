@@ -50,14 +50,16 @@ export const createRazorpayRefund = async (
   notes?: Record<string, string>,
   receipt?: string,
   f: typeof fetch = fetch,
-): Promise<{ id: string; status: string }> => {
+  // recall build (0195, point 216): optimum as always; normal for a refund the Settings rule sends at standard speed.
+  speed: "optimum" | "normal" = "optimum",
+): Promise<{ id: string; status: string; speed_processed?: string | null }> => {
   const res = await f(`${BASE}/payments/${paymentId}/refund`, {
     method: "POST",
     headers: { Authorization: authHeader(c), "Content-Type": "application/json" },
-    body: JSON.stringify({ amount: amountPaise, speed: "optimum", notes: notes ?? {}, ...(receipt ? { receipt } : {}) }),
+    body: JSON.stringify({ amount: amountPaise, speed, notes: notes ?? {}, ...(receipt ? { receipt } : {}) }),
   });
   if (!res.ok) throw new Error(`RAZORPAY_REFUND_FAILED:${await res.text()}`);
-  return (await res.json()) as { id: string; status: string };
+  return (await res.json()) as { id: string; status: string; speed_processed?: string | null };
 };
 
 /**

@@ -27,6 +27,8 @@ export interface AiScorecardRow {
   decide_min_median: number | null;
   /** Rejections with a note (the person said what was wrong), per 100 suggestions. */
   complaints_per_100: number;
+  /** aiwait build (0196): share nobody decided within Settings' days (marked Expired). 0 to 1. */
+  expired: number;
 }
 
 const num = (v: unknown): number | null => (v === null || v === undefined || v === "" ? null : Number(v));
@@ -46,6 +48,7 @@ export const aiScorecard = async (days: number): Promise<AiScorecardRow[]> => {
     ai_ms_median: num(r.ai_ms_median),
     decide_min_median: num(r.decide_min_median),
     complaints_per_100: num(r.complaints_per_100) ?? 0,
+    expired: num(r.expired) ?? 0,
   }));
 };
 

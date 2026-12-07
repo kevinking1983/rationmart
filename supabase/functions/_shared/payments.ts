@@ -27,6 +27,7 @@ import {
   toPaise,
 } from "./cashfree.ts";
 import { createRazorpayRefund, fetchRazorpayOrderPayments, findRazorpayRefund, mapRazorpayMethod, type RazorpayConfig } from "./razorpay.ts";
+import { cashfreeRefundSpeed, razorpayRefundSpeed, type RefundSpeed, tookStandard } from "./refundSpeed.ts";
 
 /** The part of the Supabase client this needs (the tests pass a fake). */
 export interface Db {
@@ -57,6 +58,8 @@ interface DueRefund {
   amount: number;
   order_id: string;
   attempts: number;
+  /** recall build (0195, point 216): instant or standard while Small refunds in minutes is On; empty (or absent): as before. */
+  speed?: RefundSpeed;
 }
 
 /**
@@ -67,23 +70,25 @@ export const cashfreeFor = async (db: Db, cfg: GatewayConfigs, orderId: string):
   (await call(db, "payment_test_mode", { p_order_id: orderId })) === true ? cfg.cashfreeTest ?? null : cfg.cashfree;
 
 type Attempt = { p_provider_refund_id: string | null; p_provider_status: string | null; p_error: string | null };
+/** The attempt, and whether the gateway took an instant refund at standard speed (recall build, 0195). */
+type Sent = Attempt & { standard?: boolean };
 
-const sendRefund = async (db: Db, r: DueRefund, cfg: GatewayConfigs, f: Fetch): Promise<Attempt> => {
+const sendRefund = async (db: Db, r: DueRefund, cfg: GatewayConfigs, f: Fetch): Promise<Sent> => {
   if (r.provider === "cashfree") {
     const cashfree = await cashfreeFor(db, cfg, r.order_id);
     if (!cashfree) throw new Error("CASHFREE_NOT_CONFIGURED");
     if (!r.provider_order_id) throw new Error("CASHFREE_ORDER_MISSING");
-    const refund = await createCashfreeRefund(cashfree, r.provider_order_id, r.amount, r.refund_id, `RationMart refund ${r.refund_id.slice(0, 8)}`, f);
+    const refund = await createCashfreeRefund(cashfree, r.provider_order_id, r.amount, r.refund_id, `RationMart refund ${r.refund_id.slice(0, 8)}`, f, cashfreeRefundSpeed(r.speed));
     // An error with Cashfree's refund id: Cashfree's own answer for this refund id, which it takes only
     // once, so the database fails the refund at once and keeps the id (rvmoney, 0167; no Try again).
     if (refund.refund_status === "CANCELLED" || refund.refund_status === "REJECTED") return { p_provider_refund_id: String(refund.cf_refund_id), p_provider_status: null, p_error: "Refund cancelled at Cashfree" };
-    return { p_provider_refund_id: String(refund.cf_refund_id), p_provider_status: refund.refund_status === "SUCCESS" ? "processed" : "pending", p_error: null };
+    return { p_provider_refund_id: String(refund.cf_refund_id), p_provider_status: refund.refund_status === "SUCCESS" ? "processed" : "pending", p_error: null, standard: tookStandard(r.speed, refund) };
   }
   if (!cfg.razorpay) throw new Error("RAZORPAY_NOT_CONFIGURED");
   // A try again: the last one may have refunded with its answer lost, and Razorpay would refund twice.
   const made = r.attempts > 1 ? await findRazorpayRefund(cfg.razorpay, r.provider_payment_id, r.refund_id, f) : null;
-  const refund = made ?? (await createRazorpayRefund(cfg.razorpay, r.provider_payment_id, r.amount, { order_id: r.order_id, refund_id: r.refund_id }, r.refund_id, f));
-  return { p_provider_refund_id: refund.id, p_provider_status: refund.status, p_error: null };
+  const refund = made ?? (await createRazorpayRefund(cfg.razorpay, r.provider_payment_id, r.amount, { order_id: r.order_id, refund_id: r.refund_id }, r.refund_id, f, razorpayRefundSpeed(r.speed)));
+  return { p_provider_refund_id: refund.id, p_provider_status: refund.status, p_error: null, standard: tookStandard(r.speed, refund as { speed_processed?: string | null }) };
 };
 
 export const processDueRefunds = async (db: Db, cfg: GatewayConfigs, limit = 10, f: Fetch = fetch): Promise<{ sent: number; failed: number }> => {
@@ -91,12 +96,19 @@ export const processDueRefunds = async (db: Db, cfg: GatewayConfigs, limit = 10,
   let sent = 0;
   let failed = 0;
   for (const r of due ?? []) {
-    let result: Attempt;
+    let result: Sent;
     try {
       result = await sendRefund(db, r, cfg, f);
     } catch (e) {
       result = { p_provider_refund_id: null, p_provider_status: null, p_error: e instanceof Error ? e.message : String(e) };
     }
+    // recall build (0195): an instant refund the gateway took at standard speed is recorded so (no "minutes", no fee).
+    const { standard, ...attempt } = result;
+    if (standard) {
+      const { error: speedError } = await db.rpc("record_refund_speed", { p_refund_id: r.refund_id, p_speed: "standard" });
+      if (speedError) console.error(`refund ${r.refund_id}: could not record its standard speed:`, speedError.message);
+    }
+    result = attempt;
     if (result.p_error) {
       failed++;
       console.error(`refund ${r.refund_id} (${r.provider}) attempt ${r.attempts} failed:`, result.p_error);

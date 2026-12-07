@@ -259,6 +259,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"ai_waiting_settings": {
+                  Row: {
+                    "expire_days": number,"id": boolean,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "expire_days"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "expire_days"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ai_waiting_settings_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"analytics_alert_reviews": {
                   Row: {
                     "alert_key": string,"note": string | null,"reviewed_at": string,"reviewed_by": string
@@ -875,6 +895,26 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"business_statement_sends": {
+                  Row: {
+                    "invoices": number,"message_id": string | null,"month": string,"sent_at": string,"total": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "invoices": number,"message_id"?: string | null,"month": string,"sent_at"?: string,"total": number,"user_id": string
+                  }
+                  Update: {
+                    "invoices"?: number,"message_id"?: string | null,"month"?: string,"sent_at"?: string,"total"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "business_statement_sends_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"busy_rules": {
                   Row: {
                     "busy_retry_min": number,"id": boolean,"is_on": boolean,"no_riders_retry_min": number,"pause_per_rider": number,"stretch_from_min": number,"stretch_per_rider": number,"stretch_to_min": number,"updated_at": string,"updated_by": string | null
@@ -1183,6 +1223,26 @@ isOneToOne: false
                   Relationships: [
                     {
       foreignKeyName: "combo_names_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"complaint_settings": {
+                  Row: {
+                    "id": boolean,"line_per_100": number,"min_sold": number,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: boolean,"line_per_100"?: number,"min_sold"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "id"?: boolean,"line_per_100"?: number,"min_sold"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "complaint_settings_updated_by_fkey"
       columns: ["updated_by"]
 isOneToOne: false
       referencedRelation: "profiles"
@@ -2456,6 +2516,26 @@ isOneToOne: true
                     {
       foreignKeyName: "idempotency_keys_user_id_fkey"
       columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"instant_refund_settings": {
+                  Row: {
+                    "fee_paise": number,"id": boolean,"is_on": boolean,"max_paise": number,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "fee_paise"?: number,"id"?: boolean,"is_on"?: boolean,"max_paise"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "fee_paise"?: number,"id"?: boolean,"is_on"?: boolean,"max_paise"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "instant_refund_settings_updated_by_fkey"
+      columns: ["updated_by"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -3971,14 +4051,14 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "address_snapshot": NonNullable<Json>,"b2b_use_wallet": boolean | null,"bag_fee": number,"bill_photo_path": string | null,"brand_id": string,"business_snapshot": Json | null,"cancel_reason": string | null,"cancelled_at": string | null,"carry_bags": boolean | null,"channel": string,"coupon_code": string | null,"created_at": string,"customer_note": string | null,"deliver_from": string | null,"deliver_to": string | null,"delivered_at": string | null,"delivery_fee": number,"discount": number,"for_whom": string,"handling_fee": number,"id": string,"legal_entity_id": string,"order_number": string,"payment_method": Database["public"]['Enums']["payment_method"],"photo_request_id": string | null,"promised_at": string | null,"respond_by": string | null,"rider_id": string | null,"slot_end": string | null,"slot_start": string | null,"small_order_fee": number,"standing_billed_at": string | null,"standing_estimate": number | null,"standing_order_id": string | null,"standing_prepaid": boolean | null,"status": Database["public"]['Enums']["order_status"],"store_id": string,"substitution_pref": Json | null,"subtotal": number,"tip": number,"total": number,"updated_at": string,"user_id": string,"wallet_paid": number
+                    "address_snapshot": NonNullable<Json>,"b2b_use_wallet": boolean | null,"bag_fee": number,"bill_photo_path": string | null,"brand_id": string,"business_snapshot": Json | null,"cancel_reason": string | null,"cancelled_at": string | null,"carry_bags": boolean | null,"channel": string,"coupon_code": string | null,"created_at": string,"customer_note": string | null,"deliver_from": string | null,"deliver_to": string | null,"delivered_at": string | null,"delivery_fee": number,"discount": number,"for_whom": string,"handling_fee": number,"id": string,"legal_entity_id": string,"order_number": string,"payment_method": Database["public"]['Enums']["payment_method"],"photo_request_id": string | null,"promised_at": string | null,"redelivery_fee": number,"respond_by": string | null,"rider_id": string | null,"slot_end": string | null,"slot_start": string | null,"small_order_fee": number,"standing_billed_at": string | null,"standing_estimate": number | null,"standing_order_id": string | null,"standing_prepaid": boolean | null,"status": Database["public"]['Enums']["order_status"],"store_id": string,"substitution_pref": Json | null,"subtotal": number,"tip": number,"total": number,"updated_at": string,"user_id": string,"wallet_paid": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_snapshot": NonNullable<Json>,"b2b_use_wallet"?: boolean | null,"bag_fee"?: number,"bill_photo_path"?: string | null,"brand_id": string,"business_snapshot"?: Json | null,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"carry_bags"?: boolean | null,"channel": string,"coupon_code"?: string | null,"created_at"?: string,"customer_note"?: string | null,"deliver_from"?: string | null,"deliver_to"?: string | null,"delivered_at"?: string | null,"delivery_fee"?: number,"discount"?: number,"for_whom"?: string,"handling_fee"?: number,"id"?: string,"legal_entity_id": string,"order_number": string,"payment_method": Database["public"]['Enums']["payment_method"],"photo_request_id"?: string | null,"promised_at"?: string | null,"respond_by"?: string | null,"rider_id"?: string | null,"slot_end"?: string | null,"slot_start"?: string | null,"small_order_fee"?: number,"standing_billed_at"?: string | null,"standing_estimate"?: number | null,"standing_order_id"?: string | null,"standing_prepaid"?: boolean | null,"status"?: Database["public"]['Enums']["order_status"],"store_id": string,"substitution_pref"?: Json | null,"subtotal": number,"tip"?: number,"total": number,"updated_at"?: string,"user_id": string,"wallet_paid"?: number
+                    "address_snapshot": NonNullable<Json>,"b2b_use_wallet"?: boolean | null,"bag_fee"?: number,"bill_photo_path"?: string | null,"brand_id": string,"business_snapshot"?: Json | null,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"carry_bags"?: boolean | null,"channel": string,"coupon_code"?: string | null,"created_at"?: string,"customer_note"?: string | null,"deliver_from"?: string | null,"deliver_to"?: string | null,"delivered_at"?: string | null,"delivery_fee"?: number,"discount"?: number,"for_whom"?: string,"handling_fee"?: number,"id"?: string,"legal_entity_id": string,"order_number": string,"payment_method": Database["public"]['Enums']["payment_method"],"photo_request_id"?: string | null,"promised_at"?: string | null,"redelivery_fee"?: number,"respond_by"?: string | null,"rider_id"?: string | null,"slot_end"?: string | null,"slot_start"?: string | null,"small_order_fee"?: number,"standing_billed_at"?: string | null,"standing_estimate"?: number | null,"standing_order_id"?: string | null,"standing_prepaid"?: boolean | null,"status"?: Database["public"]['Enums']["order_status"],"store_id": string,"substitution_pref"?: Json | null,"subtotal": number,"tip"?: number,"total": number,"updated_at"?: string,"user_id": string,"wallet_paid"?: number
                   }
                   Update: {
-                    "address_snapshot"?: NonNullable<Json>,"b2b_use_wallet"?: boolean | null,"bag_fee"?: number,"bill_photo_path"?: string | null,"brand_id"?: string,"business_snapshot"?: Json | null,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"carry_bags"?: boolean | null,"channel"?: string,"coupon_code"?: string | null,"created_at"?: string,"customer_note"?: string | null,"deliver_from"?: string | null,"deliver_to"?: string | null,"delivered_at"?: string | null,"delivery_fee"?: number,"discount"?: number,"for_whom"?: string,"handling_fee"?: number,"id"?: string,"legal_entity_id"?: string,"order_number"?: string,"payment_method"?: Database["public"]['Enums']["payment_method"],"photo_request_id"?: string | null,"promised_at"?: string | null,"respond_by"?: string | null,"rider_id"?: string | null,"slot_end"?: string | null,"slot_start"?: string | null,"small_order_fee"?: number,"standing_billed_at"?: string | null,"standing_estimate"?: number | null,"standing_order_id"?: string | null,"standing_prepaid"?: boolean | null,"status"?: Database["public"]['Enums']["order_status"],"store_id"?: string,"substitution_pref"?: Json | null,"subtotal"?: number,"tip"?: number,"total"?: number,"updated_at"?: string,"user_id"?: string,"wallet_paid"?: number
+                    "address_snapshot"?: NonNullable<Json>,"b2b_use_wallet"?: boolean | null,"bag_fee"?: number,"bill_photo_path"?: string | null,"brand_id"?: string,"business_snapshot"?: Json | null,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"carry_bags"?: boolean | null,"channel"?: string,"coupon_code"?: string | null,"created_at"?: string,"customer_note"?: string | null,"deliver_from"?: string | null,"deliver_to"?: string | null,"delivered_at"?: string | null,"delivery_fee"?: number,"discount"?: number,"for_whom"?: string,"handling_fee"?: number,"id"?: string,"legal_entity_id"?: string,"order_number"?: string,"payment_method"?: Database["public"]['Enums']["payment_method"],"photo_request_id"?: string | null,"promised_at"?: string | null,"redelivery_fee"?: number,"respond_by"?: string | null,"rider_id"?: string | null,"slot_end"?: string | null,"slot_start"?: string | null,"small_order_fee"?: number,"standing_billed_at"?: string | null,"standing_estimate"?: number | null,"standing_order_id"?: string | null,"standing_prepaid"?: boolean | null,"status"?: Database["public"]['Enums']["order_status"],"store_id"?: string,"substitution_pref"?: Json | null,"subtotal"?: number,"tip"?: number,"total"?: number,"updated_at"?: string,"user_id"?: string,"wallet_paid"?: number
                   }
                   Relationships: [
                     {
@@ -4012,6 +4092,20 @@ isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
+                  ]
+                },"out_of_area_checks": {
+                  Row: {
+                    "cell_lat": number,"cell_lng": number,"day": string,"section": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cell_lat": number,"cell_lng": number,"day": string,"section": string
+                  }
+                  Update: {
+                    "cell_lat"?: number,"cell_lng"?: number,"day"?: string,"section"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"owners": {
                   Row: {
@@ -5059,6 +5153,102 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"recall_events": {
+                  Row: {
+                    "actor_id": string | null,"created_at": string,"details": NonNullable<Json>,"id": number,"kind": string,"recall_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id"?: string | null,"created_at"?: string,"details"?: NonNullable<Json>,"id"?: never,"kind": string,"recall_id": string
+                  }
+                  Update: {
+                    "actor_id"?: string | null,"created_at"?: string,"details"?: NonNullable<Json>,"id"?: never,"kind"?: string,"recall_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "recall_events_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "recall_events_recall_id_fkey"
+      columns: ["recall_id"]
+isOneToOne: false
+      referencedRelation: "recalls"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"recall_orders": {
+                  Row: {
+                    "message_id": string | null,"order_id": string,"recall_id": string,"ticket_at": string | null,"ticket_by": string | null,"ticket_id": string | null,"told_at": string | null,"told_by": string | null,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "message_id"?: string | null,"order_id": string,"recall_id": string,"ticket_at"?: string | null,"ticket_by"?: string | null,"ticket_id"?: string | null,"told_at"?: string | null,"told_by"?: string | null,"user_id"?: string | null
+                  }
+                  Update: {
+                    "message_id"?: string | null,"order_id"?: string,"recall_id"?: string,"ticket_at"?: string | null,"ticket_by"?: string | null,"ticket_id"?: string | null,"told_at"?: string | null,"told_by"?: string | null,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "recall_orders_recall_id_fkey"
+      columns: ["recall_id"]
+isOneToOne: false
+      referencedRelation: "recalls"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "recall_orders_ticket_by_fkey"
+      columns: ["ticket_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "recall_orders_ticket_id_fkey"
+      columns: ["ticket_id"]
+isOneToOne: false
+      referencedRelation: "support_tickets"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "recall_orders_told_by_fkey"
+      columns: ["told_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "recall_orders_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"recalls": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"delivered_from": string | null,"delivered_to": string | null,"id": string,"influx_id": string | null,"product_id": string,"reason": string,"recall_number": string,"units_blocked": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"delivered_from"?: string | null,"delivered_to"?: string | null,"id"?: string,"influx_id"?: string | null,"product_id": string,"reason": string,"recall_number"?: string,"units_blocked"?: number
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"delivered_from"?: string | null,"delivered_to"?: string | null,"id"?: string,"influx_id"?: string | null,"product_id"?: string,"reason"?: string,"recall_number"?: string,"units_blocked"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "recalls_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "recalls_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"referral_rewards_owed": {
                   Row: {
                     "amount": number,"created_at": string,"friend_id": string,"order_id": string,"paid_at": string | null,"referrer_id": string
@@ -5093,14 +5283,14 @@ isOneToOne: false
                   ]
                 },"refunds": {
                   Row: {
-                    "amount": number,"attempts": number,"created_at": string,"id": string,"last_error": string | null,"next_attempt_at": string,"paid_reference": string | null,"payment_id": string,"processed_at": string | null,"provider_refund_id": string | null,"reason": string | null,"resolve_note": string | null,"resolved_at": string | null,"resolved_by": string | null,"status": string,"updated_at": string
+                    "amount": number,"attempts": number,"created_at": string,"id": string,"instant_fee": number | null,"last_error": string | null,"next_attempt_at": string,"paid_reference": string | null,"payment_id": string,"processed_at": string | null,"provider_refund_id": string | null,"reason": string | null,"resolve_note": string | null,"resolved_at": string | null,"resolved_by": string | null,"speed": string | null,"status": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"attempts"?: number,"created_at"?: string,"id"?: string,"last_error"?: string | null,"next_attempt_at"?: string,"paid_reference"?: string | null,"payment_id": string,"processed_at"?: string | null,"provider_refund_id"?: string | null,"reason"?: string | null,"resolve_note"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"status"?: string,"updated_at"?: string
+                    "amount": number,"attempts"?: number,"created_at"?: string,"id"?: string,"instant_fee"?: number | null,"last_error"?: string | null,"next_attempt_at"?: string,"paid_reference"?: string | null,"payment_id": string,"processed_at"?: string | null,"provider_refund_id"?: string | null,"reason"?: string | null,"resolve_note"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"speed"?: string | null,"status"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "amount"?: number,"attempts"?: number,"created_at"?: string,"id"?: string,"last_error"?: string | null,"next_attempt_at"?: string,"paid_reference"?: string | null,"payment_id"?: string,"processed_at"?: string | null,"provider_refund_id"?: string | null,"reason"?: string | null,"resolve_note"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"status"?: string,"updated_at"?: string
+                    "amount"?: number,"attempts"?: number,"created_at"?: string,"id"?: string,"instant_fee"?: number | null,"last_error"?: string | null,"next_attempt_at"?: string,"paid_reference"?: string | null,"payment_id"?: string,"processed_at"?: string | null,"provider_refund_id"?: string | null,"reason"?: string | null,"resolve_note"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"speed"?: string | null,"status"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -6239,17 +6429,23 @@ isOneToOne: false
                   ]
                 },"stock_batches": {
                   Row: {
-                    "batch_code": string | null,"created_at": string,"expiry_date": string | null,"held": number,"id": string,"product_id": string,"quantity_left": number,"quantity_received": number,"received_at": string,"reference": string | null,"source_movement_id": string | null,"status": string,"status_at": string | null,"status_by": string | null,"status_reason": string | null,"store_id": string,"unit_cost": number | null
+                    "batch_code": string | null,"created_at": string,"expiry_date": string | null,"held": number,"id": string,"origin_batch_id": string | null,"product_id": string,"quantity_left": number,"quantity_received": number,"received_at": string,"reference": string | null,"source_movement_id": string | null,"status": string,"status_at": string | null,"status_by": string | null,"status_reason": string | null,"store_id": string,"unit_cost": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "batch_code"?: string | null,"created_at"?: string,"expiry_date"?: string | null,"held"?: number,"id"?: string,"product_id": string,"quantity_left"?: number,"quantity_received"?: number,"received_at"?: string,"reference"?: string | null,"source_movement_id"?: string | null,"status"?: string,"status_at"?: string | null,"status_by"?: string | null,"status_reason"?: string | null,"store_id": string,"unit_cost"?: number | null
+                    "batch_code"?: string | null,"created_at"?: string,"expiry_date"?: string | null,"held"?: number,"id"?: string,"origin_batch_id"?: string | null,"product_id": string,"quantity_left"?: number,"quantity_received"?: number,"received_at"?: string,"reference"?: string | null,"source_movement_id"?: string | null,"status"?: string,"status_at"?: string | null,"status_by"?: string | null,"status_reason"?: string | null,"store_id": string,"unit_cost"?: number | null
                   }
                   Update: {
-                    "batch_code"?: string | null,"created_at"?: string,"expiry_date"?: string | null,"held"?: number,"id"?: string,"product_id"?: string,"quantity_left"?: number,"quantity_received"?: number,"received_at"?: string,"reference"?: string | null,"source_movement_id"?: string | null,"status"?: string,"status_at"?: string | null,"status_by"?: string | null,"status_reason"?: string | null,"store_id"?: string,"unit_cost"?: number | null
+                    "batch_code"?: string | null,"created_at"?: string,"expiry_date"?: string | null,"held"?: number,"id"?: string,"origin_batch_id"?: string | null,"product_id"?: string,"quantity_left"?: number,"quantity_received"?: number,"received_at"?: string,"reference"?: string | null,"source_movement_id"?: string | null,"status"?: string,"status_at"?: string | null,"status_by"?: string | null,"status_reason"?: string | null,"store_id"?: string,"unit_cost"?: number | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "stock_batches_origin_batch_id_fkey"
+      columns: ["origin_batch_id"]
+isOneToOne: false
+      referencedRelation: "stock_batches"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "stock_batches_product_id_fkey"
       columns: ["product_id"]
 isOneToOne: false
@@ -7423,6 +7619,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"two_day_redeliveries": {
+                  Row: {
+                    "chosen_at": string | null,"chosen_by": string | null,"expires_at": string,"fee": number,"from_end": string | null,"from_start": string | null,"message_id": string | null,"offered_at": string,"order_id": string,"to_end": string | null,"to_start": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "chosen_at"?: string | null,"chosen_by"?: string | null,"expires_at": string,"fee": number,"from_end"?: string | null,"from_start"?: string | null,"message_id"?: string | null,"offered_at"?: string,"order_id": string,"to_end"?: string | null,"to_start"?: string | null
+                  }
+                  Update: {
+                    "chosen_at"?: string | null,"chosen_by"?: string | null,"expires_at"?: string,"fee"?: number,"from_end"?: string | null,"from_start"?: string | null,"message_id"?: string | null,"offered_at"?: string,"order_id"?: string,"to_end"?: string | null,"to_start"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "two_day_redeliveries_chosen_by_fkey"
+      columns: ["chosen_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "two_day_redeliveries_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: true
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"two_day_routes": {
                   Row: {
                     "distance_m": number,"drops": number,"finish_at": string,"id": string,"kg": number,"max_drops": number,"max_kg": number,"plan_id": string,"rider_id": string,"vehicle_type": string
@@ -7446,6 +7668,52 @@ isOneToOne: false
       columns: ["rider_id"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"two_day_rules": {
+                  Row: {
+                    "id": boolean,"redelivery_fee": number,"redelivery_hours": number,"slot_change_on": boolean,"updated_at": string,"updated_by": string | null,"window_min": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: boolean,"redelivery_fee"?: number,"redelivery_hours"?: number,"slot_change_on"?: boolean,"updated_at"?: string,"updated_by"?: string | null,"window_min"?: number
+                  }
+                  Update: {
+                    "id"?: boolean,"redelivery_fee"?: number,"redelivery_hours"?: number,"slot_change_on"?: boolean,"updated_at"?: string,"updated_by"?: string | null,"window_min"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "two_day_rules_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"two_day_slot_changes": {
+                  Row: {
+                    "changed_at": string,"changed_by": string | null,"from_end": string | null,"from_start": string,"order_id": string,"to_end": string | null,"to_start": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "changed_at"?: string,"changed_by"?: string | null,"from_end"?: string | null,"from_start": string,"order_id": string,"to_end"?: string | null,"to_start": string
+                  }
+                  Update: {
+                    "changed_at"?: string,"changed_by"?: string | null,"from_end"?: string | null,"from_start"?: string,"order_id"?: string,"to_end"?: string | null,"to_start"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "two_day_slot_changes_changed_by_fkey"
+      columns: ["changed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "two_day_slot_changes_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: true
+      referencedRelation: "orders"
       referencedColumns: ["id"]
     }
                   ]
@@ -7478,6 +7746,32 @@ isOneToOne: false
       columns: ["route_id"]
 isOneToOne: false
       referencedRelation: "two_day_routes"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"two_day_windows": {
+                  Row: {
+                    "changed_at": string | null,"order_id": string,"plan_id": string | null,"slot_start": string,"told_at": string,"updated_at": string,"window_from": string,"window_to": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "changed_at"?: string | null,"order_id": string,"plan_id"?: string | null,"slot_start": string,"told_at"?: string,"updated_at"?: string,"window_from": string,"window_to": string
+                  }
+                  Update: {
+                    "changed_at"?: string | null,"order_id"?: string,"plan_id"?: string | null,"slot_start"?: string,"told_at"?: string,"updated_at"?: string,"window_from"?: string,"window_to"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "two_day_windows_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: true
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "two_day_windows_plan_id_fkey"
+      columns: ["plan_id"]
+isOneToOne: false
+      referencedRelation: "two_day_plans"
       referencedColumns: ["id"]
     }
                   ]
@@ -7834,8 +8128,11 @@ isOneToOne: false
                            },
 "admin_ai_scorecard":
 { Args: { "p_days"?: number }; Returns: {
-              "acceptance": number,"accepted_unchanged": number,"ai_ms_median": number,"complaints_per_100": number,"decide_min_median": number,"decided": number,"feature": string,"name": string,"suggestions": number,"task_completion": number
+              "acceptance": number,"accepted_unchanged": number,"ai_ms_median": number,"complaints_per_100": number,"decide_min_median": number,"decided": number,"expired": number,"feature": string,"name": string,"suggestions": number,"task_completion": number
             }[]
+                           },
+"admin_ai_waiting":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "admin_analytics_alerts":
 { Args: { "p_as_of"?: string }; Returns: Json
@@ -7938,6 +8235,12 @@ isOneToOne: false
 "admin_company_save":
 { Args: { "p": Json,"p_brand"?: string }; Returns: Json
                            },
+"admin_complaint_settings":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_complaints_report":
+{ Args: { "p_from"?: string,"p_store_id"?: string,"p_to"?: string }; Returns: Json
+                           },
 "admin_confirm_store_cash":
 { Args: { "p_amount": number,"p_id": string,"p_note"?: string }; Returns: Json
                            },
@@ -8034,6 +8337,9 @@ isOneToOne: false
 "admin_erase_account_now":
 { Args: { "p_id": string }; Returns: Json
                            },
+"admin_expansion_map":
+{ Args: { "p_from"?: string,"p_to"?: string }; Returns: Json
+                           },
 "admin_failed_deliveries":
 { Args: { "p_from": string,"p_store_id"?: string,"p_to": string }; Returns: Json
                            },
@@ -8090,6 +8396,9 @@ isOneToOne: false
                            },
 "admin_import_price_recommendations":
 { Args: { "p_file": string,"p_rows": Json }; Returns: Json
+                           },
+"admin_instant_refunds":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "admin_link_candidates":
 { Args: { "p_limit"?: number,"p_product_id": string }; Returns: {
@@ -8269,6 +8578,9 @@ isOneToOne: false
 "admin_purchase_receipts":
 { Args: { "p_po_id": string }; Returns: Json
                            },
+"admin_ration_scorecard":
+{ Args: { "p_month"?: string,"p_store_id"?: string }; Returns: Json
+                           },
 "admin_real_figure_settings":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -8277,6 +8589,30 @@ isOneToOne: false
                            },
 "admin_rebuild_home_packages":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_recall":
+{ Args: { "p_recall_id": string }; Returns: Json
+                           },
+"admin_recall_block":
+{ Args: { "p_from": string,"p_influx_id": string,"p_product_id": string,"p_reason": string,"p_to": string }; Returns: string
+                           },
+"admin_recall_block_rest":
+{ Args: { "p_recall_id": string }; Returns: Json
+                           },
+"admin_recall_deliveries":
+{ Args: { "p_product_id": string }; Returns: Json
+                           },
+"admin_recall_find":
+{ Args: { "p_from"?: string,"p_influx_id"?: string,"p_product_id": string,"p_to"?: string }; Returns: Json
+                           },
+"admin_recall_send":
+{ Args: { "p_recall_id": string }; Returns: Json
+                           },
+"admin_recall_tickets":
+{ Args: { "p_recall_id": string }; Returns: Json
+                           },
+"admin_recalls":
+{ Args: { "p_limit"?: number }; Returns: Json
                            },
 "admin_receive_purchase_order":
 { Args: { "p_bill_reference"?: string,"p_id": string,"p_lines": Json,"p_note"?: string }; Returns: Json
@@ -8430,6 +8766,9 @@ isOneToOne: false
 "admin_set_account_messages_settings":
 { Args: { "p_keep_days": number }; Returns: Json
                            },
+"admin_set_ai_waiting_settings":
+{ Args: { "p_expire_days": number }; Returns: Json
+                           },
 "admin_set_auto_deliveries":
 { Args: { "p_on": boolean }; Returns: boolean
                            },
@@ -8469,6 +8808,9 @@ isOneToOne: false
 "admin_set_close_day_settings":
 { Args: { "p_alert_at": string }; Returns: Json
                            },
+"admin_set_complaint_settings":
+{ Args: { "p_line_per_100": number,"p_min_sold": number }; Returns: Json
+                           },
 "admin_set_delivery_rules":
 { Args: { "p_rules": Json }; Returns: Json
                            },
@@ -8486,6 +8828,9 @@ isOneToOne: false
                            },
 "admin_set_home_row_settings":
 { Args: { "p_patch": Json }; Returns: Json
+                           },
+"admin_set_instant_refunds":
+{ Args: { "p_settings": Json }; Returns: Json
                            },
 "admin_set_leeway":
 { Args: { "p_group_id": string,"p_leeway": number,"p_store_id": string }; Returns: undefined
@@ -8561,6 +8906,9 @@ isOneToOne: false
                            },
 "admin_set_store_price_area":
 { Args: { "p_code": string,"p_store_id": string }; Returns: string
+                           },
+"admin_set_two_day_rules":
+{ Args: { "p_rules": Json }; Returns: Json
                            },
 "admin_set_veg_home_settings":
 { Args: { "p_no_food_slugs": (string)[] }; Returns: Json
@@ -8734,6 +9082,9 @@ isOneToOne: false
                            },
 "admin_two_day_release":
 { Args: { "p_plan_id": string }; Returns: number
+                           },
+"admin_two_day_rules":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "admin_two_step_people":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -9253,6 +9604,15 @@ isOneToOne: false
 "browse_products":
 { Args: { "p_brand"?: string,"p_category_ids"?: (string)[],"p_limit"?: number,"p_offset"?: number,"p_sort"?: string,"p_store_id": string,"p_veg"?: boolean }; Returns: Json
                            },
+"business_statement":
+{ Args: { "p_month": string,"p_user_id"?: string }; Returns: Json
+                           },
+"business_statement_invoices":
+{ Args: { "p_month": string,"p_user_id"?: string }; Returns: Json
+                           },
+"business_statement_months":
+{ Args: { "p_user_id"?: string }; Returns: Json
+                           },
 "can_edit_listing":
 { Args: { "p_store_id": string }; Returns: boolean
                            },
@@ -9323,7 +9683,7 @@ isOneToOne: false
                            },
 "claim_due_refunds":
 { Args: { "p_limit"?: number }; Returns: {
-              "amount": number,"attempts": number,"order_id": string,"payment_id": string,"provider": string,"provider_order_id": string,"provider_payment_id": string,"refund_id": string
+              "amount": number,"attempts": number,"order_id": string,"payment_id": string,"provider": string,"provider_order_id": string,"provider_payment_id": string,"refund_id": string,"speed": string
             }[]
                            },
 "claim_extra_refunds":
@@ -10004,6 +10364,9 @@ isOneToOne: false
 "order_cash_to_collect":
 { Args: { "p_order_id": string }; Returns: number
                            },
+"order_change_slot":
+{ Args: { "p_order_id": string,"p_slot_start": string }; Returns: Json
+                           },
 "order_check":
 { Args: { "p_order_id": string }; Returns: Json
                            },
@@ -10029,6 +10392,9 @@ isOneToOne: false
                            },
 "order_photo_access":
 { Args: { "p_name": string,"p_write": boolean }; Returns: boolean
+                           },
+"order_redeliver":
+{ Args: { "p_order_id": string,"p_slot_start": string }; Returns: Json
                            },
 "order_retrip_check":
 { Args: { "p_order_id": string }; Returns: Json
@@ -10337,6 +10703,9 @@ isOneToOne: false
 "record_refund_event":
 { Args: { "p_error"?: string,"p_processed": boolean,"p_provider_refund_id": string,"p_refund_id": string }; Returns: undefined
                            },
+"record_refund_speed":
+{ Args: { "p_refund_id": string,"p_speed": string }; Returns: boolean
+                           },
 "record_ticket_change":
 { Args: { "p_before": Json,"p_order_id": string,"p_ticket_id": string }; Returns: Json
                            },
@@ -10390,6 +10759,9 @@ isOneToOne: false
 "report_analytics_alerts_core":
 { Args: { "p_as_of"?: string,"p_exclude"?: (string)[],"p_only"?: (string)[] }; Returns: Json
                            },
+"report_complaints_core":
+{ Args: { "p_exclude"?: (string)[],"p_from"?: string,"p_only"?: (string)[],"p_store_id"?: string,"p_to"?: string }; Returns: Json
+                           },
 "report_customer_sources_core":
 { Args: { "p_exclude"?: (string)[],"p_only"?: (string)[],"p_weeks"?: number }; Returns: Json
                            },
@@ -10416,6 +10788,9 @@ isOneToOne: false
               "adjusted": number,"censored": boolean,"day": string,"out_fraction": number,"product_id": string,"store_id": string,"units": number,"wanted_while_out": number
             }[]
                            },
+"report_expansion_map_core":
+{ Args: { "p_exclude"?: (string)[],"p_from"?: string,"p_only"?: (string)[],"p_to"?: string }; Returns: Json
+                           },
 "report_failed_deliveries_core":
 { Args: { "p_exclude"?: (string)[],"p_from": string,"p_only"?: (string)[],"p_store_id"?: string,"p_to": string }; Returns: Json
                            },
@@ -10438,6 +10813,9 @@ isOneToOne: false
 { Args: { "p_as_of"?: string,"p_days"?: number,"p_exclude"?: (string)[],"p_only"?: (string)[],"p_product_id"?: string,"p_store_id": string }; Returns: {
               "changed_on": string,"confidence": string,"days_after": number,"days_before": number,"elasticity": number,"price_after": number,"price_before": number,"price_change_pct": number,"product_id": string,"store_id": string,"units_after": number,"units_before": number,"units_change_pct": number
             }[]
+                           },
+"report_ration_scorecard_core":
+{ Args: { "p_exclude"?: (string)[],"p_month"?: string,"p_only"?: (string)[],"p_store_id"?: string }; Returns: Json
                            },
 "report_real_figures_core":
 { Args: { "p_exclude"?: (string)[],"p_only"?: (string)[],"p_parts"?: (string)[] }; Returns: Json
@@ -11207,6 +11585,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "slot_start": string,"store_id": string
             }[]
+                           },
+"two_day_order":
+{ Args: { "p_order_id": string }; Returns: Json
                            },
 "two_day_plan_input":
 { Args: { "p_slot_start": string,"p_store_id": string }; Returns: Json

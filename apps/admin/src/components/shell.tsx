@@ -49,6 +49,8 @@ const CONSOLE_NAV: NavGroup[] = [
       // transfer build (0172): transfer sheets on the way, confirmed by the receiving store.
       ["/stock/transfers", "Transfers"],
       ["/stock/batches", "Batches and expiry"],
+      // recall build (0195, point 221): a recall in one step, customers told.
+      ["/stock/recall", "Recall"],
       ["/stock/checks", "Stock checks"],
       ["/products", "Products"],
       ["/products/review", "To review"],
@@ -66,6 +68,8 @@ const CONSOLE_NAV: NavGroup[] = [
       ["/stores", "Stores"],
       ["/stores/log", "Store open/close and busy log"],
       ["/stores/clawbacks", "Shop clawbacks"],
+      // reports build (0192, point 157): where customers looked for us and found no store.
+      ["/stores/demand", "Where people want us"],
       ["/sections", "Sections"],
       // waitlist build (0139): the waitlist without a login, per area (counts, downloads, "We're now open", the daily limit).
       ["/waitlist", "Area waitlist"],
@@ -157,6 +161,9 @@ const ADMIN_NAV: NavGroup[] = [
       ["/reports/usage", "Usage and returning customers"],
       // sources build (0190): where each customer came from (review point 151).
       ["/reports/sources", "Where customers came from"],
+      // reports build (0192, points 153 and 155): the monthly ration scorecard and complaints per 100 sold.
+      ["/reports/ration-scorecard", "Monthly ration scorecard"],
+      ["/reports/complaints", "Complaints per 100 sold"],
       ["/reports/payments", "Payments"],
       ["/reports/login-codes", "Login codes"],
       // speed build (0152): the seven speed targets, report pages, slow questions, catalogue purges.
@@ -174,6 +181,8 @@ const ADMIN_NAV: NavGroup[] = [
       // pricing build (0141): every value that shapes the margin (review point 14).
       ["/pricing", "Pricing and margins"],
       ["/ai", "AI features"],
+      // aiwait build (0196, point 149): every AI suggestion waiting for a person, by feature.
+      ["/ai/waiting", "AI waiting for you"],
       ["/ai/scorecard", "AI scorecard"],
       ["/ai/reports", "AI reports"],
       ["/rules", "Words, plan and freshness"],

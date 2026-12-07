@@ -28,6 +28,12 @@ export const FILTERED = {
   "/reports/riders": ["riderScorecard", "onlineLog"],
   // sources build (0190): Reports > Where customers came from (review point 151).
   "/reports/sources": ["customerSources"],
+  // reports build (0192): the monthly ration scorecard (point 153), complaints per 100 sold (point 155) and its figure on
+  // the supplier scorecard (the button moves that column), and the map of where people want us (point 157: today's orders).
+  "/reports/ration-scorecard": ["rationScorecard"],
+  "/reports/complaints": ["complaints"],
+  "/buying/scorecard": ["complaints"],
+  "/stores/demand": ["expansionMap"],
   // rv-customer review: Settings > Business Home has the "Real numbers" button too (signals build, 0181): its real buying
   // comes from Business orders. It was listed under NO_ORDER_FIGURES, which the check did not see (the button is in
   // the component the page shows, components/b2b-home.tsx).
@@ -67,9 +73,11 @@ export const ONE_AT_A_TIME = [
   "/people", "/people/[id]", "/people/wallet", "/people/deletions",
   // Riders and tabs pays each rider what is owed; Console 2's orders go on the tab on purpose (Owner > Rider tabs).
   "/riders", "/riders/roster",
+  // recall build (0195, point 221): Stock > Recall acts on one recall's batches and orders (its counts are of that recall).
+  "/stock/recall",
   "/stores/clawbacks", "/partner/clawbacks", "/partner/photo-orders",
   // Buying is with suppliers: no customer order is in it.
-  "/buying/orders", "/buying/claims", "/buying/suppliers", "/buying/scorecard",
+  "/buying/orders", "/buying/claims", "/buying/suppliers",
   "/coupons",
 ];
 
@@ -86,6 +94,8 @@ export const NO_ORDER_FIGURES = [
   "/ai", "/ai/reports", "/ai/scorecard", "/assistant", "/reports/login-codes",
   // search build (0191, point 148): Reports > Search quality counts searches and adds to cart from the apps' events, no orders or money.
   "/reports/search-quality",
+  // aiwait build (0196, point 149): AI suggestions waiting for a person; counts suggestions, no orders or money.
+  "/ai/waiting",
   // Console 2's own pages (the extension at /x/...): its Books and lists are real figures by design.
   "/x/[...slug]",
 ];

@@ -37,6 +37,8 @@ import { OwnerSettingsCard } from "@/components/owner-settings";
 import { PhotoOrderSettingsCard } from "@/components/photo-order-settings";
 import { PricingSettingsCard } from "@/components/prices";
 import { SettingChanges } from "@/components/setting-changes";
+// recall build (0195, point 216): small refunds in minutes (kept Off).
+import { InstantRefundsCard } from "@/components/instant-refunds";
 import { SmsMessagesCard } from "@/components/sms-messages";
 // details build (0109): the shelf life by kind.
 import { ShelfLifeSettingsCard } from "@/components/shelf-life";
@@ -54,6 +56,10 @@ import { SpeedTargetsCard } from "@/components/speed";
 import { RealFiguresSettingsCard } from "@/components/real-figures";
 // search build (0191): how often the AI suggests words for searches that find nothing.
 import { SearchWordSettingsCard } from "@/components/search-words";
+// aiwait build (0196, point 149): the days before an AI suggestion nobody decided is marked Expired.
+import { AiWaitingSettingsCard } from "@/components/ai-waiting";
+// reports build (0192, point 155): the complaint line.
+import { ComplaintSettingsCard } from "@/components/ration-reports";
 import { Card, Spinner } from "@/components/ui";
 // veg build (0180): Vegetarian home.
 import { VegHomeSettingsCard } from "@/components/veg-home";
@@ -220,7 +226,7 @@ export default function SettingsPage() {
     {
       id: "money",
       title: "Prices and money",
-      hint: "Price limits, how customers pay, the wallet and rider cash.",
+      hint: "Price limits, how customers pay, the wallet, rider cash and small refunds in minutes.",
       cards: [
         { id: "prices", title: "Price guard limits, staffing and price areas", el: <PricingSettingsCard /> },
         // b2bprice build (0174): the wholesale shops' prices from government sources (On / Off, how often, the move held, the formula per group).
@@ -231,6 +237,8 @@ export default function SettingsPage() {
         { id: "wallet-credit", title: "Wallet credit by admins", el: <WalletCreditCard />, pair: true },
         // cash build (0171): rider cash limit, store alert amount, handover times (also on Riders > Delivery rules).
         { id: "rider-cash", title: "Rider cash", el: <CashRulesCard admin={admin} /> },
+        // recall build (0195, point 216): small refunds at the instant speed (kept Off), the amount and the fee.
+        { id: "instant-refunds", title: "Small refunds in minutes", el: <InstantRefundsCard /> },
       ],
     },
     {
@@ -258,7 +266,7 @@ export default function SettingsPage() {
     {
       id: "reports",
       title: "Reports",
-      hint: "When a morning number turns red, the store scorecard's targets, the speed targets and signals, when real figures show, and the AI's words for searches.",
+      hint: "When a morning number turns red, the store scorecard's targets, the speed targets and signals, when real figures show, the AI's words for searches, when AI suggestions nobody decides expire, and the complaint line.",
       cards: [
         { id: "morning-levels", title: "Morning page levels", el: <MorningLevelsCard /> },
         { id: "scorecard-targets", title: "Store scorecard targets", el: <ScorecardTargetsCard /> },
@@ -268,6 +276,10 @@ export default function SettingsPage() {
         { id: "real-figures", title: "Real figures", el: <RealFiguresSettingsCard /> },
         // search build (0191, point 148): the AI's words for searches that find nothing (how often, which searches).
         { id: "search-words", title: "AI words for searches that find nothing", el: <SearchWordSettingsCard /> },
+        // aiwait build (0196, point 149): Console > AI > Waiting for you; Expired after N days.
+        { id: "ai-waiting", title: "AI suggestions nobody decides", el: <AiWaitingSettingsCard /> },
+        // reports build (0192, point 155): above how many complaints per 100 sold a product is highlighted.
+        { id: "complaint-line", title: "Complaint line", el: <ComplaintSettingsCard /> },
       ],
     },
   ];

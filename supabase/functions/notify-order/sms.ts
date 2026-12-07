@@ -17,7 +17,8 @@ export const orderSmsKind = (type: string, status: string, oldStatus: string | n
 
 /** The values an SMS kind takes, in its {#var#} order, from what the database sent. */
 export const smsValues = (kind: SmsKind, orderNumber: string, values?: unknown): string[] | null => {
-  if (kind === "refund_done") {
+  // recall build (0195): the instant refund's text takes the same two values; the recall's the item and the order.
+  if (kind === "refund_done" || kind === "refund_instant" || kind === "recall") {
     return Array.isArray(values) && values.length === 2 && values.every((v) => typeof v === "string") ? (values as string[]) : null;
   }
   // customer build (0166, R36): the waitlist texts have no values (the same words for every area).

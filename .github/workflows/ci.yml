@@ -593,6 +593,27 @@ jobs:
       # forecast build (0188, points 147 and 144): the forecast knows the 1st of the month and festivals (Settings, then learned); "what to buy" counts the booked mornings; the early "falling short" line.
       - name: Forecast month start and festivals, booked mornings (0188, forecast)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/forecast-calendar.sql
+      # rideroffer build (0197, point 219): the rider's offer shows km as pay counts it, the expected pay, a tip already given and the area name only (offers with and without a tip; never the address, name or phone).
+      - name: The rider's offer shows the distance and the pay (0197, rideroffer)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rideroffer.sql
+      # statement build (0193, point 154): a business's monthly statement (both GST cases, how paid, totals per seller, missing invoices), who may see it, "statement ready" on the 1st, once.
+      - name: Monthly statement for each business (0193, statement)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/statement.sql
+      # aiwait build (0196, point 149): Console > AI > Waiting for you (staff-decided suggestions by feature, oldest first, each with its page),
+      # Needs you today's line, the 14 days in Settings, Expired by the nightly job (with the page's own rows), counted on the AI scorecard.
+      - name: AI suggestions waiting for a person, and Expired (0196, aiwait)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/aiwait.sql
+      # reports build (0192, points 153, 155 and 157): the monthly ration scorecard (cohorts and the staple-group bands), complaints per
+      # 100 units sold (product, supplier, store; the line in Settings and in Needs you today), and the out-of-area cells
+      # the location check notes for the map "Where people want us"; Console 2's lists on each.
+      - name: Monthly ration scorecard, complaints per 100 sold, where people want us (0192, reports)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/ration-reports.sql
+      # recall build (0195, points 221 and 216): Stock > Recall (find a delivery at every store, block everywhere, tell each order once, help requests); small refunds in minutes, kept Off.
+      - name: Recall in one step, small refunds in minutes (0195, recall)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/recall.sql
+      # twoday build (0194, points 217 and 218): the 2-day slot change once and the redelivery offer (switch Off and On), the one-hour window from the released plan, told once and once more for a change.
+      - name: 2-day slot change, redelivery and the delivery window (0194, twoday)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/twoday.sql
 
   e2e:
     name: End-to-end on the open-source stack

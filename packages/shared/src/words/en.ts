@@ -1216,6 +1216,27 @@ export const en = {
   "account.messageKindOpen": "Delivery area",
   "account.messageKindNews": "From RationMart",
   "account.messageKindMessage": "Message",
+  // statement build (0193, point 154): Account > Statements, a business's monthly statement.
+  "account.messageKindStatement": "Statement",
+  "account.statements": "Statements",
+  "account.statementsSub": "Each month's tax invoices, for your accountant",
+  "account.statementsIntro": "Pick a month. The statement lists every tax invoice of the month with the totals; the invoices themselves are the tax documents.",
+  "account.statementSoFar": "{month} so far",
+  "account.statementInvoicesTotal": "Tax invoices: {count} · total {total}",
+  "account.statementNoInvoices": "No tax invoices in {month}.",
+  "account.statementPdf": "⤓ Statement (PDF)",
+  "account.statementCsv": "⤓ List for Excel (CSV)",
+  "account.statementAllInvoices": "⤓ All the month's invoices (one PDF)",
+  "account.statementOpensFile": "Opens the file in the browser",
+  "account.statementMissing": "Delivered without a tax invoice (the shop has no GSTIN yet): {orders}",
+  "account.statementSameState": "CGST and SGST",
+  "account.statementOtherState": "IGST",
+  "account.statementCouldNotLoad": "Couldn't load your statements.",
+  "account.statementCouldNotMake": "Couldn't make the file. Check your internet connection and try again.",
+  "account.statementNotBusiness": "Statements are for businesses. Add your business details first.",
+  "account.statementOnlyYou": "Only your business and RationMart's team can see these statements.",
+  // recall build (0195, point 221): a recall's safety notice in Account > Messages.
+  "account.messageKindSafety": "Safety notice",
 
   // ai
   "ai.acceptMakesThisChange": "Accept: makes this change for you",
@@ -3142,6 +3163,24 @@ export const en = {
   "support.optionalUpTo": "(optional, up to ",
   "support.request": "{label}, request {ticket_number}, {TICKET_STATUS_CUSTOMER}",
   "support.required": "(required)",
+
+  // twoDay (twoday build, 0194, points 217 and 218): a 2-day order's delivery time, the slot change and the redelivery
+  "twoDay.arriving": "Arriving {window}",
+  "twoDay.fromThePlan": "From the delivery plan for your area. Once your order leaves the godown, follow it live here.",
+  "twoDay.timeMoved": "The plan for your area changed, so this time moved.",
+  "twoDay.changeSlot": "Change delivery slot",
+  "twoDay.changeOnce": "You can change the slot once, until {until}.",
+  "twoDay.moveHere": "Move to this slot",
+  "twoDay.moveConfirm": "Move your order to {slot}? You can change the slot only once.",
+  "twoDay.slotChanged": "Slot changed. It was {from}.",
+  "twoDay.noOtherSlot": "No other slot is free right now.",
+  "twoDay.couldNotChange": "Couldn't change the slot",
+  "twoDay.weCouldNotReach": "We couldn't reach you",
+  "twoDay.chooseAnother": "Choose another slot by {until} and we'll bring your order again. Redelivery fee {fee}, paid at the door.",
+  "twoDay.otherwiseCharge": "If you don't choose, the failed-delivery charge applies.",
+  "twoDay.deliverHere": "Deliver in this slot · {fee}",
+  "twoDay.deliverConfirm": "Deliver your order again in {slot}? Redelivery fee {fee}, paid at the door.",
+  "twoDay.comingAgain": "We'll bring your order again: {slot}. Redelivery fee {fee}, paid at the door.",
 
   // track
   "track.dailyNeedsInMinutes": "Daily needs in minutes",

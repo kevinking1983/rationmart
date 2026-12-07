@@ -6,10 +6,12 @@ export type NeedGroup = "money" | "orders" | "stock" | "customers" | "stores" | 
 export type NeedKey =
   | "refunds_failed" | "dues_open" | "b2b_prices_held" | "cash_unconfirmed" | "cash_over"
   | "approvals" | "failed_deliveries" | "b2b_late"
-  | "low_stock" | "falling_short" | "purchase_orders" | "transfers_on_the_way" | "transfer_gaps" | "packing_mismatch"
+  | "low_stock" | "falling_short" | "complaints_above" | "purchase_orders" | "transfers_on_the_way" | "transfer_gaps" | "packing_mismatch"
   | "tickets_overdue" | "messages_not_reached"
   | "paused_stores"
-  | "pricing_to_review" | "deletions_stuck" | "purges_stuck";
+  | "pricing_to_review" | "deletions_stuck" | "purges_stuck"
+  // aiwait build (0196, point 149).
+  | "ai_waiting";
 
 export interface NeedLine {
   group: NeedGroup;
@@ -54,6 +56,8 @@ export const NEED_WORDS: Record<NeedKey, { one: string; many: string; list: stri
   low_stock: { one: "item at or below its stock level", many: "items at or below their stock level", list: "Low-stock levels" },
   // forecast build (0188, point 144): booked mornings plus the forecast pass stock and what is on order before the supplier can deliver.
   falling_short: { one: "item falling short before the supplier can deliver", many: "items falling short before the supplier can deliver", list: "What to buy" },
+  // reports build (0192, point 155): the last 30 days, the complaint line from Settings.
+  complaints_above: { one: "product above the complaint line", many: "products above the complaint line", list: "Complaints" },
   purchase_orders: { one: "supplier order due and not received", many: "supplier orders due and not received", list: "Purchase orders" },
   transfers_on_the_way: { one: "transfer not received yet", many: "transfers not received yet", list: "Transfers" },
   transfer_gaps: { one: "transfer line received short, to settle", many: "transfer lines received short, to settle", list: "Transfer gaps" },
@@ -65,6 +69,8 @@ export const NEED_WORDS: Record<NeedKey, { one: string; many: string; list: stri
   pricing_to_review: { one: "Pricing and margins value still to review", many: "Pricing and margins values still to review", list: "Pricing and margins" },
   deletions_stuck: { one: "account deletion past its date", many: "account deletions past their date", list: "Account deletions" },
   purges_stuck: { one: "catalogue page stuck at Cloudflare", many: "catalogue pages stuck at Cloudflare", list: "Speed" },
+  // aiwait build (0196, point 149): Console > AI > Waiting for you.
+  ai_waiting: { one: "AI suggestion waiting for a person to decide", many: "AI suggestions waiting for a person to decide", list: "Waiting for you" },
 };
 
 /** "3 refunds failed: the gateway could not pay them back" (an unknown key keeps its key, never breaks the card). */

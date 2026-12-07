@@ -7,7 +7,12 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 // customer build (0166, R36): the two waitlist texts ("We're now open"), sent by notify-order (waitlistSms.ts).
-export type SmsKind = "login_otp" | "order_placed" | "out_for_delivery" | "delivered" | "refund_done" | "waitlist_open" | "business_open";
+// recall build (0195): the recall's safety notice and the instant refund's "done in minutes".
+export type SmsKind = "login_otp" | "order_placed" | "out_for_delivery" | "delivered" | "refund_done" | "waitlist_open" | "business_open" | "recall" | "refund_instant";
+
+const SMS_KINDS: readonly string[] = ["login_otp", "order_placed", "out_for_delivery", "delivered", "refund_done", "waitlist_open", "business_open", "recall", "refund_instant"];
+/** One of the SMS messages (a database message's SMS names its kind). */
+export const isSmsKind = (k: string): k is SmsKind => SMS_KINDS.includes(k);
 
 export interface SmsMessage {
   kind: SmsKind;

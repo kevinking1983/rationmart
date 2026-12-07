@@ -38,7 +38,10 @@ declare
     -- money build (0161): the referral reward's amount (a setting the website and apps show; nothing personal).
     'referral_reward',
     -- veg build (0180): the caller's own Vegetarian home choice for search (a visitor's is always off; the shelves without food are a public setting).
-    'veg_home_for'];
+    'veg_home_for',
+    -- reports build (0192, point 157): the location check (open before, now with its owner's rights so a check that
+    -- finds no store can note its rough 500 m cell; nothing personal).
+    'serving_locations', 'serving_store'];
   v_open text[];
   v_customer uuid := (select id from public.profiles where phone = '919999900001');
   r record;

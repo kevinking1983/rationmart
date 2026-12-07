@@ -115,7 +115,7 @@ export default function BatchesPage() {
 
   return (
     <div className="space-y-4">
-      <PageHead crumbs={["Main", { label: "Stock register", href: "/stock" }]} title="Batches and expiry" sub="Stock goes out first-to-expire first. Record a batch / lot and expiry when goods are received (Stock register). Trace a batch to the orders that received it, and block it for a recall." />
+      <PageHead crumbs={["Main", { label: "Stock register", href: "/stock" }]} title="Batches and expiry" sub="Stock goes out first-to-expire first. Record a batch / lot and expiry when goods are received (Stock register). Trace a batch to the orders that received it, and block it for a recall." actions={<Link href="/stock/recall" className="font-bold text-primary-ink underline">Recall a delivery everywhere</Link> /* recall build (0195) */} />
       <Card>
         <div className="grid gap-3 md:grid-cols-4">
           <Select label="Location" value={storeId} onChange={(e) => { setPicked(e.target.value); setOpen(null); }}>

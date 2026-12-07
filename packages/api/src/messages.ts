@@ -79,10 +79,18 @@ export const joinMessagePages = (pages: MessagesPage[] | undefined): AccountMess
 export const nextMessagesBefore = (page: MessagesPage | undefined): string | null =>
   page?.more && page.messages.length ? page.messages[page.messages.length - 1].at : null;
 
-/** The kind's label above the title, as a key: order, standing, product, open, news (reminders and admin messages), message. */
-export type MessageKindLabel = "order" | "standing" | "product" | "open" | "news" | "message";
+/**
+ * The kind's label above the title, as a key: order, standing, product, open, news (reminders and admin messages),
+ * statement (a business's monthly statement, statement build 0193), safety (a recall's safety notice, recall build
+ * 0195), message.
+ */
+export type MessageKindLabel = "order" | "standing" | "product" | "open" | "news" | "statement" | "safety" | "message";
 export const messageKindLabel = (kind: string): MessageKindLabel => {
-  if (kind === "order" || kind === "standing" || kind === "product" || kind === "open") return kind;
+  if (kind === "order" || kind === "standing" || kind === "product" || kind === "open" || kind === "statement") return kind;
+  // recall build (0195, point 221): a recall's safety notice.
+  if (kind === "recall") return "safety";
+  // twoday build (0194): the 2-day window and the redelivery offer are order updates.
+  if (kind === "delivery_window" || kind === "redelivery") return "order";
   if (kind === "reminder" || kind === "admin") return "news";
   return "message";
 };
@@ -99,6 +107,8 @@ export const messageRoute = (m: Pick<AccountMessage, "kind" | "opens">, target: 
   if (o.kind === "product" && o.slug) return { pathname: `/product/${o.slug}`, params: {} };
   if (m.kind === "standing") return { pathname: "/account/standing", params: {} };
   if (m.kind === "open") return { pathname: "/", params: {} };
+  // statement build (0193): "Your <month> statement is ready" opens Account > Statements (the same address in both).
+  if (m.kind === "statement") return { pathname: "/account/statements", params: {} };
   if (m.kind === "reminder" || m.kind === "admin") {
     if (!o.kind || o.kind === "home") return { pathname: "/", params: {} };
     return notifierRoute({ open: o.kind, q: o.q, ready: o.ready?.join(","), festival_id: o.festival_id, dish_id: o.dish_id, slug: o.slug, section: o.section }, target);
@@ -168,6 +178,10 @@ export const MESSAGE_KIND_NAME: Record<string, string> = {
   open: "We're now open",
   reminder: "Reminders",
   admin: "Admin messages",
+  // statement build (0193).
+  statement: "Monthly statements (business)",
+  // recall build (0195, point 221).
+  recall: "Recall safety notices",
 };
 export const messageKindName = (kind: string): string => MESSAGE_KIND_NAME[kind] ?? kind.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 

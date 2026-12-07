@@ -10,6 +10,7 @@ import { RiderRulesCard } from "@/components/riders-app";
 import { CashRulesCard } from "@/components/cash";
 import { OpsReportRulesCard } from "@/components/rider-report";
 import { SettingChanges } from "@/components/setting-changes";
+import { TwoDayRulesCard } from "@/components/two-day-order";
 import { PageHead } from "@/components/page-head";
 import { Button, Card, Checkbox, Field, Spinner, fmtDate } from "@/components/ui";
 import { describeError } from "@/lib/api";
@@ -173,6 +174,8 @@ export default function DeliveryRulesPage() {
       <p className="text-[11px] font-extrabold uppercase tracking-[0.07em] text-muted">Each card has its own &ldquo;Change&rdquo;</p>
       <BusyRulesCard admin={admin} />
       <DoorRulesCard admin={admin} />
+      {/* twoday build (0194): slot change, redelivery fee and the delivery window. */}
+      <TwoDayRulesCard admin={admin} />
       <RiderRulesCard admin={admin} />
       {/* cash build (0171): the rider cash limit, the store alert amount and the two handover times. */}
       <CashRulesCard admin={admin} />

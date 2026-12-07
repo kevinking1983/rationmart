@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { useDialog } from "@/components/dialog";
-import { EmptyState, NotForRole, PageHead, Tag } from "@/components/page-head";
+import { EmptyState, LinkButton, NotForRole, PageHead, Tag } from "@/components/page-head";
 import { Button, Card, Checkbox, Field, Select, Spinner, Table, fmtDate, rupees, toPaise } from "@/components/ui";
 import { KIND_LABEL, admin, describeError, qk, storeControl } from "@/lib/api";
 import { useReopenLabel } from "@/lib/reopen";
@@ -410,7 +410,11 @@ export default function StoresPage() {
         crumbs={["Stores"]}
         title="Stores"
         sub="Dark stores, godowns and partner shops: where they are, how far they deliver, their hours and who works there."
-        actions={<Button onClick={() => setEditing({ kind: "dark_store", is_open: true, service_radius_m: 3000, auto_assign_riders: true, assign_radius_m: 5000, promise_from_minutes: 10, promised_minutes: 15, slot_lead_days: 1, slot_days: 3, opens_at: "06:00", closes_at: "23:59" })}>+ New store</Button>}
+        actions={<div className="flex flex-wrap gap-2">
+          {/* reports build (0192, point 157): where customers looked for us and found no store, on the map. */}
+          <LinkButton href="/stores/demand" variant="secondary">Where people want us</LinkButton>
+          <Button onClick={() => setEditing({ kind: "dark_store", is_open: true, service_radius_m: 3000, auto_assign_riders: true, assign_radius_m: 5000, promise_from_minutes: 10, promised_minutes: 15, slot_lead_days: 1, slot_days: 3, opens_at: "06:00", closes_at: "23:59" })}>+ New store</Button>
+        </div>}
       />
       {stores.isLoading ? <Spinner /> : stores.error ? <p className="text-sm text-danger-ink">{describeError(stores.error)}</p> : !list.length ? <EmptyState title="No stores yet" hint="Add the first dark store, godown or partner shop with + New store." /> : (
         <Card><Table head={["Store", "Type", "Address", "Radius", "Hours", "Delivery", "State", ""]}>

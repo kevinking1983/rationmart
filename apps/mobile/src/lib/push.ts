@@ -125,7 +125,7 @@ export const useNotificationTaps = (enabled: boolean): void => {
     const id = response.notification.request.identifier;
     if (handled.current === id) return;
     handled.current = id;
-    const data = response.notification.request.content.data as { ticket_id?: string; order_id?: string; photo_request_id?: string; message_id?: string };
+    const data = response.notification.request.content.data as { ticket_id?: string; order_id?: string; photo_request_id?: string; message_id?: string; message_kind?: string };
     // messages build (0186): the message kept in Account > Messages is opened too (its unread dot goes).
     if (data.message_id) void messagesApi.open(data.message_id).catch(() => undefined);
     // notify build (0143): a reminder opens what it is about (Search with "Ready for you", the
@@ -137,6 +137,8 @@ export const useNotificationTaps = (enabled: boolean): void => {
       const to = notifierRoute(data, "app");
       router.push({ pathname: to.pathname, params: to.params } as never);
     } else if (data.ticket_id) router.push({ pathname: "/help/[id]", params: { id: data.ticket_id } });
+    // statement build (0193): "Your <month> statement is ready" opens Account > Statements.
+    else if (data.message_kind === "statement") router.push("/account/statements");
     // m-shop build: the store's message about a handwritten list (PHOTO_MESSAGE, 0121) opens the list's steps and Reply.
     else if (data.photo_request_id) router.push({ pathname: "/photo-order", params: { id: data.photo_request_id } });
     else if (data.order_id) router.push({ pathname: "/order/[id]", params: { id: data.order_id } });

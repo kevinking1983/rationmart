@@ -11,6 +11,7 @@ import { Button, Card, Field, Select, Spinner, fmtDate } from "@/components/ui";
 import { SettingChanges } from "@/components/setting-changes";
 import { describeShelfGuideError, shelf } from "@/lib/api";
 import { useWorkLocations } from "@/lib/shop";
+import { useUrlFilters } from "@/lib/url-filters";
 import { isAdmin, useAuth } from "@/stores/auth";
 
 const weekOf = (day: string) => new Date(`${day}T00:00:00+05:30`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
@@ -340,6 +341,8 @@ export default function ShelfGuidePage() {
   const { locations, isLoading } = useWorkLocations();
   const stores = locations.filter((l) => l.kind === "dark_store");
   const [picked, setPicked] = useState<string | null>(null);
+  // aiwait build (0196): Waiting for you opens a store's guide (?store=…).
+  useUrlFilters({ store: setPicked });
   const storeId = stores.some((s) => s.id === picked) ? (picked as string) : stores[0]?.id ?? "";
   const [tab, setTab] = useState<"review" | "lists">("review");
   const showReview = adminUser && tab === "review";

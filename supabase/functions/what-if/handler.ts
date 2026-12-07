@@ -18,6 +18,8 @@ import {
   type StoreIn,
   type Sure,
 } from "./model.ts";
+// aiwait build (To-discuss #317 and #318): the try in pieces of 100 weeks.
+import { combinePieces, type PiecesLog, runPiece } from "./pieces.ts";
 
 /** admin_whatif_inputs, as the function reads it. */
 export interface DbInputs {
@@ -54,7 +56,7 @@ export interface RunRecord {
   p_subject_type: "what_if_change";
   p_subject_id: string;
   /** The change, its name, the weeks and what the model read (totals, prices, assumptions; no personal data). */
-  p_input_summary: { label: string; change: unknown; weeks: number; on_assumptions: boolean; inputs: unknown };
+  p_input_summary: { label: string; change: unknown; weeks: number; on_assumptions: boolean; inputs: unknown; pieces?: PiecesLog };
   p_output: unknown;
   p_model: string;
   p_service_version: string;
@@ -71,6 +73,8 @@ export interface Deps {
   inputs: () => Promise<unknown>;
   /** Records the try; answers the recommendation's id. */
   record: (run: RunRecord) => Promise<string>;
+  /** aiwait build: the key the pieces are signed with (only this function has it); "" when the server has none. */
+  secret?: () => Promise<string>;
 }
 
 const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : Number(v ?? 0) || 0);
@@ -127,12 +131,18 @@ export const toModelInput = (db: DbInputs, change: ModelInput["change"], weeks: 
   return { assumptions: a, real, stores, shops, change, weeks, ...(Object.keys(sure).length ? { sure } : {}) };
 };
 
-export const handleWhatIf = async (body: unknown, deps: Deps) => {
+/** The request checked, the limits, the inputs read and the change's stores found (every kind of request). */
+const prepare = async (body: unknown, deps: Deps) => {
   const b = (body ?? {}) as Record<string, unknown>;
   const change = readChange(b.change);
   const weeks = typeof b.weeks === "number" && Number.isInteger(b.weeks) && b.weeks >= 10 && b.weeks <= 1000 ? b.weeks : null;
   const label = typeof b.label === "string" ? b.label.trim().slice(0, 200) : "";
   if (!change || weeks === null || !label) throw new HttpError(400, "BAD_REQUEST");
+  // aiwait build: { piece: k } works out one piece and answers it signed; { pieces: [...] } puts them together and
+  // records the try once (so the limits per person count one try). Neither: the whole try in one request, as before.
+  const piece = b.piece === undefined ? null : typeof b.piece === "number" && Number.isInteger(b.piece) && b.piece >= 0 && b.piece < 1000 ? b.piece : undefined;
+  if (piece === undefined || (b.pieces !== undefined && !Array.isArray(b.pieces)) || (piece !== null && b.pieces !== undefined)) throw new HttpError(400, "BAD_REQUEST");
+  // Each piece is checked like a try (the mode, 12 a minute, the daily allowance); only the finished try is recorded.
   await deps.begin();
   const db = (await deps.inputs()) as DbInputs;
   if (!db?.open) throw new HttpError(403, "AI_OFF", "What-if is switched off in AI features.");
@@ -152,8 +162,27 @@ export const handleWhatIf = async (body: unknown, deps: Deps) => {
   } else if (change.type !== "new_store" && !input.stores.some((s) => (change.type === "fees" ? s.kind === (change.section === "ten_min" ? "dark_store" : "godown") : true))) {
     throw new HttpError(400, "NO_STORES", "There is no store this change applies to.");
   }
+  return { b, change, label, db, input, piece };
+};
+
+/** aiwait build: { piece: k }: one piece of the try, signed (pieces.ts); nothing is recorded. */
+export const handleWhatIfPiece = async (body: unknown, deps: Deps) => {
+  const { input, piece } = await prepare(body, deps);
+  if (piece === null) throw new HttpError(400, "BAD_REQUEST");
+  return await runPiece(input, piece, deps.secret ? await deps.secret() : "");
+};
+
+/** The request as the function gets it: a piece, or the try (whole, or its pieces put together). */
+export const handleWhatIfRequest = (body: unknown, deps: Deps) =>
+  body && typeof body === "object" && (body as Record<string, unknown>).piece !== undefined ? handleWhatIfPiece(body, deps) : handleWhatIf(body, deps);
+
+/** The try: worked out whole, or put together from its pieces ({ pieces: [...] }), and recorded once. */
+export const handleWhatIf = async (body: unknown, deps: Deps) => {
+  const { b, change, label, db, input, piece } = await prepare(body, deps);
+  if (piece !== null) throw new HttpError(400, "BAD_REQUEST");
   const started = Date.now();
-  const results = simulate(input);
+  const together = Array.isArray(b.pieces) ? await combinePieces(input, b.pieces, deps.secret ? await deps.secret() : "") : null;
+  const results = together ? together.results : simulate(input);
   const summary = {
     label,
     change,
@@ -167,6 +196,8 @@ export const handleWhatIf = async (body: unknown, deps: Deps) => {
       stores: input.stores,
       ...(change.type === "b2b" ? { shops: input.shops } : {}),
     },
+    // aiwait build: the pieces it ran in, each with its own random start.
+    ...(together ? { pieces: together.log } : {}),
   };
   const id = await deps.record({
     p_feature: "what_if",

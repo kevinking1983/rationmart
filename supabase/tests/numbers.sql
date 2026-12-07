@@ -89,14 +89,15 @@ begin
 
   -- C. SMS messages -----------------------------------------------------------------------------
   -- customer build (0166, R36): seven texts; the two waitlist ones ("We're now open") have no values.
-  if (select count(*) from public.sms_messages) <> 7 or exists (select 1 from public.sms_messages where dlt_template_id is not null)
+  -- recall build (0195): + the recall safety notice and the instant refund's text (9).
+  if (select count(*) from public.sms_messages) <> 9 or exists (select 1 from public.sms_messages where dlt_template_id is not null)
      or exists (select 1 from public.sms_messages where position('RationMart' in body) = 0 or body ~ '\{#var#\}[^A-Za-z0-9]*$'
                   or (char_length(body) - char_length(replace(body, '{#var#}', ''))) / 7 not between
                      case when kind in ('waitlist_open', 'business_open') then 0 else 1 end and 2) then
     raise exception 'the SMS texts are not in DLT''s format';
   end if;
   v := public.admin_sms_messages();
-  if jsonb_array_length(v->'messages') <> 7 or v->'messages'->0->>'kind' <> 'login_otp' or v->>'sender_id' is not null then
+  if jsonb_array_length(v->'messages') <> 9 or v->'messages'->0->>'kind' <> 'login_otp' or v->>'sender_id' is not null then
     raise exception 'admin_sms_messages: %', v;
   end if;
   for r in select * from (values

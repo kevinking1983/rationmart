@@ -63,6 +63,8 @@ export interface BillAfterLine {
   method: PaymentMethod | null;
   /** failed (0161): a refund the gateway could not make; shown, not counted, until a person settles it. */
   state: "done" | "on_the_way" | "failed";
+  /** recall build (0195, point 216): instant (sent at the instant speed: "in minutes") or standard; absent or null: as before. */
+  speed?: "instant" | "standard" | null;
   /** false: shown only, not in net paid. */
   counts: boolean;
   /** -1 money back, +1 money paid. */
@@ -266,7 +268,8 @@ export const refundSplitText = (online: number, method: PaymentMethod | null | u
 const refundState = (a: BillAfterLine): string | null => {
   if (a.state === "failed") return "did not go through: our team will send it to you";
   if (a.to !== "original") return a.state === "on_the_way" ? "on its way" : null;
-  if (a.state === "on_the_way") return "on its way, usually 5 to 7 working days";
+  // recall build (0195, point 216): "in minutes" only for a refund sent at the instant speed.
+  if (a.state === "on_the_way") return a.speed === "instant" ? "on its way, should reach you in minutes" : "on its way, usually 5 to 7 working days";
   const day = billDay(a.at);
   return day ? `done on ${day}` : "done";
 };

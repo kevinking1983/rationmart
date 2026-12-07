@@ -40,6 +40,9 @@ export interface MarginStoreRow {
   /** pricing build (0141): the location's true profit, and how many of its orders had an item cost missing. */
   true_profit?: number;
   profit_cost_unknown?: number;
+  /** recall build (0195, point 216): refunds made at the instant speed in the period, and their gateway fees (a cost). */
+  instant_refunds?: number;
+  instant_refund_fees?: number;
 }
 
 /** pricing build (0141): one delivered order's true profit (Reports > Margin, lowest first). Paise. */
