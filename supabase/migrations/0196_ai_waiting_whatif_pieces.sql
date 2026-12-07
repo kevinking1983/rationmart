@@ -399,6 +399,13 @@ begin
                                              'items', (select jsonb_agg(e - 'store_id' order by k) from jsonb_array_elements(v_items) with ordinality x(e, k) where k <= 5),
                                              'href', '/buying/suggestions?view=short&store=' || v_store);
   end if;
+  -- reports build (0192, point 155): products above the complaint line in the last 30 days (Settings > Reports >
+  -- Complaint line); "Open" goes to Reports > Complaints. Nothing is hidden or stopped by itself: a person decides.
+  select count(*) into n from core.complaint_products_above(p_store_id);
+  if n > 0 then
+    v_lines := v_lines || jsonb_build_object('group', 'stock', 'key', 'complaints_above', 'count', n, 'oldest_at', null,
+                                             'href', '/reports/complaints' || coalesce('?store=' || p_store_id, ''));
+  end if;
   -- Supplier orders due (expected today or before) and not received; waiting since the expected day began.
   select count(*), core.ist_day_start(min(po.expected_at)) into n, v_oldest
     from public.purchase_orders po
