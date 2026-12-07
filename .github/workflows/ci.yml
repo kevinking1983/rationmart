@@ -620,6 +620,9 @@ jobs:
       # rv-msgs (0200): a kept message is never pushed again by the reminders' job; Account > Messages shows messages kept at the same moment.
       - name: Messages pushed once and all shown (0200, rv-msgs)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-msgs.sql
+      # review rv-reports3 (0201): an expired AI suggestion's texts go after 30 days; the forecast learns the month start with "learn after" over a year; a festival's items together for one item asked alone.
+      - name: Review fixes, reports and AI (0201, rv-reports3)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-reports3.sql
 
   e2e:
     name: End-to-end on the open-source stack
