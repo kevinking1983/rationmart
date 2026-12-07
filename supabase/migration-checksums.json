@@ -186,7 +186,13 @@
     "0188_forecast_month_festival_booked.sql": "3a0d62bd83d2ab73f90f32d976f4276ff7880c22f79f91dd412737cc31b12c2f",
     "0189_cash_values_b2b_daily_c2_standing.sql": "04d7e816c66dd8feff5c81f5d79917245e23d3737a3a1b198b7f9fc84777b631",
     "0190_customer_sources_welcome_home.sql": "92ba2fdf5e978743e16eb41e6bc0eefb69517aa79ac6fac03ea462affa47fcdc",
-    "0191_search_quality.sql": "32935331606603856d5e290e8e0d66657caec9c5004d47677da402b093d36b82"
+    "0191_search_quality.sql": "32935331606603856d5e290e8e0d66657caec9c5004d47677da402b093d36b82",
+    "0192_ration_scorecard_complaints_expansion.sql": "dfc9ec8546b0d855824a60c79f3f632e13123892da4db65ff98c21c82a8e77c2",
+    "0193_business_statement.sql": "db1fe39f402ece6dc37ab85f03c6bb500c4454fd9187e9b370cd29ed39ec00bd",
+    "0194_two_day_slot_window.sql": "269effd653c00332351943d14b914ca23adc2f04fa847ad11ab57d10a6f915dc",
+    "0195_recall_instant_refunds.sql": "66ab71226d9450ec62f378a365ad943fa24df66e387d166e04f65cfcd69a1f2f",
+    "0196_ai_waiting_whatif_pieces.sql": "f994836302b1dcb6b2811de8947f6002796285ccb89f96004dda339dd6778f6f",
+    "0197_rider_offer_pay.sql": "9b134f599492ae408d1d755f6cbf0de9e8c4b46d48b4a4cd015a2353a1634a73"
   },
   "accepted_edits": {
     "0060_rider_tabs.sql": [
