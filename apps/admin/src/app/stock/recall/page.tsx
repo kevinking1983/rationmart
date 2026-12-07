@@ -70,6 +70,14 @@ function Reach({ v }: { v: RecallView }) {
           <p className="text-xs text-muted">These units are in the store&apos;s stock without a batch and cannot be blocked from here: check that store&apos;s shelf by hand (Stock register, a damaged or write-off line).</p>
         </div>
       ) : null}
+      {/* rv-orders3 (0199): orders packed but not delivered yet: their bags may carry it. */}
+      {v.not_delivered?.length ? (
+        <div className="rounded-lg border border-line bg-cream p-3">
+          <h3 className="font-bold">Packed, not delivered yet ({v.not_delivered.length})</h3>
+          <ul className="space-y-0.5">{v.not_delivered.map((o) => <li key={o.order_id}><Link href={`/orders/${o.order_id}`} className="font-bold text-primary-ink underline">#{o.order_number}</Link>{o.channel === "b2b" ? <span className="ml-1"><Badge value="b2b" label="B2B" /></span> : null} · {o.status.replace(/_/g, " ")} · {o.item} × {o.quantity} · {o.store_code}</li>)}</ul>
+          <p className="text-xs text-muted">Their bags may carry it: take it out before the order goes, or call the rider if it is already on its way.</p>
+        </div>
+      ) : null}
       <div>
         <h3 className="mb-1 font-bold">Orders that got it ({v.orders.length})</h3>
         {v.orders.length ? (

@@ -614,6 +614,10 @@ jobs:
       # twoday build (0194, points 217 and 218): the 2-day slot change once and the redelivery offer (switch Off and On), the one-hour window from the released plan, told once and once more for a change.
       - name: 2-day slot change, redelivery and the delivery window (0194, twoday)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/twoday.sql
+      # reviewer rv-orders3 (0199): a 2-day slot move waits for a booking in that slot; an early plan's release skips an order moved
+      # out of its slot; no rider position for the customer while a redelivery offer waits; Recall lists packed orders not delivered.
+      - name: Review fixes for orders, stock and delivery (0199, rv-orders3)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-orders3.sql
 
   e2e:
     name: End-to-end on the open-source stack
