@@ -5,7 +5,7 @@ import { createPricingApi } from "@ration/api";
 // b2border build (0151)
 import { createB2bOrdersApi } from "@ration/api";
 // b2bbill build (0155)
-import { createTaxInvoiceApi } from "@ration/api";
+import { createStatementApi, createTaxInvoiceApi } from "@ration/api";
 // messages build (0186).
 import { createMessagesApi } from "@ration/api";
 import { createAccountApi, createAddressesApi, createAiApi, createAiReportsApi, createB2bApi, createBillApi, createCatalogApi, createCompanyApi, createCouponsApi, createLaunchApi, createOrdersApi, createPreferencesApi, createPrivacyNoticeApi, createProfileApi, createSectionsApi, createSourcesApi, createStoresApi, createSupportApi, createUspApi } from "@ration/api";
@@ -60,6 +60,8 @@ export const messagesApi = createMessagesApi(supabase);
 export const b2bOrdersApi = createB2bOrdersApi(supabase);
 /** b2bbill build (0155): the GST tax invoice of a delivered B2B order ("Download tax invoice"). */
 export const taxInvoiceApi = createTaxInvoiceApi(supabase);
+// statement build (0193, point 154): Account > Statements (the statement PDF, the CSV for Excel, all the invoices).
+export const statementApi = createStatementApi(supabase);
 
 export const queryKeys = {
   profile: (userId: string) => ["profile", userId] as const,

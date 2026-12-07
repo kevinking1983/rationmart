@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 
+import { BusinessStatementCard } from "@/components/business-statement";
 import { LinkButton, NotForRole, PageHead, Tag } from "@/components/page-head";
 import { Badge, Button, Card, Spinner, Table, fmtDate } from "@/components/ui";
 import { CHANNEL_LABEL, ROLE_LABEL, describeError, privacyNotices } from "@/lib/api";
@@ -104,6 +105,9 @@ export default function CustomerPage() {
           </>
         ) : <p className="text-sm text-muted">No orders yet.</p>}
       </Card>
+
+      {/* statement build (0193, point 154): a business's monthly statements (not shown for other people). */}
+      <BusinessStatementCard userId={id} />
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Card title={`Tickets (${tickets.length})`}>

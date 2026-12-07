@@ -45,6 +45,8 @@ export default function AccountLayout() {
         <Stack.Screen name="business" />
         <Stack.Screen name="standing" />
         <Stack.Screen name="standing-setup" />
+        {/* statement build (0193): a business's monthly statements. */}
+        <Stack.Screen name="statements" />
       </Stack.Protected>
     </Stack>
   );

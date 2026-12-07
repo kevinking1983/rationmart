@@ -141,3 +141,6 @@ export * from "./messages";
 // sources build (0190): where each customer came from (labelled links and QR codes, "How did you hear about us?",
 // Reports > Where customers came from) and one welcome offer per home (kept Off; the refusals list).
 export * from "./sources";
+// statement build (0193, point 154): a monthly statement for each business (Account > Statements, the business's page
+// in the Console): the statement PDF, the CSV for Excel, all the month's invoices in one PDF.
+export * from "./statement";

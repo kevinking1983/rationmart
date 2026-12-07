@@ -232,6 +232,10 @@ export default function AccountPage() {
           <Row href="/account/standing" icon={<Icon name="again" />} title={word("account.standingOrders")} sub={word("account.theSameOrderOn")}
             right={standing.data?.standing.length ? `${standing.data.standing.length} active` : undefined} />
         ) : null}
+        {/* statement build (0193, point 154): each month's statement and tax invoices. */}
+        {!easyMode && business?.is_enabled && businessDetails.data ? (
+          <Row href="/account/statements" icon={<Icon name="list" />} title={word("account.statements")} sub={word("account.statementsSub")} />
+        ) : null}
         <Row href="/account/memory" icon={<Icon name="brain" />} title={word("common.whatRationmartRemembers")} sub={word("account.yourChoicesAndHistory")} />
         {!easyMode && assistantOn ? <Row href="/account/assistant" icon={<Icon name="mic" />} title={word("account.shoppingAssistant")} sub={word("account.speakingAloudAndMira")} /> : null}
         {/* The reward is wallet money: offered only while the Wallet switch is On (0114). */}

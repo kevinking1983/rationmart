@@ -91,6 +91,10 @@ scorecard (per rider and the online log) and the Settings card "2-day bags and t
 ## 6 Dec 2026, Account > Messages (as built, messages build, 0186)
 Account › Messages in the app and on the website (and their Account rows), Console › Notifications' tab Messages in
 Account (didn't reach the phone), the Settings card Messages in Account and its Needs you today line: `messages-6dec.md`.
+<!-- statement build (0193) -->
+## 6 Dec 2026, Account > Statements (as built, statement build, 0193)
+Account › Statements in the app and on the website (and their Account rows), the Statements card on a business's page in
+the Console and the message kind Statement: `statement-6dec.md`.
 <!-- leftovers build (0185) -->
 ## 6 Dec 2026, unfinished parts of approved points (leftovers build, 0185)
 Floor and lift on "Who is this for?" and the location page, the pool's heavy orders, the CSV's standing and delivery

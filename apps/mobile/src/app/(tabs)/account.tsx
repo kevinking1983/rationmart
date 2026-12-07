@@ -275,6 +275,10 @@ export default function AccountScreen() {
               onPress={() => router.push("/account/standing")}
             />
           ) : null}
+          {/* statement build (0193, point 154): each month's statement and tax invoices. */}
+          {!easyMode && b2b?.is_enabled && business.data ? (
+            <SettingRow icon="document-text-outline" title={word("account.statements")} subtitle={word("account.statementsSub")} onPress={() => router.push("/account/statements")} />
+          ) : null}
           <SettingRow icon="bookmark-outline" title={word("common.whatRationmartRemembers")} subtitle={word("account.yourChoicesAndShopping")} onPress={() => router.push("/account/memory")} />
           {dues.data?.dues.length && !(dues.data.open_total > 0) ? (
             <SettingRow icon="receipt-outline" title={word("account.dues")} subtitle={word("account.nothingDueNow")} onPress={() => router.push("/account/dues")} />

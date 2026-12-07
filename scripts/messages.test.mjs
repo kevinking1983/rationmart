@@ -35,14 +35,18 @@ test("a tap opens the order, the product, the standing orders, Home for We're no
   assert.deepEqual(M.messageRoute({ kind: "admin", opens: { kind: "monthly" } }, "web"), { pathname: "/monthly", params: {} });
   assert.deepEqual(M.messageRoute({ kind: "admin", opens: { kind: "home" } }, "web"), { pathname: "/", params: {} });
   // A later build's message with nothing to open: the message is all there is.
-  assert.equal(M.messageRoute({ kind: "statement", opens: { kind: "home" } }, "app"), null);
+  assert.equal(M.messageRoute({ kind: "something_new", opens: { kind: "home" } }, "app"), null);
+  // statement build (0193): "Your <month> statement is ready" opens Account > Statements.
+  assert.deepEqual(M.messageRoute({ kind: "statement", opens: { kind: "home" } }, "app"), { pathname: "/account/statements", params: {} });
+  assert.deepEqual(M.messageRoute({ kind: "statement", opens: { kind: "home" } }, "web"), { pathname: "/account/statements", params: {} });
   assert.equal(M.messageRoute({ kind: "order", opens: {} }, "app"), null);
 });
 
 test("the label above a message's title: each kind, reminders and admin messages as news, any other as a message", () => {
-  assert.deepEqual(["order", "standing", "product", "open", "reminder", "admin", "statement"].map(M.messageKindLabel), ["order", "standing", "product", "open", "news", "news", "message"]);
+  assert.deepEqual(["order", "standing", "product", "open", "reminder", "admin", "statement", "something_new"].map(M.messageKindLabel),
+    ["order", "standing", "product", "open", "news", "news", "statement", "message"]);
   const en = read("packages/shared/src/words/en.ts");
-  for (const k of ["Order", "Open", "News", "Message"]) assert.match(en, new RegExp(`"account\\.messageKind${k}":`), k);
+  for (const k of ["Order", "Open", "News", "Message", "Statement"]) assert.match(en, new RegExp(`"account\\.messageKind${k}":`), k);
 });
 
 test("pages join into one list (each message once); the next page starts after the last one shown", () => {

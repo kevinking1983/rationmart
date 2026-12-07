@@ -596,6 +596,9 @@ jobs:
       # rideroffer build (0197, point 219): the rider's offer shows km as pay counts it, the expected pay, a tip already given and the area name only (offers with and without a tip; never the address, name or phone).
       - name: The rider's offer shows the distance and the pay (0197, rideroffer)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rideroffer.sql
+      # statement build (0193, point 154): a business's monthly statement (both GST cases, how paid, totals per seller, missing invoices), who may see it, "statement ready" on the 1st, once.
+      - name: Monthly statement for each business (0193, statement)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/statement.sql
 
   e2e:
     name: End-to-end on the open-source stack
