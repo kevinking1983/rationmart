@@ -612,7 +612,8 @@ begin
     if exists (select 1 from public.payments where order_id = o.id and provider = 'cod' and status = 'created') then
       update public.payments set amount = amount + d.fee, updated_at = now() where order_id = o.id and provider = 'cod' and status = 'created';
     else
-      insert into public.payments (order_id, provider, method, amount, status) values (o.id, 'cod', 'cod', d.fee, 'created');
+      -- The order's company written here too (as the stamp trigger does), so a load with triggers off plants it the same.
+      insert into public.payments (order_id, provider, method, amount, status, legal_entity_id) values (o.id, 'cod', 'cod', d.fee, 'created', o.legal_entity_id);
     end if;
   end if;
   -- The new visit starts afresh at the door; the first visit's events stay as proof.
