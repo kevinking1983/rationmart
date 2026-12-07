@@ -10402,6 +10402,9 @@ isOneToOne: false
 "order_rider":
 { Args: { "p_order_id": string }; Returns: Json
                            },
+"order_rider_kept_back":
+{ Args: { "p_order_id": string }; Returns: boolean
+                           },
 "order_status_step":
 { Args: { "p_status": Database["public"]['Enums']["order_status"] }; Returns: number
                            },

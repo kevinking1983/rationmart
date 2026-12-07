@@ -61,7 +61,7 @@ export const UNTESTED_FUNCTIONS = {
 /** Console pages no journey visits and no test names (the page, or a component or lib file it shows). */
 export const UNTESTED_PAGES = [
   "/ai/reports", "/ai/scorecard", "/assistant", "/buying/claims", "/buying/orders", /* reports build: "/buying/scorecard" now tested (scripts/ration-reports.test.mjs) */
-  "/buying/suggestions", "/buying/suppliers", "/company", "/control-room", "/coupons", "/dishes", "/festivals",
+  "/buying/suppliers", "/company", "/control-room", "/coupons", "/dishes", "/festivals",
   "/inventory", "/inventory/throw-out", "/ops/morning", "/ops/morning/pick-list", "/ops/packing",
   "/ops/photo-orders", "/ops/shelves", "/ops/two-day/calendar", "/orders/checks", "/orders/failed",
   "/partner/alert-check", "/partner/categories", "/partner/clawbacks", "/partner/delivery", "/partner/hours",

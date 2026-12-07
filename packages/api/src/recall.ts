@@ -97,6 +97,22 @@ export interface RecallOrder {
   refunded: number;
 }
 
+/**
+ * rv-orders3 (0199): an order packed but not delivered yet at a store that has (or held) units of the recalled stock.
+ * Its units leave the batch only at delivery, so the bag may still carry the recalled item. No phone here.
+ */
+export interface RecallNotDelivered {
+  order_id: string;
+  order_number: string;
+  status: string;
+  channel: string;
+  placed_at: string;
+  store: string;
+  store_code: string;
+  item: string;
+  quantity: number;
+}
+
 export interface RecallView {
   product: { id: string; name: string; unit_label: string | null; item_code: string | null } | null;
   influx_id: string | null;
@@ -107,7 +123,9 @@ export interface RecallView {
   on_the_way: RecallOnTheWay[];
   mixed: RecallMixed[];
   orders: RecallOrder[];
-  totals: { deliveries: number; stores: number; in_sale: number; held: number; orders: number; customers: number };
+  /** rv-orders3 (0199): packed, not delivered yet (absent from an older server). */
+  not_delivered?: RecallNotDelivered[];
+  totals: { deliveries: number; stores: number; in_sale: number; held: number; orders: number; customers: number; not_delivered?: number };
 }
 
 export interface RecallListRow {

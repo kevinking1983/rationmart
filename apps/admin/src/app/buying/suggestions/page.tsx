@@ -9,6 +9,7 @@ import { EmptyState, NotForRole, PageHead, StatGrid } from "@/components/page-he
 import { AiBadge, Button, Card, Field, Select, Spinner, Stat, Table, toPaise } from "@/components/ui";
 import { ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { admin, describeBuyingError, purchasing, qk } from "@/lib/api";
+import { reorderChosen, reorderShown } from "@/lib/reorder-chosen";
 import { useUrlFilters } from "@/lib/url-filters";
 import { isAdmin, useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
@@ -45,7 +46,8 @@ export default function ReorderSuggestionsPage() {
   const [qty, setQty] = useState<Record<string, string>>({});
   const [skip, setSkip] = useState<Record<string, boolean>>({});
   const [error, setError] = useState<string | null>(null);
-  const chosen = (rows.data ?? []).filter((r) => r.supplier_id && !skip[r.product_id] && (budgetPaise === null || r.within_budget));
+  // rv-screens3: the drafts hold the lines on screen only ("Only what falls short" hides the others).
+  const chosen = reorderChosen(rows.data ?? [], { shortOnly, skip, budgetSet: budgetPaise !== null });
   const qtyOf = (r: ReorderSuggestion) => Number(qty[r.product_id] ?? r.suggested) || 0;
   const total = chosen.reduce((n, r) => n + (r.unit_price ?? 0) * qtyOf(r), 0);
   const create = useMutation({
@@ -68,7 +70,7 @@ export default function ReorderSuggestionsPage() {
   const runningOut = all.filter((r) => r.days_left !== null && r.days_left <= r.lead_days).length;
   const short = all.filter((r) => (r.short_by ?? 0) > 0).length;
   const booked = all.filter((r) => (r.booked ?? 0) > 0).length;
-  const shown = shortOnly ? all.filter((r) => (r.short_by ?? 0) > 0) : all;
+  const shown = reorderShown(all, shortOnly);
 
   return (
     <div className="space-y-4">
