@@ -1,6 +1,6 @@
 # RATION
 
-> **About this repository.** A public snapshot of RationMart's private production repository, taken on 15 December 2026 with its full commit history (1,562 commits). RationMart was built by directing AI coding agents (Claude Code): I wrote the specs and the rules the agents follow (see `CLAUDE.md` and `docs/golden-rules.md`), and reviewed and tested every change. CI workflows are kept in `.github/workflows-disabled/` so they do not run in this copy. Maintained by Kudali Kevin Benson.
+> **About this repository.** A public snapshot of RationMart's private production repository, taken on 15 December 2026 with its full commit history (1,545 commits). RationMart was built by directing AI coding agents (Claude Code): I wrote the specs and the rules the agents follow (see `CLAUDE.md` and `docs/golden-rules.md`), and reviewed and tested every change. CI workflows are kept in `.github/workflows-disabled/` so they do not run in this copy. Maintained by Kudali Kevin Benson.
 
 RationMart: grocery delivery for India, built around the monthly ration of India's middle class
 (2-day delivery), with daily needs delivered in minutes as a supporting service. Monorepo with the
