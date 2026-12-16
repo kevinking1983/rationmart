@@ -8,7 +8,6 @@ services:
       dockerfile: analytics/app/Dockerfile
     environment:
       SNOWFLAKE_ACCOUNT: ${SNOWFLAKE_ACCOUNT:?set SNOWFLAKE_ACCOUNT in .env}
-      SNOWFLAKE_APP_KEY_PATH: /run/keys/app_key.p8
     volumes:
       - ${APP_KEY_FILE:?set APP_KEY_FILE in .env}:/run/keys/app_key.p8:ro
     ports:
