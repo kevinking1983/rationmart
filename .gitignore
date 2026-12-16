@@ -107,3 +107,4 @@ infra/map-tiles/
 
 # the AI workshop's work folder when kept in the checkout (CI)
 .ration-ai/
+snowflake-data/

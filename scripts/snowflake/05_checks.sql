@@ -1,0 +1,28 @@
+-- RationMart -> Snowflake, step 5: check the results against the numbers worked out before loading.
+-- Run each query and compare with the EXPECTED line above it. Take screenshots of these for your records.
+
+USE ROLE ACCOUNTADMIN;
+USE WAREHOUSE RATION_WH;
+USE SCHEMA RATIONMART.ANALYTICS;
+
+-- EXPECTED: 222182 delivered orders, revenue 180277582.00 rupees
+SELECT SUM(DELIVERED_ORDERS) AS DELIVERED_ORDERS, SUM(REVENUE_INR) AS REVENUE_INR FROM DAILY_SALES;
+
+-- EXPECTED: 1460 rows (365 India days x 4 stores)
+SELECT COUNT(*) AS DAILY_SALES_ROWS FROM DAILY_SALES;
+
+-- EXPECTED: 89.54 (% of delivered orders on time, all stores)
+SELECT ROUND(100 * AVG(IFF(DELIVERED_AT <= PROMISED_AT, 1, 0)), 2) AS ON_TIME_PCT
+FROM ORDERS_IST WHERE STATUS = 'delivered';
+
+-- EXPECTED: top row is Maggi Masala Instant Noodles with 20566 units
+SELECT * FROM TOP_PRODUCTS_90D ORDER BY UNITS DESC LIMIT 10;
+
+-- EXPECTED: 164 shelf counts checked, 8 that do not match their last stock movement
+SELECT COUNT(*) AS CHECKED, COUNT_IF(NOT MATCHES) AS MISMATCHES FROM STOCK_RECONCILIATION;
+
+-- For a look around:
+SELECT * FROM DAILY_SALES ORDER BY ORDER_DATE_IST DESC, STORE_CODE LIMIT 20;
+SELECT * FROM ON_TIME_DELIVERY ORDER BY MONTH_IST, STORE_CODE;
+SELECT * FROM STOCKOUT_HOURS ORDER BY HOURS_OUT DESC LIMIT 10;
+SELECT * FROM STOCK_RECONCILIATION WHERE NOT MATCHES;

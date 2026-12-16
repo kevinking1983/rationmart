@@ -1,0 +1,34 @@
+-- RationMart -> Snowflake, step 4: a summary table refreshed by a scheduled task.
+
+USE ROLE ACCOUNTADMIN;
+USE WAREHOUSE RATION_WH;
+USE SCHEMA RATIONMART.ANALYTICS;
+
+-- Empty table with the DAILY_SALES columns plus the time it was refreshed.
+CREATE OR REPLACE TABLE DAILY_STORE_SUMMARY AS
+SELECT d.*, CURRENT_TIMESTAMP() AS REFRESHED_AT
+FROM DAILY_SALES d
+WHERE FALSE;
+
+-- Rebuilds the summary every night at 02:30 India time.
+CREATE OR REPLACE TASK REFRESH_DAILY_SUMMARY
+  WAREHOUSE = RATION_WH
+  SCHEDULE = 'USING CRON 30 2 * * * Asia/Kolkata'
+AS
+  INSERT OVERWRITE INTO DAILY_STORE_SUMMARY
+  SELECT d.*, CURRENT_TIMESTAMP() FROM DAILY_SALES d;
+
+-- A new task starts suspended. Run it once now to test it:
+EXECUTE TASK REFRESH_DAILY_SUMMARY;
+
+-- Wait about a minute, then check the run (STATE should be SUCCEEDED):
+SELECT NAME, STATE, SCHEDULED_TIME, COMPLETED_TIME, ERROR_MESSAGE
+FROM TABLE(INFORMATION_SCHEMA.TASK_HISTORY(TASK_NAME => 'REFRESH_DAILY_SUMMARY'))
+ORDER BY SCHEDULED_TIME DESC
+LIMIT 5;
+
+-- And the table it filled (should be 1460 rows):
+SELECT COUNT(*) AS ROWS_IN_SUMMARY, MAX(REFRESHED_AT) AS LAST_REFRESH FROM DAILY_STORE_SUMMARY;
+
+-- Optional: switch on the nightly schedule. Leave it off during the trial to save credits.
+-- ALTER TASK REFRESH_DAILY_SUMMARY RESUME;
