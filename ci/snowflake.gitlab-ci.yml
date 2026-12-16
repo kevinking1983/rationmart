@@ -18,6 +18,7 @@ dbt_build:
     SNOWFLAKE_DBT_KEY_PATH: /tmp/dbt_key.p8
   script:
     - echo "$SNOWFLAKE_DBT_KEY_B64" | base64 -d > "$SNOWFLAKE_DBT_KEY_PATH" && chmod 600 "$SNOWFLAKE_DBT_KEY_PATH"
+    - python analytics/key_fingerprint.py "$SNOWFLAKE_DBT_KEY_PATH"   # compare with RSA_PUBLIC_KEY_FP of SVC_DBT
     - cd analytics/dbt
     - dbt debug --profiles-dir .
     - dbt build --profiles-dir .
@@ -36,6 +37,7 @@ warehouse_app:
     SNOWFLAKE_APP_KEY_PATH: /tmp/app_key.p8
   script:
     - echo "$SNOWFLAKE_APP_KEY_B64" | base64 -d > "$SNOWFLAKE_APP_KEY_PATH" && chmod 600 "$SNOWFLAKE_APP_KEY_PATH"
+    - python analytics/key_fingerprint.py "$SNOWFLAKE_APP_KEY_PATH"   # compare with RSA_PUBLIC_KEY_FP of SVC_APP
     - python -m pytest -v analytics/app
 
 # The app's unit tests (a fake warehouse) and a dbt parse, on every pipeline, no Snowflake needed.
