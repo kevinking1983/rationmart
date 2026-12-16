@@ -47,3 +47,12 @@ file; the email password is typed into n8n and kept encrypted there. Nothing sec
 The email's wording and table are in the **Write the summary** node (a few lines of JavaScript); the
 time is in **Every morning at 8**. A new number in the email comes from a new API endpoint over the
 marts, with its unit test (see `.claude/skills/dbt-model`).
+
+## If something goes wrong
+
+| What you see | Why, and the fix |
+| --- | --- |
+| `docker compose up` fails with `httpReadSeeker ... EOF` while pulling | The internet provider cuts downloads from Docker Hub's servers (seen on Jio). Docker Desktop > Settings > Docker Engine: add `"registry-mirrors": ["https://mirror.gcr.io"],` and `"max-concurrent-downloads": 1,`, Apply & restart, then run it again. |
+| `/health` gives Internal Server Error; the log says `Insecure file permissions` | An old image. Windows shares files as writable by everyone and the Snowflake connector refuses such a key; the current image copies it to an owner-only file at start. `git pull`, then `docker compose up -d --build`. |
+| n8n: `No recipients defined` | `SUMMARY_TO` (or `SUMMARY_FROM`) in `.env` is still the placeholder. Fix it, `docker compose up -d`, and check with `docker compose exec n8n printenv SUMMARY_TO`. |
+| Google: "The setting you are looking for is not available" on the app passwords page | Two-step verification is off. Turn it on, then create the app password. |
