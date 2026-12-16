@@ -2,6 +2,8 @@
 # Same jobs and checks, run side by side in one stage: the apps, the Expo apps, the edge functions,
 # the vision service, the AI workshop and the database (every migration applied from scratch, then
 # the SQL tests). Tests only: no deployment and no secrets.
+# The Expo job may fail without failing the pipeline: expo-doctor compares the apps' packages with the versions
+# Expo's servers expect today for the SDK, which move with each SDK patch release (run `npx expo install --fix`).
 # The end-to-end job needs the full Supabase stack in Docker and is not ported yet.
 workflow:
   rules:
@@ -85,6 +87,7 @@ expo:
       - package-lock.json
     paths:
     - .npm/
+  allow_failure: true
   before_script:
   - npm ci --cache .npm --prefer-offline --no-audit --no-fund
   script:

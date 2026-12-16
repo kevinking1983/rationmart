@@ -303,7 +303,9 @@ begin
   -- A shorter horizon counts fewer: cover 1 day -> tomorrow to 3 days on (60).
   if (select s.booked from public.report_admin_reorder_suggestions_core(se, null, 1, 2) s where s.product_id = pe) <> 60 then raise exception 'horizon'; end if;
   -- The usual morning orders (1 a day over the last 28 days) are already in the average: only what is beyond them is added.
-  for i in 1 .. 28 loop
+  -- Today and the 27 days before it (noon, India time), so all 28 fall inside the last 28 days at any hour of the run;
+  -- days 1 to 28 back put the oldest outside the window when the run is after noon India time.
+  for i in 0 .. 27 loop
     perform pg_temp.sale(se, v_user, v_today - i, pe, 1, 'morning');
   end loop;
   select * into r from public.report_admin_reorder_suggestions_core(se) s where s.product_id = pe;
