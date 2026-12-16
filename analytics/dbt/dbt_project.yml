@@ -1,0 +1,22 @@
+name: rationmart
+version: "1.0.0"
+config-version: 2
+profile: rationmart
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  rationmart:
+    staging:
+      +schema: STAGING        # views over RAW: renamed, typed, rupees, India time, customer ids hashed
+      +materialized: view
+    marts:
+      +schema: MARTS          # tables the app reads (RATION_APP_READER can select here and nowhere else)
+      +materialized: table
+
+flags:
+  send_anonymous_usage_stats: false

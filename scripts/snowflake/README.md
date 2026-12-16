@@ -44,3 +44,48 @@ python3 scripts/snowflake/export_twin.py                   # one Parquet file pe
 
 All of this runs on the free trial credits. The warehouse is XSMALL and suspends itself after 60 seconds,
 the resource monitor stops it at 10 credits, and the task stays switched off unless you resume it.
+
+---
+
+# Part 2: dbt, roles, an app on the warehouse, incremental loads
+
+The views above become a **dbt project** (`analytics/dbt/`) that GitLab CI builds and tests against Snowflake,
+with **least-privilege roles**, **key-pair service users**, customer ids **hashed in dbt**, a small **FastAPI
+app** that reads only the marts (`analytics/app/`), and an **incremental load** through a stream and a task.
+
+| Role | Can do | Used by |
+|---|---|---|
+| `RATION_LOADER` | read the stage, append to RAW, own the stream, audit table and task | step 8 |
+| `RATION_TRANSFORMER` | read RAW, build STAGING and MARTS | dbt (`SVC_DBT`) |
+| `RATION_APP_READER` | read MARTS, nothing else | the app (`SVC_APP`) |
+
+## Step 7: roles, service users, keys
+
+1. Run `07_roles.sql` (Run All). Note the `SNOWFLAKE_ACCOUNT` value it prints at the end.
+2. In **Git Bash** on your computer, make two key pairs (they never leave your computer except as below):
+   ```
+   mkdir -p ~/rationmart-keys && cd ~/rationmart-keys
+   openssl genrsa 2048 | openssl pkcs8 -topk8 -inform PEM -out dbt_key.p8 -nocrypt
+   openssl rsa -in dbt_key.p8 -pubout -out dbt_key.pub
+   openssl genrsa 2048 | openssl pkcs8 -topk8 -inform PEM -out app_key.p8 -nocrypt
+   openssl rsa -in app_key.p8 -pubout -out app_key.pub
+   ```
+3. Public keys to Snowflake: `grep -v "PUBLIC KEY" dbt_key.pub | tr -d '\n' | clip` copies the dbt public key;
+   paste it into `ALTER USER SVC_DBT SET RSA_PUBLIC_KEY = '...';` and run that line. Same for `app_key.pub` and `SVC_APP`.
+4. Private keys to GitLab (Settings > CI/CD > Variables > Add variable; Protect variable ticked, Masked):
+   - `SNOWFLAKE_ACCOUNT` = the value from step 1 (visible, not masked)
+   - `SNOWFLAKE_DBT_KEY_B64` = the output of `base64 -w0 dbt_key.p8 | clip`
+   - `SNOWFLAKE_APP_KEY_B64` = the output of `base64 -w0 app_key.p8 | clip`
+
+## Step 7b: first pipeline
+
+Run a pipeline on `main`. `dbt_build` builds 13 models and runs 26 tests; `warehouse_app` runs the app's tests
+against the marts, including the two that prove the app's role is refused on RAW and STAGING.
+
+## Step 8: incremental load
+
+1. `python3 scripts/snowflake/make_next_day.py` writes `orders_next_day.parquet` and `order_items_next_day.parquet`
+   (the last simulated day moved one day on, with new ids: 746 orders, 3,681 lines).
+2. Upload both to the LANDING stage, run `08_incremental_load.sql`, wait a minute, run `09_incremental_check.sql`.
+3. Run the pipeline again: dbt's incremental `fct_orders` merges only the 746 new orders.
+4. Run `10_final_checks.sql`.

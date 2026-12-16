@@ -1,0 +1,22 @@
+version: 2
+
+models:
+  - name: fct_orders
+    description: Orders with their store; incremental (merge on order_id).
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: customer_key
+        data_tests: [not_null]
+  - name: fct_daily_sales
+    description: One row per India day and store.
+    columns:
+      - name: revenue_inr
+        data_tests: [not_null]
+  - name: mart_on_time_delivery
+    columns:
+      - name: on_time_pct
+        data_tests: [not_null]
+  - name: mart_top_products_90d
+  - name: mart_stockout_hours
+  - name: mart_stock_reconciliation

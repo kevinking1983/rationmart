@@ -1,10 +1,13 @@
 # GitLab CI/CD for RationMart, ported from .github/workflows-disabled/ci.yml.
 # Same jobs and checks, run side by side in one stage: the apps, the Expo apps, the edge functions,
 # the vision service, the AI workshop and the database (every migration applied from scratch, then
-# the SQL tests). Tests only: no deployment and no secrets.
+# the SQL tests). Tests only, no deployment; only the Snowflake jobs use (protected) variables.
 # The Expo job may fail without failing the pipeline: expo-doctor compares the apps' packages with the versions
 # Expo's servers expect today for the SDK, which move with each SDK patch release (run `npx expo install --fix`).
+# Snowflake jobs (dbt, the warehouse app) live in ci/snowflake.gitlab-ci.yml, included below.
 # The end-to-end job needs the full Supabase stack in Docker and is not ported yet.
+include:
+- local: ci/snowflake.gitlab-ci.yml
 workflow:
   rules:
   - if: $CI_PIPELINE_SOURCE == "merge_request_event"

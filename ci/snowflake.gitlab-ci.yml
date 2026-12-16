@@ -1,0 +1,50 @@
+# Snowflake jobs, included from .gitlab-ci.yml. They run only when the project has the Snowflake
+# variables (Settings > CI/CD > Variables): SNOWFLAKE_ACCOUNT, SNOWFLAKE_DBT_KEY_B64, SNOWFLAKE_APP_KEY_B64.
+# The keys are base64 of each service user's private key; they are decoded into files that live only for the job.
+
+.snowflake:
+  stage: test
+  image: python:3.11-bookworm
+  rules:
+    - if: $SNOWFLAKE_ACCOUNT
+  before_script:
+    - pip install -q --no-cache-dir -r analytics/requirements.txt
+
+# dbt builds every model and runs every test against Snowflake, as the transformer role.
+dbt_build:
+  extends: .snowflake
+  variables:
+    DO_NOT_TRACK: "1"
+    SNOWFLAKE_DBT_KEY_PATH: /tmp/dbt_key.p8
+  script:
+    - echo "$SNOWFLAKE_DBT_KEY_B64" | base64 -d > "$SNOWFLAKE_DBT_KEY_PATH" && chmod 600 "$SNOWFLAKE_DBT_KEY_PATH"
+    - cd analytics/dbt
+    - dbt debug --profiles-dir .
+    - dbt build --profiles-dir .
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths:
+      - analytics/dbt/target/run_results.json
+      - analytics/dbt/logs/dbt.log
+
+# The warehouse app's tests, live: it reads the marts and is refused on RAW and STAGING.
+warehouse_app:
+  extends: .snowflake
+  needs: [dbt_build]
+  variables:
+    SNOWFLAKE_APP_KEY_PATH: /tmp/app_key.p8
+  script:
+    - echo "$SNOWFLAKE_APP_KEY_B64" | base64 -d > "$SNOWFLAKE_APP_KEY_PATH" && chmod 600 "$SNOWFLAKE_APP_KEY_PATH"
+    - python -m pytest -v analytics/app
+
+# The app's unit tests (a fake warehouse) and a dbt parse, on every pipeline, no Snowflake needed.
+analytics_unit:
+  stage: test
+  image: python:3.11-bookworm
+  variables:
+    DO_NOT_TRACK: "1"
+  script:
+    - pip install -q --no-cache-dir -r analytics/requirements.txt
+    - env -u SNOWFLAKE_ACCOUNT python -m pytest -v analytics/app
+    - cd analytics/dbt && SNOWFLAKE_ACCOUNT=parse-only dbt parse --profiles-dir .

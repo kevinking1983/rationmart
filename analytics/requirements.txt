@@ -1,0 +1,6 @@
+# dbt on Snowflake and the warehouse app (analytics/). Pinned so a new release cannot change CI by itself.
+dbt-core==1.12.8
+dbt-snowflake==1.12.6
+fastapi==0.168.1
+httpx==0.28.1
+pytest==8.4.2

@@ -1,0 +1,15 @@
+# Used in GitLab CI. Key-pair login: no password exists for the service user.
+rationmart:
+  target: ci
+  outputs:
+    ci:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_DBT_USER', 'SVC_DBT') }}"
+      private_key_path: "{{ env_var('SNOWFLAKE_DBT_KEY_PATH', '/tmp/dbt_key.p8') }}"
+      role: RATION_TRANSFORMER
+      warehouse: RATION_WH
+      database: RATIONMART
+      schema: STAGING
+      threads: 4
+      client_session_keep_alive: false

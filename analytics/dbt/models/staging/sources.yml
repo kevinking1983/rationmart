@@ -1,0 +1,16 @@
+version: 2
+
+sources:
+  - name: raw
+    database: RATIONMART
+    schema: RAW
+    description: Files loaded as they are from RationMart's analytics export (simulated store data).
+    tables:
+      - name: stores
+      - name: products
+      - name: suppliers
+      - name: inventory
+      - name: orders
+      - name: order_items
+      - name: stock_movements
+      - name: stock_outages
