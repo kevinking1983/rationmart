@@ -1,0 +1,287 @@
+{
+  "id": "rmMorningSummary1",
+  "name": "RationMart morning summary",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      },
+      "name": "Every morning at 8",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "every-morning"
+    },
+    {
+      "parameters": {},
+      "name": "Run now",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "id": "run-now"
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.WAREHOUSE_API_URL }}/health",
+        "options": {
+          "timeout": 60000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "name": "Check the warehouse API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        100
+      ],
+      "id": "check-api",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "status-200",
+              "leftValue": "={{ $json.statusCode }}",
+              "rightValue": 200,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "reader-role",
+              "leftValue": "={{ $json.body?.role }}",
+              "rightValue": "RATION_APP_READER",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Healthy, as the read-only role?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        480,
+        100
+      ],
+      "id": "healthy"
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.WAREHOUSE_API_URL }}/summary/latest",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "name": "Get the latest day",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        0
+      ],
+      "id": "get-summary"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turns the warehouse API's summary into an email. Information only: nothing is changed anywhere.\nconst s = $input.first().json;\nconst inr = (n) => '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 0 });\nconst pct = (p) => (p === null || p === undefined) ? '–' : (p > 0 ? '+' : '') + p + '%';\nconst rows = s.stores.map((x) =>\n  `<tr><td>${x.store}</td><td align=\"right\">${x.delivered_orders}</td><td align=\"right\">${x.cancelled_orders}</td>` +\n  `<td align=\"right\">${inr(x.revenue_inr)}</td><td align=\"right\">${pct(x.revenue_vs_week_ago_pct)}</td>` +\n  `<td align=\"right\">${inr(x.avg_basket_inr)}</td><td align=\"right\">${x.month_on_time_pct == null ? '–' : x.month_on_time_pct + '%'}</td></tr>`).join('');\nconst html =\n  `<p>RationMart, ${s.day} (latest day in the warehouse; simulated store data).</p>` +\n  `<p><b>${s.total.delivered_orders} orders delivered, ${inr(s.total.revenue_inr)}</b> ` +\n  `(${pct(s.total.revenue_vs_week_ago_pct)} on the same day last week), ${s.total.cancelled_orders} cancelled.</p>` +\n  `<table border=\"1\" cellpadding=\"6\" cellspacing=\"0\" style=\"border-collapse:collapse\">` +\n  `<tr><th>Store</th><th>Delivered</th><th>Cancelled</th><th>Revenue</th><th>vs last week</th><th>Avg basket</th><th>On time (month)</th></tr>` +\n  rows + `</table><p>Sent by the n8n workflow \"RationMart morning summary\".</p>`;\nreturn [{ json: { subject: `RationMart ${s.day}: ${s.total.delivered_orders} orders, ${inr(s.total.revenue_inr)}`, html } }];\n"
+      },
+      "name": "Write the summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        0
+      ],
+      "id": "write-summary"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.SUMMARY_FROM }}",
+        "toEmail": "={{ $env.SUMMARY_TO }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "name": "Email the summary",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1200,
+        0
+      ],
+      "id": "email-the-summary",
+      "credentials": {
+        "smtp": {
+          "id": "rationmart-smtp",
+          "name": "RationMart SMTP"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// The API did not answer as it should: say what came back, so a person can look.\nconst r = $input.first().json;\nconst what = r.error ? (r.error.message || JSON.stringify(r.error)) : `HTTP ${r.statusCode}: ${JSON.stringify(r.body)}`;\nreturn [{ json: {\n  subject: 'RationMart warehouse API is not answering',\n  html: `<p>The morning check of the warehouse API failed at ${new Date().toISOString()}.</p><p>${what}</p>` +\n        `<p>Check it with <code>docker compose ps</code> and <code>docker compose logs warehouse-api</code> in analytics/n8n.</p>`,\n} }];\n"
+      },
+      "name": "Write the alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        200
+      ],
+      "id": "write-alert"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.SUMMARY_FROM }}",
+        "toEmail": "={{ $env.SUMMARY_TO }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "name": "Email the alert",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        960,
+        200
+      ],
+      "id": "email-the-alert",
+      "credentials": {
+        "smtp": {
+          "id": "rationmart-smtp",
+          "name": "RationMart SMTP"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every morning at 8": {
+      "main": [
+        [
+          {
+            "node": "Check the warehouse API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run now": {
+      "main": [
+        [
+          {
+            "node": "Check the warehouse API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the warehouse API": {
+      "main": [
+        [
+          {
+            "node": "Healthy, as the read-only role?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Healthy, as the read-only role?": {
+      "main": [
+        [
+          {
+            "node": "Get the latest day",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Write the alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get the latest day": {
+      "main": [
+        [
+          {
+            "node": "Write the summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the summary": {
+      "main": [
+        [
+          {
+            "node": "Email the summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the alert": {
+      "main": [
+        [
+          {
+            "node": "Email the alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata"
+  },
+  "pinData": {}
+}

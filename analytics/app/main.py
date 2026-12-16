@@ -10,6 +10,8 @@ Endpoints:
     GET /kpis                         delivered orders, revenue, on-time %, days covered
     GET /stores/{code}/daily-sales    the last N India days for one store (?days=7, at most 90)
     GET /top-products                 best sellers of the last 90 days (?limit=10, at most 50)
+    GET /summary/latest               the latest India day in the warehouse, per store, against the same day a
+                                      week before (read each morning by the n8n workflow in analytics/n8n)
 """
 from __future__ import annotations
 
@@ -109,3 +111,53 @@ def top_products(limit: int = Query(10, ge=1, le=50), wh: Warehouse = Depends(ge
         f"order by units desc limit %s",
         (limit,),
     )
+
+
+def _pct_change(now: float, before: float | None) -> float | None:
+    if not before:
+        return None
+    return round(100 * (now - before) / before, 1)
+
+
+@app.get("/summary/latest")
+def summary_latest(wh: Warehouse = Depends(get_warehouse)):
+    """The latest day in the warehouse (the data is a simulated year, so not literally yesterday)."""
+    rows = wh.query(
+        f"with d as (select max(order_date_ist) as day from {MARTS}.FCT_DAILY_SALES) "
+        f"select d.day, s.store_code, s.delivered_orders, s.cancelled_orders, s.revenue_inr, s.avg_basket_inr, "
+        f"w.revenue_inr as revenue_week_ago_inr, o.on_time_pct as month_on_time_pct "
+        f"from {MARTS}.FCT_DAILY_SALES s cross join d "
+        f"left join {MARTS}.FCT_DAILY_SALES w on w.store_code = s.store_code "
+        f"and w.order_date_ist = dateadd(day, -7, d.day) "
+        f"left join {MARTS}.MART_ON_TIME_DELIVERY o on o.store_code = s.store_code "
+        f"and o.month_ist = date_trunc('month', d.day) "
+        f"where s.order_date_ist = d.day order by s.store_code"
+    )
+    if not rows:
+        raise HTTPException(status_code=404, detail="the warehouse has no sales yet")
+    stores = []
+    for r in rows:
+        revenue = float(r["revenue_inr"] or 0)
+        week_ago = float(r["revenue_week_ago_inr"]) if r["revenue_week_ago_inr"] is not None else None
+        stores.append({
+            "store": r["store_code"],
+            "delivered_orders": int(r["delivered_orders"] or 0),
+            "cancelled_orders": int(r["cancelled_orders"] or 0),
+            "revenue_inr": revenue,
+            "avg_basket_inr": float(r["avg_basket_inr"] or 0),
+            "revenue_vs_week_ago_pct": _pct_change(revenue, week_ago),
+            "month_on_time_pct": float(r["month_on_time_pct"]) if r["month_on_time_pct"] is not None else None,
+        })
+    total = sum(s["revenue_inr"] for s in stores)
+    known = [float(r["revenue_week_ago_inr"]) for r in rows if r["revenue_week_ago_inr"] is not None]
+    total_week_ago = sum(known) if len(known) == len(rows) else None
+    return {
+        "day": str(rows[0]["day"]),
+        "stores": stores,
+        "total": {
+            "delivered_orders": sum(s["delivered_orders"] for s in stores),
+            "cancelled_orders": sum(s["cancelled_orders"] for s in stores),
+            "revenue_inr": round(total, 2),
+            "revenue_vs_week_ago_pct": _pct_change(total, total_week_ago),
+        },
+    }

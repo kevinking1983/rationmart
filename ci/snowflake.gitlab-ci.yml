@@ -48,5 +48,5 @@ analytics_unit:
     DO_NOT_TRACK: "1"
   script:
     - pip install -q --no-cache-dir -r analytics/requirements.txt
-    - env -u SNOWFLAKE_ACCOUNT python -m pytest -v analytics/app
+    - env -u SNOWFLAKE_ACCOUNT python -m pytest -v analytics/app analytics/n8n
     - cd analytics/dbt && SNOWFLAKE_ACCOUNT=parse-only dbt parse --profiles-dir .

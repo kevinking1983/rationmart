@@ -18,7 +18,14 @@ class FakeCursor:
     def execute(self, sql, params=()):
         self.log.append((sql, params))
         s = sql.lower()
-        if "current_role" in s:
+        if "revenue_week_ago_inr" in s:
+            self.description = [(c,) for c in ("DAY", "STORE_CODE", "DELIVERED_ORDERS", "CANCELLED_ORDERS", "REVENUE_INR",
+                                               "AVG_BASKET_INR", "REVENUE_WEEK_AGO_INR", "MONTH_ON_TIME_PCT")]
+            self._rows = [
+                (dt.date(2026, 6, 1), "TW01", 200, 3, 165000.0, 825.0, 150000.0, 90.1),
+                (dt.date(2026, 6, 1), "TW02", 100, 1, 80000.0, 800.0, None, None),
+            ]
+        elif "current_role" in s:
             self.description, self._rows = [("ROLE",), ("WAREHOUSE",)], [("RATION_APP_READER", "RATION_WH")]
         elif "mart_on_time_delivery" in s:
             self.description, self._rows = [("ON_TIME_PCT",)], [(89.54,)]
@@ -86,6 +93,18 @@ def test_top_products_limit(client):
     assert c.get("/top-products?limit=99").status_code == 422
 
 
+def test_summary_latest_compares_with_the_same_day_a_week_before(client):
+    c, log = client
+    body = c.get("/summary/latest").json()
+    assert body["day"] == "2026-06-01"
+    tw01, tw02 = body["stores"]
+    assert tw01["revenue_vs_week_ago_pct"] == 10.0 and tw01["month_on_time_pct"] == 90.1
+    assert tw02["revenue_vs_week_ago_pct"] is None and tw02["month_on_time_pct"] is None
+    assert body["total"] == {"delivered_orders": 300, "cancelled_orders": 4, "revenue_inr": 245000.0,
+                             "revenue_vs_week_ago_pct": None}
+    assert "MARTS.FCT_DAILY_SALES" in log[-1][0] and "RAW." not in log[-1][0]
+
+
 live = pytest.mark.skipif(not os.environ.get("SNOWFLAKE_ACCOUNT"), reason="no Snowflake account in this environment")
 
 
@@ -96,6 +115,8 @@ def test_live_api_reads_the_marts():
     k = c.get("/kpis").json()
     assert k["delivered_orders"] > 0 and k["revenue_inr"] > 0 and 0 < k["on_time_pct"] <= 100
     assert c.get("/stores/TW01/daily-sales?days=7").status_code == 200
+    summary = c.get("/summary/latest").json()
+    assert summary["stores"] and summary["total"]["delivered_orders"] > 0
 
 
 @live

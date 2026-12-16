@@ -1,0 +1,37 @@
+# The morning summary: n8n (low-code workflows) and the warehouse API, side by side on this computer.
+#   cd analytics/n8n && copy .env.example .env  (then fill it in)  &&  docker compose up -d --build
+# n8n opens on http://localhost:5678; the API on http://localhost:8000/docs. Both listen on this computer only.
+services:
+  warehouse-api:
+    build:
+      context: ../..
+      dockerfile: analytics/app/Dockerfile
+    environment:
+      SNOWFLAKE_ACCOUNT: ${SNOWFLAKE_ACCOUNT:?set SNOWFLAKE_ACCOUNT in .env}
+      SNOWFLAKE_APP_KEY_PATH: /run/keys/app_key.p8
+    volumes:
+      - ${APP_KEY_FILE:?set APP_KEY_FILE in .env}:/run/keys/app_key.p8:ro
+    ports:
+      - "127.0.0.1:8000:8000"
+    restart: unless-stopped
+
+  n8n:
+    image: n8nio/n8n:2.50.14
+    depends_on: [warehouse-api]
+    environment:
+      GENERIC_TIMEZONE: Asia/Kolkata
+      TZ: Asia/Kolkata
+      WAREHOUSE_API_URL: http://warehouse-api:8000
+      SUMMARY_FROM: ${SUMMARY_FROM:?set SUMMARY_FROM in .env}
+      SUMMARY_TO: ${SUMMARY_TO:?set SUMMARY_TO in .env}
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"   # the workflow reads the three lines above
+      N8N_DIAGNOSTICS_ENABLED: "false"
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./workflows:/workflows:ro
+    ports:
+      - "127.0.0.1:5678:5678"
+    restart: unless-stopped
+
+volumes:
+  n8n_data:

@@ -1,0 +1,4 @@
+# Only what the warehouse API needs to run (no dbt, no test tools).
+fastapi==0.168.1
+uvicorn==0.58.0
+snowflake-connector-python==5.4.0

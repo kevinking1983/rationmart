@@ -1,6 +1,6 @@
 # RATION
 
-> **About this repository.** A public snapshot of RationMart's private production repository, taken on 15 December 2026 with its full commit history (1,545 commits). RationMart was built by directing AI coding agents (Claude Code): I wrote the specs and the rules the agents follow (see `CLAUDE.md` and `docs/golden-rules.md`), and reviewed and tested every change. CI workflows are kept in `.github/workflows-disabled/` so they do not run in this copy. The same pipeline is also ported to GitLab CI/CD in `.gitlab-ci.yml`. Internal planning documents (the to-do list, discussion lists, audits and server details) stay private, so some docs mention files that are not in this copy. Maintained by Kudali Kevin Benson.
+> **About this repository.** A public snapshot of RationMart's private production repository, taken on 15 December 2026 with its full commit history (1,545 commits). RationMart was built by directing AI coding agents (Claude Code): I wrote the specs and the rules the agents follow (see `CLAUDE.md` and `docs/golden-rules.md`), and reviewed and tested every change. CI workflows are kept in `.github/workflows-disabled/` so they do not run in this copy. The same pipeline is also ported to GitLab CI/CD in `.gitlab-ci.yml`. Agents start from `AGENTS.md` and the project Skills in `.claude/skills`. Internal planning documents (the to-do list, discussion lists, audits and server details) stay private, so some docs mention files that are not in this copy. Maintained by Kudali Kevin Benson.
 
 RationMart: grocery delivery for India, built around the monthly ration of India's middle class
 (2-day delivery), with daily needs delivered in minutes as a supporting service. Monorepo with the
@@ -21,6 +21,8 @@ supabase/        Postgres schema, RLS policies, edge functions, seed, smoke test
 infra/opensource Keyless test stack: mock payment gateway, ntfy push, rider simulator
 infra/production Production on the owner's computer: settings example, server tasks, guide
 scripts/system   The runner every system on the owner's computer uses (production and plug-in parts)
+analytics/       Snowflake warehouse: dbt models and tests, read-only API, n8n morning summary
+scripts/snowflake Warehouse setup, loads, roles and checks (simulated store data only)
 ```
 
 ## Branches
