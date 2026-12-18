@@ -6,6 +6,11 @@
         <field>Order.Review_Required__c</field>
         <readable>true</readable>
     </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>Opportunity.Chargebee_Subscription__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
     <hasActivationRequired>false</hasActivationRequired>
     <label>RationMart CI (admin)</label>
 </PermissionSet>

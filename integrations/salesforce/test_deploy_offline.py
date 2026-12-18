@@ -60,11 +60,11 @@ def test_support_may_read_and_never_change():
 def test_the_zip_has_a_manifest_naming_every_component():
     z = zipfile.ZipFile(io.BytesIO(D.build_zip("62.0")))
     names = set(z.namelist())
-    assert names == {"package.xml", "objects/Order.object", "flows/RM_Order_Review_Flag.flow",
+    assert names == {"package.xml", "objects/Order.object", "objects/Opportunity.object", "flows/RM_Order_Review_Flag.flow",
                      "permissionsets/RM_CI_Admin.permissionset", "permissionsets/RM_Support_Read.permissionset"}
     pkg = ET.fromstring(z.read("package.xml"))
     got = {t.find("m:name", NS).text: [m.text for m in t.findall("m:members", NS)] for t in pkg.findall("m:types", NS)}
-    assert got == {"CustomObject": ["Order"], "Flow": ["RM_Order_Review_Flag"],
+    assert got == {"CustomObject": ["Opportunity", "Order"], "Flow": ["RM_Order_Review_Flag"],
                    "PermissionSet": ["RM_CI_Admin", "RM_Support_Read"]}
     assert pkg.find("m:version", NS).text == "62.0"
 
@@ -200,7 +200,8 @@ def test_support_is_granted_only_the_order_fields_salesforce_lets_it_grant(monke
     tags = [c.tag.split("}")[1] for c in ps]                     # Metadata API order: fieldPermissions before hasActivationRequired
     assert tags.index("hasActivationRequired") > max(i for i, t in enumerate(tags) if t == "fieldPermissions")
     admin = ET.fromstring(z.read("permissionsets/RM_CI_Admin.permissionset"))
-    assert [f.find("m:field", NS).text for f in admin.findall("m:fieldPermissions", NS)] == ["Order.Review_Required__c"]
+    assert [f.find("m:field", NS).text for f in admin.findall("m:fieldPermissions", NS)] == \
+        ["Order.Review_Required__c", "Opportunity.Chargebee_Subscription__c"]
 
 
 def test_granting_twice_adds_nothing():

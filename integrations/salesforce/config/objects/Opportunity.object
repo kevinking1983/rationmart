@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Adds to the standard Opportunity object; nothing else on Opportunity is changed. -->
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fields>
+        <fullName>Chargebee_Subscription__c</fullName>
+        <description>The Chargebee subscription this won deal became (written back by integrations/quote_to_cash).</description>
+        <externalId>true</externalId>
+        <label>Chargebee subscription</label>
+        <length>60</length>
+        <required>false</required>
+        <type>Text</type>
+        <unique>true</unique>
+    </fields>
+</CustomObject>

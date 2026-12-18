@@ -159,3 +159,9 @@ workflows:
       # only the live tests count: the offline ones check the sync's rules, not Salesforce itself
       - integrations.salesforce.test_live
       - integrations.salesforce.test_config
+
+  - id: HR-16
+    name: Quote to cash across CRM, billing and books (Salesforce, Chargebee, Odoo)
+    why: A won deal must be billed exactly as sold, upgrades and cancellations prorated right, and every invoice, credit and payment booked once in the accounts.
+    tests:
+      - integrations.quote_to_cash.test_q2c_live

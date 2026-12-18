@@ -1,0 +1,186 @@
+"""The quote-to-cash rules without the live systems: Chargebee's encoding, the proration sums, which
+deals become subscriptions, how documents are booked, and that the reconciliation notices a gap."""
+import pytest
+
+from integrations.chargebee.client import ChargebeeError, form
+from integrations.quote_to_cash import flow as F
+
+
+def test_lists_are_encoded_the_way_chargebee_expects():
+    got = form({"id": "s1", "auto_collection": "off", "prorate": True,
+                "subscription_items": [{"item_price_id": "a", "quantity": 1}, {"item_price_id": "b", "quantity": 2}],
+                "transaction": {"amount": 500, "payment_method": "bank_transfer"}, "skip": None})
+    assert got == [("id", "s1"), ("auto_collection", "off"), ("prorate", "true"),
+                   ("subscription_items[item_price_id][0]", "a"), ("subscription_items[quantity][0]", "1"),
+                   ("subscription_items[item_price_id][1]", "b"), ("subscription_items[quantity][1]", "2"),
+                   ("transaction[amount]", "500"), ("transaction[payment_method]", "bank_transfer")]
+
+
+def test_proration_is_the_share_of_the_term_left():
+    day = 86_400
+    assert F.prorated(300_000, 0, 30 * day, 15 * day) == 150_000           # half a 30-day month left
+    assert F.prorated(300_000, 0, 31 * day, 15 * day) == 154_839           # 16/31, rounded half up
+    assert F.prorated(100, 0, 3 * day, 1 * day) == 67                      # 66.67 -> 67
+    assert F.minor(12000.0) == 1_200_000 and F.minor("0.105") == 11
+
+
+def test_a_deal_maps_to_a_plan_only_at_an_exact_price():
+    assert F.plan_for(1_200_000) == "ration-family-monthly" and F.plan_for(1_500_000) == "ration-family-plus-monthly"
+    assert F.plan_for(1_234_500) is None and F.plan_for(0) is None
+
+
+class FakeCB:
+    def __init__(self):
+        self.customers, self.subs, self.calls = {}, {}, []
+
+    def call(self, method, path, params=None):
+        self.calls.append((method, path, params))
+        parts = path.strip("/").split("/")
+        if method == "GET" and parts[0] in ("customers", "subscriptions") and len(parts) == 2:
+            store = self.customers if parts[0] == "customers" else self.subs
+            if parts[1] not in store:
+                raise ChargebeeError(404, {"api_error_code": "resource_not_found"})
+            return {parts[0][:-1]: store[parts[1]]}
+        if method == "POST" and path == "/customers":
+            self.customers[params["id"]] = params
+            return {"customer": params}
+        if method == "POST" and parts[-1] == "subscription_for_items":
+            self.subs[params["id"]] = {**params, "customer_id": parts[1]}
+            return {"subscription": self.subs[params["id"]]}
+        raise AssertionError(path)
+
+
+class FakeSF:
+    def __init__(self, opps):
+        self.opps = {o["Id"]: o for o in opps}
+
+    def query(self, soql):
+        return [dict(o) for o in self.opps.values() if o["Id"] in soql]
+
+    def update(self, sobject, rid, fields):
+        self.opps[rid].update(fields)
+
+
+def opp(i, amount, sub=None):
+    return {"Id": i, "Name": i, "Amount": amount, "AccountId": "001A", "Account": {"Name": "Shop"},
+            "Chargebee_Subscription__c": sub}
+
+
+def test_won_deals_become_subscriptions_once_and_odd_prices_wait_for_a_person():
+    cb, sf = FakeCB(), FakeSF([opp("006A", 12000.0), opp("006B", 999.0), opp("006C", 15000.0, "sf-006C")])
+    res = F.deals_to_subscriptions(sf, cb, only=["006A", "006B", "006C"])
+    assert res.created == [("006A", "sf-006A")] and res.already == [("006C", "sf-006C")]
+    assert res.refused == [("006B", "no plan at 999.0 a month")]
+    assert cb.subs["sf-006A"]["subscription_items"] == [{"item_price_id": "ration-family-monthly", "quantity": 1}]
+    assert cb.subs["sf-006A"]["auto_collection"] == "off" and sf.opps["006A"]["Chargebee_Subscription__c"] == "sf-006A"
+    again = F.deals_to_subscriptions(sf, cb, only=["006A"])
+    assert not again.created and again.already == [("006A", "sf-006A")] and len(cb.subs) == 1
+
+
+def test_a_run_cut_short_after_creating_the_subscription_only_writes_it_back():
+    cb, sf = FakeCB(), FakeSF([opp("006A", 12000.0)])
+    cb.subs["sf-006A"] = {"id": "sf-006A"}                     # created, but Salesforce never heard
+    res = F.deals_to_subscriptions(sf, cb, only=["006A"])
+    assert res.created == [("006A", "sf-006A")] and len(cb.subs) == 1
+    assert not [c for c in cb.calls if c[0] == "POST"]
+    assert sf.opps["006A"]["Chargebee_Subscription__c"] == "sf-006A"
+
+
+def test_a_document_is_booked_line_by_line_and_must_add_up():
+    inv = {"id": "1", "total": 1_179_000, "tax": 0, "line_items": [
+        {"description": "Family Plus", "amount": 1_200_000, "discount_amount": 21_000}]}
+    assert F.entry_lines(inv) == [("Family Plus", 1_179_000)]
+    taxed = {"id": "2", "total": 1_260_000, "tax": 60_000, "line_items": [{"description": "Family", "amount": 1_200_000}]}
+    assert F.entry_lines(taxed) == [("Family", 1_200_000), ("Tax (as charged in Chargebee)", 60_000)]
+    with pytest.raises(ValueError, match="lines add up to 1200000, total is 1200001"):
+        F.entry_lines({"id": "3", "total": 1_200_001, "line_items": [{"amount": 1_200_000}]})
+
+
+class FakeOdoo:
+    """Odoo's accounts in memory: posted moves with totals and what is still owed."""
+
+    def __init__(self):
+        self.moves, self.partners, self.registered = {}, {}, []
+
+    def do(self, model, method, *args, context=None, **kw):
+        if model == "res.partner" and method == "search":
+            return [pid for pid, p in self.partners.items() if p["ref"] == args[0][0][2]]
+        if model == "res.partner" and method == "create":
+            pid = len(self.partners) + 1
+            self.partners[pid] = args[0]
+            return pid
+        if model == "account.move" and method == "search":
+            ref, mt = args[0][0][2], args[0][1][2]
+            return [i for i, m in self.moves.items() if m["ref"] == ref and m["move_type"] == mt]
+        if model == "account.move" and method == "create":
+            v = args[0]
+            total = round(sum(l[2]["price_unit"] * l[2]["quantity"] for l in v["invoice_line_ids"]), 2)
+            mid = len(self.moves) + 1
+            self.moves[mid] = {**v, "id": mid, "amount_total": total, "amount_residual": total, "state": "draft",
+                               "payment_state": "not_paid"}
+            return mid
+        if model == "account.move" and method == "action_post":
+            for mid in args[0]:
+                self.moves[mid]["state"] = "posted"
+            return True
+        if model == "account.payment.register" and method == "create":
+            self.registered.append((context["active_ids"][0], args[0]["amount"]))
+            return len(self.registered)
+        if model == "account.payment.register" and method == "action_create_payments":
+            mid, amount = self.registered[args[0][0] - 1]
+            m = self.moves[mid]
+            m["amount_residual"] = round(m["amount_residual"] - amount, 2)
+            m["payment_state"] = "paid" if m["amount_residual"] == 0 else "partial"
+            return True
+        raise AssertionError((model, method, args))
+
+    def search_read(self, model, domain, fields):
+        assert model == "account.move"
+        rows = list(self.moves.values())
+        for f, op, v in domain:
+            rows = [r for r in rows if (r[f] in v if op == "in" else r[f] == v)]
+        return [{k: r[k] for k in fields + ["id"]} for r in rows]
+
+
+DOCS = {"invoices": [
+    {"id": "INV-1", "customer_id": "sf-001A", "date": 1_767_225_600, "total": 1_200_000, "amount_paid": 1_200_000,
+     "line_items": [{"description": "Family", "amount": 1_200_000}]},
+    {"id": "INV-2", "customer_id": "sf-001A", "date": 1_768_521_600, "total": 145_161, "amount_paid": 0,
+     "line_items": [{"description": "Family Plus (prorated)", "amount": 145_161}]}],
+    "credit_notes": [{"id": "CN-1", "customer_id": "sf-001A", "date": 1_770_000_000, "total": 96_774,
+                      "line_items": [{"description": "Unused days", "amount": 96_774}]}]}
+
+
+@pytest.fixture
+def docs(monkeypatch):
+    monkeypatch.setattr(F, "documents", lambda cb, sub: DOCS)
+
+
+def test_booking_mirrors_every_document_and_payment_then_reconciles(docs):
+    odoo = FakeOdoo()
+    res = F.to_books(None, odoo, "sf-006A", "Shop", 1)
+    assert (res.invoices, res.credit_notes, res.payments, res.already) == (2, 1, 1, 0)
+    assert {m["ref"]: (m["move_type"], m["amount_total"]) for m in odoo.moves.values()} == {
+        "INV-1": ("out_invoice", 12000.0), "INV-2": ("out_invoice", 1451.61), "CN-1": ("out_refund", 967.74)}
+    r = F.reconcile(None, odoo, "sf-006A")
+    assert r["match"] and r["books"]["paid"] == 1_200_000 and r["books"]["credited"] == 96_774
+
+
+def test_booking_twice_creates_and_pays_nothing_more(docs):
+    odoo = FakeOdoo()
+    F.to_books(None, odoo, "sf-006A", "Shop", 1)
+    again = F.to_books(None, odoo, "sf-006A", "Shop", 1)
+    assert (again.invoices, again.credit_notes, again.payments, again.already) == (0, 0, 0, 3)
+    assert len(odoo.moves) == 3 and len(odoo.registered) == 1
+
+
+def test_the_reconciliation_notices_a_missing_document_and_a_wrong_amount(docs):
+    odoo = FakeOdoo()
+    F.to_books(None, odoo, "sf-006A", "Shop", 1)
+    cn = next(m for m in odoo.moves.values() if m["ref"] == "CN-1")
+    cn["state"] = "cancel"
+    r = F.reconcile(None, odoo, "sf-006A")
+    assert not r["match"] and r["missing_in_books"] == ["CN-1"]
+    cn["state"] = "posted"
+    next(m for m in odoo.moves.values() if m["ref"] == "INV-2")["amount_total"] = 1451.60
+    assert not F.reconcile(None, odoo, "sf-006A")["match"]

@@ -1,0 +1,177 @@
+"""Quote to cash, live, across Salesforce, Chargebee's test site and a throwaway Odoo: a B2B customer's
+monthly ration plan from won deal to cancellation, months compressed with Chargebee's time machine.
+
+The scenario (each step is a test, in order):
+  day 0      a deal for Rs 12,000/month is won in Salesforce; the sync makes it a subscription
+  day 15     the customer upgrades to Rs 15,000/month: billed for the rest of the month only
+  renewals   two monthly renewals at the new price
+  +10 days   the customer cancels: credited for the unused days
+  books      every invoice, credit note and payment is booked in Odoo; all three systems agree
+
+Expected amounts are worked out here from the term dates, not read from Chargebee, so a billing rule
+that changes shows up as a failure. Runs in the `quote_to_cash` CI job; skipped without the settings.
+The Chargebee test site is reset (its time machine starts afresh) at the start of every run.
+"""
+import os
+import uuid
+from datetime import datetime, timezone
+
+import pytest
+
+from integrations.chargebee.client import Chargebee
+from integrations.quote_to_cash import flow as F
+from integrations.salesforce.client import Salesforce, q
+
+pytestmark = pytest.mark.skipif(not (os.environ.get("CHARGEBEE_API_KEY") and os.environ.get("SF_CLIENT_ID")),
+                                reason="needs the CHARGEBEE_* and SF_* settings")
+DAY = 86_400
+BASIC, PLUS = "ration-family-monthly", "ration-family-plus-monthly"
+P1, P2 = F.PLANS[BASIC][1], F.PLANS[PLUS][1]
+
+
+@pytest.fixture(scope="module")
+def world():
+    sf, cb = Salesforce.from_env(), Chargebee.from_env()
+    today = int(datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
+    cb.start_afresh(today)                     # a clean test site whose clock starts today at 00:00 UTC
+    currency = F.ensure_catalog(cb)
+    acc = sf.query("SELECT Id FROM Account WHERE AccountNumber = 'QA-B2B' LIMIT 1")
+    account = acc[0]["Id"] if acc else sf.create("Account", {"Name": "RationMart QA B2B (test data)",
+                                                             "AccountNumber": "QA-B2B"})
+    run = uuid.uuid4().hex[:6]
+    close = datetime.fromtimestamp(today, timezone.utc).strftime("%Y-%m-%d")
+    deal = sf.create("Opportunity", {"Name": f"QA monthly ration {run}", "AccountId": account,
+                                     "StageName": "Closed Won", "CloseDate": close, "Amount": P1 / 100})
+    odd = sf.create("Opportunity", {"Name": f"QA odd price {run}", "AccountId": account,
+                                    "StageName": "Closed Won", "CloseDate": close, "Amount": 12345})
+    w = {"sf": sf, "cb": cb, "genesis": today, "currency": currency, "account": account,
+         "deal": deal, "odd": odd, "steps": {}}
+    yield w
+    for oid in (deal, odd):
+        try:
+            sf.delete("Opportunity", oid)
+        except Exception:
+            pass
+
+
+def new_docs(before: dict, after: dict) -> dict:
+    seen = {d["id"] for k in before for d in before[k]}
+    return {k: [d for d in after[k] if d["id"] not in seen] for k in after}
+
+
+# ---------------------------------------------------------------- day 0: the won deal
+def test_a_won_deal_becomes_a_subscription_on_its_plan(world):
+    sf, cb = world["sf"], world["cb"]
+    res = F.deals_to_subscriptions(sf, cb, only=[world["deal"], world["odd"]])
+    world["sub"] = sub_id = f"sf-{world['deal']}"
+    assert res.created == [(world["deal"], sub_id)]
+    sub = cb.call("GET", f"/subscriptions/{sub_id}")["subscription"]
+    assert [i["item_price_id"] for i in sub["subscription_items"]] == [BASIC] and sub["status"] == "active"
+    assert sf.get("Opportunity", world["deal"], ["Chargebee_Subscription__c"])["Chargebee_Subscription__c"] == sub_id
+    first = F.documents(cb, sub_id)["invoices"]
+    assert len(first) == 1 and first[0]["sub_total"] == P1
+    world["steps"]["start"] = {"invoiced": first[0]["sub_total"], "credited": 0}
+    F.pay_due(cb, sub_id)
+
+
+def test_a_deal_at_a_price_with_no_plan_is_refused_and_left_for_a_person(world):
+    res = F.deals_to_subscriptions(world["sf"], world["cb"], only=[world["odd"]])
+    assert res.refused == [(world["odd"], "no plan at 12345.0 a month")] and not res.created
+    assert not world["sf"].get("Opportunity", world["odd"], ["Chargebee_Subscription__c"])["Chargebee_Subscription__c"]
+
+
+def test_running_the_deal_sync_again_creates_nothing(world):
+    res = F.deals_to_subscriptions(world["sf"], world["cb"], only=[world["deal"]])
+    assert res.already == [(world["deal"], world["sub"])] and not res.created
+    subs = [s["id"] for s in world["cb"].list_all("/subscriptions", "subscription",
+                                                   {"customer_id[is]": f"sf-{world['account']}"})]
+    assert subs.count(world["sub"]) == 1 and f"sf-{world['odd']}" not in subs
+
+
+# ---------------------------------------------------------------- day 15: the upgrade
+def test_an_upgrade_mid_month_is_billed_for_the_rest_of_the_month_only(world):
+    cb, sub_id = world["cb"], world["sub"]
+    cb.travel_to(world["genesis"] + 15 * DAY)
+    sub = cb.call("GET", f"/subscriptions/{sub_id}")["subscription"]
+    start, end, at = sub["current_term_start"], sub["current_term_end"], cb.now()
+    before = F.documents(cb, sub_id)
+    F.change_plan(cb, sub_id, PLUS)
+    made = new_docs(before, F.documents(cb, sub_id))
+    net = sum(i["sub_total"] for i in made["invoices"]) - sum(c["sub_total"] for c in made["credit_notes"])
+    expected = F.prorated(P2 - P1, start, end, at)          # the difference, for the days left
+    assert abs(net - expected) <= 1, (net, expected, made)
+    assert 0 < expected < P2 - P1
+    world["steps"]["upgrade"] = {"invoiced": sum(i["sub_total"] for i in made["invoices"]),
+                                 "credited": sum(c["sub_total"] for c in made["credit_notes"]), "expected": expected}
+    F.pay_due(cb, sub_id)
+
+
+# ---------------------------------------------------------------- the renewals
+@pytest.mark.parametrize("n", [1, 2])
+def test_each_renewal_bills_one_month_at_the_new_price(world, n):
+    cb, sub_id = world["cb"], world["sub"]
+    sub = cb.call("GET", f"/subscriptions/{sub_id}")["subscription"]
+    before = F.documents(cb, sub_id)
+    cb.travel_to(sub["next_billing_at"] + DAY)
+    made = new_docs(before, F.documents(cb, sub_id))
+    assert [i["sub_total"] for i in made["invoices"]] == [P2] and not made["credit_notes"], made
+    world["steps"][f"renewal{n}"] = {"invoiced": P2, "credited": 0}
+    F.pay_due(cb, sub_id)
+
+
+# ---------------------------------------------------------------- the cancellation
+def test_cancelling_credits_the_unused_days(world):
+    cb, sub_id = world["cb"], world["sub"]
+    sub = cb.call("GET", f"/subscriptions/{sub_id}")["subscription"]
+    cb.travel_to(sub["current_term_start"] + 10 * DAY)
+    start, end, at = sub["current_term_start"], sub["current_term_end"], cb.now()
+    before = F.documents(cb, sub_id)
+    after_sub = F.cancel_now(cb, sub_id)
+    made = new_docs(before, F.documents(cb, sub_id))
+    expected = F.prorated(P2, start, end, at)
+    credited = sum(c["sub_total"] for c in made["credit_notes"]) - sum(i["sub_total"] for i in made["invoices"])
+    assert after_sub["status"] == "cancelled"
+    assert abs(credited - expected) <= 1, (credited, expected, made)
+    world["steps"]["cancel"] = {"invoiced": sum(i["sub_total"] for i in made["invoices"]),
+                                "credited": sum(c["sub_total"] for c in made["credit_notes"]), "expected": expected}
+
+
+def test_the_whole_life_of_the_subscription_adds_up(world):
+    docs = F.documents(world["cb"], world["sub"])
+    billed = sum(i["sub_total"] for i in docs["invoices"]) - sum(c["sub_total"] for c in docs["credit_notes"])
+    s = world["steps"]
+    expected = P1 + s["upgrade"]["expected"] + 2 * P2 - s["cancel"]["expected"]
+    assert abs(billed - expected) <= 2, (billed, expected, s)
+
+
+# ---------------------------------------------------------------- the books
+@pytest.fixture(scope="module")
+def books(world):
+    from integrations.odoo.client import Odoo
+    odoo = Odoo.from_env().connect()
+    cur = F.setup_books(odoo, world["currency"])
+    return {"odoo": odoo, "currency_id": cur}
+
+
+def test_every_document_and_payment_is_booked_in_odoo(world, books):
+    res = F.to_books(world["cb"], books["odoo"], world["sub"], "RationMart QA B2B (test data)", books["currency_id"])
+    docs = F.documents(world["cb"], world["sub"])
+    assert (res.invoices, res.credit_notes) == (len(docs["invoices"]), len(docs["credit_notes"])) and res.already == 0
+    assert res.payments == sum(1 for i in docs["invoices"] if i.get("amount_paid"))
+
+
+def test_billing_and_the_books_agree_to_the_paisa(world, books):
+    r = F.reconcile(world["cb"], books["odoo"], world["sub"])
+    assert r["match"], r
+    assert r["chargebee"]["invoiced"] > 0 and r["chargebee"]["credited"] > 0 and r["chargebee"]["paid"] > 0
+
+
+def test_booking_again_creates_nothing(world, books):
+    res = F.to_books(world["cb"], books["odoo"], world["sub"], "RationMart QA B2B (test data)", books["currency_id"])
+    assert (res.invoices, res.credit_notes, res.payments) == (0, 0, 0) and res.already > 0
+    assert F.reconcile(world["cb"], books["odoo"], world["sub"])["match"]
+
+
+def test_salesforce_still_points_at_the_subscription_that_was_billed(world):
+    sub_id = world["sf"].get("Opportunity", world["deal"], ["Chargebee_Subscription__c"])["Chargebee_Subscription__c"]
+    assert world["cb"].call("GET", f"/subscriptions/{sub_id}")["subscription"]["status"] == "cancelled"

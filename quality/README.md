@@ -105,3 +105,25 @@ External Client App, because each app runs as one user:
    Key and Secret.
 
 Until then those tests are skipped and say why.
+
+## 5. Quote to cash across CRM, billing and books (the `quote_to_cash` job)
+
+GitLab's business systems run Salesforce → Zuora (subscription billing) → NetSuite (the books). This
+tests the same chain with free stand-ins: **Chargebee** (a test site) for billing and **Odoo
+Community** (started fresh inside the job, thrown away after) for the books.
+
+`integrations/quote_to_cash/flow.py`: a won B2B deal for RationMart's monthly ration plan becomes a
+Chargebee subscription (keyed by the deal, written back to `Opportunity.Chargebee_Subscription__c`;
+a deal at a price with no plan is refused for a person to handle); every Chargebee invoice, credit
+note and payment is booked in Odoo once (keyed by the Chargebee document id); `reconcile()` compares
+billing and the books to the paisa.
+
+`test_q2c_live.py` lives a subscription's whole life in one run with Chargebee's time machine: start
+on Rs 12,000/month, upgrade on day 15 (billed for the days left only), two renewals at Rs 15,000,
+cancel 10 days into a month (credited for the unused days), then book everything and reconcile.
+Expected amounts are worked out from the term dates, not read from Chargebee.
+
+Setup: a free Chargebee account (its test site), Time Machine turned on (Settings > Configure
+Chargebee > Time Machine), a full-access API key on the test site, and the GitLab variables
+`CHARGEBEE_SITE` (e.g. `rationmart-test`) and `CHARGEBEE_API_KEY` (masked, protected). Each run
+starts the test site's time machine afresh.

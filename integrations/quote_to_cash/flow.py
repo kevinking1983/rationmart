@@ -1,0 +1,237 @@
+"""Quote to cash across three systems, the chain GitLab's business systems run (Salesforce -> Zuora ->
+NetSuite), built here with free stand-ins for the last two:
+
+  Salesforce (CRM)          a B2B deal for RationMart's monthly ration plan is won
+  Chargebee (billing)       it becomes a subscription: invoices, prorated upgrades, renewals, credits
+  Odoo Community (books)    every invoice, credit note and payment is booked in the accounts
+
+Every step is safe to run again: records are keyed by the other system's id (the subscription id is
+the deal's id; an Odoo entry carries the Chargebee document id in its reference) and nothing is
+created twice. reconcile() then compares the three systems to the paisa.
+
+Amounts in Chargebee are in the currency's minor unit (paise for INR, cents for USD).
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from decimal import ROUND_HALF_UP, Decimal
+
+from integrations.chargebee.client import Chargebee, ChargebeeError
+from integrations.salesforce.client import Salesforce, q
+
+FAMILY = "rationmart-monthly-ration"
+PLANS = {  # item price id -> (plan name, monthly price in minor units)
+    "ration-family-monthly": ("Monthly ration: Family", 1_200_000),
+    "ration-family-plus-monthly": ("Monthly ration: Family Plus", 1_500_000),
+}
+
+
+def minor(x) -> int:
+    return int((Decimal(str(x)) * 100).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+
+
+def prorated(amount: int, start: int, end: int, at: int) -> int:
+    """The share of `amount` for the rest of a term [start, end) from `at` on, in minor units."""
+    return int((Decimal(amount) * Decimal(end - at) / Decimal(end - start)).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+
+
+# ------------------------------------------------------------------------ Chargebee: the plans
+def ensure_catalog(cb: Chargebee) -> str:
+    """Creates the plan family, plans and monthly prices if they are missing; returns the currency."""
+    def get_or_create(get_path, create_path, params):
+        try:
+            return cb.call("GET", get_path)
+        except ChargebeeError as e:
+            if e.status != 404:
+                raise
+            return cb.call("POST", create_path, params)
+
+    get_or_create(f"/item_families/{FAMILY}", "/item_families", {"id": FAMILY, "name": "RationMart monthly ration"})
+    currency = None
+    for price_id, (name, amount) in PLANS.items():
+        item_id = price_id.removesuffix("-monthly")
+        get_or_create(f"/items/{item_id}", "/items", {"id": item_id, "name": name, "type": "plan",
+                                                     "item_family_id": FAMILY})
+        p = get_or_create(f"/item_prices/{price_id}", "/item_prices", {
+            "id": price_id, "item_id": item_id, "name": f"{name} (monthly)", "pricing_model": "flat_fee",
+            "price": amount, "period": 1, "period_unit": "month"})["item_price"]
+        if p["price"] != amount:
+            raise SystemExit(f"{price_id} is priced {p['price']} in Chargebee, expected {amount}")
+        currency = p["currency_code"]
+    return currency
+
+
+def plan_for(amount_minor: int) -> str | None:
+    return next((pid for pid, (_, price) in PLANS.items() if price == amount_minor), None)
+
+
+# ------------------------------------------------------------------------ Salesforce -> Chargebee
+@dataclass
+class DealSync:
+    created: list = field(default_factory=list)       # (opportunity id, subscription id)
+    already: list = field(default_factory=list)
+    refused: list = field(default_factory=list)       # (opportunity id, reason): a person decides
+
+
+def won_deals(sf: Salesforce, only: list[str] | None = None) -> list[dict]:
+    where = "StageName = 'Closed Won'" + (f" AND Id IN ({','.join(q(i) for i in only)})" if only else "")
+    return sf.query(f"SELECT Id, Name, Amount, AccountId, Account.Name, Chargebee_Subscription__c "
+                    f"FROM Opportunity WHERE {where}")
+
+
+def deals_to_subscriptions(sf: Salesforce, cb: Chargebee, only: list[str] | None = None) -> DealSync:
+    out = DealSync()
+    for opp in won_deals(sf, only):
+        sub_id = f"sf-{opp['Id']}"
+        if opp.get("Chargebee_Subscription__c"):
+            out.already.append((opp["Id"], opp["Chargebee_Subscription__c"]))
+            continue
+        price = plan_for(minor(opp.get("Amount") or 0))
+        if not price:
+            out.refused.append((opp["Id"], f"no plan at {opp.get('Amount')} a month"))
+            continue
+        try:                                   # created before but not written back (a run cut short)
+            cb.call("GET", f"/subscriptions/{sub_id}")
+        except ChargebeeError as e:
+            if e.status != 404:
+                raise
+            cust_id = f"sf-{opp['AccountId']}"
+            try:
+                cb.call("GET", f"/customers/{cust_id}")
+            except ChargebeeError as e2:
+                if e2.status != 404:
+                    raise
+                cb.call("POST", "/customers", {"id": cust_id, "company": opp["Account"]["Name"],
+                                               "first_name": "Accounts", "last_name": "Team", "auto_collection": "off"})
+            cb.call("POST", f"/customers/{cust_id}/subscription_for_items", {
+                "id": sub_id, "auto_collection": "off",
+                "subscription_items": [{"item_price_id": price, "quantity": 1}]})
+        sf.update("Opportunity", opp["Id"], {"Chargebee_Subscription__c": sub_id})
+        out.created.append((opp["Id"], sub_id))
+    return out
+
+
+# ------------------------------------------------------------------------ Chargebee: billing events
+def documents(cb: Chargebee, sub_id: str) -> dict[str, list[dict]]:
+    return {"invoices": cb.list_all("/invoices", "invoice", {"subscription_id[is]": sub_id}),
+            "credit_notes": cb.list_all("/credit_notes", "credit_note", {"subscription_id[is]": sub_id})}
+
+
+def pay_due(cb: Chargebee, sub_id: str) -> int:
+    """Records a bank transfer for every invoice still due (customers pay by transfer, as B2B does)."""
+    paid = 0
+    for inv in cb.list_all("/invoices", "invoice", {"subscription_id[is]": sub_id, "status[is]": "payment_due"}):
+        cb.call("POST", f"/invoices/{inv['id']}/record_payment", {
+            "transaction": {"amount": inv["amount_due"], "payment_method": "bank_transfer", "date": cb.now()}})
+        paid += 1
+    return paid
+
+
+def change_plan(cb: Chargebee, sub_id: str, price_id: str) -> dict:
+    return cb.call("POST", f"/subscriptions/{sub_id}/update_for_items", {
+        "subscription_items": [{"item_price_id": price_id, "quantity": 1}], "replace_items_list": True,
+        "prorate": True, "invoice_immediately": True})["subscription"]
+
+
+def cancel_now(cb: Chargebee, sub_id: str) -> dict:
+    return cb.call("POST", f"/subscriptions/{sub_id}/cancel_for_items", {
+        "cancel_option": "immediately", "credit_option_for_current_term_charges": "prorate",
+        "unbilled_charges_option": "invoice", "refundable_credits_handling": "no_action"})["subscription"]
+
+
+# ------------------------------------------------------------------------ Chargebee -> Odoo (the books)
+def setup_books(odoo, currency: str) -> int:
+    """The fresh company keeps its books in the billing currency, on Odoo's generic chart of accounts."""
+    if not odoo.do("account.journal", "search", [("type", "=", "sale")]):
+        company_id = odoo.search_read("res.company", [], ["id"])[0]["id"]
+        odoo.do("account.chart.template", "try_loading", "generic_coa", company_id)
+    cur = odoo.do("res.currency", "search", [("name", "=", currency)], context={"active_test": False})
+    if not cur:
+        raise SystemExit(f"Odoo has no currency {currency}")
+    odoo.do("res.currency", "write", cur, {"active": True})
+    company = odoo.search_read("res.company", [], ["currency_id"])[0]
+    if company["currency_id"][0] != cur[0]:
+        odoo.do("res.company", "write", [company["id"]], {"currency_id": cur[0]})
+    return cur[0]
+
+
+def partner(odoo, cust_id: str, name: str) -> int:
+    found = odoo.do("res.partner", "search", [("ref", "=", cust_id)])
+    return found[0] if found else odoo.do("res.partner", "create", {"name": name, "ref": cust_id, "is_company": True})
+
+
+def entry_lines(doc: dict) -> list[tuple[str, int]]:
+    """A Chargebee document as lines that add up to its total exactly: each line after its discount,
+    then the tax, if any. Refuses a document whose parts do not add up."""
+    lines = [(li.get("description") or li.get("entity_id") or "Charge", li["amount"] - li.get("discount_amount", 0))
+             for li in doc.get("line_items", [])]
+    if doc.get("tax"):
+        lines.append(("Tax (as charged in Chargebee)", doc["tax"]))
+    if sum(a for _, a in lines) != doc["total"]:
+        raise ValueError(f"{doc['id']}: lines add up to {sum(a for _, a in lines)}, total is {doc['total']}")
+    return lines
+
+
+@dataclass
+class BooksSync:
+    invoices: int = 0
+    credit_notes: int = 0
+    payments: int = 0
+    already: int = 0
+
+
+def to_books(cb: Chargebee, odoo, sub_id: str, company: str, currency_id: int) -> BooksSync:
+    out = BooksSync()
+    docs = documents(cb, sub_id)
+    if not (docs["invoices"] or docs["credit_notes"]):
+        return out
+    cust = (docs["invoices"] or docs["credit_notes"])[0]["customer_id"]
+    pid = partner(odoo, cust, company)
+    for kind, move_type in (("invoices", "out_invoice"), ("credit_notes", "out_refund")):
+        for doc in docs[kind]:
+            found = odoo.do("account.move", "search", [("ref", "=", doc["id"]), ("move_type", "=", move_type)])
+            if found:
+                out.already += 1
+                move_id = found[0]
+            else:
+                move_id = odoo.do("account.move", "create", {
+                    "move_type": move_type, "partner_id": pid, "ref": doc["id"], "currency_id": currency_id,
+                    "invoice_date": _date(doc["date"]),
+                    "invoice_line_ids": [(0, 0, {"name": n, "quantity": 1, "price_unit": a / 100, "tax_ids": [(6, 0, [])]})
+                                         for n, a in entry_lines(doc)]})
+                odoo.do("account.move", "action_post", [move_id])
+                setattr(out, kind, getattr(out, kind) + 1)
+            if kind == "invoices" and doc.get("amount_paid"):
+                move = odoo.search_read("account.move", [("id", "=", move_id)], ["payment_state", "amount_residual"])[0]
+                if move["payment_state"] not in ("paid", "in_payment") and move["amount_residual"] > 0:
+                    ctx = {"active_model": "account.move", "active_ids": [move_id]}
+                    wiz = odoo.do("account.payment.register", "create",
+                                  {"amount": doc["amount_paid"] / 100, "payment_date": _date(doc.get("paid_at") or doc["date"]),
+                                   "communication": f"{doc['id']} paid in Chargebee"}, context=ctx)
+                    odoo.do("account.payment.register", "action_create_payments", [wiz], context=ctx)
+                    out.payments += 1
+    return out
+
+
+def _date(epoch: int) -> str:
+    from datetime import datetime, timezone
+    return datetime.fromtimestamp(int(epoch), timezone.utc).strftime("%Y-%m-%d")
+
+
+# ------------------------------------------------------------------------ all three, side by side
+def reconcile(cb: Chargebee, odoo, sub_id: str) -> dict:
+    docs = documents(cb, sub_id)
+    cb_side = {"invoiced": sum(i["total"] for i in docs["invoices"]),
+               "credited": sum(c["total"] for c in docs["credit_notes"]),
+               "paid": sum(i.get("amount_paid", 0) for i in docs["invoices"]),
+               "documents": sorted([i["id"] for i in docs["invoices"]] + [c["id"] for c in docs["credit_notes"]])}
+    refs = cb_side["documents"]
+    moves = odoo.search_read("account.move", [("ref", "in", refs), ("state", "=", "posted")],
+                             ["ref", "move_type", "amount_total", "amount_residual"]) if refs else []
+    books = {"invoiced": sum(minor(m["amount_total"]) for m in moves if m["move_type"] == "out_invoice"),
+             "credited": sum(minor(m["amount_total"]) for m in moves if m["move_type"] == "out_refund"),
+             "paid": sum(minor(m["amount_total"]) - minor(m["amount_residual"]) for m in moves if m["move_type"] == "out_invoice"),
+             "documents": sorted(m["ref"] for m in moves)}
+    return {"chargebee": cb_side, "books": books,
+            "missing_in_books": sorted(set(cb_side["documents"]) - set(books["documents"])),
+            "match": all(cb_side[k] == books[k] for k in ("invoiced", "credited", "paid", "documents"))}
