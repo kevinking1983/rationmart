@@ -13,6 +13,7 @@ Amounts in Chargebee are in the currency's minor unit (paise for INR, cents for 
 """
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -112,31 +113,69 @@ def deals_to_subscriptions(sf: Salesforce, cb: Chargebee, only: list[str] | None
 
 
 # ------------------------------------------------------------------------ Chargebee: billing events
-def documents(cb: Chargebee, sub_id: str) -> dict[str, list[dict]]:
-    return {"invoices": cb.list_all("/invoices", "invoice", {"subscription_id[is]": sub_id}),
-            "credit_notes": cb.list_all("/credit_notes", "credit_note", {"subscription_id[is]": sub_id})}
+KINDS = {"invoices": ("/invoices", "invoice"), "credit_notes": ("/credit_notes", "credit_note")}
 
 
-def pay_due(cb: Chargebee, sub_id: str) -> int:
+def documents(cb: Chargebee, sub_id: str, expect: dict | None = None, wait_s: int = 0) -> dict[str, list[dict]]:
+    """The subscription's invoices and credit notes, each as it is now.
+
+    Chargebee's list calls are eventually consistent ("Read consistency" in its API docs): a document
+    made a moment ago may not be listed yet, and a listed one may show an older state. So the list is
+    used only to find the ids, every document is then read on its own (always current), and a caller
+    that knows which documents exist (`expect`: kind -> ids) waits up to `wait_s` for the list to
+    catch up, then fails naming what is still missing."""
+    deadline = time.time() + wait_s
+    while True:
+        ids = {k: [d["id"] for d in cb.list_all(path, key, {"subscription_id[is]": sub_id})]
+               for k, (path, key) in KINDS.items()}
+        missing = {k: sorted(set((expect or {}).get(k, ())) - set(v)) for k, v in ids.items()}
+        if not any(missing.values()):
+            break
+        if time.time() >= deadline:
+            raise RuntimeError(f"Chargebee has not listed {missing} for {sub_id} after {wait_s}s")
+        time.sleep(3)
+    return {k: [cb.call("GET", f"{KINDS[k][0]}/{i}")[KINDS[k][1]] for i in v] for k, v in ids.items()}
+
+
+def new_documents(cb: Chargebee, sub_id: str, known: dict, at_least: int, wait_s: int = 180) -> dict[str, list[dict]]:
+    """Documents not in `known` (kind -> ids), waiting until at least `at_least` of them are listed:
+    for documents Chargebee makes on its own, such as a renewal, where no call hands back their ids."""
+    deadline = time.time() + wait_s
+    while True:
+        docs = documents(cb, sub_id)
+        new = {k: [d for d in v if d["id"] not in known.get(k, ())] for k, v in docs.items()}
+        if sum(len(v) for v in new.values()) >= at_least or time.time() >= deadline:
+            return new
+        time.sleep(3)
+
+
+def made_by(resp: dict) -> dict[str, list[dict]]:
+    """The documents a billing call made, from its own response (current, unlike a list)."""
+    return {"invoices": [resp["invoice"]] if resp.get("invoice") else [],
+            "credit_notes": list(resp.get("credit_notes") or [])}
+
+
+def pay_due(cb: Chargebee, sub_id: str, expect: dict | None = None) -> int:
     """Records a bank transfer for every invoice still due (customers pay by transfer, as B2B does)."""
     paid = 0
-    for inv in cb.list_all("/invoices", "invoice", {"subscription_id[is]": sub_id, "status[is]": "payment_due"}):
-        cb.call("POST", f"/invoices/{inv['id']}/record_payment", {
-            "transaction": {"amount": inv["amount_due"], "payment_method": "bank_transfer", "date": cb.now()}})
-        paid += 1
+    for inv in documents(cb, sub_id, expect, wait_s=180 if expect else 0)["invoices"]:
+        if inv["status"] == "payment_due":
+            cb.call("POST", f"/invoices/{inv['id']}/record_payment", {
+                "transaction": {"amount": inv["amount_due"], "payment_method": "bank_transfer", "date": cb.now()}})
+            paid += 1
     return paid
 
 
 def change_plan(cb: Chargebee, sub_id: str, price_id: str) -> dict:
     return cb.call("POST", f"/subscriptions/{sub_id}/update_for_items", {
         "subscription_items": [{"item_price_id": price_id, "quantity": 1}], "replace_items_list": True,
-        "prorate": True, "invoice_immediately": True})["subscription"]
+        "prorate": True, "invoice_immediately": True})          # subscription, invoice, credit_notes
 
 
 def cancel_now(cb: Chargebee, sub_id: str) -> dict:
     return cb.call("POST", f"/subscriptions/{sub_id}/cancel_for_items", {
         "cancel_option": "immediately", "credit_option_for_current_term_charges": "prorate",
-        "unbilled_charges_option": "invoice", "refundable_credits_handling": "no_action"})["subscription"]
+        "unbilled_charges_option": "invoice", "refundable_credits_handling": "no_action"})  # subscription, invoice, credit_notes
 
 
 # ------------------------------------------------------------------------ Chargebee -> Odoo (the books)
@@ -180,9 +219,11 @@ class BooksSync:
     already: int = 0
 
 
-def to_books(cb: Chargebee, odoo, sub_id: str, company: str, currency_id: int) -> BooksSync:
+def to_books(cb: Chargebee, odoo, sub_id: str, company: str, currency_id: int,
+             expect: dict | None = None) -> BooksSync:
+    """Books every document of the subscription; `expect` (kind -> ids) waits for Chargebee's list to show them."""
     out = BooksSync()
-    docs = documents(cb, sub_id)
+    docs = documents(cb, sub_id, expect, wait_s=180 if expect else 0)
     if not (docs["invoices"] or docs["credit_notes"]):
         return out
     cust = (docs["invoices"] or docs["credit_notes"])[0]["customer_id"]
@@ -219,8 +260,8 @@ def _date(epoch: int) -> str:
 
 
 # ------------------------------------------------------------------------ all three, side by side
-def reconcile(cb: Chargebee, odoo, sub_id: str) -> dict:
-    docs = documents(cb, sub_id)
+def reconcile(cb: Chargebee, odoo, sub_id: str, expect: dict | None = None) -> dict:
+    docs = documents(cb, sub_id, expect, wait_s=180 if expect else 0)
     cb_side = {"invoiced": sum(i["total"] for i in docs["invoices"]),
                "credited": sum(c["total"] for c in docs["credit_notes"]),
                "paid": sum(i.get("amount_paid", 0) for i in docs["invoices"]),

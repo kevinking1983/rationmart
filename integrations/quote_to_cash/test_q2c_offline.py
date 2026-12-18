@@ -153,7 +153,7 @@ DOCS = {"invoices": [
 
 @pytest.fixture
 def docs(monkeypatch):
-    monkeypatch.setattr(F, "documents", lambda cb, sub: DOCS)
+    monkeypatch.setattr(F, "documents", lambda cb, sub, *a, **kw: DOCS)
 
 
 def test_booking_mirrors_every_document_and_payment_then_reconciles(docs):
@@ -184,3 +184,83 @@ def test_the_reconciliation_notices_a_missing_document_and_a_wrong_amount(docs):
     cn["state"] = "posted"
     next(m for m in odoo.moves.values() if m["ref"] == "INV-2")["amount_total"] = 1451.60
     assert not F.reconcile(None, odoo, "sf-006A")["match"]
+
+
+# ---------------------------------------------------------------- Chargebee's lists lag behind its writes
+class LaggingCB:
+    """Like Chargebee: retrieving a document is always current, but its list shows a new document only
+    some reads later, and a listed document may show an older status (first live run on 7d8d4b1d)."""
+
+    def __init__(self, lag):
+        self.docs = {"invoices": {}, "credit_notes": {}}
+        self.listed = {"invoices": {}, "credit_notes": {}}   # id -> (stale copy, list reads until visible)
+        self.lag, self.paid = lag, []
+
+    def add(self, kind, doc):
+        self.docs[kind][doc["id"]] = doc
+        self.listed[kind][doc["id"]] = [dict(doc), self.lag]
+
+    def list_all(self, path, key, params):
+        kind = "invoices" if key == "invoice" else "credit_notes"
+        out = []
+        for i, entry in self.listed[kind].items():
+            if entry[1] <= 0:
+                out.append(entry[0])
+            entry[1] -= 1
+        return out
+
+    def call(self, method, path, params=None):
+        parts = path.strip("/").split("/")
+        if method == "GET":
+            return {parts[0][:-1]: self.docs[parts[0]][parts[1]]}
+        if parts[-1] == "record_payment":
+            self.paid.append(parts[1])
+            self.docs["invoices"][parts[1]]["status"] = "paid"
+            return {}
+        raise AssertionError(path)
+
+    def now(self):
+        return 1_770_000_000
+
+
+def test_waiting_for_documents_a_step_made_until_the_list_shows_them(monkeypatch):
+    monkeypatch.setattr(F.time, "sleep", lambda s: None)
+    cb = LaggingCB(lag=2)
+    cb.add("invoices", {"id": "7", "status": "payment_due", "amount_due": 300})
+    assert F.documents(cb, "sub")["invoices"] == []                       # a plain list misses it
+    docs = F.documents(cb, "sub", expect={"invoices": {"7"}}, wait_s=60)
+    assert [d["id"] for d in docs["invoices"]] == ["7"]
+
+
+def test_a_document_the_list_never_shows_fails_naming_it(monkeypatch):
+    monkeypatch.setattr(F.time, "sleep", lambda s: None)
+    clock = iter(range(0, 10_000, 10))
+    monkeypatch.setattr(F.time, "time", lambda: next(clock))
+    cb = LaggingCB(lag=10**6)
+    cb.add("credit_notes", {"id": "CN-2"})
+    with pytest.raises(RuntimeError, match="CN-2"):
+        F.documents(cb, "sub", expect={"credit_notes": {"CN-2"}}, wait_s=30)
+
+
+def test_documents_are_read_one_by_one_so_a_stale_list_status_is_not_used(monkeypatch):
+    cb = LaggingCB(lag=0)
+    cb.add("invoices", {"id": "8", "status": "payment_due", "amount_due": 500})
+    cb.docs["invoices"]["8"]["status"] = "paid"                            # the list still says payment_due
+    assert F.documents(cb, "sub")["invoices"][0]["status"] == "paid"
+    assert F.pay_due(cb, "sub") == 0 and cb.paid == []
+
+
+def test_a_renewal_is_found_as_the_one_new_document(monkeypatch):
+    monkeypatch.setattr(F.time, "sleep", lambda s: None)
+    cb = LaggingCB(lag=0)
+    cb.add("invoices", {"id": "1", "status": "paid"})
+    cb.lag = 3
+    cb.add("invoices", {"id": "2", "status": "payment_due", "amount_due": 900})
+    new = F.new_documents(cb, "sub", {"invoices": {"1"}}, at_least=1, wait_s=60)
+    assert [d["id"] for d in new["invoices"]] == ["2"] and new["credit_notes"] == []
+
+
+def test_the_documents_a_billing_call_made_come_from_its_response():
+    assert F.made_by({"subscription": {}, "invoice": {"id": "9"}, "credit_notes": [{"id": "CN-1"}]}) == {
+        "invoices": [{"id": "9"}], "credit_notes": [{"id": "CN-1"}]}
+    assert F.made_by({"subscription": {}}) == {"invoices": [], "credit_notes": []}
