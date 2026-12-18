@@ -41,20 +41,47 @@ def package_xml(version: str, members: dict[str, list[str]]) -> str:
             f"{types}    <version>{version}</version>\n</Package>\n")
 
 
-def build_zip(version: str, root: Path = CONFIG) -> bytes:
+# Order fields the support desk must be able to read. Some standard fields are under field-level
+# security and stay hidden until granted (the first live run found PO Number hidden from support);
+# others cannot be granted at all. The deploy asks Salesforce which of these can be, and grants those.
+SUPPORT_READS = ["PoNumber", "Description", "TotalAmount", "Name", "Type", "PoDate"]
+
+
+def with_field_reads(xml: bytes, obj: str, fields: list[str]) -> bytes:
+    """Adds read-only fieldPermissions for obj.field to a permission set file (before the first
+    element that sorts after fieldPermissions, as the Metadata API expects)."""
+    text = xml.decode()
+    add = "".join(f"    <fieldPermissions>\n        <editable>false</editable>\n        <field>{obj}.{f}</field>\n"
+                  f"        <readable>true</readable>\n    </fieldPermissions>\n" for f in fields
+                  if f"<field>{obj}.{f}</field>" not in text)
+    anchor = "    <hasActivationRequired>"
+    return text.replace(anchor, add + anchor, 1).encode() if add else xml
+
+
+def grantable(describe: dict, wanted: list[str]) -> list[str]:
+    fields = {f["name"]: f for f in describe.get("fields", [])}
+    return [w for w in wanted if w in fields and fields[w].get("permissionable")]
+
+
+def build_zip(version: str, root: Path = CONFIG, support_reads: list[str] | None = None) -> bytes:
     members: dict[str, list[str]] = {}
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for folder, (mtype, ext) in TYPES.items():
             for f in sorted((root / folder).glob(f"*{ext}")):
-                z.writestr(f"{folder}/{f.name}", f.read_bytes())
+                data = f.read_bytes()
+                if f.name == "RM_Support_Read.permissionset" and support_reads:
+                    data = with_field_reads(data, "Order", support_reads)
+                z.writestr(f"{folder}/{f.name}", data)
                 members.setdefault(mtype, []).append(f.stem)
         z.writestr("package.xml", package_xml(version, members))
     return buf.getvalue()
 
 
 def deploy(sf: Salesforce, timeout_s: int = 600) -> dict:
-    started = sf.deploy_zip(build_zip(sf.version), {
+    reads = grantable(sf.describe("Order"), SUPPORT_READS)
+    print("Support may read Order fields: " + ", ".join(reads))
+    started = sf.deploy_zip(build_zip(sf.version, support_reads=reads), {
         "allowMissingFiles": False, "autoUpdatePackage": False, "checkOnly": False, "ignoreWarnings": False,
         "performRetrieve": False, "purgeOnDelete": False, "rollbackOnError": True, "singlePackage": True,
         "testLevel": "NoTestRun"})

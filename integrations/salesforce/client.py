@@ -30,20 +30,26 @@ def q(value: str) -> str:
 
 
 class Salesforce:
-    def __init__(self, domain: str, token: str, version: str | None = None, identity: str = ""):
+    def __init__(self, domain: str, token: str, version: str | None = None, identity: str = "",
+                 scopes: str = "", prefix: str = ""):
         self.domain, self.token = domain.rstrip("/"), token
+        self.scopes, self.prefix = scopes, prefix   # what the token was granted; which login made it
         self.version = version or self._latest_version()
         # the token's identity URL ends in /<org id>/<user id>: who this token acts as
         parts = identity.rstrip("/").split("/")
         self.org_id, self.user_id = (parts[-2], parts[-1]) if len(parts) >= 2 else ("", "")
 
     @classmethod
-    def from_env(cls, prefix: str = "SF") -> "Salesforce":
+    def from_env(cls, prefix: str = "SF", scope: str | None = None) -> "Salesforce":
         """Logs in with the client credentials in <prefix>_CLIENT_ID / <prefix>_CLIENT_SECRET (SF for the
-        pipeline's own user, SF_SUPPORT for the read-only support user)."""
+        pipeline's own user, SF_SUPPORT for the read-only support user). `scope` asks for specific scopes
+        (e.g. "api web" for opening the screens); the app must allow them."""
         domain = os.environ["SF_DOMAIN"].rstrip("/")
-        body = urllib.parse.urlencode({"grant_type": "client_credentials", "client_id": os.environ[f"{prefix}_CLIENT_ID"],
-                                       "client_secret": os.environ[f"{prefix}_CLIENT_SECRET"]}).encode()
+        form = {"grant_type": "client_credentials", "client_id": os.environ[f"{prefix}_CLIENT_ID"],
+                "client_secret": os.environ[f"{prefix}_CLIENT_SECRET"]}
+        if scope:
+            form["scope"] = scope
+        body = urllib.parse.urlencode(form).encode()
         req = urllib.request.Request(domain + "/services/oauth2/token", data=body,
                                      headers={"Content-Type": "application/x-www-form-urlencoded"})
         try:
@@ -51,7 +57,8 @@ class Salesforce:
                 tok = json.load(r)
         except urllib.error.HTTPError as e:
             raise SalesforceError(e.code, _read_error(e)) from None
-        return cls(tok.get("instance_url") or domain, tok["access_token"], identity=tok.get("id", ""))
+        return cls(tok.get("instance_url") or domain, tok["access_token"], identity=tok.get("id", ""),
+                   scopes=tok.get("scope", ""), prefix=prefix)
 
     # ---------------------------------------------------------------- plumbing
     def _call(self, method: str, path: str, body=None) -> dict | list | None:
@@ -105,8 +112,18 @@ class Salesforce:
 
     def frontdoor_url(self, ret_url: str = "") -> str:
         """A short-lived link that opens the Salesforce screens as this token's user, with no password
-        (POST /services/oauth2/singleaccess)."""
-        out = self._raw("POST", "/services/oauth2/singleaccess", b"", "application/x-www-form-urlencoded")
+        (POST /services/oauth2/singleaccess). The token needs the "web" scope; if this one was refused
+        for its scope, a token asking for "api web" is fetched and tried once."""
+        try:
+            out = self._raw("POST", "/services/oauth2/singleaccess", b"", "application/x-www-form-urlencoded")
+        except SalesforceError as e:
+            if e.status != 403 or not self.prefix:
+                raise
+            web = Salesforce.from_env(self.prefix, scope="api web")
+            try:
+                out = web._raw("POST", "/services/oauth2/singleaccess", b"", "application/x-www-form-urlencoded")
+            except SalesforceError as e2:
+                raise SalesforceError(e2.status, e2.errors + [{"granted_scopes": web.scopes or self.scopes}]) from None
         url = out["frontdoor_uri"]
         return url + ("&retURL=" + urllib.parse.quote(ret_url) if ret_url else "")
 
@@ -118,6 +135,9 @@ class Salesforce:
             out = self._call("GET", out["nextRecordsUrl"])
             rows += out["records"]
         return rows
+
+    def describe(self, sobject: str) -> dict:
+        return self._call("GET", self._data(f"/sobjects/{sobject}/describe"))
 
     def get(self, sobject: str, rid: str, fields: list[str]) -> dict:
         return self._call("GET", self._data(f"/sobjects/{sobject}/{rid}?fields=" + ",".join(fields)))

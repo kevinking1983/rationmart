@@ -77,8 +77,15 @@ class FakeOrg:
         self.calls, self.status, self.polls = [], deploy_status, 0
         self.active_flow, self.support_exists, self.assigned = active_flow, support_exists, set(assigned)
 
+    def describe(self, sobject):
+        # as the first live run showed: PO Number and Description are under field-level security;
+        # Status and EffectiveDate are required, so they cannot be granted
+        return {"fields": [{"name": "PoNumber", "permissionable": True}, {"name": "Description", "permissionable": True},
+                           {"name": "TotalAmount", "permissionable": False}, {"name": "Status", "permissionable": False},
+                           {"name": "EffectiveDate", "permissionable": False}]}
+
     def deploy_zip(self, z, options):
-        self.calls.append(("deploy", options))
+        self.calls.append(("deploy", options, z))
         return {"id": "0Af1"}
 
     def deploy_status(self, did):
@@ -176,3 +183,23 @@ def test_the_deploy_request_is_multipart_with_options_then_the_zip(monkeypatch):
     assert b'name="json"' in parts[1] and json.loads(parts[1].split(b"\r\n\r\n", 1)[1]) == {"deployOptions": {"testLevel": "NoTestRun"}}
     assert b'name="file"; filename="deploy.zip"' in parts[2] and parts[2].endswith(b"PK-zip-bytes\r\n")
     assert parts[-1] == b"--\r\n"
+
+
+def test_support_is_granted_only_the_order_fields_salesforce_lets_it_grant(monkeypatch):
+    monkeypatch.setattr(D.time, "sleep", lambda s: None)
+    org = FakeOrg()
+    D.deploy(org)
+    z = zipfile.ZipFile(io.BytesIO(org.calls[0][2]))
+    ps = ET.fromstring(z.read("permissionsets/RM_Support_Read.permissionset"))
+    reads = {f.find("m:field", NS).text: f for f in ps.findall("m:fieldPermissions", NS)}
+    assert set(reads) == {"Order.Review_Required__c", "Order.PoNumber", "Order.Description"}
+    assert all(f.find("m:readable", NS).text == "true" and f.find("m:editable", NS).text == "false" for f in reads.values())
+    tags = [c.tag.split("}")[1] for c in ps]                     # Metadata API order: fieldPermissions before hasActivationRequired
+    assert tags.index("hasActivationRequired") > max(i for i, t in enumerate(tags) if t == "fieldPermissions")
+    admin = ET.fromstring(z.read("permissionsets/RM_CI_Admin.permissionset"))
+    assert [f.find("m:field", NS).text for f in admin.findall("m:fieldPermissions", NS)] == ["Order.Review_Required__c"]
+
+
+def test_granting_twice_adds_nothing():
+    once = D.with_field_reads((D.CONFIG / "permissionsets/RM_Support_Read.permissionset").read_bytes(), "Order", ["PoNumber"])
+    assert D.with_field_reads(once, "Order", ["PoNumber"]) == once
