@@ -118,8 +118,9 @@ a deal at a price with no plan is refused for a person to handle); every Chargeb
 note and payment is booked in Odoo once (keyed by the Chargebee document id); `reconcile()` compares
 billing and the books to the paisa.
 
-`test_q2c_live.py` lives a subscription's whole life in one run with Chargebee's time machine: start
-on Rs 12,000/month, upgrade on day 15 (billed for the days left only), two renewals at Rs 15,000,
+`test_q2c_live.py` lives a subscription's whole life in one run with Chargebee's time machine, which
+cannot go past the real present, so the scenario starts four months ago: start on 12,000 a month,
+upgrade on day 15 (billed for the days left only), two renewals at 15,000,
 cancel 10 days into a month (credited for the unused days), then book everything and reconcile.
 Expected amounts are worked out from the term dates, not read from Chargebee.
 

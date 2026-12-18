@@ -105,6 +105,9 @@ class Chargebee:
                                     {"genesis_time": genesis})["time_machine"])
 
     def travel_to(self, when: int) -> dict:
+        """Moves the test site's clock forward to `when` (not past the real present: Chargebee refuses)."""
+        if when > time.time():
+            raise ValueError(f"cannot travel to {when}: that is after the real present ({int(time.time())})")
         return self._wait(self.call("POST", "/time_machines/delorean/travel_forward",
                                     {"destination_time": when})["time_machine"])
 

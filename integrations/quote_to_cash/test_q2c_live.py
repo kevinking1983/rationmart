@@ -2,15 +2,16 @@
 monthly ration plan from won deal to cancellation, months compressed with Chargebee's time machine.
 
 The scenario (each step is a test, in order):
-  day 0      a deal for Rs 12,000/month is won in Salesforce; the sync makes it a subscription
-  day 15     the customer upgrades to Rs 15,000/month: billed for the rest of the month only
+  day 0      a deal for 12,000 a month is won in Salesforce; the sync makes it a subscription
+  day 15     the customer upgrades to 15,000 a month: billed for the rest of the month only
   renewals   two monthly renewals at the new price
   +10 days   the customer cancels: credited for the unused days
   books      every invoice, credit note and payment is booked in Odoo; all three systems agree
 
 Expected amounts are worked out here from the term dates, not read from Chargebee, so a billing rule
 that changes shows up as a failure. Runs in the `quote_to_cash` CI job; skipped without the settings.
-The Chargebee test site is reset (its time machine starts afresh) at the start of every run.
+The Chargebee test site is reset (its time machine starts afresh) at the start of every run; amounts
+are in the test site's own currency.
 """
 import os
 import uuid
@@ -32,8 +33,12 @@ P1, P2 = F.PLANS[BASIC][1], F.PLANS[PLUS][1]
 @pytest.fixture(scope="module")
 def world():
     sf, cb = Salesforce.from_env(), Chargebee.from_env()
-    today = int(datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
-    cb.start_afresh(today)                     # a clean test site whose clock starts today at 00:00 UTC
+    # Chargebee's time machine cannot travel past the real present ("Destination time cannot be later
+    # than the current time", first live run on 2274560b), so the scenario starts four months ago,
+    # at 00:00 UTC, and is lived through up to today (it needs about three months).
+    midnight = int(datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
+    today = midnight - 120 * DAY
+    cb.start_afresh(today)                     # a clean test site whose clock starts at that day's 00:00 UTC
     currency = F.ensure_catalog(cb)
     acc = sf.query("SELECT Id FROM Account WHERE AccountNumber = 'QA-B2B' LIMIT 1")
     account = acc[0]["Id"] if acc else sf.create("Account", {"Name": "RationMart QA B2B (test data)",

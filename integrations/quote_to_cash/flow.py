@@ -20,7 +20,7 @@ from integrations.chargebee.client import Chargebee, ChargebeeError
 from integrations.salesforce.client import Salesforce, q
 
 FAMILY = "rationmart-monthly-ration"
-PLANS = {  # item price id -> (plan name, monthly price in minor units)
+PLANS = {  # item price id -> (plan name, monthly price in the test site's currency, minor units)
     "ration-family-monthly": ("Monthly ration: Family", 1_200_000),
     "ration-family-plus-monthly": ("Monthly ration: Family Plus", 1_500_000),
 }
