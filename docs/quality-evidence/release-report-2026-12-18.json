@@ -1,0 +1,204 @@
+{
+  "generated_at": "2026-12-18 17:23 UTC",
+  "pipeline": {
+    "url": "https://gitlab.com/rationmart-group/rationmart/-/pipelines/3219304870",
+    "commit": "74cabc84",
+    "branch": "main"
+  },
+  "decision": "Ready to release",
+  "reasons": [],
+  "totals": {
+    "junit_files": 188,
+    "tests": 1520,
+    "passed": 1520,
+    "failed": 0,
+    "skipped": 6,
+    "workflows_planned": 15,
+    "workflows_tested": 15,
+    "workflows_passing": 15,
+    "workflows_failing": 0,
+    "workflows_not_tested": 0,
+    "defects_open": 0,
+    "defects_blocking": 0,
+    "risks_open": 5
+  },
+  "workflows": [
+    {
+      "id": "HR-01",
+      "name": "Checkout and placing an order",
+      "why": "A broken checkout stops all sales; a double order charges a customer twice.",
+      "status": "passed",
+      "passed": 25,
+      "failed": 0,
+      "failures": []
+    },
+    {
+      "id": "HR-02",
+      "name": "Online payments (Cashfree, with Razorpay as backup)",
+      "why": "A forged or repeated payment event can mark an unpaid order as paid, or pay twice.",
+      "status": "passed",
+      "passed": 51,
+      "failed": 0,
+      "failures": []
+    },
+    {
+      "id": "HR-03",
+      "name": "Refunds, wallet and money rules",
+      "why": "A wrong refund loses money or a customer's trust; totals must always add up.",
+      "status": "passed",
+      "passed": 23,
+      "failed": 0,
+      "failures": []
+    },
+    {
+      "id": "HR-04",
+      "name": "Rider cash handover and closing the day",
+      "why": "Cash collected on delivery has to reach the store and the books, to the rupee.",
+      "status": "passed",
+      "passed": 8,
+      "failed": 0,
+      "failures": []
+    },
+    {
+      "id": "HR-05",
+      "name": "Stock levels and stock movements",
+      "why": "Wrong stock sells what is not on the shelf, or hides what is.",
+      "status": "passed",
+      "passed": 4,
+      "failed": 0,
+      "failures": []
+    },
+    {
+      "id": "HR-06",
+      "name": "Who can see and change what (roles and row-level security)",
+      "why": "One customer must never see another's orders; staff see only their store.",
+      "status": "passed",
+      "passed": 7,
+      "failed": 0,
+      "failures": []
+    },
+    {
+      "id": "HR-07",
+      "name": "Logging in (phone code, bot check, admin two-step)",
+      "why": "A weak login lets someone into a customer's or an admin's account.",
+      "status": "passed",
+      "passed": 35,
+      "failed": 0,
+      "failures": []
+    },
+    {
+      "id": "HR-08",
+      "name": "Assigning riders and delivering orders",
+      "why": "An unassigned or wrongly assigned order is a late or lost delivery.",
+      "status": "passed",
+      "passed": 9,
+      "failed": 0,
+      "failures": []
+    },
+    {
+      "id": "HR-09",
+      "name": "Business (B2B) orders and GST invoices",
+      "why": "A wrong tax invoice is a legal problem for the business and its customer.",
+      "status": "passed",
+      "passed": 40,
+      "failed": 0,
+      "failures": []
+    },
+    {
+      "id": "HR-10",
+      "name": "Prices and offers",
+      "why": "A wrong price sells at a loss or overcharges a customer.",
+      "status": "passed",
+      "passed": 19,
+      "failed": 0,
+      "failures": []
+    },
+    {
+      "id": "HR-11",
+      "name": "AI suggests, people decide",
+      "why": "An AI output must never change money, stock, orders or accounts without a person.",
+      "status": "passed",
+      "passed": 5,
+      "failed": 0,
+      "failures": []
+    },
+    {
+      "id": "HR-12",
+      "name": "Database changes are safe",
+      "why": "A bad migration can corrupt production data with no way back.",
+      "status": "passed",
+      "passed": 4,
+      "failed": 0,
+      "failures": []
+    },
+    {
+      "id": "HR-13",
+      "name": "Backups and restore",
+      "why": "Without a working restore, one failure can lose every order.",
+      "status": "passed",
+      "passed": 37,
+      "failed": 0,
+      "failures": []
+    },
+    {
+      "id": "HR-14",
+      "name": "Warehouse numbers are right and private",
+      "why": "Wrong revenue misleads the business; personal data must not reach the marts.",
+      "status": "passed",
+      "passed": 19,
+      "failed": 0,
+      "failures": []
+    },
+    {
+      "id": "HR-15",
+      "name": "Order to cash in Salesforce",
+      "why": "Orders, revenue and accounts in the CRM must match the warehouse exactly.",
+      "status": "passed",
+      "passed": 9,
+      "failed": 0,
+      "failures": []
+    }
+  ],
+  "defects": {
+    "ok": true,
+    "items": [],
+    "error": ""
+  },
+  "risks": [
+    {
+      "id": "R-01",
+      "risk": "The browser (Playwright) journeys need the full Supabase stack and run only in the GitHub workflow, not in this GitLab pipeline.",
+      "impact": "A screen-level break in checkout or the Console could pass this pipeline.",
+      "owner": "Kevin",
+      "status": "open"
+    },
+    {
+      "id": "R-02",
+      "risk": "Live payment keys and webhooks are not switched on yet; payment tests use test signatures and sample events.",
+      "impact": "A difference between Cashfree's test and live behaviour would show only at launch.",
+      "owner": "Kevin",
+      "status": "open"
+    },
+    {
+      "id": "R-03",
+      "risk": "A full restore of production from a backup has not been rehearsed on real hardware.",
+      "impact": "Recovery time after a failure is a guess until it is.",
+      "owner": "Kevin",
+      "status": "open"
+    },
+    {
+      "id": "R-04",
+      "risk": "Text messages for login codes wait on the sender approval (DLT) for the live template.",
+      "impact": "Customers could not log in by phone at launch.",
+      "owner": "Kevin",
+      "status": "open"
+    },
+    {
+      "id": "R-05",
+      "risk": "The Expo app check is allowed to fail while package versions catch up with Expo's latest patch.",
+      "impact": "An app build could break on the next Expo update.",
+      "owner": "Kevin",
+      "status": "open"
+    }
+  ]
+}

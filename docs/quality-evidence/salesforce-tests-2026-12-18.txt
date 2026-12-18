@@ -1,0 +1,19 @@
+$ python -m pytest -v integrations/salesforce/test_live.py --junitxml=reports/py/salesforce.xml
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-8.4.2, pluggy-1.7.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: /builds/rationmart-group/rationmart
+plugins: anyio-4.16.0
+collecting ... collected 9 items
+integrations/salesforce/test_live.py::test_login_with_client_credentials_and_latest_api PASSED [ 11%]
+integrations/salesforce/test_live.py::test_record_create_read_update_delete PASSED [ 22%]
+integrations/salesforce/test_live.py::test_an_order_without_its_date_is_refused PASSED [ 33%]
+integrations/salesforce/test_live.py::test_one_bad_record_in_a_batch_creates_nothing PASSED [ 44%]
+integrations/salesforce/test_live.py::test_the_day_in_salesforce_matches_the_warehouse_to_the_paisa PASSED [ 55%]
+integrations/salesforce/test_live.py::test_cancelled_orders_are_never_sent PASSED [ 66%]
+integrations/salesforce/test_live.py::test_a_second_run_changes_nothing PASSED [ 77%]
+integrations/salesforce/test_live.py::test_an_order_left_without_its_line_is_finished_by_the_next_run PASSED [ 88%]
+integrations/salesforce/test_live.py::test_no_personal_data_reached_salesforce PASSED [100%]
+(5 warnings, all the Snowflake connector's notice about a future default for session keep-alive)
+- generated xml file: /builds/rationmart-group/rationmart/reports/py/salesforce.xml -
+======================== 9 passed, 5 warnings in 38.02s ========================

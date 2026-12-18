@@ -1,0 +1,29 @@
+{
+  "sync": {
+    "store": "TW01",
+    "day": "2026-06-01",
+    "delivered_in_warehouse": 199,
+    "cancelled_skipped": 2,
+    "other_status_skipped": 0,
+    "created": 0,
+    "already_there": 199,
+    "lines_added": 0,
+    "activated": 0,
+    "cancelled_but_in_salesforce": []
+  },
+  "check": {
+    "warehouse": {
+      "delivered_orders": 199,
+      "revenue_paise": 17218870
+    },
+    "salesforce": {
+      "orders": 199,
+      "total_paise": 17218870,
+      "not_activated": []
+    },
+    "missing_in_salesforce": [],
+    "not_delivered_in_warehouse": [],
+    "amount_differs": [],
+    "match": true
+  }
+}

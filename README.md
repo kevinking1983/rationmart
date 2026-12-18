@@ -2,6 +2,16 @@
 
 > **About this repository.** A public snapshot of RationMart's private production repository, taken on 15 December 2026 with its full commit history (1,545 commits). RationMart was built by directing AI coding agents (Claude Code): I wrote the specs and the rules the agents follow (see `CLAUDE.md` and `docs/golden-rules.md`), and reviewed and tested every change. CI workflows are kept in `.github/workflows-disabled/` so they do not run in this copy. The same pipeline is also ported to GitLab CI/CD in `.gitlab-ci.yml`. Agents start from `AGENTS.md` and the project Skills in `.claude/skills`. Internal planning documents (the to-do list, discussion lists, audits and server details) stay private, so some docs mention files that are not in this copy. Maintained by Kudali Kevin Benson.
 
+## Quality
+
+Every pipeline ends with a **release readiness report**: the results of every test, tied to the 15
+workflows where a bug costs most (checkout, payments, refunds, cash, access, login, GST, the
+warehouse, Salesforce), with open defects and the risks left, so a release can be decided without a
+meeting. On 18 December 2026 it read **Ready to release**: 15 of 15 workflows tested, 1,520 tests
+passed, Salesforce matching the warehouse to the paisa. Real outputs, including the AI-assisted
+testing runs and what their checks caught, are in [`docs/quality-evidence/`](docs/quality-evidence/);
+how it all works is in [`quality/README.md`](quality/README.md).
+
 RationMart: grocery delivery for India, built around the monthly ration of India's middle class
 (2-day delivery), with daily needs delivered in minutes as a supporting service. Monorepo with the
 customer and delivery apps, the customer website, Console 1 (the staff panel), shared packages and
