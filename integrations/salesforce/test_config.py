@@ -137,13 +137,28 @@ def test_support_sees_the_stores_orders_and_the_review_flag(support):
 
 
 @support_only
-def test_support_cannot_change_an_order(sf, support, ctx):
-    oid = new_order(sf, ctx, 300, activate=True)
+def test_support_cannot_change_a_draft_order_for_lack_of_permission(sf, support, ctx):
+    # a draft, so Salesforce's activated-order lock cannot be what stops it: only the permission set
+    oid = new_order(sf, ctx, 300)
     before = sf.get("Order", oid, ["Description"])["Description"]
     with pytest.raises(SalesforceError) as e:
         support.update("Order", oid, {"Description": "changed by support"})
-    assert any("INSUFFICIENT_ACCESS" in c for c in e.value.codes), e.value.codes
+    assert any("INSUFFICIENT_ACCESS" in c for c in e.value.codes), e.value
     assert sf.get("Order", oid, ["Description"])["Description"] == before
+
+
+@support_only
+def test_support_cannot_change_an_activated_order(sf, support, ctx):
+    # refused either by the permission set or by Salesforce's lock on activated orders
+    # (CANNOT_INSERT_UPDATE_ACTIVATE_ENTITY, seen on the live run of cd24d06a); what matters is nothing changes
+    oid = new_order(sf, ctx, 300, activate=True)
+    before = sf.get("Order", oid, ["Description", "Status"])
+    with pytest.raises(SalesforceError) as e:
+        support.update("Order", oid, {"Description": "changed by support"})
+    assert set(e.value.codes) & {"INSUFFICIENT_ACCESS", "INSUFFICIENT_ACCESS_OR_READONLY",
+                                 "CANNOT_INSERT_UPDATE_ACTIVATE_ENTITY"}, e.value
+    after = sf.get("Order", oid, ["Description", "Status"])
+    assert (after["Description"], after["Status"]) == (before["Description"], before["Status"])
 
 
 @support_only
@@ -172,16 +187,26 @@ def test_support_cannot_give_itself_more_access(sf, support):
 def browser_page(user: Salesforce, ret_url: str):
     """Opens the screens as this token's user, or skips with the reason if that is not possible here."""
     pw = pytest.importorskip("playwright.sync_api")
+    import urllib.parse
     try:
-        url = user.frontdoor_url(ret_url)
+        url, way = user.frontdoor_url(ret_url), "singleaccess"
     except (SalesforceError, KeyError) as e:
-        pytest.skip(f"this token cannot open the Salesforce screens: {e}")
+        refused = str(e)
+        # the older way in: frontdoor.jsp with the token itself (never logged or saved)
+        url, way = (f"{user.domain}/secur/frontdoor.jsp?sid={urllib.parse.quote(user.token)}"
+                    f"&retURL={urllib.parse.quote(ret_url)}"), "frontdoor.jsp"
     p = pw.sync_playwright().start()
     browser = p.chromium.launch()
     page = browser.new_page(viewport={"width": 1400, "height": 900})
     page.set_default_timeout(60_000)
     page.goto(url)
     page.wait_for_load_state("networkidle")
+    if way == "frontdoor.jsp" and ("/login" in page.url or "login.salesforce" in page.url
+                                   or page.locator("input#username").count()):
+        browser.close()
+        p.stop()
+        pytest.skip(f"this token cannot open the Salesforce screens: singleaccess refused ({refused}); "
+                    "frontdoor.jsp landed on the login page")
     return p, browser, page
 
 

@@ -78,11 +78,13 @@ class FakeOrg:
         self.active_flow, self.support_exists, self.assigned = active_flow, support_exists, set(assigned)
 
     def describe(self, sobject):
-        # as the first live run showed: PO Number and Description are under field-level security;
-        # Status and EffectiveDate are required, so they cannot be granted
-        return {"fields": [{"name": "PoNumber", "permissionable": True}, {"name": "Description", "permissionable": True},
-                           {"name": "TotalAmount", "permissionable": False}, {"name": "Status", "permissionable": False},
-                           {"name": "EffectiveDate", "permissionable": False}]}
+        # as the live runs showed: PO Number, Description and the account number are under field-level
+        # security; Status, EffectiveDate and an account's Name are required, so they cannot be granted
+        return {"Order": {"fields": [{"name": "PoNumber", "permissionable": True}, {"name": "Description", "permissionable": True},
+                                     {"name": "TotalAmount", "permissionable": False}, {"name": "Status", "permissionable": False},
+                                     {"name": "EffectiveDate", "permissionable": False}]},
+                "Account": {"fields": [{"name": "AccountNumber", "permissionable": True}, {"name": "Type", "permissionable": True},
+                                       {"name": "Name", "permissionable": False}]}}[sobject]
 
     def deploy_zip(self, z, options):
         self.calls.append(("deploy", options, z))
@@ -192,7 +194,8 @@ def test_support_is_granted_only_the_order_fields_salesforce_lets_it_grant(monke
     z = zipfile.ZipFile(io.BytesIO(org.calls[0][2]))
     ps = ET.fromstring(z.read("permissionsets/RM_Support_Read.permissionset"))
     reads = {f.find("m:field", NS).text: f for f in ps.findall("m:fieldPermissions", NS)}
-    assert set(reads) == {"Order.Review_Required__c", "Order.PoNumber", "Order.Description"}
+    assert set(reads) == {"Order.Review_Required__c", "Order.PoNumber", "Order.Description",
+                          "Account.AccountNumber", "Account.Type"}
     assert all(f.find("m:readable", NS).text == "true" and f.find("m:editable", NS).text == "false" for f in reads.values())
     tags = [c.tag.split("}")[1] for c in ps]                     # Metadata API order: fieldPermissions before hasActivationRequired
     assert tags.index("hasActivationRequired") > max(i for i, t in enumerate(tags) if t == "fieldPermissions")

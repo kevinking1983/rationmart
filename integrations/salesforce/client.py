@@ -112,18 +112,13 @@ class Salesforce:
 
     def frontdoor_url(self, ret_url: str = "") -> str:
         """A short-lived link that opens the Salesforce screens as this token's user, with no password
-        (POST /services/oauth2/singleaccess). The token needs the "web" scope; if this one was refused
-        for its scope, a token asking for "api web" is fetched and tried once."""
+        (POST /services/oauth2/singleaccess). The token needs the "web" scope."""
+        # (a client-credentials login cannot ask for scopes: "scope parameter not supported", live run on
+        # cd24d06a; the token carries what the app grants, reported here if the screens are refused)
         try:
             out = self._raw("POST", "/services/oauth2/singleaccess", b"", "application/x-www-form-urlencoded")
         except SalesforceError as e:
-            if e.status != 403 or not self.prefix:
-                raise
-            web = Salesforce.from_env(self.prefix, scope="api web")
-            try:
-                out = web._raw("POST", "/services/oauth2/singleaccess", b"", "application/x-www-form-urlencoded")
-            except SalesforceError as e2:
-                raise SalesforceError(e2.status, e2.errors + [{"granted_scopes": web.scopes or self.scopes}]) from None
+            raise SalesforceError(e.status, e.errors + [{"granted_scopes": self.scopes or "(none listed)"}]) from None
         url = out["frontdoor_uri"]
         return url + ("&retURL=" + urllib.parse.quote(ret_url) if ret_url else "")
 

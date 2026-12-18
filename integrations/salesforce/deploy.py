@@ -44,7 +44,9 @@ def package_xml(version: str, members: dict[str, list[str]]) -> str:
 # Order fields the support desk must be able to read. Some standard fields are under field-level
 # security and stay hidden until granted (the first live run found PO Number hidden from support);
 # others cannot be granted at all. The deploy asks Salesforce which of these can be, and grants those.
-SUPPORT_READS = ["PoNumber", "Description", "TotalAmount", "Name", "Type", "PoDate"]
+SUPPORT_READS = {"Order": ["PoNumber", "Description", "TotalAmount", "Name", "Type", "PoDate"],
+                 # which store an order belongs to (the second live run found AccountNumber hidden too)
+                 "Account": ["AccountNumber", "Type", "Name"]}
 
 
 def with_field_reads(xml: bytes, obj: str, fields: list[str]) -> bytes:
@@ -63,7 +65,7 @@ def grantable(describe: dict, wanted: list[str]) -> list[str]:
     return [w for w in wanted if w in fields and fields[w].get("permissionable")]
 
 
-def build_zip(version: str, root: Path = CONFIG, support_reads: list[str] | None = None) -> bytes:
+def build_zip(version: str, root: Path = CONFIG, support_reads: dict[str, list[str]] | None = None) -> bytes:
     members: dict[str, list[str]] = {}
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
@@ -71,7 +73,8 @@ def build_zip(version: str, root: Path = CONFIG, support_reads: list[str] | None
             for f in sorted((root / folder).glob(f"*{ext}")):
                 data = f.read_bytes()
                 if f.name == "RM_Support_Read.permissionset" and support_reads:
-                    data = with_field_reads(data, "Order", support_reads)
+                    for obj, fields in support_reads.items():
+                        data = with_field_reads(data, obj, fields)
                 z.writestr(f"{folder}/{f.name}", data)
                 members.setdefault(mtype, []).append(f.stem)
         z.writestr("package.xml", package_xml(version, members))
@@ -79,8 +82,9 @@ def build_zip(version: str, root: Path = CONFIG, support_reads: list[str] | None
 
 
 def deploy(sf: Salesforce, timeout_s: int = 600) -> dict:
-    reads = grantable(sf.describe("Order"), SUPPORT_READS)
-    print("Support may read Order fields: " + ", ".join(reads))
+    reads = {obj: grantable(sf.describe(obj), wanted) for obj, wanted in SUPPORT_READS.items()}
+    for obj, fields in reads.items():
+        print(f"Support may read {obj} fields: " + ", ".join(fields))
     started = sf.deploy_zip(build_zip(sf.version, support_reads=reads), {
         "allowMissingFiles": False, "autoUpdatePackage": False, "checkOnly": False, "ignoreWarnings": False,
         "performRetrieve": False, "purgeOnDelete": False, "rollbackOnError": True, "singlePackage": True,
@@ -146,6 +150,7 @@ def ensure_support_user(sf: Salesforce) -> tuple[str, str]:
 
 def main() -> int:
     sf = Salesforce.from_env()
+    print(f"The pipeline's token was granted the scopes: {sf.scopes or '(none listed)'}")
     try:
         res = deploy(sf)
         print(f"Deployed {res.get('numberComponentsDeployed')} components (API {sf.version}).")
