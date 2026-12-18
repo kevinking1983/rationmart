@@ -15,3 +15,8 @@ supabase/tests/familycart.sql and scripts/family-cart.test.mjs.
 - AC-10: Members see each other's first names only, never a phone number, address or full name; nobody outside the family sees the cart.
 - AC-11: A member who leaves or is removed takes their lines with them; the payer must hand over paying before leaving unless alone, in which case the family cart ends.
 - AC-12: Deleting an account removes the person's place, lines and invite links; a payer's deletion ends the family cart.
+
+Error codes (every code the Family cart functions raise, from supabase/migrations/0122_family_cart.sql):
+ALREADY_IN_HOUSEHOLD, BAD_REQUEST, BEING_ORDERED, FORBIDDEN, HOUSEHOLD_FULL, INVITE_EXPIRED, INVITE_NOT_FOUND,
+LIST_EMPTY, LIST_FULL, NOT_FOUND, NOT_IN_HOUSEHOLD, NOT_YOURS, PAYER_HAND_OVER, PAYER_ONLY, PRODUCT_NOT_FOUND,
+UNAUTHENTICATED

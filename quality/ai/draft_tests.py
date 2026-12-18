@@ -36,6 +36,22 @@ STOP = set("a an the and or of to in on is are be it its for with as at by from 
            "member members user users person payer cart family list case test tries try check checks if".split())
 
 
+def read_codes(text: str) -> set[str]:
+    """The feature's real error codes: the spec's "Error codes" list, plus any a criterion names."""
+    m = re.search(r"^Error codes[^\n]*\n((?:.+\n?)+)", text, re.M)
+    listed = set(CODE.findall(m.group(1))) if m else set()
+    return listed | set(CODE.findall(" ".join(read_criteria(text).values())))
+
+
+def flat(x) -> str:
+    """Small models sometimes write a step as {"action": ..., "result": ...}: make it one line."""
+    if isinstance(x, dict):
+        act = x.get("action") or x.get("step") or ""
+        res = x.get("expected") or x.get("result") or ""
+        return f"{act} (expect: {res})" if act and res else str(act or res or "")
+    return str(x)
+
+
 def read_criteria(text: str) -> dict[str, str]:
     acs = {}
     for line in text.splitlines():
@@ -45,7 +61,16 @@ def read_criteria(text: str) -> dict[str, str]:
     return acs
 
 
-def check(cases: list, acs: dict[str, str]) -> tuple[list[dict], list[str]]:
+REFUSAL_WORDS = re.compile(r"\berror\b|refus|\bfail|denied|not allowed|cannot|can't|forbidden", re.I)
+NOT_AN_ERROR = re.compile(r"\b(?:no|without|never|not any)\s+(?:an?\s+)?(?:\w+\s+)?errors?\b(?:\s+messages?)?", re.I)
+
+
+def expects_refusal(expected: str) -> bool:
+    """Does the expected result describe a refusal? ("no error message is shown" does not.)"""
+    return bool(CODE.search(expected) or REFUSAL_WORDS.search(NOT_AN_ERROR.sub(" ", expected)))
+
+
+def check(cases: list, acs: dict[str, str], codes: set[str] | None = None) -> tuple[list[dict], list[str]]:
     """Returns (cases kept, problems found). Never trusts the model's ids or shape."""
     kept, problems = [], []
     for i, c in enumerate(cases if isinstance(cases, list) else []):
@@ -61,12 +86,29 @@ def check(cases: list, acs: dict[str, str]) -> tuple[list[dict], list[str]]:
         if not covers:
             problems.append(f'"{title}": covers no criterion; dropped')
             continue
-        steps = [str(s).strip() for s in (c.get("steps") or []) if str(s).strip()]
-        expected = str(c.get("expected", "")).strip()
+        steps = [flat(s).strip() for s in (c.get("steps") or []) if flat(s).strip()]
+        expected = (", ".join(f"{k}: {v}" for k, v in c["expected"].items()) if isinstance(c.get("expected"), dict)
+                    else str(c.get("expected", "")).strip())
         if not steps or not expected:
             problems.append(f'"{title}": no steps or no expected result; dropped')
             continue
+        said = " ".join([title, *steps, expected])
+        invented = sorted(set(CODE.findall(said)) - codes) if codes else []
+        if invented:
+            problems.append(f'"{title}": uses {", ".join(invented)}, which the feature does not have; dropped')
+            continue
+        # only for "at most N" criteria: a case that goes past N must expect the refusal
+        past = next((ac for ac in covers if re.search(r"\bat most\b", acs[ac])
+                     for lim in re.findall(r"default (\d+)", acs[ac])
+                     if any(int(n) > int(lim) for n in re.findall(r"\b(\d+)\b", " ".join(steps)))
+                     and not expects_refusal(expected)), None)
+        if past:
+            problems.append(f'"{title}": goes past the limit in {past} but expects no refusal; dropped')
+            continue
         kind = str(c.get("kind", "")).lower()
+        if kind == "happy" and expects_refusal(expected):
+            problems.append(f'"{title}": marked as the case where it works, but expects a refusal; relabelled failure')
+            kind = "failure"
         kept.append({"title": title, "covers": sorted(set(covers), key=lambda x: int(x[3:])),
                      "kind": kind if kind in KINDS else "unclassified", "steps": steps, "expected": expected})
     return kept, problems
@@ -89,9 +131,15 @@ def drop_near_duplicates(cases: list[dict], problems: list[str], limit: float = 
     kept = []
     for c in cases:
         w = words(c)
-        twin = next((k for k in kept if set(k["covers"]) & set(c["covers"])
-                     and len(w & words(k)) / max(1, len(w | words(k))) >= limit), None)
-        if twin:
+        steps = [re.sub(r"^\d+[.)]\s*", "", s).lower() for s in c["steps"]]
+        same = next((k for k in kept if set(k["covers"]) & set(c["covers"])
+                     and [re.sub(r"^\d+[.)]\s*", "", s).lower() for s in k["steps"]] == steps), None)
+        twin = same or next((k for k in kept if set(k["covers"]) & set(c["covers"])
+                             and len(w & words(k)) / max(1, len(w | words(k))) >= limit), None)
+        if same and same["expected"].lower() != c["expected"].lower():
+            problems.append(f'"{c["title"]}": the same steps as "{same["title"]}" with a different result; '
+                            "one of them is wrong; dropped, check the other")
+        elif twin:
             problems.append(f'"{c["title"]}": nearly the same as "{twin["title"]}"; dropped')
         else:
             kept.append(c)
@@ -114,7 +162,10 @@ def gaps(cases: list[dict], acs: dict[str, str]) -> dict[str, list[str]]:
 
 
 def ask_for(llm, trace: Trace, spec_text: str, acs: dict, ac: str, note: str = "") -> tuple[list, list]:
-    prompt = f"Criterion {ac}: {acs[ac]}\n" + (f"\n{note}\n" if note else "") + f"\nWrite the test cases for {ac}."
+    codes = read_codes(spec_text)
+    prompt = (f"Criterion {ac}: {acs[ac]}\n"
+              + (f"\nThe feature's error codes (use no others): {', '.join(sorted(codes))}\n" if codes else "")
+              + (f"\n{note}\n" if note else "") + f"\nWrite the test cases for {ac}.")
     try:
         data, raw = ask_json(llm, SYSTEM, prompt)
     except Exception as e:  # the model failed even after its retries: record it, keep the rest of the run
@@ -126,7 +177,7 @@ def ask_for(llm, trace: Trace, spec_text: str, acs: dict, ac: str, note: str = "
     for c in raw_cases if isinstance(raw_cases, list) else []:
         if isinstance(c, dict) and not c.get("covers"):
             c["covers"] = [ac]   # asked about this criterion alone, so an unlabelled case is about it
-    cases, problems = check(raw_cases, acs)
+    cases, problems = check(raw_cases, acs, codes)
     if data is None:
         problems.append(f"{ac}: the model's answer was not JSON; nothing kept from it")
     trace.record(input_text=spec_text, prompt=prompt, output=raw,

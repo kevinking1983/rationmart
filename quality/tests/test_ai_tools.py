@@ -337,3 +337,49 @@ def test_the_ollama_client_retries_a_server_error(monkeypatch):
         return {"message": {"content": "{}"}}
     monkeypatch.setattr(L.Ollama, "_post", post)
     assert L.Ollama("m", "h").chat("s", "u", wait_s=0) == "{}" and len(calls) == 3
+
+
+# ---------- the third real run's 33 cases (qwen2.5:3b), replayed through the checks ----------
+
+RUN3 = json.loads((Path(__file__).parent / "data" / "ai-tests-run3.json").read_text())
+
+
+def replay():
+    acs, codes = dt.read_criteria(SPEC), dt.read_codes(SPEC)
+    raw = [{k: v for k, v in c.items() if k != "id"} for c in RUN3["cases"]]
+    kept, problems = dt.check(raw, acs, codes)
+    return dt.drop_near_duplicates(kept, problems), problems
+
+
+def test_the_real_codes_come_from_the_migration_list():
+    codes = dt.read_codes(SPEC)
+    assert {"PAYER_HAND_OVER", "INVITE_EXPIRED", "LIST_FULL"} <= codes and "ORDER_PAYMENT_IN_PROGRESS" not in codes
+
+
+def test_real_run_cases_with_invented_codes_are_dropped():
+    _, problems = replay()
+    assert sum("which the feature does not have" in p for p in problems) == 2
+    assert any("ORDER_PAYMENT_IN_PROGRESS" in p for p in problems) and any("ERR_ONLY_PAYER_CAN_MOVE" in p for p in problems)
+
+
+def test_real_run_case_adding_61_items_without_a_refusal_is_dropped():
+    _, problems = replay()
+    assert '"Add one more item than the default limit": goes past the limit in AC-6 but expects no refusal; dropped' in problems
+
+
+def test_real_run_same_steps_with_opposite_results_are_flagged():
+    _, problems = replay()
+    assert sum("the same steps as" in p and "one of them is wrong" in p for p in problems) == 2
+
+
+def test_real_run_mislabelled_cases_are_relabelled_and_nothing_else_is_touched():
+    kept, problems = replay()
+    assert sum("relabelled failure" in p for p in problems) == 4 and len(kept) == 28 and len(problems) == 9
+    paid = next(c for c in kept if c["title"] == "Order placement with paid status")
+    assert paid["kind"] == "happy"                                   # "order_status: Paid" is not an error code
+    assert not any("Storage as Hash" in p for p in problems)        # a 10-day setting is not past a limit
+
+
+def test_a_step_written_as_a_dict_becomes_one_line():
+    assert dt.flat({"action": "Add 61 items", "result": "added"}) == "Add 61 items (expect: added)"
+    assert dt.expects_refusal("refused with LIST_FULL") and not dt.expects_refusal("no error message is shown")
