@@ -21,26 +21,64 @@ def test_spec_has_twelve_criteria():
     assert list(dt.read_criteria(SPEC)) == [f"AC-{i}" for i in range(1, 13)]
 
 
-def test_made_up_criteria_and_empty_cases_are_dropped_and_named(tmp_path):
-    first = {"cases": [case(["AC-1", "AC-2", "AC-3", "AC-4", "AC-5", "AC-6"]), case(["AC-99"], "ghost"),
-                       case([], "nothing"), case(["AC-7"], "no expected", expected="")]}
-    follow = {"cases": [case([f"AC-{i}"], f"c{i}") for i in range(7, 13)]}
-    r = dt.draft(SPEC, Fake(first, follow), tmp_path, "family-cart")
-    assert r["not_covered"] == []
-    assert any("AC-99" in p for p in r["problems"]) and any('"nothing"' in p for p in r["problems"])
-    assert any('"no expected"' in p for p in r["problems"])
-    assert all(c["id"].startswith("TC-") for c in r["cases"]) and len(r["cases"]) == 7
-    assert r["status"] == "draft" and "needs review" in dt.to_markdown(r)
-    trace = [json.loads(l) for l in (tmp_path / "trace.jsonl").read_text().splitlines()]
-    assert [t["result"] for t in trace] == ["first pass", "follow-up"] and trace[0]["decided_by"] is None
+class ByPrompt(Fake):
+    """A stand-in model that answers from what it is asked about."""
+
+    def __init__(self, fn):
+        super().__init__()
+        self.fn = fn
+
+    def chat(self, system, user):
+        self.prompts.append(user)
+        a = self.fn(user)
+        return a if isinstance(a, str) else json.dumps(a)
 
 
-def test_follow_up_asks_only_for_what_is_missing_and_gaps_are_listed(tmp_path):
-    llm = Fake({"cases": [case([f"AC-{i}"]) for i in range(1, 11)]}, "not json at all")
+def which(prompt):
+    import re
+    return re.search(r"Criterion (AC-\d+)", prompt).group(1)
+
+
+def good(ac):
+    code = {"AC-3": "ALREADY_IN_HOUSEHOLD", "AC-4": "HOUSEHOLD_FULL", "AC-6": "LIST_FULL", "AC-7": "NOT_YOURS",
+            "AC-8": "PAYER_ONLY and BEING_ORDERED"}.get(ac, "the refusal")
+    return [case([ac], f"{ac} works", "happy", f"{ac} succeeds and the list shows it"),
+            {**case([ac], f"{ac} refused", "failure", f"refused with {code}"), "steps": [f"break the rule of {ac}"]}]
+
+
+def test_one_request_per_criterion_and_every_gap_named(tmp_path):
+    def answer(prompt):
+        ac = which(prompt)
+        if ac == "AC-1":   # what a small model does: a made-up criterion, an empty case, no expected result
+            return {"cases": good(ac) + [case(["AC-99"], "ghost"), case(["AC-1"], "nothing", expected=""),
+                                         {"title": "no covers", "kind": "happy", "steps": ["s"], "expected": "invite works"}]}
+        if ac == "AC-6" and "Still missing" not in prompt:   # no case checks LIST_FULL
+            return {"cases": [case([ac], "add items", "happy", "items are added")]}
+        if ac == "AC-7":   # the "wrong user" copies seen on the real run
+            return {"cases": good(ac) + [{**good(ac)[1], "title": "AC-7 refused - wrong user"}]}
+        if ac == "AC-11":
+            return "not json at all"
+        return {"cases": good(ac)}
+    llm = ByPrompt(answer)
     r = dt.draft(SPEC, llm, tmp_path, "family-cart")
-    assert "AC-11" in llm.prompts[1] and "AC-3:" not in llm.prompts[1]
-    assert r["not_covered"] == ["AC-11", "AC-12"]
-    assert "Not covered, write by hand:** AC-11, AC-12" in dt.to_markdown(r)
+    first = [p for p in llm.prompts if "Still missing" not in p]
+    assert [which(p) for p in first] == [f"AC-{i}" for i in range(1, 13)]
+    retried = {which(p): p for p in llm.prompts if "Still missing" in p}
+    assert set(retried) == {"AC-6", "AC-11"} and "no case checks LIST_FULL" in retried["AC-6"]
+    assert r["gaps"] == {"AC-11": ["no case"]} and r["not_covered"] == ["AC-11"]
+    assert any("AC-99" in p for p in r["problems"]) and any('"nothing"' in p for p in r["problems"])
+    assert any("nearly the same" in p and "wrong user" in p for p in r["problems"])
+    assert any(c["title"] == "no covers" and c["covers"] == ["AC-1"] for c in r["cases"])
+    md = dt.to_markdown(r)
+    assert "11 of 12 criteria fully covered" in md and "For a person to write:** AC-11: no case" in md
+    trace = [json.loads(l) for l in (tmp_path / "trace.jsonl").read_text().splitlines()]
+    assert len(trace) == 14 and all(t["decided_by"] is None for t in trace)
+
+
+def test_gaps_need_the_error_code_not_just_a_case():
+    acs = dt.read_criteria(SPEC)
+    cases = [dict(case(["AC-8"], "only one code", expected="refused with PAYER_ONLY"))]
+    assert dt.gaps(cases, {"AC-8": acs["AC-8"]}) == {"AC-8": ["no case checks BEING_ORDERED"]}
 
 
 # ---------- defect drafter ----------
@@ -172,3 +210,45 @@ def test_ollama_client_pulls_once_and_asks_for_json_deterministically():
         assert llm.describe() == {"engine": "ollama", "engine_version": "0.0.test", "model": "qwen2.5:1.5b", "model_digest": "abcdef123456"}
     finally:
         srv.shutdown()
+
+
+# ---------- the two wrong claims qwen2.5:3b made on the first real run (pipeline 3218458011) ----------
+
+UNKNOWN = {**REPORT, "defects": {"ok": False, "items": [], "error": "404"}, "totals": {**REPORT["totals"], "failed": 0}}
+
+
+@pytest.mark.parametrize("bad,why", [
+    ("Not ready to release. HR-15 failed to run in this pipeline. No open defects found.", "defects are unknown"),
+    ("Not ready to release. HR-15, R-01 failed/not tested.", "nothing failed"),
+])
+def test_claims_from_the_real_run_are_caught(bad, why):
+    assert any(why in p for p in sr.check(bad, UNKNOWN)), sr.check(bad, UNKNOWN)
+
+
+def test_honest_wording_about_failures_and_defects_passes():
+    ok = "Not ready to release. 14 of 15 high-risk workflows were tested; 0 failed. HR-15 was not tested. Open defects are unknown."
+    assert sr.check(ok, UNKNOWN) == []
+    clean = {**UNKNOWN, "defects": {"ok": True, "items": [], "error": ""}}
+    assert sr.check("Not ready to release. No open defects. HR-15 was not tested.", clean) == []
+
+
+# ---------- what the defect draft got wrong on the first real run ----------
+
+SEEDED = json.loads((Path(dd.__file__).parent / "examples" / "seeded-refund-bug" / "release-report.json").read_text())
+
+
+def test_real_run_defect_problems_are_fixed(tmp_path):
+    f = dd.failures(SEEDED)[0]
+    line = "psql:supabase/tests/money-rules.sql:246: ERROR:  REFUND_EXCEEDS_PAYMENT"
+    answer = {"title": "ERROR: REFUND_EXCEEDS_PAYMENT during refund process", "summary": "s",
+              "steps_to_reproduce": ["None provided in the log"], "expected": "e", "actual": "a",
+              "evidence": [line, line], "suspected_area": "money-rules.sql", "severity": "high", "severity_reason": "r"}
+    llm = Fake(answer)
+    d = dd.draft_one(f, "", llm, dd.Trace(tmp_path, "draft_defect", llm), {})
+    assert d["evidence"] == [line] and "a repeated evidence line was removed" in d["problems"]
+    assert d["suspected_area"].startswith("unknown") and any("refund_whole" in p for p in d["problems"])
+    assert d["call_chain"][1].startswith("PL/pgSQL function refund_order_difference")
+    assert "refund_order_difference" in llm.prompts[0]
+    md = dd.to_markdown(d)
+    assert "`quality/bin/sqltest supabase/tests/money-rules.sql`" in md and "None provided" not in md
+    assert "Where it failed (read from the log, not by the AI)" in md

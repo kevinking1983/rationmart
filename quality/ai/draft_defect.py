@@ -33,19 +33,49 @@ Answer with JSON only:
 Evidence lines must be copied exactly, character for character, from the log."""
 
 
+CHAIN = re.compile(r"^\s*(?:CONTEXT:\s*)?(PL/pgSQL function [^\n]+?|SQL function [^\n]+?)\s*$|^\s+at (?:[^\s(]+ )?\(?((?:file://)?[^\s()]+:\d+(?::\d+)?)\)?\s*$", re.M)
+
+
+def call_chain(log: str) -> list[str]:
+    """Where the failure happened, innermost first, read straight from the log (database CONTEXT
+    lines or a stack trace). Test-runner internals are left out."""
+    out = []
+    for m in CHAIN.finditer(log):
+        frame = (m.group(1) or m.group(2) or "").strip()
+        if frame and "node:internal" not in frame and "node_modules" not in frame and frame not in out:
+            out.append(frame)
+    return out[:12]
+
+
+def rerun_command(test_id: str) -> str:
+    f = test_id.split(" :: ")[0].strip()
+    if f.endswith(".sql"):
+        return f"quality/bin/sqltest {f}"
+    if f.endswith((".mjs", ".js")):
+        return f"node --test {f}"
+    if f.endswith(".ts"):
+        return f"cd supabase/functions && deno test --allow-env {f.lstrip('./')}"
+    if f.endswith(".py") or "." in f and "/" not in f:
+        return f"python -m pytest -v {f}"
+    return f"(rerun the job that ran {f})"
+
+
 def norm(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
-def check(d: dict | None, log: str) -> tuple[dict, list[str]]:
+def check(d: dict | None, log: str, test_file: str = "") -> tuple[dict, list[str]]:
     problems = []
     if not isinstance(d, dict):
-        return {"title": "", "evidence": []}, ["the model's answer was not JSON"]
+        return {"title": "", "evidence": [], "severity": "unrated", "suspected_area": "unknown",
+                "steps_to_reproduce": []}, ["the model's answer was not JSON"]
     log_n = norm(log)
     kept = []
     for q in d.get("evidence") or []:
         qn = norm(str(q))
-        if len(qn) >= 8 and qn in log_n:
+        if any(norm(k) == qn for k in kept):
+            problems.append("a repeated evidence line was removed")
+        elif len(qn) >= 8 and qn in log_n:
             kept.append(str(q).strip())
         else:
             problems.append(f'evidence not found in the log, removed: "{str(q)[:120]}"')
@@ -56,9 +86,15 @@ def check(d: dict | None, log: str) -> tuple[dict, list[str]]:
         sev = "unrated"
     d["severity"] = sev
     area = str(d.get("suspected_area", "")).strip()
+    d["suspected_area"] = area or "unknown"
     if area and area.lower() != "unknown" and norm(area) not in log_n:
         problems.append(f'suspected area "{area}" is not named in the log; marked unknown')
         d["suspected_area"] = "unknown"
+    chain = call_chain(log)
+    if chain and test_file and d["suspected_area"] != "unknown" and \
+            norm(d["suspected_area"]).split("/")[-1] in norm(test_file).split("/")[-1]:
+        problems.append(f'suspected area "{d["suspected_area"]}" is the test itself; the log points at {chain[0]}')
+        d["suspected_area"] = "unknown (see where it failed)"
     for k in ("title", "summary", "expected", "actual"):
         d[k] = str(d.get(k, "")).strip()
     d["steps_to_reproduce"] = [str(s) for s in d.get("steps_to_reproduce") or [] if str(s).strip()]
@@ -77,10 +113,15 @@ def failures(report: dict) -> list[dict]:
 
 def draft_one(f: dict, extra_log: str, llm, trace: Trace, pipeline: dict) -> dict:
     log = redact((f.get("message") or "") + ("\n" + extra_log if extra_log else ""))[-12000:]
-    prompt = (f"Failing test: {f['test']}\nWorkflow: {f['workflow']} {f['workflow_name']} ({f['why']})\n\n"
-              f"Log:\n{log}\n\nWrite the defect report.")
+    chain = call_chain(log)
+    test_file = f["test"].split(" :: ")[0]
+    prompt = (f"Failing test: {f['test']}\nWorkflow: {f['workflow']} {f['workflow_name']} ({f['why']})\n"
+              + ("Where it failed, innermost first (the test only reports it; the cause is in this code):\n"
+                 + "\n".join(f"- {c}" for c in chain) + "\n" if chain else "")
+              + f"\nLog:\n{log}\n\nWrite the defect report. The suspected area is the code under test, not the test file.")
     data, raw = ask_json(llm, SYSTEM, prompt)
-    d, problems = check(data, log)
+    d, problems = check(data, log, test_file)
+    d["call_chain"], d["rerun"] = chain, rerun_command(f["test"])
     usable = bool(d["evidence"]) and bool(d["title"])
     trace.record(input_text=log, prompt=prompt, output=raw,
                  checks={"evidence_kept": len(d["evidence"]), "problems": problems}, result="usable" if usable else "do not file")
@@ -98,10 +139,14 @@ def to_markdown(d: dict) -> str:
             f"**Failing test:** `{d['test']}`  ",
             f"**Commit / pipeline:** {p.get('commit') or '-'} {p.get('url') or ''}  ",
             f"**Suggested severity (AI):** {d['severity']}. {d.get('severity_reason', '')}", "",
-            "## Summary", "", d.get("summary", ""), "", "## Steps to reproduce", ""]
-    out += [f"{i}. {s}" for i, s in enumerate(d["steps_to_reproduce"], 1)] or ["(none given)"]
+            "## Summary", "", d.get("summary", ""), "", "## Steps to reproduce", "",
+            f"Rerun the failing test (from the report): `{d.get('rerun', '')}`", ""]
+    out += [f"{i}. {s}" for i, s in enumerate(d["steps_to_reproduce"], 1)
+            if not re.search(r"\bnone\b|not provided|no steps", s, re.I)]
     out += ["", f"**Expected:** {d.get('expected', '')}", "", f"**Actual:** {d.get('actual', '')}", "",
-            "## Evidence (checked: each line is in the log)", "", "```"] + d["evidence"] + ["```", "",
+            "## Where it failed (read from the log, not by the AI)", ""]
+    out += [f"{i}. `{c}`" for i, c in enumerate(d.get("call_chain") or [], 1)] or ["(the log has no call chain)"]
+    out += ["", "## Evidence (checked: each line is in the log)", "", "```"] + d["evidence"] + ["```", "",
             f"**Suspected area:** {d.get('suspected_area', 'unknown')}", ""]
     if d["problems"]:
         out += ["## Removed or flagged by the checks", ""] + [f"- {x}" for x in d["problems"]] + [""]

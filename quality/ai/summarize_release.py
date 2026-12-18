@@ -49,6 +49,18 @@ def check(summary: str, r: dict) -> list[str]:
         problems.append("the report says Ready to release; the summary says it is not")
     if not ready and not says_not_ready:
         problems.append("the report says Not ready to release; the summary does not say so")
+    # claims about defects must match what the report knows
+    no_defects = re.search(r"\bno (?:open |known )?defects?\b|\b(?:0|zero) (?:open )?defects?\b|\bdefect[- ]free\b", s)
+    if no_defects and not (r["defects"]["ok"] and not r["defects"]["items"]):
+        known = "unknown" if not r["defects"]["ok"] else f"{len(r['defects']['items'])} open"
+        problems.append(f'it says "{no_defects.group(0)}"; the report says defects are {known}')
+    # nothing failed means nothing may be called failed ("0 failed" and "none failed" are fine)
+    if r["totals"].get("failed", 0) == 0 and r["totals"].get("workflows_failing", 0) == 0:
+        for m in re.finditer(r"\bfail(?:ed|ing|s|ure)?\b", s):
+            before = s[max(0, m.start() - 12):m.start()]
+            if not re.search(r"(?:\b0|\bno|\bnone|\bzero|\bnot)\s*(?:tests?\s*)?$", before):
+                problems.append(f'it says "{s[max(0, m.start() - 20):m.end()].strip()}"; nothing failed in this report')
+                break
     ok_nums = allowed_numbers(r)
     ids = re.findall(r"\b(?:HR|R)-\d+\b|#\d+", summary)
     id_digits = {re.sub(r"\D", "", i) for i in ids}
@@ -79,7 +91,9 @@ def plain(r: dict) -> str:
 
 def summarize(r: dict, llm, out_dir: Path) -> dict:
     trace = Trace(out_dir, "summarize_release", llm)
-    base = "Facts:\n" + json.dumps(facts(r), indent=1)
+    base = (f'Begin with exactly: "{r["decision"]}."\n'
+            "Workflows that had no test run were not tested; do not call them failed. Risks are open, not failed.\n"
+            "Facts:\n" + json.dumps(facts(r), indent=1))
     prompt, attempts = base, []
     for attempt in (1, 2):
         data, raw = ask_json(llm, SYSTEM, prompt)

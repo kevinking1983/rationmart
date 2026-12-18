@@ -1,9 +1,11 @@
 """Drafts test cases from a feature's acceptance criteria, then checks the draft before anyone sees it.
 
-The checks are what make it usable: every case must name the criteria it covers, a case that cites a
-criterion that does not exist is thrown out (the model made it up), a case with no expected result
-is thrown out, and every criterion must end up with at least one case. Criteria still uncovered
-after one follow-up request are listed for a person to write by hand.
+The model is asked about one criterion at a time. The checks are what make it usable: a case that
+cites a criterion the spec does not have is thrown out (the model made it up), a case with no steps
+or no expected result is thrown out, a near-copy of another case for the same criterion is thrown
+out, and every criterion must end up with a case, and with a case that checks each error code it
+names (LIST_FULL, NOT_YOURS, ...). What is still missing after one more request, told exactly what
+is missing, is listed for a person to write by hand.
 
 Use: python -m quality.ai.draft_tests quality/ai/specs/family-cart.md --out reports/ai
 """
@@ -19,13 +21,19 @@ from quality.ai.llm import DRAFT_LABEL, Ollama, Trace, ask_json
 AC_LINE = re.compile(r"^\s*[-*]?\s*\**(AC-\d+)\**\s*[:.]\s*(.+?)\s*$")
 KINDS = {"happy", "edge", "failure"}
 
-SYSTEM = """You are a careful QA engineer. You write manual test cases from acceptance criteria.
+SYSTEM = """You are a careful QA engineer. You write manual test cases for ONE acceptance criterion.
 Answer with JSON only, in this shape:
 {"cases": [{"title": "...", "covers": ["AC-1"], "kind": "happy|edge|failure",
             "steps": ["...", "..."], "expected": "..."}]}
-Rules: every case lists the criteria ids it covers, using only ids given to you. Cover every
-criterion with at least one case, and include edge and failure cases (limits, refusals, wrong user),
-not only the happy path. Steps are short and concrete. "expected" says exactly what must be seen."""
+Rules: write 2 to 4 cases for the criterion you are given and list its id in "covers".
+Include the case where it works and the cases where it must refuse or reach a limit; when the
+criterion names an error code, the refusal case's "expected" names that code. Test exactly what the
+criterion says, nothing else. Steps are short and concrete. "expected" says exactly what must be seen
+and must follow from the steps."""
+
+CODE = re.compile(r"\b[A-Z]{2,}(?:_[A-Z]+)+\b")
+STOP = set("a an the and or of to in on is are be it its for with as at by from that this then their them they "
+           "member members user users person payer cart family list case test tries try check checks if".split())
 
 
 def read_criteria(text: str) -> dict[str, str]:
@@ -72,37 +80,77 @@ def coverage(cases: list[dict], acs: dict[str, str]) -> dict[str, list[int]]:
     return cov
 
 
+def words(c: dict) -> set[str]:
+    text = " ".join([c["title"], *c["steps"], c["expected"]]).lower()
+    return {w for w in re.findall(r"[a-z_]+", text) if w not in STOP and len(w) > 2}
+
+
+def drop_near_duplicates(cases: list[dict], problems: list[str], limit: float = 0.75) -> list[dict]:
+    kept = []
+    for c in cases:
+        w = words(c)
+        twin = next((k for k in kept if set(k["covers"]) & set(c["covers"])
+                     and len(w & words(k)) / max(1, len(w | words(k))) >= limit), None)
+        if twin:
+            problems.append(f'"{c["title"]}": nearly the same as "{twin["title"]}"; dropped')
+        else:
+            kept.append(c)
+    return kept
+
+
+def gaps(cases: list[dict], acs: dict[str, str]) -> dict[str, list[str]]:
+    """What each criterion still lacks: no case at all, or no case checking an error code it names."""
+    out = {}
+    for ac, text in acs.items():
+        mine = [c for c in cases if ac in c["covers"]]
+        if not mine:
+            out[ac] = ["no case"]
+            continue
+        said = " ".join(" ".join([*c["steps"], c["expected"]]) for c in mine)
+        missing = [code for code in dict.fromkeys(CODE.findall(text)) if code not in said]
+        if missing:
+            out[ac] = [f"no case checks {code}" for code in missing]
+    return out
+
+
+def ask_for(llm, trace: Trace, spec_text: str, acs: dict, ac: str, note: str = "") -> tuple[list, list]:
+    prompt = f"Criterion {ac}: {acs[ac]}\n" + (f"\n{note}\n" if note else "") + f"\nWrite the test cases for {ac}."
+    data, raw = ask_json(llm, SYSTEM, prompt)
+    raw_cases = (data or {}).get("cases")
+    for c in raw_cases if isinstance(raw_cases, list) else []:
+        if isinstance(c, dict) and not c.get("covers"):
+            c["covers"] = [ac]   # asked about this criterion alone, so an unlabelled case is about it
+    cases, problems = check(raw_cases, acs)
+    if data is None:
+        problems.append(f"{ac}: the model's answer was not JSON; nothing kept from it")
+    trace.record(input_text=spec_text, prompt=prompt, output=raw,
+                 checks={"criterion": ac, "kept": len(cases), "problems": problems}, result="retry" if note else "draft")
+    return cases, problems
+
+
 def draft(spec_text: str, llm, out_dir: Path, name: str) -> dict:
     acs = read_criteria(spec_text)
     if not acs:
         raise SystemExit("No acceptance criteria found (lines like 'AC-1: ...').")
     trace = Trace(out_dir, "draft_tests", llm)
-    criteria = "\n".join(f"{k}: {v}" for k, v in acs.items())
-    prompt = f"Acceptance criteria:\n{criteria}\n\nWrite the test cases."
-    data, raw = ask_json(llm, SYSTEM, prompt)
-    cases, problems = check((data or {}).get("cases"), acs)
-    if data is None:
-        problems.append("the model's answer was not JSON; nothing kept from it")
-    missing = [ac for ac, n in coverage(cases, acs).items() if not n]
-    trace.record(input_text=spec_text, prompt=prompt, output=raw,
-                 checks={"kept": len(cases), "problems": problems, "uncovered": missing}, result="first pass")
-    if missing:  # one follow-up, only for what is still uncovered
-        follow = "Acceptance criteria not covered yet:\n" + "\n".join(f"{k}: {acs[k]}" for k in missing) + \
-                 "\n\nWrite test cases for these only."
-        data2, raw2 = ask_json(llm, SYSTEM, follow)
-        more, problems2 = check((data2 or {}).get("cases"), acs)
-        cases += more
-        problems += problems2
-        missing = [ac for ac, n in coverage(cases, acs).items() if not n]
-        trace.record(input_text=spec_text, prompt=follow, output=raw2,
-                     checks={"kept": len(more), "problems": problems2, "uncovered": missing}, result="follow-up")
+    cases, problems = [], []
+    for ac in acs:                                   # one criterion at a time, so each gets attention
+        got, p = ask_for(llm, trace, spec_text, acs, ac)
+        cases += got
+        problems += p
+    cases = drop_near_duplicates(cases, problems)
+    for ac, lacking in gaps(cases, acs).items():     # one more try, told exactly what is missing
+        got, p = ask_for(llm, trace, spec_text, acs, ac, "Still missing: " + "; ".join(lacking) + ".")
+        cases = drop_near_duplicates(cases + got, problems)
+        problems += p
+    left = gaps(cases, acs)
     cov = coverage(cases, acs)
-    result = {"status": "draft", "label": DRAFT_LABEL, "spec": name, "model": trace.model,
-              "criteria": acs, "cases": [{"id": f"TC-{n:02d}", **c} for n, c in enumerate(cases, 1)],
-              "coverage": {ac: [f"TC-{n:02d}" for n in ns] for ac, ns in cov.items()},
-              "not_covered": missing, "problems": problems,
-              "kinds": {k: sum(c["kind"] == k for c in cases) for k in sorted(KINDS | {"unclassified"})}}
-    return result
+    return {"status": "draft", "label": DRAFT_LABEL, "spec": name, "model": trace.model,
+            "criteria": acs, "cases": [{"id": f"TC-{n:02d}", **c} for n, c in enumerate(cases, 1)],
+            "coverage": {ac: [f"TC-{n:02d}" for n in ns] for ac, ns in cov.items()},
+            "not_covered": [ac for ac, why in left.items() if why == ["no case"]],
+            "gaps": left, "problems": problems,
+            "kinds": {k: sum(c["kind"] == k for c in cases) for k in sorted(KINDS | {"unclassified"})}}
 
 
 def to_markdown(r: dict) -> str:
@@ -110,12 +158,13 @@ def to_markdown(r: dict) -> str:
     out = [f"# Test case draft: {r['spec']}", "", f"> {r['label']}", "",
            f"Drafted by {m['model']} ({m['engine']} {m['engine_version']}). "
            f"{len(r['cases'])} cases for {len(r['criteria'])} criteria; "
-           f"{sum(1 for v in r['coverage'].values() if v)} of {len(r['criteria'])} criteria covered. "
+           f"{len(r['criteria']) - len(r['gaps'])} of {len(r['criteria'])} criteria fully covered. "
            f"Kinds: " + ", ".join(f"{v} {k}" for k, v in r["kinds"].items() if v) + ".", ""]
-    if r["not_covered"]:
-        out += ["**Not covered, write by hand:** " + ", ".join(r["not_covered"]), ""]
-    out += ["## Coverage", "", "| Criterion | Cases |", "|---|---|"]
-    out += [f"| {ac}: {r['criteria'][ac]} | {', '.join(ids) or '**none**'} |" for ac, ids in r["coverage"].items()]
+    if r["gaps"]:
+        out += ["**For a person to write:** " + "; ".join(f"{ac}: {', '.join(w)}" for ac, w in r["gaps"].items()), ""]
+    out += ["## Coverage", "", "| Criterion | Cases | Still missing |", "|---|---|---|"]
+    out += [f"| {ac}: {r['criteria'][ac]} | {', '.join(ids) or '**none**'} | {', '.join(r['gaps'].get(ac, [])) or '-'} |"
+            for ac, ids in r["coverage"].items()]
     out += ["", "## Cases", ""]
     for c in r["cases"]:
         out += [f"### {c['id']} {c['title']}", "", f"Covers {', '.join(c['covers'])} ({c['kind']})", ""]
@@ -137,7 +186,7 @@ def main() -> None:
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / f"tests-{args.spec.stem}.json").write_text(json.dumps(r, indent=2))
     (args.out / f"tests-{args.spec.stem}.md").write_text(to_markdown(r))
-    print(f"{len(r['cases'])} cases; not covered: {r['not_covered'] or 'none'}; dropped: {len(r['problems'])}")
+    print(f"{len(r['cases'])} cases; gaps: {r['gaps'] or 'none'}; dropped or flagged: {len(r['problems'])}")
 
 
 if __name__ == "__main__":
