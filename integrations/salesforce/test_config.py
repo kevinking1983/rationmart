@@ -143,7 +143,10 @@ def test_support_cannot_change_a_draft_order_for_lack_of_permission(sf, support,
     before = sf.get("Order", oid, ["Description"])["Description"]
     with pytest.raises(SalesforceError) as e:
         support.update("Order", oid, {"Description": "changed by support"})
-    assert any("INSUFFICIENT_ACCESS" in c for c in e.value.codes), e.value
+    # Salesforce's answer to a user with no Edit permission on Order (live run on 69b9fe03): this code,
+    # with this message; the activated-order lock uses the same code with a different message
+    assert "CANNOT_INSERT_UPDATE_ACTIVATE_ENTITY" in e.value.codes, e.value
+    assert any("entity type cannot be updated: Order" in str(x.get("message", "")) for x in e.value.errors), e.value
     assert sf.get("Order", oid, ["Description"])["Description"] == before
 
 
@@ -185,7 +188,12 @@ def test_support_cannot_give_itself_more_access(sf, support):
 # ---------------------------------------------------------------- the Lightning screens (Playwright)
 
 def browser_page(user: Salesforce, ret_url: str):
-    """Opens the screens as this token's user, or skips with the reason if that is not possible here."""
+    """Opens the screens as this token's user, or skips with the reason if that is not possible here.
+
+    Known limit (live run on 69b9fe03): a client-credentials token is granted only the "api" scope, even
+    when its app also allows "web", and both ways into the screens (singleaccess, frontdoor.jsp) need
+    "web". These tests therefore skip with that reason until a login that carries "web" (the JWT bearer
+    flow, with a certificate on the app) is set up."""
     pw = pytest.importorskip("playwright.sync_api")
     import urllib.parse
     try:
