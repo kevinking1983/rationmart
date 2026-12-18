@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuite name="supabase/tests/money-rules.sql" tests="1" failures="1">
+  <testcase classname="supabase/tests/money-rules.sql" name="money-rules" file="supabase/tests/money-rules.sql" time="0.183">
+    <failure message="psql:supabase/tests/money-rules.sql:246: ERROR:  REFUND_EXCEEDS_PAYMENT">BEGIN
+ pricing_keep_store_fees 
+-------------------------
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+(7 rows)
+
+psql:supabase/tests/money-rules.sql:246: ERROR:  REFUND_EXCEEDS_PAYMENT
+CONTEXT:  PL/pgSQL function core.refund_whole(uuid,bigint,text) line 23 at RAISE
+PL/pgSQL function refund_order_difference(uuid,text,text) line 24 at FOR over SELECT rows
+PL/pgSQL function staff_short_pick(uuid,integer) line 31 at assignment
+PL/pgSQL function inline_code_block line 84 at assignment</failure>
+  </testcase>
+</testsuite>

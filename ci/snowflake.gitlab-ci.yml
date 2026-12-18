@@ -22,12 +22,17 @@ dbt_build:
     - cd analytics/dbt
     - dbt debug --profiles-dir .
     - dbt build --profiles-dir .
+  after_script:
+    - python quality/dbt_junit.py analytics/dbt/target reports/dbt/dbt.xml
   artifacts:
     when: always
     expire_in: 30 days
     paths:
       - analytics/dbt/target/run_results.json
       - analytics/dbt/logs/dbt.log
+      - reports/
+    reports:
+      junit: reports/dbt/dbt.xml
 
 # The warehouse app's tests, live: it reads the marts and is refused on RAW and STAGING.
 warehouse_app:
@@ -38,7 +43,13 @@ warehouse_app:
   script:
     - echo "$SNOWFLAKE_APP_KEY_B64" | base64 -d > "$SNOWFLAKE_APP_KEY_PATH" && chmod 600 "$SNOWFLAKE_APP_KEY_PATH"
     - python analytics/key_fingerprint.py "$SNOWFLAKE_APP_KEY_PATH"   # compare with RSA_PUBLIC_KEY_FP of SVC_APP
-    - python -m pytest -v analytics/app
+    - python -m pytest -v analytics/app --junitxml=reports/py/warehouse_app.xml
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths: [reports/]
+    reports:
+      junit: reports/py/warehouse_app.xml
 
 # The app's unit tests (a fake warehouse) and a dbt parse, on every pipeline, no Snowflake needed.
 analytics_unit:
@@ -48,5 +59,11 @@ analytics_unit:
     DO_NOT_TRACK: "1"
   script:
     - pip install -q --no-cache-dir -r analytics/requirements.txt
-    - env -u SNOWFLAKE_ACCOUNT python -m pytest -v analytics/app analytics/n8n
+    - env -u SNOWFLAKE_ACCOUNT python -m pytest -v analytics/app analytics/n8n --junitxml=reports/py/analytics_unit.xml
     - cd analytics/dbt && SNOWFLAKE_ACCOUNT=parse-only dbt parse --profiles-dir .
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths: [reports/]
+    reports:
+      junit: reports/py/analytics_unit.xml

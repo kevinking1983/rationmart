@@ -108,3 +108,6 @@ infra/map-tiles/
 # the AI workshop's work folder when kept in the checkout (CI)
 .ration-ai/
 snowflake-data/
+
+# Test results written by the pipeline (quality/README.md)
+reports/

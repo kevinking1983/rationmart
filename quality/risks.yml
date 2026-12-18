@@ -1,0 +1,34 @@
+# Risks a release reader should know about, whatever the tests say. Each one is known and owned;
+# the release report lists the open ones under "Risks left". Close one by setting `status: closed`
+# and saying how in `resolution`.
+
+risks:
+  - id: R-01
+    risk: The browser (Playwright) journeys need the full Supabase stack and run only in the GitHub workflow, not in this GitLab pipeline.
+    impact: A screen-level break in checkout or the Console could pass this pipeline.
+    owner: Kevin
+    status: open
+
+  - id: R-02
+    risk: Live payment keys and webhooks are not switched on yet; payment tests use test signatures and sample events.
+    impact: A difference between Cashfree's test and live behaviour would show only at launch.
+    owner: Kevin
+    status: open
+
+  - id: R-03
+    risk: A full restore of production from a backup has not been rehearsed on real hardware.
+    impact: Recovery time after a failure is a guess until it is.
+    owner: Kevin
+    status: open
+
+  - id: R-04
+    risk: Text messages for login codes wait on the sender approval (DLT) for the live template.
+    impact: Customers could not log in by phone at launch.
+    owner: Kevin
+    status: open
+
+  - id: R-05
+    risk: The Expo app check is allowed to fail while package versions catch up with Expo's latest patch.
+    impact: An app build could break on the next Expo update.
+    owner: Kevin
+    status: open

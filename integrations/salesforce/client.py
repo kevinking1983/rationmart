@@ -1,0 +1,122 @@
+"""A small Salesforce REST client: client-credentials login, SOQL with paging, record CRUD and
+sObject collections (up to 200 records a call, all or none).
+
+Settings (GitLab CI/CD variables, the secret masked and protected; never in the code):
+  SF_DOMAIN         the org's My Domain URL, e.g. https://yourname-dev-ed.develop.my.salesforce.com
+  SF_CLIENT_ID      the External Client App's consumer key
+  SF_CLIENT_SECRET  its consumer secret
+"""
+from __future__ import annotations
+
+import json
+import os
+import urllib.error
+import urllib.parse
+import urllib.request
+
+
+class SalesforceError(Exception):
+    def __init__(self, status: int, errors: list[dict] | dict | str):
+        self.status = status
+        self.errors = errors if isinstance(errors, list) else [errors]
+        codes = [e.get("errorCode") or e.get("statusCode") or e.get("error") for e in self.errors if isinstance(e, dict)]
+        self.codes = [c for c in codes if c]
+        super().__init__(f"HTTP {status}: {json.dumps(self.errors)[:600]}")
+
+
+def q(value: str) -> str:
+    """A value quoted for SOQL."""
+    return "'" + str(value).replace("\\", "\\\\").replace("'", "\\'") + "'"
+
+
+class Salesforce:
+    def __init__(self, domain: str, token: str, version: str | None = None):
+        self.domain, self.token = domain.rstrip("/"), token
+        self.version = version or self._latest_version()
+
+    @classmethod
+    def from_env(cls) -> "Salesforce":
+        domain = os.environ["SF_DOMAIN"].rstrip("/")
+        body = urllib.parse.urlencode({"grant_type": "client_credentials", "client_id": os.environ["SF_CLIENT_ID"],
+                                       "client_secret": os.environ["SF_CLIENT_SECRET"]}).encode()
+        req = urllib.request.Request(domain + "/services/oauth2/token", data=body,
+                                     headers={"Content-Type": "application/x-www-form-urlencoded"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                tok = json.load(r)
+        except urllib.error.HTTPError as e:
+            raise SalesforceError(e.code, _read_error(e)) from None
+        return cls(tok.get("instance_url") or domain, tok["access_token"])
+
+    # ---------------------------------------------------------------- plumbing
+    def _call(self, method: str, path: str, body=None) -> dict | list | None:
+        url = path if path.startswith("http") else self.domain + path
+        req = urllib.request.Request(url, method=method, data=json.dumps(body).encode() if body is not None else None,
+                                     headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json",
+                                              "Accept": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                raw = r.read()
+                return json.loads(raw) if raw else None
+        except urllib.error.HTTPError as e:
+            raise SalesforceError(e.code, _read_error(e)) from None
+
+    def _latest_version(self) -> str:
+        versions = self._call("GET", "/services/data/")
+        return max(versions, key=lambda v: float(v["version"]))["version"]
+
+    def _data(self, path: str) -> str:
+        return f"/services/data/v{self.version}{path}"
+
+    # ---------------------------------------------------------------- reading
+    def query(self, soql: str) -> list[dict]:
+        out = self._call("GET", self._data("/query?q=" + urllib.parse.quote(soql)))
+        rows = list(out["records"])
+        while not out.get("done", True):
+            out = self._call("GET", out["nextRecordsUrl"])
+            rows += out["records"]
+        return rows
+
+    def get(self, sobject: str, rid: str, fields: list[str]) -> dict:
+        return self._call("GET", self._data(f"/sobjects/{sobject}/{rid}?fields=" + ",".join(fields)))
+
+    # ---------------------------------------------------------------- writing
+    def create(self, sobject: str, fields: dict) -> str:
+        return self._call("POST", self._data(f"/sobjects/{sobject}"), fields)["id"]
+
+    def update(self, sobject: str, rid: str, fields: dict) -> None:
+        self._call("PATCH", self._data(f"/sobjects/{sobject}/{rid}"), fields)
+
+    def delete(self, sobject: str, rid: str) -> None:
+        self._call("DELETE", self._data(f"/sobjects/{sobject}/{rid}"))
+
+    def create_many(self, sobject: str, records: list[dict]) -> list[str]:
+        """Creates records 200 at a time; each call is all or none, so a bad record creates nothing."""
+        ids = []
+        for i in range(0, len(records), 200):
+            batch = [{"attributes": {"type": sobject}, **r} for r in records[i:i + 200]]
+            res = self._call("POST", self._data("/composite/sobjects"), {"allOrNone": True, "records": batch})
+            bad = [r for r in res if not r.get("success")]
+            if bad:
+                raise SalesforceError(400, [e for r in bad for e in r.get("errors", [])])
+            ids += [r["id"] for r in res]
+        return ids
+
+    def update_many(self, sobject: str, records: list[dict]) -> None:
+        for i in range(0, len(records), 200):
+            batch = [{"attributes": {"type": sobject}, **r} for r in records[i:i + 200]]
+            res = self._call("PATCH", self._data("/composite/sobjects"), {"allOrNone": True, "records": batch})
+            bad = [r for r in res if not r.get("success")]
+            if bad:
+                raise SalesforceError(400, [e for r in bad for e in r.get("errors", [])])
+
+    def delete_many(self, ids: list[str]) -> None:
+        for i in range(0, len(ids), 200):
+            self._call("DELETE", self._data("/composite/sobjects?allOrNone=false&ids=" + ",".join(ids[i:i + 200])))
+
+
+def _read_error(e: urllib.error.HTTPError):
+    try:
+        return json.loads(e.read() or b"{}")
+    except json.JSONDecodeError:
+        return {"error": str(e)}

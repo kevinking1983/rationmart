@@ -1,0 +1,213 @@
+{
+  "generated_at": "2026-12-18 13:17 UTC",
+  "pipeline": {
+    "url": "",
+    "commit": "local seeded run",
+    "branch": ""
+  },
+  "decision": "Not ready to release",
+  "reasons": [
+    "1 high-risk workflow(s) have failing tests: HR-03",
+    "14 high-risk workflow(s) had no test run in this pipeline: HR-01, HR-02, HR-04, HR-05, HR-06, HR-07, HR-08, HR-09, HR-10, HR-11, HR-12, HR-13, HR-14, HR-15",
+    "open defects could not be read, so they are unknown"
+  ],
+  "totals": {
+    "junit_files": 1,
+    "tests": 1,
+    "passed": 0,
+    "failed": 1,
+    "skipped": 0,
+    "workflows_planned": 15,
+    "workflows_tested": 1,
+    "workflows_passing": 0,
+    "workflows_failing": 1,
+    "workflows_not_tested": 14,
+    "defects_open": null,
+    "defects_blocking": null,
+    "risks_open": 5
+  },
+  "workflows": [
+    {
+      "id": "HR-01",
+      "name": "Checkout and placing an order",
+      "why": "A broken checkout stops all sales; a double order charges a customer twice.",
+      "status": "not tested",
+      "passed": 0,
+      "failed": 0,
+      "failures": []
+    },
+    {
+      "id": "HR-02",
+      "name": "Online payments (Cashfree, with Razorpay as backup)",
+      "why": "A forged or repeated payment event can mark an unpaid order as paid, or pay twice.",
+      "status": "not tested",
+      "passed": 0,
+      "failed": 0,
+      "failures": []
+    },
+    {
+      "id": "HR-03",
+      "name": "Refunds, wallet and money rules",
+      "why": "A wrong refund loses money or a customer's trust; totals must always add up.",
+      "status": "failed",
+      "passed": 0,
+      "failed": 1,
+      "failures": [
+        {
+          "test": "supabase/tests/money-rules.sql :: money-rules",
+          "message": "psql:supabase/tests/money-rules.sql:246: ERROR:  REFUND_EXCEEDS_PAYMENT\nBEGIN\n pricing_keep_store_fees \n-------------------------\n \n \n \n \n \n \n \n(7 rows)\n\npsql:supabase/tests/money-rules.sql:246: ERROR:  REFUND_EXCEEDS_PAYMENT\nCONTEXT:  PL/pgSQL function core.refund_whole(uuid,bigint,text) line 23 at RAISE\nPL/pgSQL function refund_order_difference(uuid,text,text) line 24 at FOR over SELECT rows\nPL/pgSQL function staff_short_pick(uuid,integer) line 31 at assignment\nPL/pgSQL function inline_code_block line 84 at assignment"
+        }
+      ]
+    },
+    {
+      "id": "HR-04",
+      "name": "Rider cash handover and closing the day",
+      "why": "Cash collected on delivery has to reach the store and the books, to the rupee.",
+      "status": "not tested",
+      "passed": 0,
+      "failed": 0,
+      "failures": []
+    },
+    {
+      "id": "HR-05",
+      "name": "Stock levels and stock movements",
+      "why": "Wrong stock sells what is not on the shelf, or hides what is.",
+      "status": "not tested",
+      "passed": 0,
+      "failed": 0,
+      "failures": []
+    },
+    {
+      "id": "HR-06",
+      "name": "Who can see and change what (roles and row-level security)",
+      "why": "One customer must never see another's orders; staff see only their store.",
+      "status": "not tested",
+      "passed": 0,
+      "failed": 0,
+      "failures": []
+    },
+    {
+      "id": "HR-07",
+      "name": "Logging in (phone code, bot check, admin two-step)",
+      "why": "A weak login lets someone into a customer's or an admin's account.",
+      "status": "not tested",
+      "passed": 0,
+      "failed": 0,
+      "failures": []
+    },
+    {
+      "id": "HR-08",
+      "name": "Assigning riders and delivering orders",
+      "why": "An unassigned or wrongly assigned order is a late or lost delivery.",
+      "status": "not tested",
+      "passed": 0,
+      "failed": 0,
+      "failures": []
+    },
+    {
+      "id": "HR-09",
+      "name": "Business (B2B) orders and GST invoices",
+      "why": "A wrong tax invoice is a legal problem for the business and its customer.",
+      "status": "not tested",
+      "passed": 0,
+      "failed": 0,
+      "failures": []
+    },
+    {
+      "id": "HR-10",
+      "name": "Prices and offers",
+      "why": "A wrong price sells at a loss or overcharges a customer.",
+      "status": "not tested",
+      "passed": 0,
+      "failed": 0,
+      "failures": []
+    },
+    {
+      "id": "HR-11",
+      "name": "AI suggests, people decide",
+      "why": "An AI output must never change money, stock, orders or accounts without a person.",
+      "status": "not tested",
+      "passed": 0,
+      "failed": 0,
+      "failures": []
+    },
+    {
+      "id": "HR-12",
+      "name": "Database changes are safe",
+      "why": "A bad migration can corrupt production data with no way back.",
+      "status": "not tested",
+      "passed": 0,
+      "failed": 0,
+      "failures": []
+    },
+    {
+      "id": "HR-13",
+      "name": "Backups and restore",
+      "why": "Without a working restore, one failure can lose every order.",
+      "status": "not tested",
+      "passed": 0,
+      "failed": 0,
+      "failures": []
+    },
+    {
+      "id": "HR-14",
+      "name": "Warehouse numbers are right and private",
+      "why": "Wrong revenue misleads the business; personal data must not reach the marts.",
+      "status": "not tested",
+      "passed": 0,
+      "failed": 0,
+      "failures": []
+    },
+    {
+      "id": "HR-15",
+      "name": "Order to cash in Salesforce",
+      "why": "Orders, revenue and accounts in the CRM must match the warehouse exactly.",
+      "status": "not tested",
+      "passed": 0,
+      "failed": 0,
+      "failures": []
+    }
+  ],
+  "defects": {
+    "ok": true,
+    "items": [],
+    "error": ""
+  },
+  "risks": [
+    {
+      "id": "R-01",
+      "risk": "The browser (Playwright) journeys need the full Supabase stack and run only in the GitHub workflow, not in this GitLab pipeline.",
+      "impact": "A screen-level break in checkout or the Console could pass this pipeline.",
+      "owner": "Kevin",
+      "status": "open"
+    },
+    {
+      "id": "R-02",
+      "risk": "Live payment keys and webhooks are not switched on yet; payment tests use test signatures and sample events.",
+      "impact": "A difference between Cashfree's test and live behaviour would show only at launch.",
+      "owner": "Kevin",
+      "status": "open"
+    },
+    {
+      "id": "R-03",
+      "risk": "A full restore of production from a backup has not been rehearsed on real hardware.",
+      "impact": "Recovery time after a failure is a guess until it is.",
+      "owner": "Kevin",
+      "status": "open"
+    },
+    {
+      "id": "R-04",
+      "risk": "Text messages for login codes wait on the sender approval (DLT) for the live template.",
+      "impact": "Customers could not log in by phone at launch.",
+      "owner": "Kevin",
+      "status": "open"
+    },
+    {
+      "id": "R-05",
+      "risk": "The Expo app check is allowed to fail while package versions catch up with Expo's latest patch.",
+      "impact": "An app build could break on the next Expo update.",
+      "owner": "Kevin",
+      "status": "open"
+    }
+  ]
+}

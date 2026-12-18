@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Runs one SQL test file with psql exactly as CI always has, and records the result as JUnit
+# in reports/sql/<name>.xml. Exits with psql's own exit code, so a failing test still fails the job.
+# Use: quality/bin/sqltest supabase/tests/checkout.sql   (PG* variables pick the database, as before)
+set -u
+file="$1"; shift
+name="$(basename "$file" .sql)"
+mkdir -p reports/sql
+start=$(date +%s.%N)
+out="$(psql -v ON_ERROR_STOP=1 -d "${SQLTEST_DB:-ration}" -f "$file" "$@" 2>&1)"; code=$?
+end=$(date +%s.%N)
+printf '%s\n' "$out"
+secs=$(awk -v a="$start" -v b="$end" 'BEGIN{printf "%.3f", b-a}')
+esc() { sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' -e 's/"/\&quot;/g'; }
+{
+  echo '<?xml version="1.0" encoding="utf-8"?>'
+  echo "<testsuite name=\"$file\" tests=\"1\" failures=\"$([ $code -eq 0 ] && echo 0 || echo 1)\">"
+  if [ $code -eq 0 ]; then
+    echo "  <testcase classname=\"$file\" name=\"$name\" file=\"$file\" time=\"$secs\"/>"
+  else
+    msg="$(printf '%s' "$out" | grep -m1 -E 'ERROR|FATAL' | cut -c1-300 | esc)"
+    echo "  <testcase classname=\"$file\" name=\"$name\" file=\"$file\" time=\"$secs\">"
+    echo "    <failure message=\"${msg:-psql exited with $code}\">$(printf '%s' "$out" | tail -n 40 | esc)</failure>"
+    echo "  </testcase>"
+  fi
+  echo '</testsuite>'
+} > "reports/sql/$name.xml"
+exit $code

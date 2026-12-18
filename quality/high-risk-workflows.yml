@@ -1,0 +1,160 @@
+# The workflows that must work before any release, and the tests that prove each one.
+# The release report (quality/release_report.py) matches every JUnit result against these paths, so
+# it can say how many of these workflows were tested in a pipeline, which failed, and which had no
+# test run at all. A path matches a test when the test's file (or suite, or class) contains it.
+#
+# Add a workflow when a new flow touches money, stock, orders, access or legal records.
+# Add a path when a new test covers one of these flows. Keep `why` in plain words: it is what a
+# release reader sees next to a failure.
+
+workflows:
+  - id: HR-01
+    name: Checkout and placing an order
+    why: A broken checkout stops all sales; a double order charges a customer twice.
+    tests:
+      - supabase/tests/checkout.sql
+      - supabase/tests/checkout-notes-calls.sql
+      - place-order/
+      - scripts/checkout.test.mjs
+      - scripts/m-checkout.test.mjs
+
+  - id: HR-02
+    name: Online payments (Cashfree, with Razorpay as backup)
+    why: A forged or repeated payment event can mark an unpaid order as paid, or pay twice.
+    tests:
+      - cashfree-webhook/
+      - razorpay-webhook/
+      - _shared/cashfree.test.ts
+      - _shared/payments.test.ts
+      - supabase/tests/fix-pay.sql
+
+  - id: HR-03
+    name: Refunds, wallet and money rules
+    why: A wrong refund loses money or a customer's trust; totals must always add up.
+    tests:
+      - supabase/tests/money-rules.sql
+      - supabase/tests/money.sql
+      - supabase/tests/money2.sql
+      - supabase/tests/fix-money.sql
+      - supabase/tests/rv-money.sql
+      - supabase/tests/wallet-split.sql
+      - _shared/refundSpeed.test.ts
+      - _shared/split.test.ts
+      - pay-dues/
+
+  - id: HR-04
+    name: Rider cash handover and closing the day
+    why: Cash collected on delivery has to reach the store and the books, to the rupee.
+    tests:
+      - supabase/tests/cash.sql
+      - supabase/tests/closeday.sql
+      - supabase/tests/books.sql
+      - scripts/close-day-words.test.mjs
+
+  - id: HR-05
+    name: Stock levels and stock movements
+    why: Wrong stock sells what is not on the shelf, or hides what is.
+    tests:
+      - supabase/tests/stock-rules.sql
+      - supabase/tests/store-accuracy.sql
+      - supabase/tests/transfer.sql
+      - supabase/tests/category-inventory.sql
+
+  - id: HR-06
+    name: Who can see and change what (roles and row-level security)
+    why: One customer must never see another's orders; staff see only their store.
+    tests:
+      - supabase/tests/visibility.sql
+      - supabase/tests/custa.sql
+      - supabase/tests/custb.sql
+      - supabase/tests/console-a.sql
+      - supabase/tests/console-b.sql
+      - supabase/tests/hunt-server.sql
+      - supabase/tests/reviewers.sql
+
+  - id: HR-07
+    name: Logging in (phone code, bot check, admin two-step)
+    why: A weak login lets someone into a customer's or an admin's account.
+    tests:
+      - login-code/
+      - scripts/login-code.test.mjs
+      - scripts/system/turnstile.test.mjs
+      - supabase/tests/login-approvals.sql
+      - supabase/tests/two-step-name.sql
+      - reviewer-login/
+
+  - id: HR-08
+    name: Assigning riders and delivering orders
+    why: An unassigned or wrongly assigned order is a late or lost delivery.
+    tests:
+      - assign-riders/
+      - supabase/tests/riders.sql
+      - supabase/tests/rider-trips.sql
+      - supabase/tests/order-rider.sql
+      - supabase/tests/hunt-rider.sql
+      - scripts/hunt-rider.test.mjs
+
+  - id: HR-09
+    name: Business (B2B) orders and GST invoices
+    why: A wrong tax invoice is a legal problem for the business and its customer.
+    tests:
+      - supabase/tests/b2b-orders.sql
+      - supabase/tests/b2b-gstin.sql
+      - supabase/tests/b2b-bill.sql
+      - tax-invoice/
+      - scripts/b2b-orders.test.mjs
+      - scripts/b2b-gstin.test.mjs
+      - scripts/b2b-bill.test.mjs
+
+  - id: HR-10
+    name: Prices and offers
+    why: A wrong price sells at a loss or overcharges a customer.
+    tests:
+      - supabase/tests/prices.sql
+      - supabase/tests/pricing.sql
+      - supabase/tests/b2bprice.sql
+      - b2b-prices/
+      - scripts/pricing.test.mjs
+      - scripts/price-check.test.mjs
+
+  - id: HR-11
+    name: AI suggests, people decide
+    why: An AI output must never change money, stock, orders or accounts without a person.
+    tests:
+      - supabase/tests/ai.sql
+      - supabase/tests/aia.sql
+      - supabase/tests/ai-plan.sql
+      - supabase/tests/support-ai.sql
+      - supabase/tests/redact.sql
+
+  - id: HR-12
+    name: Database changes are safe
+    why: A bad migration can corrupt production data with no way back.
+    tests:
+      - supabase/tests/smoke.sql
+      - scripts/migration-checksums.test.mjs
+
+  - id: HR-13
+    name: Backups and restore
+    why: Without a working restore, one failure can lose every order.
+    tests:
+      - scripts/system/backup.test.mjs
+      - scripts/system/backupcopy.test.mjs
+      - scripts/system/restore.test.mjs
+
+  - id: HR-14
+    name: Warehouse numbers are right and private
+    why: Wrong revenue misleads the business; personal data must not reach the marts.
+    tests:
+      - analytics/dbt/tests/assert_revenue_reconciles
+      - analytics/dbt/tests/assert_no_personal_columns_in_marts
+      - analytics/dbt/tests/assert_daily_sales_one_row_per_store_day
+      - analytics/dbt/tests/assert_fct_orders_complete
+      - analytics.app.test_app
+
+  - id: HR-15
+    name: Order to cash in Salesforce
+    why: Orders, revenue and accounts in the CRM must match the warehouse exactly.
+    tests:
+      # only the live tests count: the offline ones check the sync's rules, not Salesforce itself
+      - integrations.salesforce.test_live
