@@ -153,8 +153,9 @@ workflows:
       - analytics.app.test_app
 
   - id: HR-15
-    name: Order to cash in Salesforce
-    why: Orders, revenue and accounts in the CRM must match the warehouse exactly.
+    name: Order to cash in Salesforce (sync, rules, access)
+    why: Orders and revenue in the CRM must match the warehouse exactly, its rules must hold, and only the right people may change orders.
     tests:
       # only the live tests count: the offline ones check the sync's rules, not Salesforce itself
       - integrations.salesforce.test_live
+      - integrations.salesforce.test_config

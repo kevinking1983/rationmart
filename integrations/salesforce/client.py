@@ -30,15 +30,20 @@ def q(value: str) -> str:
 
 
 class Salesforce:
-    def __init__(self, domain: str, token: str, version: str | None = None):
+    def __init__(self, domain: str, token: str, version: str | None = None, identity: str = ""):
         self.domain, self.token = domain.rstrip("/"), token
         self.version = version or self._latest_version()
+        # the token's identity URL ends in /<org id>/<user id>: who this token acts as
+        parts = identity.rstrip("/").split("/")
+        self.org_id, self.user_id = (parts[-2], parts[-1]) if len(parts) >= 2 else ("", "")
 
     @classmethod
-    def from_env(cls) -> "Salesforce":
+    def from_env(cls, prefix: str = "SF") -> "Salesforce":
+        """Logs in with the client credentials in <prefix>_CLIENT_ID / <prefix>_CLIENT_SECRET (SF for the
+        pipeline's own user, SF_SUPPORT for the read-only support user)."""
         domain = os.environ["SF_DOMAIN"].rstrip("/")
-        body = urllib.parse.urlencode({"grant_type": "client_credentials", "client_id": os.environ["SF_CLIENT_ID"],
-                                       "client_secret": os.environ["SF_CLIENT_SECRET"]}).encode()
+        body = urllib.parse.urlencode({"grant_type": "client_credentials", "client_id": os.environ[f"{prefix}_CLIENT_ID"],
+                                       "client_secret": os.environ[f"{prefix}_CLIENT_SECRET"]}).encode()
         req = urllib.request.Request(domain + "/services/oauth2/token", data=body,
                                      headers={"Content-Type": "application/x-www-form-urlencoded"})
         try:
@@ -46,7 +51,7 @@ class Salesforce:
                 tok = json.load(r)
         except urllib.error.HTTPError as e:
             raise SalesforceError(e.code, _read_error(e)) from None
-        return cls(tok.get("instance_url") or domain, tok["access_token"])
+        return cls(tok.get("instance_url") or domain, tok["access_token"], identity=tok.get("id", ""))
 
     # ---------------------------------------------------------------- plumbing
     def _call(self, method: str, path: str, body=None) -> dict | list | None:
@@ -67,6 +72,43 @@ class Salesforce:
 
     def _data(self, path: str) -> str:
         return f"/services/data/v{self.version}{path}"
+
+    def _raw(self, method: str, path: str, data: bytes, content_type: str) -> dict:
+        req = urllib.request.Request(self.domain + path, method=method, data=data,
+                                     headers={"Authorization": f"Bearer {self.token}", "Content-Type": content_type,
+                                              "Accept": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=300) as r:
+                raw = r.read()
+                return json.loads(raw) if raw else {}
+        except urllib.error.HTTPError as e:
+            raise SalesforceError(e.code, _read_error(e)) from None
+
+    # ---------------------------------------------------------------- metadata and screens
+    def deploy_zip(self, zip_bytes: bytes, options: dict) -> dict:
+        """Starts a Metadata API deployment (REST deployRequest, multipart: deployOptions + the zip)."""
+        boundary = "----rationmart" + os.urandom(8).hex()
+        body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"json\"\r\nContent-Type: application/json\r\n\r\n"
+                + json.dumps({"deployOptions": options})
+                + f"\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"deploy.zip\"\r\n"
+                  "Content-Type: application/zip\r\n\r\n").encode() + zip_bytes + f"\r\n--{boundary}--\r\n".encode()
+        return self._raw("POST", self._data("/metadata/deployRequest"), body, f"multipart/form-data; boundary={boundary}")
+
+    def deploy_status(self, deploy_id: str) -> dict:
+        return self._call("GET", self._data(f"/metadata/deployRequest/{deploy_id}?includeDetails=true"))
+
+    def tooling_query(self, soql: str) -> list[dict]:
+        return self._call("GET", self._data("/tooling/query?q=" + urllib.parse.quote(soql)))["records"]
+
+    def tooling_update(self, sobject: str, rid: str, fields: dict) -> None:
+        self._call("PATCH", self._data(f"/tooling/sobjects/{sobject}/{rid}"), fields)
+
+    def frontdoor_url(self, ret_url: str = "") -> str:
+        """A short-lived link that opens the Salesforce screens as this token's user, with no password
+        (POST /services/oauth2/singleaccess)."""
+        out = self._raw("POST", "/services/oauth2/singleaccess", b"", "application/x-www-form-urlencoded")
+        url = out["frontdoor_uri"]
+        return url + ("&retURL=" + urllib.parse.quote(ret_url) if ret_url else "")
 
     # ---------------------------------------------------------------- reading
     def query(self, soql: str) -> list[dict]:

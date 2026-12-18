@@ -1,0 +1,136 @@
+"""Deploys RationMart's Salesforce configuration from this repo, the way an enterprise Salesforce team
+ships changes: as code, through the Metadata API, then checked by tests.
+
+What it deploys (integrations/salesforce/config):
+  - Order.Review_Required__c, a checkbox
+  - two validation rules on Order: every order carries its RationMart order number (PO Number);
+    no order starts in the future
+  - the flow RM_Order_Review_Flag: an activated order of Rs 5,000 or more is flagged for review
+  - two permission sets: RM_CI_Admin (the pipeline's user may read and set the flag) and
+    RM_Support_Read (see every order, change nothing)
+
+Then it makes sure of what deployment alone does not do:
+  - the flow is active (a Developer Edition org is a production org, where deployed flows can arrive
+    inactive)
+  - RM_CI_Admin is assigned to the pipeline's own user
+  - the read-only user "RationMart Support" exists and has RM_Support_Read
+
+Use: python -m integrations.salesforce.deploy
+"""
+from __future__ import annotations
+
+import io
+import sys
+import time
+import zipfile
+from pathlib import Path
+
+from integrations.salesforce.client import Salesforce, SalesforceError, q
+
+CONFIG = Path(__file__).parent / "config"
+TYPES = {"objects": ("CustomObject", ".object"), "flows": ("Flow", ".flow"),
+         "permissionsets": ("PermissionSet", ".permissionset")}
+FLOW = "RM_Order_Review_Flag"
+SUPPORT_ALIAS = "rmsupp"
+
+
+def package_xml(version: str, members: dict[str, list[str]]) -> str:
+    types = "".join(f"    <types>\n" + "".join(f"        <members>{m}</members>\n" for m in sorted(ms))
+                    + f"        <name>{t}</name>\n    </types>\n" for t, ms in sorted(members.items()))
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n<Package xmlns="http://soap.sforce.com/2006/04/metadata">\n'
+            f"{types}    <version>{version}</version>\n</Package>\n")
+
+
+def build_zip(version: str, root: Path = CONFIG) -> bytes:
+    members: dict[str, list[str]] = {}
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for folder, (mtype, ext) in TYPES.items():
+            for f in sorted((root / folder).glob(f"*{ext}")):
+                z.writestr(f"{folder}/{f.name}", f.read_bytes())
+                members.setdefault(mtype, []).append(f.stem)
+        z.writestr("package.xml", package_xml(version, members))
+    return buf.getvalue()
+
+
+def deploy(sf: Salesforce, timeout_s: int = 600) -> dict:
+    started = sf.deploy_zip(build_zip(sf.version), {
+        "allowMissingFiles": False, "autoUpdatePackage": False, "checkOnly": False, "ignoreWarnings": False,
+        "performRetrieve": False, "purgeOnDelete": False, "rollbackOnError": True, "singlePackage": True,
+        "testLevel": "NoTestRun"})
+    deadline = time.time() + timeout_s
+    while True:
+        res = sf.deploy_status(started["id"])["deployResult"]
+        if res.get("done"):
+            break
+        if time.time() > deadline:
+            raise SystemExit(f"Deployment {started['id']} still running after {timeout_s}s")
+        time.sleep(3)
+    if res.get("status") != "Succeeded":
+        fails = ((res.get("details") or {}).get("componentFailures") or [])
+        lines = [f"- {f.get('componentType')} {f.get('fullName')}: {f.get('problem')}" for f in fails] or [str(res)[:800]]
+        raise SystemExit("Deployment failed:\n" + "\n".join(lines))
+    return res
+
+
+def activate_flow(sf: Salesforce) -> str:
+    d = sf.tooling_query("SELECT Id, ActiveVersionId, LatestVersionId, LatestVersion.VersionNumber "
+                         f"FROM FlowDefinition WHERE DeveloperName = {q(FLOW)}")
+    if not d:
+        raise SystemExit(f"Flow {FLOW} is not in the org after deployment")
+    d = d[0]
+    if d["ActiveVersionId"] == d["LatestVersionId"]:
+        return "already active"
+    sf.tooling_update("FlowDefinition", d["Id"], {"Metadata": {"activeVersionNumber": d["LatestVersion"]["VersionNumber"]}})
+    return f"activated version {d['LatestVersion']['VersionNumber']}"
+
+
+def permission_set_id(sf: Salesforce, name: str) -> str:
+    return sf.query(f"SELECT Id FROM PermissionSet WHERE Name = {q(name)}")[0]["Id"]
+
+
+def assign(sf: Salesforce, user_id: str, perm_set: str) -> str:
+    ps = permission_set_id(sf, perm_set)
+    if sf.query(f"SELECT Id FROM PermissionSetAssignment WHERE AssigneeId = {q(user_id)} AND PermissionSetId = {q(ps)}"):
+        return "already assigned"
+    sf.create("PermissionSetAssignment", {"AssigneeId": user_id, "PermissionSetId": ps})
+    return "assigned"
+
+
+def ensure_support_user(sf: Salesforce) -> tuple[str, str]:
+    """The read-only support user, created once. Its username must be unique across all of
+    Salesforce, so it carries this org's id."""
+    found = sf.query(f"SELECT Id, Username FROM User WHERE Alias = {q(SUPPORT_ALIAS)} AND IsActive = true LIMIT 1")
+    if found:
+        return found[0]["Id"], found[0]["Username"]
+    profiles = {p["Name"]: p["Id"] for p in sf.query(
+        "SELECT Id, Name FROM Profile WHERE Name IN ('Minimum Access - Salesforce', 'Standard User')")}
+    profile = profiles.get("Minimum Access - Salesforce") or profiles.get("Standard User")
+    if not profile:
+        raise SystemExit("Neither the 'Minimum Access - Salesforce' nor the 'Standard User' profile exists")
+    me = sf.query(f"SELECT Email FROM User WHERE Id = {q(sf.user_id)}")[0]["Email"]
+    username = f"support.{sf.org_id[:15].lower()}@rationmart.test"
+    uid = sf.create("User", {
+        "Username": username, "LastName": "Support", "FirstName": "RationMart", "Alias": SUPPORT_ALIAS,
+        "Email": me, "ProfileId": profile, "TimeZoneSidKey": "Asia/Kolkata", "LocaleSidKey": "en_IN",
+        "EmailEncodingKey": "UTF-8", "LanguageLocaleKey": "en_US"})
+    return uid, username
+
+
+def main() -> int:
+    sf = Salesforce.from_env()
+    try:
+        res = deploy(sf)
+        print(f"Deployed {res.get('numberComponentsDeployed')} components (API {sf.version}).")
+        print(f"Flow {FLOW}: {activate_flow(sf)}.")
+        print(f"RM_CI_Admin for the pipeline's user: {assign(sf, sf.user_id, 'RM_CI_Admin')}.")
+        uid, username = ensure_support_user(sf)
+        print(f"Support user {username}: RM_Support_Read {assign(sf, uid, 'RM_Support_Read')}.")
+    except SalesforceError as e:
+        print(f"Salesforce refused: {e}")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

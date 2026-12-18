@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Adds to the standard Order object; nothing else on Order is changed. -->
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fields>
+        <fullName>Review_Required__c</fullName>
+        <defaultValue>false</defaultValue>
+        <description>Set by the RM Order Review Flag flow when an order of Rs 5,000 or more is activated.</description>
+        <externalId>false</externalId>
+        <inlineHelpText>Large orders are checked by a person before month-end.</inlineHelpText>
+        <label>Review required</label>
+        <type>Checkbox</type>
+    </fields>
+    <validationRules>
+        <fullName>RM_Needs_Ration_Number</fullName>
+        <active>true</active>
+        <description>Every Salesforce order is a delivered RationMart order and must carry its order number, so it can be traced to the warehouse.</description>
+        <errorConditionFormula>ISBLANK(PoNumber)</errorConditionFormula>
+        <errorDisplayField>PoNumber</errorDisplayField>
+        <errorMessage>Every order needs its RationMart order number in PO Number.</errorMessage>
+    </validationRules>
+    <validationRules>
+        <fullName>RM_No_Future_Start</fullName>
+        <active>true</active>
+        <description>Orders come from deliveries that already happened, so none can start in the future.</description>
+        <errorConditionFormula>EffectiveDate &gt; TODAY()</errorConditionFormula>
+        <errorDisplayField>EffectiveDate</errorDisplayField>
+        <errorMessage>An order can&apos;t start in the future: orders come from deliveries that already happened.</errorMessage>
+    </validationRules>
+</CustomObject>

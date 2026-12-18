@@ -80,3 +80,28 @@ Setup (a free Developer Edition org; its 5 MB is enough for one store-day):
    secret): masked and protected. Optional: `SF_STORE_CODE` and `SF_DAY` to choose the store-day.
 
 Never paste the key or secret anywhere else.
+
+### Salesforce configuration, as code
+
+`integrations/salesforce/config` holds RationMart's Salesforce configuration, deployed by
+`integrations/salesforce/deploy.py` (Metadata API) at the start of every `salesforce` job:
+
+- `Order.Review_Required__c` and the flow `RM_Order_Review_Flag`: an activated order of Rs 5,000 or
+  more is flagged for review (tested at Rs 4,999.99, 5,000 and above, and while still a draft)
+- validation rules: every order carries its RationMart order number; no order starts in the future
+- permission sets `RM_CI_Admin` (the pipeline's user) and `RM_Support_Read` (see everything, change
+  nothing), and the read-only user "RationMart Support" (created once; Salesforce emails its welcome
+  message to the admin's address, which can be ignored)
+
+`integrations/salesforce/test_config.py` tests all of it through the API and in the Lightning
+screens (Playwright, screenshots in `reports/ui`). The support user's own tests need a second
+External Client App, because each app runs as one user:
+
+1. After the first run of the job, open External Client App Manager > **New External Client App**:
+   name `RationMart CI support`, the same settings as the first (OAuth on, callback
+   `https://localhost/callback`, scope **api** only, Client Credentials Flow on).
+2. **Policies** > OAuth Policies: Client Credentials Flow on, **Run As** = `RationMart Support`.
+3. Add `SF_SUPPORT_CLIENT_ID` and `SF_SUPPORT_CLIENT_SECRET` (masked, protected) from its Consumer
+   Key and Secret.
+
+Until then those tests are skipped and say why.
