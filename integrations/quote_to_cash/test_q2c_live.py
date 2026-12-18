@@ -9,7 +9,12 @@ The scenario (each step is a test, in order):
   books      every invoice, credit note and payment is booked in Odoo; all three systems agree
 
 Expected amounts are worked out here from the term dates, not read from Chargebee, so a billing rule
-that changes shows up as a failure. Runs in the `quote_to_cash` CI job; skipped without the settings.
+that changes shows up as a failure. Chargebee rounds the unused share of a term to 5 decimals before
+multiplying, which its docs do not say. The evidence is the live run on 993456ff (pipeline #22, an
+upgrade with 16 of 31 days left): at a share of 0.51613 both the 6,193.56 credit (12,000 x 0.51613)
+and the 7,741.95 charge (15,000 x 0.51613) match exactly; the exact share at Chargebee's own time of
+the change gives neither. The time a change took effect is Chargebee's timestamp, because the test
+site's clock runs on for a few seconds after a time travel. Runs in the `quote_to_cash` CI job; skipped without the settings.
 The Chargebee test site is reset (its time machine starts afresh) at the start of every run; amounts
 are in the test site's own currency.
 """
@@ -68,6 +73,15 @@ def note(world, made: dict) -> dict:
     return made
 
 
+def changed_at(world, stamp: int, start: int, end: int, what: str) -> int:
+    """Chargebee's timestamp of a change, checked to be just after the moment travelled to."""
+    target = world["cb"].now()
+    print(f"{what}: term {start}..{end}, travelled to {target}, took effect at {stamp}, "
+          f"unused share {F.unused_share(start, end, stamp)} (exact {(end - stamp) / (end - start):.8f})")
+    assert 0 <= stamp - target <= 120, (stamp, target)
+    return stamp
+
+
 def total(made: dict) -> tuple[int, int]:
     return sum(i["sub_total"] for i in made["invoices"]), sum(c["sub_total"] for c in made["credit_notes"])
 
@@ -106,13 +120,17 @@ def test_an_upgrade_mid_month_is_billed_for_the_rest_of_the_month_only(world):
     cb, sub_id = world["cb"], world["sub"]
     cb.travel_to(world["genesis"] + 15 * DAY)
     sub = cb.call("GET", f"/subscriptions/{sub_id}")["subscription"]
-    start, end, at = sub["current_term_start"], sub["current_term_end"], cb.now()
+    start, end = sub["current_term_start"], sub["current_term_end"]
     resp = F.change_plan(cb, sub_id, PLUS)
     made = note(world, F.made_by(resp))
     invoiced, credited = total(made)
-    expected = F.prorated(P2 - P1, start, end, at)          # the difference, for the days left
+    at = changed_at(world, resp["invoice"]["date"], start, end, "upgrade")
+    charge, credit = F.prorated(P2, start, end, at), F.prorated(P1, start, end, at)
+    expected = charge - credit                              # the difference, for the days left
+    print(f"upgrade: charged {invoiced} (expected {charge}), credited {credited} (expected {credit})")
     assert [i["item_price_id"] for i in resp["subscription"]["subscription_items"]] == [PLUS]
     assert abs((invoiced - credited) - expected) <= 1, (invoiced, credited, expected, made)
+    assert abs(invoiced - charge) <= 1 and abs(credited - credit) <= 1, (invoiced, charge, credited, credit)
     assert 0 < expected < P2 - P1
     world["steps"]["upgrade"] = {"invoiced": invoiced, "credited": credited, "expected": expected}
     F.pay_due(cb, sub_id, world["known"])
@@ -135,18 +153,20 @@ def test_cancelling_credits_the_unused_days(world):
     cb, sub_id = world["cb"], world["sub"]
     sub = cb.call("GET", f"/subscriptions/{sub_id}")["subscription"]
     cb.travel_to(sub["current_term_start"] + 10 * DAY)
-    start, end, at = sub["current_term_start"], sub["current_term_end"], cb.now()
+    start, end = sub["current_term_start"], sub["current_term_end"]
     resp = F.cancel_now(cb, sub_id)
     made = note(world, F.made_by(resp))
     invoiced, credited = total(made)
+    at = changed_at(world, resp["subscription"]["cancelled_at"], start, end, "cancellation")
     expected = F.prorated(P2, start, end, at)
+    print(f"cancellation: charged {invoiced}, credited {credited} (expected {expected} net)")
     assert resp["subscription"]["status"] == "cancelled"
     assert abs((credited - invoiced) - expected) <= 1, (invoiced, credited, expected, made)
     world["steps"]["cancel"] = {"invoiced": invoiced, "credited": credited, "expected": expected}
 
 
 def test_the_whole_life_of_the_subscription_adds_up(world):
-    docs = F.documents(world["cb"], world["sub"], world["known"], wait_s=180)
+    docs = F.documents(world["cb"], world["sub"], world["known"], wait_s=F.LIST_WAIT_S)
     billed = sum(i["sub_total"] for i in docs["invoices"]) - sum(c["sub_total"] for c in docs["credit_notes"])
     assert {k: {d["id"] for d in v} for k, v in docs.items()} == world["known"], "a document no step made"
     s = world["steps"]
@@ -166,7 +186,7 @@ def books(world):
 def test_every_document_and_payment_is_booked_in_odoo(world, books):
     res = F.to_books(world["cb"], books["odoo"], world["sub"], "RationMart QA B2B (test data)", books["currency_id"],
                      expect=world["known"])
-    docs = F.documents(world["cb"], world["sub"], world["known"], wait_s=180)
+    docs = F.documents(world["cb"], world["sub"], world["known"], wait_s=F.LIST_WAIT_S)
     assert (res.invoices, res.credit_notes) == (len(docs["invoices"]), len(docs["credit_notes"])) and res.already == 0
     assert res.payments == sum(1 for i in docs["invoices"] if i.get("amount_paid"))
 

@@ -128,6 +128,7 @@ salesforce:
 # against each other to the paisa. Runs when CHARGEBEE_SITE/CHARGEBEE_API_KEY and the SF_* are set.
 quote_to_cash:
   stage: test
+  timeout: 2h                             # Chargebee's lists can take many minutes to show a new document
   image: python:3.11-slim
   rules:
     - if: $CHARGEBEE_API_KEY && $SF_CLIENT_ID
@@ -150,7 +151,7 @@ quote_to_cash:
   script:
     - mkdir -p reports/py
     - python -m integrations.salesforce.deploy
-    - python -m pytest -v -rs integrations/quote_to_cash/test_q2c_live.py --junitxml=reports/py/quote_to_cash.xml
+    - python -m pytest -v -rsP integrations/quote_to_cash/test_q2c_live.py --junitxml=reports/py/quote_to_cash.xml
   artifacts:
     when: always
     expire_in: 30 days

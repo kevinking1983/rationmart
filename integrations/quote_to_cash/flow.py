@@ -31,9 +31,15 @@ def minor(x) -> int:
     return int((Decimal(str(x)) * 100).quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
 
+def unused_share(start: int, end: int, at: int) -> Decimal:
+    """The part of a term [start, end) left from `at` on, rounded to 5 decimals as Chargebee does
+    (not in its docs; worked out from a live run, see test_q2c_live.py)."""
+    return (Decimal(end - at) / Decimal(end - start)).quantize(Decimal("0.00001"), rounding=ROUND_HALF_UP)
+
+
 def prorated(amount: int, start: int, end: int, at: int) -> int:
     """The share of `amount` for the rest of a term [start, end) from `at` on, in minor units."""
-    return int((Decimal(amount) * Decimal(end - at) / Decimal(end - start)).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+    return int((Decimal(amount) * unused_share(start, end, at)).quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
 
 # ------------------------------------------------------------------------ Chargebee: the plans
@@ -114,6 +120,19 @@ def deals_to_subscriptions(sf: Salesforce, cb: Chargebee, only: list[str] | None
 
 # ------------------------------------------------------------------------ Chargebee: billing events
 KINDS = {"invoices": ("/invoices", "invoice"), "credit_notes": ("/credit_notes", "credit_note")}
+# How long to wait for Chargebee's lists to show a new document. Its docs give no limit; on the live
+# run of 993456ff an invoice was still not listed more than 9 minutes after it was made.
+LIST_WAIT_S, LIST_POLL_S = 1200, 10
+
+
+def listed_ids(cb: Chargebee, sub_id: str) -> dict[str, list[str]]:
+    return {k: [d["id"] for d in cb.list_all(path, key, {"subscription_id[is]": sub_id})]
+            for k, (path, key) in KINDS.items()}
+
+
+def read_documents(cb: Chargebee, ids: dict) -> dict[str, list[dict]]:
+    """Documents read one by one by id (kind -> ids): always current, and no list is needed."""
+    return {k: [cb.call("GET", f"{path}/{i}")[key] for i in ids.get(k, ())] for k, (path, key) in KINDS.items()}
 
 
 def documents(cb: Chargebee, sub_id: str, expect: dict | None = None, wait_s: int = 0) -> dict[str, list[dict]]:
@@ -126,27 +145,26 @@ def documents(cb: Chargebee, sub_id: str, expect: dict | None = None, wait_s: in
     catch up, then fails naming what is still missing."""
     deadline = time.time() + wait_s
     while True:
-        ids = {k: [d["id"] for d in cb.list_all(path, key, {"subscription_id[is]": sub_id})]
-               for k, (path, key) in KINDS.items()}
+        ids = listed_ids(cb, sub_id)
         missing = {k: sorted(set((expect or {}).get(k, ())) - set(v)) for k, v in ids.items()}
         if not any(missing.values()):
             break
         if time.time() >= deadline:
             raise RuntimeError(f"Chargebee has not listed {missing} for {sub_id} after {wait_s}s")
-        time.sleep(3)
-    return {k: [cb.call("GET", f"{KINDS[k][0]}/{i}")[KINDS[k][1]] for i in v] for k, v in ids.items()}
+        time.sleep(LIST_POLL_S)
+    return read_documents(cb, ids)
 
 
-def new_documents(cb: Chargebee, sub_id: str, known: dict, at_least: int, wait_s: int = 180) -> dict[str, list[dict]]:
+def new_documents(cb: Chargebee, sub_id: str, known: dict, at_least: int,
+                  wait_s: int = LIST_WAIT_S) -> dict[str, list[dict]]:
     """Documents not in `known` (kind -> ids), waiting until at least `at_least` of them are listed:
     for documents Chargebee makes on its own, such as a renewal, where no call hands back their ids."""
     deadline = time.time() + wait_s
     while True:
-        docs = documents(cb, sub_id)
-        new = {k: [d for d in v if d["id"] not in known.get(k, ())] for k, v in docs.items()}
+        new = {k: [i for i in v if i not in known.get(k, ())] for k, v in listed_ids(cb, sub_id).items()}
         if sum(len(v) for v in new.values()) >= at_least or time.time() >= deadline:
-            return new
-        time.sleep(3)
+            return read_documents(cb, new)
+        time.sleep(LIST_POLL_S)
 
 
 def made_by(resp: dict) -> dict[str, list[dict]]:
@@ -155,10 +173,11 @@ def made_by(resp: dict) -> dict[str, list[dict]]:
             "credit_notes": list(resp.get("credit_notes") or [])}
 
 
-def pay_due(cb: Chargebee, sub_id: str, expect: dict | None = None) -> int:
-    """Records a bank transfer for every invoice still due (customers pay by transfer, as B2B does)."""
+def pay_due(cb: Chargebee, sub_id: str, known: dict | None = None) -> int:
+    """Records a bank transfer for every invoice still due (customers pay by transfer, as B2B does).
+    With `known` (kind -> ids) those invoices are read by id, without waiting for the list."""
     paid = 0
-    for inv in documents(cb, sub_id, expect, wait_s=180 if expect else 0)["invoices"]:
+    for inv in (read_documents(cb, known) if known else documents(cb, sub_id))["invoices"]:
         if inv["status"] == "payment_due":
             cb.call("POST", f"/invoices/{inv['id']}/record_payment", {
                 "transaction": {"amount": inv["amount_due"], "payment_method": "bank_transfer", "date": cb.now()}})
@@ -223,7 +242,7 @@ def to_books(cb: Chargebee, odoo, sub_id: str, company: str, currency_id: int,
              expect: dict | None = None) -> BooksSync:
     """Books every document of the subscription; `expect` (kind -> ids) waits for Chargebee's list to show them."""
     out = BooksSync()
-    docs = documents(cb, sub_id, expect, wait_s=180 if expect else 0)
+    docs = documents(cb, sub_id, expect, wait_s=LIST_WAIT_S if expect else 0)
     if not (docs["invoices"] or docs["credit_notes"]):
         return out
     cust = (docs["invoices"] or docs["credit_notes"])[0]["customer_id"]
@@ -243,11 +262,14 @@ def to_books(cb: Chargebee, odoo, sub_id: str, company: str, currency_id: int,
                 odoo.do("account.move", "action_post", [move_id])
                 setattr(out, kind, getattr(out, kind) + 1)
             if kind == "invoices" and doc.get("amount_paid"):
-                move = odoo.search_read("account.move", [("id", "=", move_id)], ["payment_state", "amount_residual"])[0]
-                if move["payment_state"] not in ("paid", "in_payment") and move["amount_residual"] > 0:
+                # Only what the books do not have yet: an invoice settled partly by credit stays partly
+                # paid in Odoo, so "not fully paid" does not mean the transfer is missing.
+                move = odoo.search_read("account.move", [("id", "=", move_id)], ["amount_total", "amount_residual"])[0]
+                owed = doc["amount_paid"] - (minor(move["amount_total"]) - minor(move["amount_residual"]))
+                if owed > 0:
                     ctx = {"active_model": "account.move", "active_ids": [move_id]}
                     wiz = odoo.do("account.payment.register", "create",
-                                  {"amount": doc["amount_paid"] / 100, "payment_date": _date(doc.get("paid_at") or doc["date"]),
+                                  {"amount": owed / 100, "payment_date": _date(doc.get("paid_at") or doc["date"]),
                                    "communication": f"{doc['id']} paid in Chargebee"}, context=ctx)
                     odoo.do("account.payment.register", "action_create_payments", [wiz], context=ctx)
                     out.payments += 1
@@ -261,7 +283,7 @@ def _date(epoch: int) -> str:
 
 # ------------------------------------------------------------------------ all three, side by side
 def reconcile(cb: Chargebee, odoo, sub_id: str, expect: dict | None = None) -> dict:
-    docs = documents(cb, sub_id, expect, wait_s=180 if expect else 0)
+    docs = documents(cb, sub_id, expect, wait_s=LIST_WAIT_S if expect else 0)
     cb_side = {"invoiced": sum(i["total"] for i in docs["invoices"]),
                "credited": sum(c["total"] for c in docs["credit_notes"]),
                "paid": sum(i.get("amount_paid", 0) for i in docs["invoices"]),

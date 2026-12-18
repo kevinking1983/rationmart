@@ -21,6 +21,9 @@ def test_proration_is_the_share_of_the_term_left():
     assert F.prorated(300_000, 0, 30 * day, 15 * day) == 150_000           # half a 30-day month left
     assert F.prorated(300_000, 0, 31 * day, 15 * day) == 154_839           # 16/31, rounded half up
     assert F.prorated(100, 0, 3 * day, 1 * day) == 67                      # 66.67 -> 67
+    # Chargebee rounds the share to 5 decimals first: the live upgrade on 993456ff, 16 days and some seconds left
+    assert F.prorated(1_500_000, 0, 31 * day, 15 * day - 12) == 774_195
+    assert F.prorated(1_200_000, 0, 31 * day, 15 * day - 12) == 619_356
     assert F.minor(12000.0) == 1_200_000 and F.minor("0.105") == 11
 
 
@@ -174,6 +177,21 @@ def test_booking_twice_creates_and_pays_nothing_more(docs):
     assert len(odoo.moves) == 3 and len(odoo.registered) == 1
 
 
+def test_an_invoice_settled_partly_by_credit_is_paid_once(monkeypatch):
+    """An upgrade: 7,741.95 charged, 6,193.56 of it covered by the credit note, 1,548.39 by transfer."""
+    part = {"invoices": [{"id": "7", "customer_id": "sf-001A", "date": 1_768_521_600, "total": 774_195,
+                          "amount_paid": 154_839, "line_items": [{"description": "Plus", "amount": 774_195}]}],
+            "credit_notes": [{"id": "CN-5", "customer_id": "sf-001A", "date": 1_768_521_600, "total": 619_356,
+                              "line_items": [{"description": "Family, unused", "amount": 619_356}]}]}
+    monkeypatch.setattr(F, "documents", lambda cb, sub, *a, **kw: part)
+    odoo = FakeOdoo()
+    assert F.to_books(None, odoo, "s", "Shop", 1).payments == 1
+    again = F.to_books(None, odoo, "s", "Shop", 1)
+    assert (again.payments, again.already) == (0, 2) and odoo.registered == [(1, 1548.39)]
+    r = F.reconcile(None, odoo, "s")
+    assert r["match"] and r["books"]["paid"] == 154_839
+
+
 def test_the_reconciliation_notices_a_missing_document_and_a_wrong_amount(docs):
     odoo = FakeOdoo()
     F.to_books(None, odoo, "sf-006A", "Shop", 1)
@@ -248,6 +266,12 @@ def test_documents_are_read_one_by_one_so_a_stale_list_status_is_not_used(monkey
     cb.docs["invoices"]["8"]["status"] = "paid"                            # the list still says payment_due
     assert F.documents(cb, "sub")["invoices"][0]["status"] == "paid"
     assert F.pay_due(cb, "sub") == 0 and cb.paid == []
+
+
+def test_known_invoices_are_paid_without_waiting_for_the_list():
+    cb = LaggingCB(lag=10**6)
+    cb.add("invoices", {"id": "7", "status": "payment_due", "amount_due": 300})
+    assert F.pay_due(cb, "sub", {"invoices": {"7"}, "credit_notes": set()}) == 1 and cb.paid == ["7"]
 
 
 def test_a_renewal_is_found_as_the_one_new_document(monkeypatch):
