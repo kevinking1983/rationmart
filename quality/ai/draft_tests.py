@@ -115,7 +115,13 @@ def gaps(cases: list[dict], acs: dict[str, str]) -> dict[str, list[str]]:
 
 def ask_for(llm, trace: Trace, spec_text: str, acs: dict, ac: str, note: str = "") -> tuple[list, list]:
     prompt = f"Criterion {ac}: {acs[ac]}\n" + (f"\n{note}\n" if note else "") + f"\nWrite the test cases for {ac}."
-    data, raw = ask_json(llm, SYSTEM, prompt)
+    try:
+        data, raw = ask_json(llm, SYSTEM, prompt)
+    except Exception as e:  # the model failed even after its retries: record it, keep the rest of the run
+        problem = f"{ac}: the model failed ({type(e).__name__}: {str(e)[:120]}); nothing drafted"
+        trace.record(input_text=spec_text, prompt=prompt, output="", checks={"criterion": ac, "problems": [problem]},
+                     result="model failed")
+        return [], [problem]
     raw_cases = (data or {}).get("cases")
     for c in raw_cases if isinstance(raw_cases, list) else []:
         if isinstance(c, dict) and not c.get("covers"):

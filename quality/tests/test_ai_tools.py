@@ -226,10 +226,10 @@ def test_claims_from_the_real_run_are_caught(bad, why):
 
 
 def test_honest_wording_about_failures_and_defects_passes():
-    ok = "Not ready to release. 14 of 15 high-risk workflows were tested; 0 failed. HR-15 was not tested. Open defects are unknown."
+    ok = "Not ready to release. 984 tests ran; 14 of 15 high-risk workflows were tested; 0 failed. HR-15 was not tested. Open defects are unknown."
     assert sr.check(ok, UNKNOWN) == []
     clean = {**UNKNOWN, "defects": {"ok": True, "items": [], "error": ""}}
-    assert sr.check("Not ready to release. No open defects. HR-15 was not tested.", clean) == []
+    assert sr.check("Not ready to release. 984 tests ran. No open defects. HR-15 was not tested.", clean) == []
 
 
 # ---------- what the defect draft got wrong on the first real run ----------
@@ -252,3 +252,88 @@ def test_real_run_defect_problems_are_fixed(tmp_path):
     md = dd.to_markdown(d)
     assert "`quality/bin/sqltest supabase/tests/money-rules.sql`" in md and "None provided" not in md
     assert "Where it failed (read from the log, not by the AI)" in md
+
+
+# ---------- what got through on the second real run (pipeline 3218669692) ----------
+
+REAL2 = json.loads((Path(__file__).parent / "data" / "release-report-3218669692.json").read_text())
+
+
+def test_a_summary_that_says_nothing_is_rejected():
+    empty = ("Not ready to release. Workflows that had no test run were not tested; Risks are open, not failed. "
+             "Risks include R-01, R-02, R-03, R-04, and R-05.")
+    problems = sr.check(empty, REAL2)
+    assert "it does not name HR-15 (not tested)" in problems
+    assert any("how many tests ran (1498)" in p for p in problems)
+    assert "it does not say how many defects are open" in problems
+
+
+def test_a_summary_that_hands_back_the_instructions_is_rejected():
+    echo = ("Not ready to release. 1498 tests ran. HR-15 was not tested. 0 open defects. "
+            "A workflow with no test run was not tested: never call it failed.")
+    assert "it repeats the instructions instead of reporting" in sr.check(echo, REAL2)
+
+
+def test_a_useful_summary_passes_and_the_plain_one_always_does():
+    good = ("Not ready to release. 1498 tests ran and 14 of 15 high-risk workflows were tested; "
+            "HR-15 Order to cash in Salesforce was not tested. There are 0 open defects. "
+            "Open risks: R-01, R-02, R-03, R-04 and R-05.")
+    assert sr.check(good, REAL2) == []
+    assert sr.check(sr.plain(REAL2), REAL2) == []
+    assert sr.check(sr.plain(REPORT), REPORT) == []
+
+
+def test_the_defect_draft_gets_the_test_code_at_the_failing_line(tmp_path, monkeypatch):
+    monkeypatch.chdir(Path(dd.__file__).parents[2])
+    f = dd.failures(SEEDED)[0]
+    llm = Fake({"title": "t", "evidence": [], "suspected_area": "core.refund_whole(uuid,bigint,text), refund_order_difference(uuid,text,text)"})
+    d = dd.draft_one(f, "", llm, dd.Trace(tmp_path, "draft_defect", llm), {})
+    assert ">>   92    v_res := public.staff_short_pick(v_dal_line, 2);" in llm.prompts[0]
+    assert "staff_short_pick" in d["test_excerpt"] and d["suspected_area"].startswith("core.refund_whole")
+
+
+# ---------- a model that fails mid-run (Ollama's HTTP 500 on pipeline 3218669692) ----------
+
+import urllib.error
+
+
+class Broken(Fake):
+    def __init__(self, fail_on, *answers):
+        super().__init__(*answers)
+        self.fail_on = fail_on
+
+    def chat(self, system, user):
+        if self.fail_on in user:
+            raise urllib.error.HTTPError("http://ollama/api/chat", 500, "Internal Server Error", {}, None)
+        return super().chat(system, user)
+
+
+def test_a_model_failure_on_one_criterion_keeps_the_rest(tmp_path):
+    answers = [{"cases": good(f"AC-{i}")} for i in range(1, 12)]
+    llm = Broken("Criterion AC-12", *answers)
+    r = dt.draft(SPEC, llm, tmp_path, "family-cart")
+    assert r["gaps"] == {"AC-12": ["no case"]} and len(r["cases"]) == 22
+    assert sum("AC-12: the model failed (HTTPError" in p for p in r["problems"]) == 2   # first try and the retry
+
+
+def test_a_model_failure_falls_back_to_the_plain_summary_and_a_bare_defect(tmp_path, monkeypatch):
+    s = sr.summarize(REPORT, Broken("Decision"), tmp_path)
+    assert s["source"] == "report" and "the model failed" in s["attempts"][0]["problems"][0]
+    monkeypatch.chdir(Path(dd.__file__).parents[2])
+    llm = Broken("Failing test")
+    d = dd.draft_one(dd.failures(SEEDED)[0], "", llm, dd.Trace(tmp_path, "draft_defect", llm), {})
+    assert d["status"] == "do not file" and d["call_chain"] and d["test_excerpt"]
+    assert d["problems"][0].startswith("(the model failed")
+
+
+def test_the_ollama_client_retries_a_server_error(monkeypatch):
+    from quality.ai import llm as L
+    calls = []
+
+    def post(self, path, body, timeout=900):
+        calls.append(path)
+        if len(calls) < 3:
+            raise urllib.error.HTTPError("u", 500, "boom", {}, None)
+        return {"message": {"content": "{}"}}
+    monkeypatch.setattr(L.Ollama, "_post", post)
+    assert L.Ollama("m", "h").chat("s", "u", wait_s=0) == "{}" and len(calls) == 3

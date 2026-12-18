@@ -12,6 +12,7 @@ import json
 import os
 import re
 import time
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -73,13 +74,23 @@ class Ollama:
             version, digest = "", ""
         return {"engine": "ollama", "engine_version": version, "model": self.model, "model_digest": digest}
 
-    def chat(self, system: str, user: str) -> str:
-        out = self._post("/api/chat", {
-            "model": self.model, "stream": False, "format": "json",
-            "options": {"temperature": 0, "seed": 7, "num_ctx": 8192},
-            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-        })
-        return out["message"]["content"]
+    def chat(self, system: str, user: str, tries: int = 3, wait_s: float = 15) -> str:
+        """One answer. Ollama can fail mid-run (an HTTP 500 after 25 minutes on the GitLab runner, pipeline
+        3218669692), so a failed call is tried again after a pause, up to three times in all."""
+        body = {"model": self.model, "stream": False, "format": "json",
+                "options": {"temperature": 0, "seed": 7, "num_ctx": 8192, "num_predict": 1200},
+                "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+        for attempt in range(1, tries + 1):
+            try:
+                return self._post("/api/chat", body)["message"]["content"]
+            except urllib.error.HTTPError as e:
+                if e.code < 500 or attempt == tries:
+                    raise
+            except (urllib.error.URLError, TimeoutError, ConnectionError):
+                if attempt == tries:
+                    raise
+            time.sleep(wait_s)
+        raise RuntimeError("unreachable")
 
 
 class Fake:

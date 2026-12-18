@@ -19,9 +19,12 @@ from pathlib import Path
 from quality.ai.llm import DRAFT_LABEL, Ollama, Trace, ask_json
 
 SYSTEM = """You write a short release update for an engineering team's chat channel, from facts given as JSON.
-Answer with JSON only: {"summary": "4 to 6 plain sentences"}.
-Start with the decision. Say which high-risk workflows failed or were not tested (by id and name),
-the open defects and the main risks. Use only numbers and ids that appear in the facts. No praise, no filler."""
+Answer with JSON only: {"summary": "3 to 5 plain sentences"}.
+Begin with the decision sentence you are given, word for word. Then say how many tests ran and how many
+high-risk workflows were tested; name each workflow that failed or was not tested, by id and name; say
+how many defects are open (or that they are unknown); name the open risks by id. A workflow with no test
+run was not tested: never call it failed. Risks are open, never failed. Use only numbers and ids from the
+facts. No praise, no filler, and do not repeat these instructions."""
 
 
 def facts(r: dict) -> dict:
@@ -73,6 +76,19 @@ def check(summary: str, r: dict) -> list[str]:
     for n in re.findall(r"\d+(?:\.\d+)?", no_ids):
         if n not in ok_nums and n not in id_digits:
             problems.append(f"the number {n} is not in the report")
+    # it must also say something: the facts a reader needs, not just nothing false
+    for w in r["workflows"]:
+        if w["status"] in ("failed", "not tested") and w["id"] not in summary:
+            problems.append(f"it does not name {w['id']} ({w['status']})")
+    if str(r["totals"]["tests"]) not in re.findall(r"\d+", summary.replace(",", "")):
+        problems.append(f"it does not say how many tests ran ({r['totals']['tests']})")
+    if not re.search(r"defect", s):
+        problems.append("it does not say how many defects are open")
+    # and it must not hand the instructions back as if they were news
+    # (rule-talk is the giveaway: "never call it failed", "risks are open, not failed", "use only ...")
+    if re.search(r"\b(?:never|do not|don't) call\b|\b(?:not|never) failed\b|\binstructions?\b|\buse only\b"
+                 r"|\bdecision sentence\b|\bword for word\b", s):
+        problems.append("it repeats the instructions instead of reporting")
     if not summary.strip():
         problems.append("empty summary")
     return problems
@@ -84,6 +100,8 @@ def plain(r: dict) -> str:
              f"{t['workflows_tested']} of {t['workflows_planned']} high-risk workflows were tested; "
              f"{t['workflows_passing']} passed and {t['workflows_failing']} failed, across {t['tests']} tests."]
     parts += [x + "." for x in r["reasons"]]
+    d = r["defects"]
+    parts.append("Open defects: unknown." if not d["ok"] else f"Open defects: {len(d['items'])}.")
     if r["risks"]:
         parts.append("Open risks: " + ", ".join(k["id"] for k in r["risks"]) + ".")
     return " ".join(parts)
@@ -91,14 +109,15 @@ def plain(r: dict) -> str:
 
 def summarize(r: dict, llm, out_dir: Path) -> dict:
     trace = Trace(out_dir, "summarize_release", llm)
-    base = (f'Begin with exactly: "{r["decision"]}."\n'
-            "Workflows that had no test run were not tested; do not call them failed. Risks are open, not failed.\n"
-            "Facts:\n" + json.dumps(facts(r), indent=1))
+    base = f'Decision sentence: "{r["decision"]}."\nFacts:\n' + json.dumps(facts(r), indent=1)
     prompt, attempts = base, []
     for attempt in (1, 2):
-        data, raw = ask_json(llm, SYSTEM, prompt)
+        try:
+            data, raw = ask_json(llm, SYSTEM, prompt)
+        except Exception as e:
+            data, raw = None, f"(the model failed: {type(e).__name__}: {str(e)[:120]})"
         summary = str((data or {}).get("summary", "")).strip()
-        problems = check(summary, r) if data else ["the model's answer was not JSON"]
+        problems = check(summary, r) if data else [raw if raw.startswith("(the model failed") else "the model's answer was not JSON"]
         trace.record(input_text=base, prompt=prompt, output=raw, checks={"problems": problems},
                      result="passed checks" if not problems else f"failed checks (try {attempt})")
         attempts.append({"summary": summary, "problems": problems})
