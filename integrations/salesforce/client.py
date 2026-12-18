@@ -158,7 +158,9 @@ class Salesforce:
 
 
 def _read_error(e: urllib.error.HTTPError):
+    raw = e.read() or b""
     try:
-        return json.loads(e.read() or b"{}")
-    except json.JSONDecodeError:
-        return {"error": str(e)}
+        return json.loads(raw or b"{}")
+    except json.JSONDecodeError:   # not JSON (an HTML or text page): keep Salesforce's own words
+        text = raw.decode("utf-8", "replace").strip()
+        return {"error": str(e), "body": text[:400]} if text else {"error": str(e)}

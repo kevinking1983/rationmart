@@ -46,8 +46,10 @@ def test_record_create_read_update_delete(sf):
 
 
 def test_an_order_without_its_date_is_refused(sf, run):
+    # carries its order number, so the only thing missing is the date (the RM_Needs_Ration_Number rule
+    # would otherwise answer first: found when that rule was deployed, pipeline on 36ca5c67)
     with pytest.raises(SalesforceError) as e:
-        sf.create("Order", {"AccountId": run["ctx"]["account"], "Status": "Draft"})
+        sf.create("Order", {"AccountId": run["ctx"]["account"], "Status": "Draft", "PoNumber": "QA-no-date"})
     assert "REQUIRED_FIELD_MISSING" in e.value.codes
 
 
