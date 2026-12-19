@@ -13,10 +13,12 @@ from pathlib import Path
 
 import pytest
 
+from integrations.salesforce import deploy as D
 from integrations.salesforce import sync as S
 from integrations.salesforce.client import Salesforce, SalesforceError, q
 
 pytestmark = pytest.mark.skipif(not os.environ.get("SF_CLIENT_ID"), reason="needs the SF_* settings")
+HAS_JWT = bool(os.environ.get("SF_JWT_KEY_B64"))
 HAS_SUPPORT = bool(os.environ.get("SF_SUPPORT_CLIENT_ID"))
 SHOTS = Path("reports/ui")
 PAST = (date.today() - timedelta(days=7)).isoformat()
@@ -187,13 +189,33 @@ def test_support_cannot_give_itself_more_access(sf, support):
 
 # ---------------------------------------------------------------- the Lightning screens (Playwright)
 
-def browser_page(user: Salesforce, ret_url: str):
-    """Opens the screens as this token's user, or skips with the reason if that is not possible here.
+def for_screens(user: Salesforce, username: str) -> Salesforce:
+    """The same user logged in with the JWT bearer flow, whose token carries the "web" scope the screens
+    need; without SF_JWT_KEY_B64, the user as it is. Everything but the screens keeps using `user`."""
+    if not HAS_JWT:
+        return user
+    web = Salesforce.from_jwt(username, version=user.version)
+    assert web.user_id == user.user_id, "the JWT login is a different user"
+    return web
 
-    Known limit (live run on 69b9fe03): a client-credentials token is granted only the "api" scope, even
-    when its app also allows "web", and both ways into the screens (singleaccess, frontdoor.jsp) need
-    "web". These tests therefore skip with that reason until a login that carries "web" (the JWT bearer
-    flow, with a certificate on the app) is set up."""
+
+@pytest.fixture(scope="module")
+def sf_screens(sf):
+    return for_screens(sf, sf.query(f"SELECT Username FROM User WHERE Id = {q(sf.user_id)}")[0]["Username"])
+
+
+@pytest.fixture(scope="module")
+def support_screens(sf, support):
+    return for_screens(support, D.ensure_support_user(sf)[1])
+
+
+def browser_page(user: Salesforce, ret_url: str):
+    """Opens the screens as this token's user.
+
+    A client-credentials token is granted only the "api" scope, even when its app also allows "web", and
+    both ways into the screens (singleaccess, frontdoor.jsp) need "web" (live run on 69b9fe03). So with
+    such a token these tests skip with that reason; with the JWT login (SF_JWT_KEY_B64), being refused is
+    a failure. The address that opens the screens is a login: it is never shown in an error."""
     pw = pytest.importorskip("playwright.sync_api")
     import urllib.parse
     try:
@@ -207,14 +229,26 @@ def browser_page(user: Salesforce, ret_url: str):
     browser = p.chromium.launch()
     page = browser.new_page(viewport={"width": 1400, "height": 900})
     page.set_default_timeout(60_000)
-    page.goto(url)
-    page.wait_for_load_state("networkidle")
+    problem = None
+    try:
+        page.goto(url)
+    except Exception as e:                               # its message and traceback carry the address
+        problem = type(e).__name__
+    if problem:
+        browser.close()
+        p.stop()
+        pytest.fail(f"the Salesforce screens did not open by {way} ({problem})", pytrace=False)
+    try:
+        page.wait_for_load_state("networkidle", timeout=20_000)
+    except pw.TimeoutError:
+        pass                                             # Lightning may keep a connection busy; each test waits for what it needs
     if way == "frontdoor.jsp" and ("/login" in page.url or "login.salesforce" in page.url
                                    or page.locator("input#username").count()):
         browser.close()
         p.stop()
-        pytest.skip(f"this token cannot open the Salesforce screens: singleaccess refused ({refused}); "
-                    "frontdoor.jsp landed on the login page")
+        reason = (f"this token cannot open the Salesforce screens: singleaccess refused ({refused}); "
+                  "frontdoor.jsp landed on the login page")
+        pytest.fail(reason, pytrace=False) if HAS_JWT else pytest.skip(reason)
     return p, browser, page
 
 
@@ -223,10 +257,10 @@ def shot(page, name):
     page.screenshot(path=str(SHOTS / f"{name}.png"), full_page=True)
 
 
-def test_ui_an_activated_order_shows_its_number_status_and_review_flag(sf, ctx):
+def test_ui_an_activated_order_shows_its_number_status_and_review_flag(sf, sf_screens, ctx):
     oid = new_order(sf, ctx, 6200, activate=True)
     po = sf.get("Order", oid, ["PoNumber"])["PoNumber"]
-    p, browser, page = browser_page(sf, f"/lightning/r/Order/{oid}/view")
+    p, browser, page = browser_page(sf_screens, f"/lightning/r/Order/{oid}/view")
     try:
         page.get_by_text(po).first.wait_for()
         assert page.get_by_text("Activated").first.is_visible()
@@ -240,10 +274,10 @@ def test_ui_an_activated_order_shows_its_number_status_and_review_flag(sf, ctx):
         p.stop()
 
 
-def test_ui_clearing_the_ration_number_shows_the_rule_and_saves_nothing(sf, ctx):
+def test_ui_clearing_the_ration_number_shows_the_rule_and_saves_nothing(sf, sf_screens, ctx):
     oid = new_order(sf, ctx, None)
     po = sf.get("Order", oid, ["PoNumber"])["PoNumber"]
-    p, browser, page = browser_page(sf, f"/lightning/r/Order/{oid}/edit")
+    p, browser, page = browser_page(sf_screens, f"/lightning/r/Order/{oid}/edit")
     try:
         box = page.get_by_label("PO Number")
         box.wait_for()
@@ -261,10 +295,10 @@ def test_ui_clearing_the_ration_number_shows_the_rule_and_saves_nothing(sf, ctx)
 
 
 @support_only
-def test_ui_support_sees_an_order_without_an_edit_button(sf, support, ctx):
+def test_ui_support_sees_an_order_without_an_edit_button(sf, support_screens, ctx):
     oid = new_order(sf, ctx, 700, activate=True)
     po = sf.get("Order", oid, ["PoNumber"])["PoNumber"]
-    p, browser, page = browser_page(support, f"/lightning/r/Order/{oid}/view")
+    p, browser, page = browser_page(support_screens, f"/lightning/r/Order/{oid}/view")
     try:
         page.get_by_text(po).first.wait_for()
         assert page.get_by_role("button", name=re.compile(r"^Edit$")).count() == 0

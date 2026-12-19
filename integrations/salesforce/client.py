@@ -5,11 +5,15 @@ Settings (GitLab CI/CD variables, the secret masked and protected; never in the 
   SF_DOMAIN         the org's My Domain URL, e.g. https://yourname-dev-ed.develop.my.salesforce.com
   SF_CLIENT_ID      the External Client App's consumer key
   SF_CLIENT_SECRET  its consumer secret
+  SF_JWT_KEY_B64    optional: the private key (PEM, base64) of the certificate on the same app, for the
+                    JWT bearer login the screen tests need (a client-credentials token lacks "web")
 """
 from __future__ import annotations
 
+import base64
 import json
 import os
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -59,6 +63,37 @@ class Salesforce:
             raise SalesforceError(e.code, _read_error(e)) from None
         return cls(tok.get("instance_url") or domain, tok["access_token"], identity=tok.get("id", ""),
                    scopes=tok.get("scope", ""), prefix=prefix)
+
+    @classmethod
+    def from_jwt(cls, username: str, version: str | None = None) -> "Salesforce":
+        """Logs in as `username` with the JWT bearer flow: a short-lived assertion signed with the key in
+        SF_JWT_KEY_B64, for the app in SF_CLIENT_ID (which must pre-authorize that user). The token carries
+        the app's scopes, "web" included.
+
+        The key stays in memory. It and the assertion are never passed on in an error: test reports print
+        the arguments of the functions an error came through, so errors are raised anew from here."""
+        import jwt                                    # PyJWT; only this login needs it
+        domain, problem = os.environ["SF_DOMAIN"].rstrip("/"), None
+        try:
+            assertion = jwt.encode(
+                {"iss": os.environ["SF_CLIENT_ID"], "sub": username, "aud": "https://login.salesforce.com",
+                 "exp": int(time.time()) + 180},
+                base64.b64decode(os.environ["SF_JWT_KEY_B64"]), algorithm="RS256")
+        except Exception as e:
+            problem = type(e).__name__
+        if problem:
+            raise RuntimeError(f"SF_JWT_KEY_B64 is not a usable base64 PEM private key ({problem})")
+        req = urllib.request.Request(
+            domain + "/services/oauth2/token", headers={"Content-Type": "application/x-www-form-urlencoded"},
+            data=urllib.parse.urlencode({"grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+                                         "assertion": assertion}).encode())
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                tok = json.load(r)
+        except urllib.error.HTTPError as e:
+            raise SalesforceError(e.code, _read_error(e)) from None
+        return cls(tok.get("instance_url") or domain, tok["access_token"], version=version,
+                   identity=tok.get("id", ""), scopes=tok.get("scope", ""), prefix="SF_JWT")
 
     # ---------------------------------------------------------------- plumbing
     def _call(self, method: str, path: str, body=None) -> dict | list | None:

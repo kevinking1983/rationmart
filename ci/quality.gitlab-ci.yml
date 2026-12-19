@@ -95,7 +95,8 @@ ai_assist:
 # run changes nothing, a run cut short is finished by the next, cancelled orders and personal data
 # never go), the rules and the flow's Rs 5,000 boundary, what the read-only support user can and
 # cannot do (when SF_SUPPORT_CLIENT_ID/SECRET are set), and the same rules in the Lightning screens
-# (Playwright; screenshots in reports/ui). Runs when SF_DOMAIN, SF_CLIENT_ID and SF_CLIENT_SECRET are
+# (Playwright; screenshots in reports/ui; they log in with the JWT bearer flow, so without
+# SF_JWT_KEY_B64 they skip). Runs when SF_DOMAIN, SF_CLIENT_ID and SF_CLIENT_SECRET are
 # set (masked, protected) and Snowflake is.
 salesforce:
   stage: test
@@ -106,13 +107,13 @@ salesforce:
   variables:
     SNOWFLAKE_APP_KEY_PATH: /tmp/app_key.p8
   before_script:
-    - pip install -q --no-cache-dir -r analytics/requirements.txt playwright==1.49.1
+    - pip install -q --no-cache-dir -r analytics/requirements.txt playwright==1.49.1 "PyJWT[crypto]==2.10.1"
     - python -m playwright install --with-deps chromium > /dev/null
   script:
     - echo "$SNOWFLAKE_APP_KEY_B64" | base64 -d > "$SNOWFLAKE_APP_KEY_PATH" && chmod 600 "$SNOWFLAKE_APP_KEY_PATH"
     - mkdir -p reports/py reports/ui
     - python -m integrations.salesforce.deploy
-    - python -m pytest -v -rs integrations/salesforce/test_live.py integrations/salesforce/test_config.py --junitxml=reports/py/salesforce.xml
+    - python -m pytest -v -rs integrations/salesforce/test_jwt_offline.py integrations/salesforce/test_live.py integrations/salesforce/test_config.py --junitxml=reports/py/salesforce.xml
     - python -m integrations.salesforce.sync | tee reports/salesforce-sync.json
   artifacts:
     when: always
