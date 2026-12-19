@@ -69,17 +69,22 @@ class SnowflakeSource:
 
 
 # ------------------------------------------------------------------------ the Salesforce side
+def standard_pricebook(sf: Salesforce) -> str:
+    """The org's standard price book, made active if it is not."""
+    pb = sf.query("SELECT Id, IsActive FROM Pricebook2 WHERE IsStandard = true")
+    if not pb:
+        raise SystemExit("This org has no standard price book.")
+    if not pb[0]["IsActive"]:
+        sf.update("Pricebook2", pb[0]["Id"], {"IsActive": True})
+    return pb[0]["Id"]
+
+
 class SalesforceOrders:
     def __init__(self, sf: Salesforce):
         self.sf = sf
 
     def prepare(self, store: str) -> dict:
-        pb = self.sf.query("SELECT Id, IsActive FROM Pricebook2 WHERE IsStandard = true")
-        if not pb:
-            raise SystemExit("This org has no standard price book.")
-        if not pb[0]["IsActive"]:
-            self.sf.update("Pricebook2", pb[0]["Id"], {"IsActive": True})
-        pricebook = pb[0]["Id"]
+        pricebook = standard_pricebook(self.sf)
         prod = self.sf.query(f"SELECT Id FROM Product2 WHERE ProductCode = {q(PRODUCT_CODE)} LIMIT 1")
         product = prod[0]["Id"] if prod else self.sf.create("Product2", {
             "Name": "RationMart grocery order", "ProductCode": PRODUCT_CODE, "IsActive": True,

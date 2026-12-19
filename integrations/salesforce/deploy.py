@@ -6,6 +6,7 @@ What it deploys (integrations/salesforce/config):
   - two validation rules on Order: every order carries its RationMart order number (PO Number);
     no order starts in the future
   - the flow RM_Order_Review_Flag: an activated order of Rs 5,000 or more is flagged for review
+  - Quotes turned on (settings/Quote.settings), for integrations/quote_to_cash
   - two permission sets: RM_CI_Admin (the pipeline's user may read and set the flag) and
     RM_Support_Read (see every order, change nothing)
 
@@ -29,7 +30,7 @@ from integrations.salesforce.client import Salesforce, SalesforceError, q
 
 CONFIG = Path(__file__).parent / "config"
 TYPES = {"objects": ("CustomObject", ".object"), "flows": ("Flow", ".flow"),
-         "permissionsets": ("PermissionSet", ".permissionset")}
+         "permissionsets": ("PermissionSet", ".permissionset"), "settings": ("Settings", ".settings")}
 FLOW = "RM_Order_Review_Flag"
 SUPPORT_ALIAS = "rmsupp"
 

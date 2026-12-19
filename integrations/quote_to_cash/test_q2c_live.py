@@ -1,8 +1,9 @@
 """Quote to cash, live, across Salesforce, Chargebee's test site and a throwaway Odoo: a B2B customer's
-monthly ration plan from won deal to cancellation, months compressed with Chargebee's time machine.
+monthly ration plan from accepted quote to cancellation, months compressed with Chargebee's time machine.
 
 The scenario (each step is a test, in order):
-  day 0      a deal for 12,000 a month is won in Salesforce; the sync makes it a subscription
+  day 0      a quote for the 12,000 a month plan is accepted and synced to its deal in Salesforce, and
+             only then is the deal won; the sync makes it a subscription on the quoted plan
   day 15     the customer upgrades to 15,000 a month: billed for the rest of the month only
   renewals   two monthly renewals at the new price
   +10 days   the customer cancels: credited for the unused days
@@ -24,15 +25,35 @@ from datetime import datetime, timezone
 
 import pytest
 
-from integrations.chargebee.client import Chargebee
+from integrations.chargebee.client import Chargebee, ChargebeeError
 from integrations.quote_to_cash import flow as F
 from integrations.salesforce.client import Salesforce
+from integrations.salesforce.sync import standard_pricebook
 
 pytestmark = pytest.mark.skipif(not (os.environ.get("CHARGEBEE_API_KEY") and os.environ.get("SF_CLIENT_ID")),
                                 reason="needs the CHARGEBEE_* and SF_* settings")
 DAY = 86_400
 BASIC, PLUS = "ration-family-monthly", "ration-family-plus-monthly"
 P1, P2 = F.PLANS[BASIC][1], F.PLANS[PLUS][1]
+
+
+def new_deal(sf, name: str, account: str, close: str, **fields) -> str:
+    """A deal still being negotiated."""
+    return sf.create("Opportunity", {"Name": name, "AccountId": account, "CloseDate": close,
+                                     "StageName": "Proposal/Price Quote", **fields})
+
+
+def quote_deal(sf, deal: str, entry: str, price: float, status: str = "Accepted") -> str:
+    """Quotes one plan at `price` a month, then marks the quote `status` and syncs it to the deal."""
+    quote = sf.create("Quote", {"OpportunityId": deal, "Name": "QA quote", "Pricebook2Id": standard_pricebook(sf)})
+    sf.create("QuoteLineItem", {"QuoteId": quote, "PricebookEntryId": entry, "Quantity": 1, "UnitPrice": price})
+    sf.update("Quote", quote, {"Status": status})
+    sf.update("Opportunity", deal, {"SyncedQuoteId": quote})
+    return quote
+
+
+def win(sf, deal: str) -> None:
+    sf.update("Opportunity", deal, {"StageName": "Closed Won"})
 
 
 @pytest.fixture(scope="module")
@@ -45,24 +66,41 @@ def world():
     today = midnight - 120 * DAY
     cb.start_afresh(today)                     # a clean test site whose clock starts at that day's 00:00 UTC
     currency = F.ensure_catalog(cb)
+    entries = F.ensure_products(sf)
     acc = sf.query("SELECT Id FROM Account WHERE AccountNumber = 'QA-B2B' LIMIT 1")
     account = acc[0]["Id"] if acc else sf.create("Account", {"Name": "RationMart QA B2B (test data)",
                                                              "AccountNumber": "QA-B2B"})
     run = uuid.uuid4().hex[:6]
     close = datetime.fromtimestamp(today, timezone.utc).strftime("%Y-%m-%d")
-    deal = sf.create("Opportunity", {"Name": f"QA monthly ration {run}", "AccountId": account,
-                                     "StageName": "Closed Won", "CloseDate": close, "Amount": P1 / 100})
-    odd = sf.create("Opportunity", {"Name": f"QA odd price {run}", "AccountId": account,
-                                    "StageName": "Closed Won", "CloseDate": close, "Amount": 12345})
-    w = {"sf": sf, "cb": cb, "genesis": today, "currency": currency, "account": account,
+    made = []                                  # every deal of this run, deleted at the end
+
+    def deal_for(name, **fields):
+        made.append(new_deal(sf, f"QA {name} {run}", account, close, **fields))
+        return made[-1]
+
+    def clean_up():
+        for oid in made:
+            try:
+                sf.delete("Opportunity", oid)
+            except Exception as e:
+                print(f"could not delete test deal {oid}: {e}")
+
+    try:
+        deal, odd = deal_for("monthly ration"), deal_for("odd price")
+        quote = quote_deal(sf, deal, entries[BASIC], P1 / 100)
+        quote_deal(sf, odd, entries[BASIC], 12345)
+        before_win = sf.get("Opportunity", deal, ["StageName", "SyncedQuoteId"])
+        win(sf, deal)
+        win(sf, odd)
+    except Exception:
+        clean_up()
+        raise
+    w = {"entries": entries, "quote": quote, "before_win": before_win, "deal_for": deal_for,
+         "sf": sf, "cb": cb, "genesis": today, "currency": currency, "account": account,
          "deal": deal, "odd": odd, "steps": {},
          "known": {"invoices": set(), "credit_notes": set()}}
     yield w
-    for oid in (deal, odd):
-        try:
-            sf.delete("Opportunity", oid)
-        except Exception:
-            pass
+    clean_up()
 
 
 def note(world, made: dict) -> dict:
@@ -86,6 +124,20 @@ def total(made: dict) -> tuple[int, int]:
     return sum(i["sub_total"] for i in made["invoices"]), sum(c["sub_total"] for c in made["credit_notes"])
 
 
+# ---------------------------------------------------------------- day 0: the quote
+def test_the_quote_is_accepted_and_synced_before_the_deal_is_won(world):
+    sf = world["sf"]
+    assert world["before_win"]["StageName"] == "Proposal/Price Quote"
+    assert world["before_win"]["SyncedQuoteId"] == world["quote"]
+    quote = sf.query(f"SELECT Status, IsSyncing, OpportunityId, (SELECT Product2.ProductCode, Quantity, UnitPrice "
+                     f"FROM QuoteLineItems) FROM Quote WHERE Id = '{world['quote']}'")[0]
+    assert (quote["Status"], quote["IsSyncing"], quote["OpportunityId"]) == ("Accepted", True, world["deal"])
+    lines = [(li["Product2"]["ProductCode"], li["Quantity"], F.minor(li["UnitPrice"])) for li in quote["QuoteLineItems"]["records"]]
+    assert lines == [(BASIC, 1, P1)]
+    opp = sf.get("Opportunity", world["deal"], ["StageName", "Amount"])      # the sync set the deal's amount
+    assert opp["StageName"] == "Closed Won" and F.minor(opp["Amount"]) == P1
+
+
 # ---------------------------------------------------------------- day 0: the won deal
 def test_a_won_deal_becomes_a_subscription_on_its_plan(world):
     sf, cb = world["sf"], world["cb"]
@@ -105,6 +157,35 @@ def test_a_deal_at_a_price_with_no_plan_is_refused_and_left_for_a_person(world):
     res = F.deals_to_subscriptions(world["sf"], world["cb"], only=[world["odd"]])
     assert res.refused == [(world["odd"], "no plan at 12345.0 a month")] and not res.created
     assert not world["sf"].get("Opportunity", world["odd"], ["Chargebee_Subscription__c"])["Chargebee_Subscription__c"]
+
+
+def refused_untouched(world, deal: str, reason: str) -> None:
+    """The sync refuses the deal for `reason`, and neither system has anything new for it."""
+    res = F.deals_to_subscriptions(world["sf"], world["cb"], only=[deal])
+    assert res.refused == [(deal, reason)] and not res.created and not res.already
+    assert not world["sf"].get("Opportunity", deal, ["Chargebee_Subscription__c"])["Chargebee_Subscription__c"]
+    with pytest.raises(ChargebeeError) as e:
+        world["cb"].call("GET", f"/subscriptions/sf-{deal}")
+    assert e.value.status == 404
+
+
+def test_a_won_deal_with_no_accepted_synced_quote_is_refused_and_left_for_a_person(world):
+    sf = world["sf"]
+    bare = world["deal_for"]("no quote", Amount=P1 / 100)          # a plan's exact price, but no quote
+    win(sf, bare)
+    refused_untouched(world, bare, "no accepted, synced quote")
+    draft = world["deal_for"]("draft quote")
+    quote_deal(sf, draft, world["entries"][BASIC], P1 / 100, status="Draft")
+    win(sf, draft)
+    refused_untouched(world, draft, "no accepted, synced quote (the synced quote is Draft)")
+
+
+def test_a_quote_line_not_at_its_plans_price_is_refused(world):
+    """The Family plan quoted at Family Plus's price: the amount alone would have picked the wrong plan."""
+    wrong = world["deal_for"]("wrong price")
+    quote_deal(world["sf"], wrong, world["entries"][BASIC], P2 / 100)
+    win(world["sf"], wrong)
+    refused_untouched(world, wrong, f"{BASIC} is quoted at {P2 / 100} a month, its price is {P1 / 100}")
 
 
 def test_running_the_deal_sync_again_creates_nothing(world):

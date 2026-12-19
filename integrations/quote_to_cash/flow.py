@@ -1,7 +1,7 @@
 """Quote to cash across three systems, the chain GitLab's business systems run (Salesforce -> Zuora ->
 NetSuite), built here with free stand-ins for the last two:
 
-  Salesforce (CRM)          a B2B deal for RationMart's monthly ration plan is won
+  Salesforce (CRM)          a quote for RationMart's monthly ration plan is accepted and the B2B deal won
   Chargebee (billing)       it becomes a subscription: invoices, prorated upgrades, renewals, credits
   Odoo Community (books)    every invoice, credit note and payment is booked in the accounts
 
@@ -19,6 +19,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from integrations.chargebee.client import Chargebee, ChargebeeError
 from integrations.salesforce.client import Salesforce, q
+from integrations.salesforce.sync import standard_pricebook
 
 FAMILY = "rationmart-monthly-ration"
 PLANS = {  # item price id -> (plan name, monthly price in the test site's currency, minor units)
@@ -72,6 +73,26 @@ def plan_for(amount_minor: int) -> str | None:
     return next((pid for pid, (_, price) in PLANS.items() if price == amount_minor), None)
 
 
+# ------------------------------------------------------------------------ Salesforce: the same plans, to quote
+def ensure_products(sf: Salesforce) -> dict[str, str]:
+    """One product per plan, its ProductCode the Chargebee item price id, in the standard price book at
+    the plan's price. Creates what is missing; returns item price id -> price book entry id."""
+    pricebook, entries = standard_pricebook(sf), {}
+    for price_id, (name, amount) in PLANS.items():
+        prod = sf.query(f"SELECT Id FROM Product2 WHERE ProductCode = {q(price_id)} AND IsActive = true LIMIT 1")
+        product = prod[0]["Id"] if prod else sf.create("Product2", {
+            "Name": name, "ProductCode": price_id, "IsActive": True,
+            "Description": "Monthly plan; the product code is its Chargebee item price id"})
+        pbe = sf.query(f"SELECT Id, UnitPrice, IsActive FROM PricebookEntry WHERE Pricebook2Id = {q(pricebook)} "
+                       f"AND Product2Id = {q(product)} LIMIT 1")
+        if pbe and (minor(pbe[0]["UnitPrice"]) != amount or not pbe[0]["IsActive"]):
+            raise SystemExit(f"{price_id} is {pbe[0]['UnitPrice']} (active: {pbe[0]['IsActive']}) in Salesforce's "
+                             f"standard price book, expected {amount / 100} and active")
+        entries[price_id] = pbe[0]["Id"] if pbe else sf.create("PricebookEntry", {
+            "Pricebook2Id": pricebook, "Product2Id": product, "UnitPrice": amount / 100, "IsActive": True})
+    return entries
+
+
 # ------------------------------------------------------------------------ Salesforce -> Chargebee
 @dataclass
 class DealSync:
@@ -82,20 +103,55 @@ class DealSync:
 
 def won_deals(sf: Salesforce, only: list[str] | None = None) -> list[dict]:
     where = "StageName = 'Closed Won'" + (f" AND Id IN ({','.join(q(i) for i in only)})" if only else "")
-    return sf.query(f"SELECT Id, Name, Amount, AccountId, Account.Name, Chargebee_Subscription__c "
+    return sf.query(f"SELECT Id, Name, AccountId, Account.Name, Chargebee_Subscription__c, SyncedQuoteId "
                     f"FROM Opportunity WHERE {where}")
 
 
+def synced_quotes(sf: Salesforce, deals: list[dict]) -> dict[str, dict]:
+    """The quote synced to each deal, with its lines, by quote id."""
+    ids = [d["SyncedQuoteId"] for d in deals if d.get("SyncedQuoteId")]
+    found = {}
+    for i in range(0, len(ids), 100):
+        for quote in sf.query("SELECT Id, Status, (SELECT Product2.ProductCode, Quantity, TotalPrice FROM QuoteLineItems) "
+                              f"FROM Quote WHERE Id IN ({','.join(q(x) for x in ids[i:i + 100])})"):
+            found[quote["Id"]] = quote
+    return found
+
+
+def quoted_plan(quote: dict | None) -> tuple[str | None, str]:
+    """The plan a deal's synced quote sells, as (item price id, ""), or (None, why a person must look).
+    The plan is the line's product; the price agreed (after any discount) must be that plan's price."""
+    if not quote:
+        return None, "no accepted, synced quote"
+    if quote["Status"] != "Accepted":
+        return None, f"no accepted, synced quote (the synced quote is {quote['Status']})"
+    lines = (quote.get("QuoteLineItems") or {}).get("records", [])
+    if len(lines) != 1 or lines[0]["Quantity"] != 1:
+        return None, "the quote is not for one plan: " + (", ".join(
+            f"{li['Quantity']:g} x {li['Product2']['ProductCode']}" for li in lines) or "no lines")
+    code, price = lines[0]["Product2"]["ProductCode"], lines[0]["TotalPrice"]
+    if plan_for(minor(price)) is None:
+        return None, f"no plan at {price} a month"
+    if code not in PLANS:
+        return None, f"{code} is not a plan"
+    if minor(price) != PLANS[code][1]:
+        return None, f"{code} is quoted at {price} a month, its price is {PLANS[code][1] / 100}"
+    return code, ""
+
+
 def deals_to_subscriptions(sf: Salesforce, cb: Chargebee, only: list[str] | None = None) -> DealSync:
+    """Each won deal becomes a subscription on the plan its accepted, synced quote sells."""
     out = DealSync()
-    for opp in won_deals(sf, only):
+    deals = won_deals(sf, only)
+    quotes = synced_quotes(sf, deals)
+    for opp in deals:
         sub_id = f"sf-{opp['Id']}"
         if opp.get("Chargebee_Subscription__c"):
             out.already.append((opp["Id"], opp["Chargebee_Subscription__c"]))
             continue
-        price = plan_for(minor(opp.get("Amount") or 0))
+        price, reason = quoted_plan(quotes.get(opp.get("SyncedQuoteId")))
         if not price:
-            out.refused.append((opp["Id"], f"no plan at {opp.get('Amount')} a month"))
+            out.refused.append((opp["Id"], reason))
             continue
         try:                                   # created before but not written back (a run cut short)
             cb.call("GET", f"/subscriptions/{sub_id}")

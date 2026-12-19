@@ -121,7 +121,7 @@ salesforce:
     reports:
       junit: reports/py/salesforce.xml
 
-# Quote to cash across three systems: a B2B deal won in Salesforce becomes a Chargebee subscription
+# Quote to cash across three systems: a quote accepted in Salesforce wins a B2B deal, which becomes a Chargebee subscription
 # (test site; months compressed with its time machine: a prorated upgrade, two renewals, a cancellation
 # with credit), and every invoice, credit note and payment is booked in a throwaway Odoo started for
 # this job. Checks each amount against one worked out from the term dates, and all three systems

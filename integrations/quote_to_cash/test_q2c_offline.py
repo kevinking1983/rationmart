@@ -54,23 +54,35 @@ class FakeCB:
 
 
 class FakeSF:
-    def __init__(self, opps):
+    def __init__(self, opps, quotes=()):
         self.opps = {o["Id"]: o for o in opps}
+        self.quotes = {x["Id"]: x for x in quotes}
 
     def query(self, soql):
+        if "FROM Quote WHERE" in soql:
+            return [dict(x) for x in self.quotes.values() if x["Id"] in soql]
         return [dict(o) for o in self.opps.values() if o["Id"] in soql]
 
     def update(self, sobject, rid, fields):
         self.opps[rid].update(fields)
 
 
-def opp(i, amount, sub=None):
+def opp(i, amount, sub=None, quoted=True):
     return {"Id": i, "Name": i, "Amount": amount, "AccountId": "001A", "Account": {"Name": "Shop"},
-            "Chargebee_Subscription__c": sub}
+            "Chargebee_Subscription__c": sub, "SyncedQuoteId": f"0Q0{i}" if quoted else None}
+
+
+FAMILY, PLUS = "ration-family-monthly", "ration-family-plus-monthly"
+
+
+def quote(i, price, code=FAMILY, status="Accepted", quantity=1.0, lines=1):
+    return {"Id": f"0Q0{i}", "Status": status, "QuoteLineItems": {"records": [
+        {"Product2": {"ProductCode": code}, "Quantity": quantity, "TotalPrice": price}] * lines} if lines else None}
 
 
 def test_won_deals_become_subscriptions_once_and_odd_prices_wait_for_a_person():
-    cb, sf = FakeCB(), FakeSF([opp("006A", 12000.0), opp("006B", 999.0), opp("006C", 15000.0, "sf-006C")])
+    cb, sf = FakeCB(), FakeSF([opp("006A", 12000.0), opp("006B", 999.0), opp("006C", 15000.0, "sf-006C")],
+                           [quote("006A", 12000.0), quote("006B", 999.0), quote("006C", 15000.0, PLUS)])
     res = F.deals_to_subscriptions(sf, cb, only=["006A", "006B", "006C"])
     assert res.created == [("006A", "sf-006A")] and res.already == [("006C", "sf-006C")]
     assert res.refused == [("006B", "no plan at 999.0 a month")]
@@ -80,8 +92,59 @@ def test_won_deals_become_subscriptions_once_and_odd_prices_wait_for_a_person():
     assert not again.created and again.already == [("006A", "sf-006A")] and len(cb.subs) == 1
 
 
+def test_the_plan_comes_from_the_quote_line_not_the_deals_amount():
+    cb, sf = FakeCB(), FakeSF([opp("006A", 12000.0)], [quote("006A", 15000.0, PLUS)])
+    assert F.deals_to_subscriptions(sf, cb, only=["006A"]).created == [("006A", "sf-006A")]
+    assert cb.subs["sf-006A"]["subscription_items"] == [{"item_price_id": PLUS, "quantity": 1}]
+
+
+@pytest.mark.parametrize("synced, reason", [
+    (None, "no accepted, synced quote"),
+    (quote("006A", 12000.0, status="Draft"), "no accepted, synced quote (the synced quote is Draft)"),
+    (quote("006A", 15000.0), f"{FAMILY} is quoted at 15000.0 a month, its price is 12000.0"),
+    (quote("006A", 11999.99), "no plan at 11999.99 a month"),
+    (quote("006A", 12000.0, "RM-ORDER"), "RM-ORDER is not a plan"),
+    (quote("006A", 24000.0, quantity=2.0), f"the quote is not for one plan: 2 x {FAMILY}"),
+    (quote("006A", 12000.0, lines=2), f"the quote is not for one plan: 1 x {FAMILY}, 1 x {FAMILY}"),
+    (quote("006A", 0, lines=0), "the quote is not for one plan: no lines")])
+def test_a_deal_without_a_sound_quote_waits_for_a_person(synced, reason):
+    cb = FakeCB()
+    sf = FakeSF([opp("006A", 12000.0, quoted=synced is not None)], [synced] if synced else [])
+    res = F.deals_to_subscriptions(sf, cb, only=["006A"])
+    assert res.refused == [("006A", reason)] and not res.created
+    assert not cb.calls and sf.opps["006A"]["Chargebee_Subscription__c"] is None
+
+
+class FakeShelf:
+    """Salesforce's products and standard price book."""
+
+    def __init__(self):
+        self.rows = {"Product2": [], "PricebookEntry": []}
+
+    def query(self, soql):
+        if "FROM Pricebook2" in soql:
+            return [{"Id": "01sSTD", "IsActive": True}]
+        table, key = ("Product2", "ProductCode") if "FROM Product2" in soql else ("PricebookEntry", "Product2Id")
+        return [r for r in self.rows[table] if f"{key} = '{r[key]}'" in soql]
+
+    def create(self, sobject, fields):
+        self.rows[sobject].append({**fields, "Id": f"{sobject}-{len(self.rows[sobject])}"})
+        return self.rows[sobject][-1]["Id"]
+
+
+def test_each_plan_is_a_product_at_its_price_created_once():
+    sf = FakeShelf()
+    first = F.ensure_products(sf)
+    assert F.ensure_products(sf) == first and set(first) == set(F.PLANS) and len(sf.rows["Product2"]) == 2
+    assert [(p["ProductCode"], e["Pricebook2Id"], F.minor(e["UnitPrice"])) for p, e in
+            zip(sf.rows["Product2"], sf.rows["PricebookEntry"])] == [(FAMILY, "01sSTD", 1_200_000), (PLUS, "01sSTD", 1_500_000)]
+    sf.rows["PricebookEntry"][0]["UnitPrice"] = 11000.0
+    with pytest.raises(SystemExit, match="ration-family-monthly is 11000.0"):
+        F.ensure_products(sf)
+
+
 def test_a_run_cut_short_after_creating_the_subscription_only_writes_it_back():
-    cb, sf = FakeCB(), FakeSF([opp("006A", 12000.0)])
+    cb, sf = FakeCB(), FakeSF([opp("006A", 12000.0)], [quote("006A", 12000.0)])
     cb.subs["sf-006A"] = {"id": "sf-006A"}                     # created, but Salesforce never heard
     res = F.deals_to_subscriptions(sf, cb, only=["006A"])
     assert res.created == [("006A", "sf-006A")] and len(cb.subs) == 1
