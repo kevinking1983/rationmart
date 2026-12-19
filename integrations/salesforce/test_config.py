@@ -314,17 +314,28 @@ def shot(page, name):
 
 
 def offers_edit(page) -> bool:
-    """Whether the order's page offers Edit: as a button, or in the header's menu, where it sits for a
-    user with several actions."""
+    """Whether the order's page offers Edit: as a button, or in any "Show more actions" menu (the header's
+    is the first, where Edit sits for a user with several actions)."""
+    from playwright.sync_api import TimeoutError as Slow
     edit = re.compile(r"^Edit$")
     if page.get_by_role("button", name=edit).count():
         return True
     more = page.get_by_role("button", name="Show more actions")
-    if not more.count():
-        return False
-    more.first.click()
-    page.get_by_role("menuitem").first.wait_for()
-    return page.get_by_role("menuitem", name=edit).count() > 0
+    for i in range(more.count()):
+        if not more.nth(i).is_visible():
+            continue
+        try:
+            more.nth(i).click(timeout=10_000)
+        except Slow:                                     # something lies over it, such as a welcome pop-up
+            more.nth(i).dispatch_event("click")
+        try:
+            page.get_by_role("menuitem").first.wait_for(timeout=10_000)
+        except Slow:
+            continue                                     # (a menu that never opens fails the admin's test)
+        if page.get_by_role("menuitem", name=edit).count():
+            return True
+        page.keyboard.press("Escape")
+    return False
 
 
 def test_ui_an_activated_order_shows_its_number_status_and_review_flag(sf, sf_screens, ctx):

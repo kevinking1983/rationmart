@@ -33,6 +33,12 @@ def test_the_rules_say_what_the_tests_expect():
     assert "RationMart order number" in rules["RM_Needs_Ration_Number"].find("m:errorMessage", NS).text
 
 
+def test_the_support_profile_gets_the_order_layout_and_nothing_else():
+    profile = xml("profiles/Minimum Access - Salesforce.profile")
+    assert [c.tag.split("}")[1] for c in profile] == ["layoutAssignments"]           # no permission slips in here
+    assert [x.text for x in profile.find("m:layoutAssignments", NS)] == ["Order-Order Layout"]
+
+
 def test_quotes_are_turned_on():
     root = xml("settings/Quote.settings")
     assert root.tag.endswith("}QuoteSettings") and root.find("m:enableQuote", NS).text == "true"
@@ -67,11 +73,12 @@ def test_the_zip_has_a_manifest_naming_every_component():
     names = set(z.namelist())
     assert names == {"package.xml", "objects/Order.object", "objects/Opportunity.object", "flows/RM_Order_Review_Flag.flow",
                      "permissionsets/RM_CI_Admin.permissionset", "permissionsets/RM_Support_Read.permissionset",
-                     "settings/Quote.settings"}
+                     "settings/Quote.settings", "profiles/Minimum Access - Salesforce.profile"}
     pkg = ET.fromstring(z.read("package.xml"))
     got = {t.find("m:name", NS).text: [m.text for m in t.findall("m:members", NS)] for t in pkg.findall("m:types", NS)}
     assert got == {"CustomObject": ["Opportunity", "Order"], "Flow": ["RM_Order_Review_Flag"],
-                   "PermissionSet": ["RM_CI_Admin", "RM_Support_Read"], "Settings": ["Quote"]}
+                   "PermissionSet": ["RM_CI_Admin", "RM_Support_Read"], "Settings": ["Quote"],
+                   "Profile": ["Minimum Access - Salesforce"]}
     assert pkg.find("m:version", NS).text == "62.0"
 
 

@@ -9,6 +9,7 @@ What it deploys (integrations/salesforce/config):
   - Quotes turned on (settings/Quote.settings), for integrations/quote_to_cash
   - two permission sets: RM_CI_Admin (the pipeline's user may read and set the flag) and
     RM_Support_Read (see every order, change nothing)
+  - the Order page layout for the support user's profile, which has none of its own
 
 Then it makes sure of what deployment alone does not do:
   - the flow is active (a Developer Edition org is a production org, where deployed flows can arrive
@@ -34,7 +35,8 @@ from integrations.salesforce.client import Salesforce, SalesforceError, q
 
 CONFIG = Path(__file__).parent / "config"
 TYPES = {"objects": ("CustomObject", ".object"), "flows": ("Flow", ".flow"),
-         "permissionsets": ("PermissionSet", ".permissionset"), "settings": ("Settings", ".settings")}
+         "permissionsets": ("PermissionSet", ".permissionset"), "settings": ("Settings", ".settings"),
+         "profiles": ("Profile", ".profile")}
 FLOW = "RM_Order_Review_Flag"
 SUPPORT_ALIAS = "rmsupp"
 
