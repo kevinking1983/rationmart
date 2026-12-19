@@ -23,6 +23,8 @@ Use: python -m integrations.salesforce.deploy
 from __future__ import annotations
 
 import io
+import json
+import re
 import secrets
 import sys
 import time
@@ -139,12 +141,16 @@ def fit_layout(layout: dict) -> list[str]:
 
 def drop_refused_actions(layout: dict) -> list[str]:
     """Salesforce hands out the Order layout with mass quick actions on its order products list, then
-    refuses to take them back ("Mass quick actions don't support OrderItem", live run on 220e77b0)."""
+    refuses to take them back ("Mass quick actions don't support OrderItem", live run on 220e77b0).
+    An empty list of actions is left out too: it says nothing, and counts as one being set."""
     dropped = []
     for rl in layout.get("relatedLists") or []:
-        if "OrderItem" in (rl.get("relatedList") or "") and rl.get("quickActions"):
-            dropped.append(f"unsupported mass actions dropped from {rl['relatedList']}: {rl['quickActions']}")
-            rl["quickActions"] = []
+        actions = rl.get("quickActions")
+        if actions and re.search(r"order_?(item|product)", f"{rl.get('relatedList')} {actions}", re.I):
+            dropped.append(f"unsupported mass actions dropped from {rl['relatedList']}: {actions}")
+            actions = None
+        if not actions:
+            rl.pop("quickActions", None)
     return dropped
 
 
@@ -162,7 +168,15 @@ def fit_order_layouts(sf: Salesforce) -> dict[str, list[str]]:
         out[row["Name"]] = fit_layout(layout)
         if out[row["Name"]]:
             out[row["Name"]] += drop_refused_actions(layout)
-            sf.tooling_update("Layout", row["Id"], {"Metadata": layout})
+            try:
+                sf.tooling_update("Layout", row["Id"], {"Metadata": layout})
+            except SalesforceError:                      # say what was sent: the refusal does not name the place
+                print(f"Page layout {row['Name']} as sent, its parts: {sorted(k for k, v in layout.items() if v)}")
+                for rl in layout.get("relatedLists") or []:
+                    print("  related list " + json.dumps({k: v for k, v in rl.items() if v}))
+                for k in ("quickActionList", "platformActionList"):
+                    print(f"  {k} " + json.dumps(layout.get(k))[:3000])
+                raise
             lost = layout_parts(layout) - layout_parts(sf.tooling_get("Layout", row["Id"])["Metadata"])
             if lost:
                 raise SystemExit(f"Page layout {row['Name']} lost {sorted(lost)} when it was saved")

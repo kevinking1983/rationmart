@@ -180,7 +180,7 @@ class FakeLayouts:
         return {"Metadata": json.loads(json.dumps(self.layout))}
 
     def tooling_update(self, sobject, rid, fields):
-        if any(r["quickActions"] for r in fields["Metadata"]["relatedLists"] if "OrderItem" in r["relatedList"]):
+        if any("quickActions" in r for r in fields["Metadata"]["relatedLists"] if "OrderItem" in r["relatedList"]):
             raise AssertionError("Mass quick actions don't support OrderItem")
         self.saved, self.layout = self.saved + 1, fields["Metadata"]
 
@@ -193,7 +193,7 @@ def test_the_order_layout_shows_our_fields_once_and_keeps_the_rest():
     assert [(i["field"], i["behavior"]) for i in left["layoutItems"]] == [
         ("AccountId", "Required"), ("PoNumber", "Edit"), ("Review_Required__c", "Edit")]
     assert right["layoutItems"] == [{"field": "ContractId", "behavior": "Edit"}]
-    assert org.layout["relatedLists"] == [{"relatedList": "RelatedOrderItemList", "quickActions": []},
+    assert org.layout["relatedLists"] == [{"relatedList": "RelatedOrderItemList"},
                                           {"relatedList": "RelatedNoteList", "quickActions": ["Other"]}]
     assert D.fit_order_layouts(org) == {"Order Layout": []} and org.saved == 1
 
