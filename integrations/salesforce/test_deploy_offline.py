@@ -169,7 +169,9 @@ class FakeLayouts:
             {"label": "Order Information", "layoutColumns": [
                 {"layoutItems": [{"field": "AccountId", "behavior": "Required"}]},
                 {"layoutItems": [{"field": "ContractId", "behavior": "Required"}]}]},
-            {"label": "Links", "layoutColumns": None}], "relatedLists": [{"relatedList": "RelatedOrderItemList"}]}
+            {"label": "Links", "layoutColumns": None}], "relatedLists": [
+                {"relatedList": "RelatedOrderItemList", "quickActions": ["MassEdit"]},
+                {"relatedList": "RelatedNoteList", "quickActions": ["Other"]}]}
 
     def tooling_query(self, soql):
         return [{"Id": "00h1", "Name": "Order Layout"}]
@@ -178,19 +180,33 @@ class FakeLayouts:
         return {"Metadata": json.loads(json.dumps(self.layout))}
 
     def tooling_update(self, sobject, rid, fields):
+        if any(r["quickActions"] for r in fields["Metadata"]["relatedLists"] if "OrderItem" in r["relatedList"]):
+            raise AssertionError("Mass quick actions don't support OrderItem")
         self.saved, self.layout = self.saved + 1, fields["Metadata"]
 
 
 def test_the_order_layout_shows_our_fields_once_and_keeps_the_rest():
     org = FakeLayouts()
-    assert D.fit_order_layouts(org) == {"Order Layout": ["ContractId no longer required", "PoNumber added",
-                                                         "Review_Required__c added"]}
+    assert D.fit_order_layouts(org) == {"Order Layout": ["ContractId no longer required", "PoNumber added", "Review_Required__c added",
+        "unsupported mass actions dropped from RelatedOrderItemList: ['MassEdit']"]}
     left, right = org.layout["layoutSections"][0]["layoutColumns"]
     assert [(i["field"], i["behavior"]) for i in left["layoutItems"]] == [
         ("AccountId", "Required"), ("PoNumber", "Edit"), ("Review_Required__c", "Edit")]
     assert right["layoutItems"] == [{"field": "ContractId", "behavior": "Edit"}]
-    assert org.layout["relatedLists"] == [{"relatedList": "RelatedOrderItemList"}]
+    assert org.layout["relatedLists"] == [{"relatedList": "RelatedOrderItemList", "quickActions": []},
+                                          {"relatedList": "RelatedNoteList", "quickActions": ["Other"]}]
     assert D.fit_order_layouts(org) == {"Order Layout": []} and org.saved == 1
+
+
+def test_a_layout_that_lost_something_when_saved_stops_the_deploy():
+    class Forgetful(FakeLayouts):
+        def tooling_update(self, sobject, rid, fields):
+            super().tooling_update(sobject, rid, {"Metadata": {**fields["Metadata"], "relatedLists": []}})
+
+    org = Forgetful()
+    org.layout["relatedLists"] = [{"relatedList": "RelatedNoteList", "quickActions": []}]
+    with pytest.raises(SystemExit, match="lost .*RelatedNoteList"):
+        D.fit_order_layouts(org)
 
 
 def test_the_support_users_password_is_random_and_never_shown(capsys):

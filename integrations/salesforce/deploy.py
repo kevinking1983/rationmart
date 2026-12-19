@@ -137,13 +137,35 @@ def fit_layout(layout: dict) -> list[str]:
     return changes
 
 
+def drop_refused_actions(layout: dict) -> list[str]:
+    """Salesforce hands out the Order layout with mass quick actions on its order products list, then
+    refuses to take them back ("Mass quick actions don't support OrderItem", live run on 220e77b0)."""
+    dropped = []
+    for rl in layout.get("relatedLists") or []:
+        if "OrderItem" in (rl.get("relatedList") or "") and rl.get("quickActions"):
+            dropped.append(f"unsupported mass actions dropped from {rl['relatedList']}: {rl['quickActions']}")
+            rl["quickActions"] = []
+    return dropped
+
+
+def layout_parts(layout: dict) -> set[str]:
+    """The fields and related lists a layout shows."""
+    fields = {i["field"] for s in layout["layoutSections"] for c in s.get("layoutColumns") or []
+              for i in c.get("layoutItems") or [] if i.get("field")}
+    return fields | {"list " + rl["relatedList"] for rl in layout.get("relatedLists") or []}
+
+
 def fit_order_layouts(sf: Salesforce) -> dict[str, list[str]]:
     out = {}
     for row in sf.tooling_query("SELECT Id, Name FROM Layout WHERE TableEnumOrId = 'Order'"):
         layout = sf.tooling_get("Layout", row["Id"])["Metadata"]
         out[row["Name"]] = fit_layout(layout)
         if out[row["Name"]]:
+            out[row["Name"]] += drop_refused_actions(layout)
             sf.tooling_update("Layout", row["Id"], {"Metadata": layout})
+            lost = layout_parts(layout) - layout_parts(sf.tooling_get("Layout", row["Id"])["Metadata"])
+            if lost:
+                raise SystemExit(f"Page layout {row['Name']} lost {sorted(lost)} when it was saved")
     return out
 
 
