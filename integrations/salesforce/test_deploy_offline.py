@@ -163,6 +163,48 @@ def test_first_run_creates_the_support_user_once_and_assigns_its_set():
     assert org.calls[-1] == ("create", "PermissionSetAssignment", {"AssigneeId": "005NEW", "PermissionSetId": "0PSRM_Support_Read"})
 
 
+class FakeLayouts:
+    def __init__(self):
+        self.saved, self.layout = 0, {"layoutSections": [
+            {"label": "Order Information", "layoutColumns": [
+                {"layoutItems": [{"field": "AccountId", "behavior": "Required"}]},
+                {"layoutItems": [{"field": "ContractId", "behavior": "Required"}]}]},
+            {"label": "Links", "layoutColumns": None}], "relatedLists": [{"relatedList": "RelatedOrderItemList"}]}
+
+    def tooling_query(self, soql):
+        return [{"Id": "00h1", "Name": "Order Layout"}]
+
+    def tooling_get(self, sobject, rid):
+        return {"Metadata": json.loads(json.dumps(self.layout))}
+
+    def tooling_update(self, sobject, rid, fields):
+        self.saved, self.layout = self.saved + 1, fields["Metadata"]
+
+
+def test_the_order_layout_shows_our_fields_once_and_keeps_the_rest():
+    org = FakeLayouts()
+    assert D.fit_order_layouts(org) == {"Order Layout": ["ContractId no longer required", "PoNumber added",
+                                                         "Review_Required__c added"]}
+    left, right = org.layout["layoutSections"][0]["layoutColumns"]
+    assert [(i["field"], i["behavior"]) for i in left["layoutItems"]] == [
+        ("AccountId", "Required"), ("PoNumber", "Edit"), ("Review_Required__c", "Edit")]
+    assert right["layoutItems"] == [{"field": "ContractId", "behavior": "Edit"}]
+    assert org.layout["relatedLists"] == [{"relatedList": "RelatedOrderItemList"}]
+    assert D.fit_order_layouts(org) == {"Order Layout": []} and org.saved == 1
+
+
+def test_the_support_users_password_is_random_and_never_shown(capsys):
+    given = []
+
+    class Org:
+        def set_password(self, uid, password):
+            given.append((uid, password))
+    D.give_random_password(Org(), "005SUP")
+    D.give_random_password(Org(), "005SUP")
+    assert given[0][0] == "005SUP" and len(given[0][1]) >= 32 and given[0][1] != given[1][1]
+    assert capsys.readouterr() == ("", "")
+
+
 def test_a_second_run_creates_nothing():
     org = FakeOrg(support_exists=True, assigned={"005SUP"})
     assert D.ensure_support_user(org) == ("005SUP", "support.x@rationmart.test")

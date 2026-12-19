@@ -257,15 +257,31 @@ def shot(page, name):
     page.screenshot(path=str(SHOTS / f"{name}.png"), full_page=True)
 
 
+def offers_edit(page) -> bool:
+    """Whether the order's page offers Edit: as a button, or in the header's menu, where it sits for a
+    user with several actions."""
+    edit = re.compile(r"^Edit$")
+    if page.get_by_role("button", name=edit).count():
+        return True
+    more = page.get_by_role("button", name="Show more actions")
+    if not more.count():
+        return False
+    more.first.click()
+    page.get_by_role("menuitem").first.wait_for()
+    return page.get_by_role("menuitem", name=edit).count() > 0
+
+
 def test_ui_an_activated_order_shows_its_number_status_and_review_flag(sf, sf_screens, ctx):
     oid = new_order(sf, ctx, 6200, activate=True)
     po = sf.get("Order", oid, ["PoNumber"])["PoNumber"]
     p, browser, page = browser_page(sf_screens, f"/lightning/r/Order/{oid}/view")
     try:
+        page.get_by_role("tab", name="Details").click()
         page.get_by_text(po).first.wait_for()
         assert page.get_by_text("Activated").first.is_visible()
         assert page.get_by_text("Review required").first.is_visible()
         shot(page, "order-activated")
+        assert offers_edit(page)                         # so that not finding it for support means something
     except Exception:
         shot(page, "order-activated-FAILED")
         raise
@@ -300,9 +316,11 @@ def test_ui_support_sees_an_order_without_an_edit_button(sf, support_screens, ct
     po = sf.get("Order", oid, ["PoNumber"])["PoNumber"]
     p, browser, page = browser_page(support_screens, f"/lightning/r/Order/{oid}/view")
     try:
+        page.get_by_role("tab", name="Details").click()
         page.get_by_text(po).first.wait_for()
         assert page.get_by_role("button", name=re.compile(r"^Edit$")).count() == 0
         shot(page, "support-read-only")
+        assert not offers_edit(page)
     except Exception:
         shot(page, "support-read-only-FAILED")
         raise

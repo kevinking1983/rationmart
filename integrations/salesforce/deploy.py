@@ -14,13 +14,16 @@ Then it makes sure of what deployment alone does not do:
   - the flow is active (a Developer Edition org is a production org, where deployed flows can arrive
     inactive)
   - RM_CI_Admin is assigned to the pipeline's own user
-  - the read-only user "RationMart Support" exists and has RM_Support_Read
+  - the Order page layouts show the RationMart order number and the review flag, and do not demand a
+    contract (RationMart's orders have none, so the edit screen could never save one)
+  - the read-only user "RationMart Support" exists, has RM_Support_Read, and can open the screens
 
 Use: python -m integrations.salesforce.deploy
 """
 from __future__ import annotations
 
 import io
+import secrets
 import sys
 import time
 import zipfile
@@ -117,6 +120,33 @@ def activate_flow(sf: Salesforce) -> str:
     return f"activated version {d['LatestVersion']['VersionNumber']}"
 
 
+def fit_layout(layout: dict) -> list[str]:
+    """Changes an Order layout (Layout metadata) in place to what RationMart's orders need and returns
+    what changed; everything else on the layout stays as it is."""
+    columns = [c for s in layout["layoutSections"] for c in s.get("layoutColumns") or []]
+    items = [i for c in columns for i in c.get("layoutItems") or []]
+    changes = []
+    for i in items:
+        if i.get("field") == "ContractId" and i.get("behavior") == "Required":
+            i["behavior"] = "Edit"
+            changes.append("ContractId no longer required")
+    for name in ("PoNumber", "Review_Required__c"):
+        if not any(i.get("field") == name for i in items):
+            columns[0]["layoutItems"] = (columns[0].get("layoutItems") or []) + [{"field": name, "behavior": "Edit"}]
+            changes.append(f"{name} added")
+    return changes
+
+
+def fit_order_layouts(sf: Salesforce) -> dict[str, list[str]]:
+    out = {}
+    for row in sf.tooling_query("SELECT Id, Name FROM Layout WHERE TableEnumOrId = 'Order'"):
+        layout = sf.tooling_get("Layout", row["Id"])["Metadata"]
+        out[row["Name"]] = fit_layout(layout)
+        if out[row["Name"]]:
+            sf.tooling_update("Layout", row["Id"], {"Metadata": layout})
+    return out
+
+
 def permission_set_id(sf: Salesforce, name: str) -> str:
     return sf.query(f"SELECT Id FROM PermissionSet WHERE Name = {q(name)}")[0]["Id"]
 
@@ -149,6 +179,12 @@ def ensure_support_user(sf: Salesforce) -> tuple[str, str]:
     return uid, username
 
 
+def give_random_password(sf: Salesforce, user_id: str) -> None:
+    """A user who has never had a password is shown only "Change Your Password", whatever the login. The
+    support user logs in by token, so it gets a random password that is not kept, shown or used."""
+    sf.set_password(user_id, secrets.token_urlsafe(24) + "aA1")
+
+
 def main() -> int:
     sf = Salesforce.from_env()
     print(f"The pipeline's token was granted the scopes: {sf.scopes or '(none listed)'}")
@@ -157,7 +193,10 @@ def main() -> int:
         print(f"Deployed {res.get('numberComponentsDeployed')} components (API {sf.version}).")
         print(f"Flow {FLOW}: {activate_flow(sf)}.")
         print(f"RM_CI_Admin for the pipeline's user: {assign(sf, sf.user_id, 'RM_CI_Admin')}.")
+        for name, changes in fit_order_layouts(sf).items():
+            print(f"Page layout {name}: {'; '.join(changes) or 'nothing to change'}.")
         uid, username = ensure_support_user(sf)
+        give_random_password(sf, uid)
         print(f"Support user {username}: RM_Support_Read {assign(sf, uid, 'RM_Support_Read')}.")
     except SalesforceError as e:
         print(f"Salesforce refused: {e}")

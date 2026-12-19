@@ -142,6 +142,9 @@ class Salesforce:
     def tooling_query(self, soql: str) -> list[dict]:
         return self._call("GET", self._data("/tooling/query?q=" + urllib.parse.quote(soql)))["records"]
 
+    def tooling_get(self, sobject: str, rid: str) -> dict:
+        return self._call("GET", self._data(f"/tooling/sobjects/{sobject}/{rid}"))
+
     def tooling_update(self, sobject: str, rid: str, fields: dict) -> None:
         self._call("PATCH", self._data(f"/tooling/sobjects/{sobject}/{rid}"), fields)
 
@@ -181,6 +184,9 @@ class Salesforce:
 
     def delete(self, sobject: str, rid: str) -> None:
         self._call("DELETE", self._data(f"/sobjects/{sobject}/{rid}"))
+
+    def set_password(self, user_id: str, password: str) -> None:
+        self._call("POST", self._data(f"/sobjects/User/{user_id}/password"), {"NewPassword": password})
 
     def create_many(self, sobject: str, records: list[dict]) -> list[str]:
         """Creates records 200 at a time; each call is all or none, so a bad record creates nothing."""
