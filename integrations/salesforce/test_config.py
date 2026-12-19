@@ -206,7 +206,10 @@ def sf_screens(sf):
 
 @pytest.fixture(scope="module")
 def support_screens(sf, support):
-    return for_screens(support, D.ensure_support_user(sf)[1])
+    uid, username = D.ensure_support_user(sf)
+    if HAS_JWT:
+        D.settle_password(sf, uid, lambda: for_screens(support, username))
+    return for_screens(support, username)
 
 
 def browser_page(user: Salesforce, ret_url: str):

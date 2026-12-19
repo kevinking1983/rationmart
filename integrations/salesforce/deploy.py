@@ -16,7 +16,7 @@ Then it makes sure of what deployment alone does not do:
   - RM_CI_Admin is assigned to the pipeline's own user
   - the Order page layouts show the RationMart order number and the review flag, and do not demand a
     contract (RationMart's orders have none, so the edit screen could never save one)
-  - the read-only user "RationMart Support" exists, has RM_Support_Read, and can open the screens
+  - the read-only user "RationMart Support" exists and has RM_Support_Read
 
 Use: python -m integrations.salesforce.deploy
 """
@@ -215,10 +215,21 @@ def ensure_support_user(sf: Salesforce) -> tuple[str, str]:
     return uid, username
 
 
-def give_random_password(sf: Salesforce, user_id: str) -> None:
-    """A user who has never had a password is shown only "Change Your Password", whatever the login. The
-    support user logs in by token, so it gets a random password that is not kept, shown or used."""
-    sf.set_password(user_id, secrets.token_urlsafe(24) + "aA1")
+def settle_password(admin: Salesforce, user_id: str, login) -> None:
+    """Makes the screens open for a user who only ever logs in by token. Salesforce shows such a user
+    nothing but "Change Your Password" until they have a password they set themselves; one an admin set
+    still has to be changed (live runs on 16b48583 and f56b7766). So the admin sets a random one and the
+    user (`login()`, a new login) changes it to another. Neither is kept, shown or used again: errors
+    are raised anew from here, because test reports print the arguments of the calls they came through."""
+    problem = None
+    try:
+        first, second = (secrets.token_urlsafe(24) + "aA1" for _ in range(2))
+        admin.set_password(user_id, first)
+        login().change_own_password(first, second)
+    except Exception as e:
+        problem = str(e) if isinstance(e, SalesforceError) else type(e).__name__
+    if problem:
+        raise RuntimeError(f"could not settle the password of {user_id}: {problem}")
 
 
 def main() -> int:
@@ -232,7 +243,6 @@ def main() -> int:
         for name, changes in fit_order_layouts(sf).items():
             print(f"Page layout {name}: {'; '.join(changes) or 'nothing to change'}.")
         uid, username = ensure_support_user(sf)
-        give_random_password(sf, uid)
         print(f"Support user {username}: RM_Support_Read {assign(sf, uid, 'RM_Support_Read')}.")
     except SalesforceError as e:
         print(f"Salesforce refused: {e}")

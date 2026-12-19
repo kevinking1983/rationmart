@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 import pytest
 
 from integrations.salesforce import deploy as D
-from integrations.salesforce.client import Salesforce
+from integrations.salesforce.client import Salesforce, SalesforceError
 
 NS = {"m": "http://soap.sforce.com/2006/04/metadata"}
 
@@ -209,16 +209,35 @@ def test_a_layout_that_lost_something_when_saved_stops_the_deploy():
         D.fit_order_layouts(org)
 
 
-def test_the_support_users_password_is_random_and_never_shown(capsys):
-    given = []
+class Passwords:
+    """An admin and a user in one: remembers the password set, then the change."""
 
-    class Org:
-        def set_password(self, uid, password):
-            given.append((uid, password))
-    D.give_random_password(Org(), "005SUP")
-    D.give_random_password(Org(), "005SUP")
-    assert given[0][0] == "005SUP" and len(given[0][1]) >= 32 and given[0][1] != given[1][1]
+    def __init__(self, refuse=False):
+        self.given, self.refuse = [], refuse
+
+    def set_password(self, uid, password):
+        self.given.append(password)
+
+    def change_own_password(self, old, new):
+        self.given += [old, new]
+        if self.refuse:
+            raise SalesforceError(500, {"error": "INVALID_OLD_PASSWORD"})
+
+
+def test_the_user_replaces_the_password_the_admin_set_with_another_random_one(capsys):
+    org = Passwords()
+    D.settle_password(org, "005SUP", lambda: org)
+    first, old, new = org.given
+    assert first == old != new and min(len(first), len(new)) >= 32
     assert capsys.readouterr() == ("", "")
+
+
+def test_a_refused_password_change_says_why_without_showing_a_password():
+    org = Passwords(refuse=True)
+    with pytest.raises(RuntimeError, match="INVALID_OLD_PASSWORD") as e:
+        D.settle_password(org, "005SUP", lambda: org)
+    shown = str(e.getrepr(style="long", funcargs=True))
+    assert e.value.__context__ is None and not [p for p in org.given if p in shown]
 
 
 def test_a_second_run_creates_nothing():
