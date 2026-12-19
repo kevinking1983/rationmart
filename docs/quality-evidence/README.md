@@ -27,6 +27,11 @@ It is built after every pipeline from the tests' JUnit results, the issues label
   Snowflake's `FCT_DAILY_SALES`, the same 199 orders and total in Salesforce, to the paisa. This run
   came after the tests' own run, so it created nothing: all 199 were already there.
 
+- [`salesforce-tests-2026-12-19.txt`](salesforce-tests-2026-12-19.txt): the whole `salesforce` job a
+  day later, 31 passed and none skipped: the JWT login's own checks, the 9 tests above, and the
+  configuration's 18, of which 3 in the Lightning screens, which run for the first time here.
+  Pipeline 3222278625 on commit `eed8bd23`.
+
 ## Quote to cash
 
 - [`quote-to-cash-2026-12-19.txt`](quote-to-cash-2026-12-19.txt) (and the JUnit results,

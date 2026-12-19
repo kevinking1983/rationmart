@@ -1,0 +1,41 @@
+$ python -m pytest -v -rs integrations/salesforce/test_jwt_offline.py integrations/salesforce/test_live.py integrations/salesforce/test_config.py --junitxml=reports/py/salesforce.xml
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-8.4.2, pluggy-1.7.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: /builds/rationmart-group/rationmart
+plugins: anyio-4.16.0
+collecting ... collected 31 items
+integrations/salesforce/test_jwt_offline.py::test_the_assertion_names_the_app_and_the_user_and_expires_soon PASSED [  3%]
+integrations/salesforce/test_jwt_offline.py::test_a_refused_login_says_why_and_shows_neither_key_nor_assertion PASSED [  6%]
+integrations/salesforce/test_jwt_offline.py::test_an_unusable_key_is_reported_without_showing_it[not-base64] PASSED [  9%]
+integrations/salesforce/test_jwt_offline.py::test_an_unusable_key_is_reported_without_showing_it[not-a-key] PASSED [ 12%]
+integrations/salesforce/test_live.py::test_login_with_client_credentials_and_latest_api PASSED [ 16%]
+integrations/salesforce/test_live.py::test_record_create_read_update_delete PASSED [ 19%]
+integrations/salesforce/test_live.py::test_an_order_without_its_date_is_refused PASSED [ 22%]
+integrations/salesforce/test_live.py::test_one_bad_record_in_a_batch_creates_nothing PASSED [ 25%]
+integrations/salesforce/test_live.py::test_the_day_in_salesforce_matches_the_warehouse_to_the_paisa PASSED [ 29%]
+integrations/salesforce/test_live.py::test_cancelled_orders_are_never_sent PASSED [ 32%]
+integrations/salesforce/test_live.py::test_a_second_run_changes_nothing PASSED [ 35%]
+integrations/salesforce/test_live.py::test_an_order_left_without_its_line_is_finished_by_the_next_run PASSED [ 38%]
+integrations/salesforce/test_live.py::test_no_personal_data_reached_salesforce PASSED [ 41%]
+integrations/salesforce/test_config.py::test_an_order_without_its_ration_number_is_refused PASSED [ 45%]
+integrations/salesforce/test_config.py::test_an_order_starting_in_the_future_is_refused_and_today_is_allowed PASSED [ 48%]
+integrations/salesforce/test_config.py::test_clearing_the_ration_number_on_an_existing_order_is_refused PASSED [ 51%]
+integrations/salesforce/test_config.py::test_an_activated_order_is_flagged_for_review_from_5000[4999.99-False] PASSED [ 54%]
+integrations/salesforce/test_config.py::test_an_activated_order_is_flagged_for_review_from_5000[5000.0-True] PASSED [ 58%]
+integrations/salesforce/test_config.py::test_an_activated_order_is_flagged_for_review_from_5000[12500.0-True] PASSED [ 61%]
+integrations/salesforce/test_config.py::test_an_activated_order_is_flagged_for_review_from_5000[450.0-False] PASSED [ 64%]
+integrations/salesforce/test_config.py::test_a_large_order_is_not_flagged_while_still_a_draft PASSED [ 67%]
+integrations/salesforce/test_config.py::test_the_flow_is_active PASSED   [ 70%]
+integrations/salesforce/test_config.py::test_the_support_token_is_the_support_user_with_only_its_permission_set PASSED [ 74%]
+integrations/salesforce/test_config.py::test_support_sees_the_stores_orders_and_the_review_flag PASSED [ 77%]
+integrations/salesforce/test_config.py::test_support_cannot_change_a_draft_order_for_lack_of_permission PASSED [ 80%]
+integrations/salesforce/test_config.py::test_support_cannot_change_an_activated_order PASSED [ 83%]
+integrations/salesforce/test_config.py::test_support_cannot_create_or_delete_orders PASSED [ 87%]
+integrations/salesforce/test_config.py::test_support_cannot_give_itself_more_access PASSED [ 90%]
+integrations/salesforce/test_config.py::test_ui_an_activated_order_shows_its_number_status_and_review_flag PASSED [ 93%]
+integrations/salesforce/test_config.py::test_ui_clearing_the_ration_number_shows_the_rule_and_saves_nothing PASSED [ 96%]
+integrations/salesforce/test_config.py::test_ui_support_sees_an_order_without_an_edit_button PASSED [100%]
+(5 warnings, all in test_live.py; left out here)
+- generated xml file: /builds/rationmart-group/rationmart/reports/py/salesforce.xml -
+================== 31 passed, 5 warnings in 151.79s (0:02:31) ==================

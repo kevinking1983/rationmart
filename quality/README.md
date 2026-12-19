@@ -106,6 +106,33 @@ External Client App, because each app runs as one user:
 
 Until then those tests are skipped and say why.
 
+### The screen tests' login (JWT bearer flow)
+
+The three Lightning screen tests need a token with the `web` scope, which a client-credentials login
+is never granted. They log in with the JWT bearer flow instead: a request signed with a private key,
+valid for 3 minutes, as the pipeline's user and as the support user (`Salesforce.from_jwt`). Everything
+else keeps the client-credentials login. On the first app (the one behind `SF_CLIENT_ID`):
+
+1. Make a key and a self-signed certificate, for example `openssl req -x509 -newkey rsa:2048 -nodes
+   -days 365 -keyout sf-jwt.key -out sf-jwt.crt -subj "/CN=RationMart CI"`. Renew it before it expires.
+2. **Settings** > OAuth Settings: tick **Enable JWT Bearer Flow** and upload the certificate (never the
+   key). Scopes: **api**, **web** and **Perform requests at any time (refresh_token, offline_access)**;
+   without the last, Salesforce refuses the login ("refresh_token scope is required").
+3. **Policies**: Permitted Users = admin-approved users. Approve the permission sets `RationMart CI
+   (admin)` and `RationMart Support (read only)`, and the System Administrator profile. If Salesforce
+   says "user is not admin approved to access this app", look here first; this also stops the
+   client-credentials login, so the `quote_to_cash` job too. A change can take 10 minutes to apply.
+4. In GitLab, add `SF_JWT_KEY_B64`: the private key file in base64, masked and protected. Then delete
+   the key file from your computer, or keep it somewhere safe.
+
+Without `SF_JWT_KEY_B64` the three tests skip and say why; with it, being refused the screens is a
+failure. The key is only ever in memory, and no key, token or login address is shown in an error.
+
+What the screens needed, now done by the deploy: the Order page layout shows the PO Number and the
+review flag and no longer demands a contract, and the support user's profile has that layout. The first
+run also completes the support user's first sign-in (password and security question) with random
+values that are not kept.
+
 ## 5. Quote to cash across CRM, billing and books (the `quote_to_cash` job)
 
 GitLab's business systems run Salesforce → Zuora (subscription billing) → NetSuite (the books). This
