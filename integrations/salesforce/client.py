@@ -188,21 +188,6 @@ class Salesforce:
     def set_password(self, user_id: str, password: str) -> None:
         self._call("POST", self._data(f"/sobjects/User/{user_id}/password"), {"NewPassword": password})
 
-    def change_own_password(self, old: str, new: str) -> None:
-        """This token's user changes their own password (only the SOAP API has this call)."""
-        from xml.sax.saxutils import escape
-        body = ('<e:Envelope xmlns:e="http://schemas.xmlsoap.org/soap/envelope/" xmlns:p="urn:partner.soap.sforce.com">'
-                f"<e:Header><p:SessionHeader><p:sessionId>{escape(self.token)}</p:sessionId></p:SessionHeader></e:Header>"
-                f"<e:Body><p:changeOwnPassword><p:oldPassword>{escape(old)}</p:oldPassword>"
-                f"<p:newPassword>{escape(new)}</p:newPassword></p:changeOwnPassword></e:Body></e:Envelope>")
-        req = urllib.request.Request(f"{self.domain}/services/Soap/u/{self.version}", data=body.encode(),
-                                     headers={"Content-Type": "text/xml; charset=UTF-8", "SOAPAction": '""'})
-        try:
-            with urllib.request.urlopen(req, timeout=60) as r:
-                r.read()
-        except urllib.error.HTTPError as e:
-            raise SalesforceError(e.code, _read_error(e)) from None
-
     def create_many(self, sobject: str, records: list[dict]) -> list[str]:
         """Creates records 200 at a time; each call is all or none, so a bad record creates nothing."""
         ids = []

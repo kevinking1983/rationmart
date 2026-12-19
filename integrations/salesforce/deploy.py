@@ -25,7 +25,6 @@ from __future__ import annotations
 import io
 import json
 import re
-import secrets
 import sys
 import time
 import zipfile
@@ -213,23 +212,6 @@ def ensure_support_user(sf: Salesforce) -> tuple[str, str]:
         "Email": me, "ProfileId": profile, "TimeZoneSidKey": "Asia/Kolkata", "LocaleSidKey": "en_IN",
         "EmailEncodingKey": "UTF-8", "LanguageLocaleKey": "en_US"})
     return uid, username
-
-
-def settle_password(admin: Salesforce, user_id: str, login) -> None:
-    """Makes the screens open for a user who only ever logs in by token. Salesforce shows such a user
-    nothing but "Change Your Password" until they have a password they set themselves; one an admin set
-    still has to be changed (live runs on 16b48583 and f56b7766). So the admin sets a random one and the
-    user (`login()`, a new login) changes it to another. Neither is kept, shown or used again: errors
-    are raised anew from here, because test reports print the arguments of the calls they came through."""
-    problem = None
-    try:
-        first, second = (secrets.token_urlsafe(24) + "aA1" for _ in range(2))
-        admin.set_password(user_id, first)
-        login().change_own_password(first, second)
-    except Exception as e:
-        problem = str(e) if isinstance(e, SalesforceError) else type(e).__name__
-    if problem:
-        raise RuntimeError(f"could not settle the password of {user_id}: {problem}")
 
 
 def main() -> int:

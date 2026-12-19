@@ -7,6 +7,7 @@ Every order a test makes is on its own account, "RationMart QA (test data)", nev
 account, and is deleted again, so the warehouse match is untouched."""
 import os
 import re
+import secrets
 import uuid
 from datetime import date, timedelta
 from pathlib import Path
@@ -208,8 +209,60 @@ def sf_screens(sf):
 def support_screens(sf, support):
     uid, username = D.ensure_support_user(sf)
     if HAS_JWT:
-        D.settle_password(sf, uid, lambda: for_screens(support, username))
+        finish_first_sign_in(sf, uid, lambda: for_screens(support, username))
     return for_screens(support, username)
+
+
+PASSWORD_PAGE = "Change Your Password"
+
+
+def finish_first_sign_in(admin: Salesforce, uid: str, login) -> None:
+    """Until a new user has chosen a password and a security question, Salesforce shows them only
+    "Change Your Password", however they log in (live runs on 16b48583, f56b7766 and 55740958: setting a
+    password through the API is not enough). So this completes that page once, as the user would, with
+    random answers that are not kept or shown: the user logs in by token. Later runs do not see the page.
+    `login()` is a new login each time, as a password being set can end the user's sessions."""
+    p, browser, page = browser_page(login(), "/lightning/page/home")
+    asked = page.get_by_text(PASSWORD_PAGE).count() > 0
+    browser.close()
+    p.stop()
+    if not asked:
+        return
+    current, refused = secrets.token_urlsafe(24) + "aA1", None
+    try:
+        admin.set_password(uid, current)
+    except SalesforceError as e:                         # raised anew: its traceback would show the password
+        refused = str(e)
+    if refused:
+        pytest.fail(f"the support user's password could not be set: {refused}", pytrace=False)
+    p, browser, page = browser_page(login(), "/lightning/page/home")
+    try:
+        problem = fill_password_page(page, current)
+        if problem:
+            page.evaluate("document.querySelectorAll('input').forEach(i => { i.value = '' })")
+            shot(page, "support-password-FAILED")
+            pytest.fail(f"the support user's first sign-in could not be completed: {problem}", pytrace=False)
+    finally:
+        browser.close()
+        p.stop()
+
+
+def fill_password_page(page, current: str) -> str | None:
+    """Completes the page; returns what went wrong, never an error itself: its traceback would show what
+    was typed. The boxes are, in order: current password, new, again, answer (its question is preset)."""
+    new, answer = (secrets.token_urlsafe(24) + "aA1" for _ in range(2))
+    try:
+        boxes = page.locator("input:visible:not([type=submit]):not([type=button])")
+        boxes.first.wait_for()
+        if boxes.count() not in (3, 4):
+            return f"{boxes.count()} boxes on the page, expected 3 or 4"
+        for i, value in enumerate((current, new, new, answer)[:boxes.count()]):
+            boxes.nth(i).press_sequentially(value)
+        page.get_by_role("button", name="Change Password").click()
+        page.get_by_text(PASSWORD_PAGE).first.wait_for(state="hidden")
+    except Exception as e:
+        return type(e).__name__
+    return None
 
 
 def browser_page(user: Salesforce, ret_url: str):
