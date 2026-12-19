@@ -1,4 +1,4 @@
-# Quality evidence: real runs, 18 December 2026
+# Quality evidence: real runs, 18 and 19 December 2026
 
 The files here are copied unedited from real GitLab CI/CD runs of this repository (the GitLab copy
 is private, so its pipeline links will not open for you). How each piece works is in
@@ -26,6 +26,13 @@ It is built after every pipeline from the tests' JUnit results, the issues label
   store TW01 on 1 June 2026 (simulated store data): 199 delivered orders and Rs 1,72,188.70 in
   Snowflake's `FCT_DAILY_SALES`, the same 199 orders and total in Salesforce, to the paisa. This run
   came after the tests' own run, so it created nothing: all 199 were already there.
+
+## Quote to cash
+
+- [`quote-to-cash-2026-12-19.txt`](quote-to-cash-2026-12-19.txt) (and the JUnit results,
+  [`.xml`](quote-to-cash-2026-12-19.xml), with the CI runner's host name removed): the 15 live tests
+  from an accepted Salesforce Quote to a Chargebee subscription and the books in Odoo, all passing,
+  with the dates and shares behind each prorated amount. Pipeline 3221841198 on commit `461fb457`.
 
 ## AI-assisted testing: third real run
 

@@ -1,0 +1,32 @@
+$ python -m pytest -v -rsP integrations/quote_to_cash/test_q2c_live.py --junitxml=reports/py/quote_to_cash.xml
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-8.3.5, pluggy-1.7.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: /builds/rationmart-group/rationmart
+collecting ... collected 15 items
+integrations/quote_to_cash/test_q2c_live.py::test_the_quote_is_accepted_and_synced_before_the_deal_is_won PASSED [  6%]
+integrations/quote_to_cash/test_q2c_live.py::test_a_won_deal_becomes_a_subscription_on_its_plan PASSED [ 13%]
+integrations/quote_to_cash/test_q2c_live.py::test_a_deal_at_a_price_with_no_plan_is_refused_and_left_for_a_person PASSED [ 20%]
+integrations/quote_to_cash/test_q2c_live.py::test_a_won_deal_with_no_accepted_synced_quote_is_refused_and_left_for_a_person PASSED [ 26%]
+integrations/quote_to_cash/test_q2c_live.py::test_a_quote_line_not_at_its_plans_price_is_refused PASSED [ 33%]
+integrations/quote_to_cash/test_q2c_live.py::test_running_the_deal_sync_again_creates_nothing PASSED [ 40%]
+integrations/quote_to_cash/test_q2c_live.py::test_an_upgrade_mid_month_is_billed_for_the_rest_of_the_month_only PASSED [ 46%]
+integrations/quote_to_cash/test_q2c_live.py::test_each_renewal_bills_one_month_at_the_new_price[1] PASSED [ 53%]
+integrations/quote_to_cash/test_q2c_live.py::test_each_renewal_bills_one_month_at_the_new_price[2] PASSED [ 60%]
+integrations/quote_to_cash/test_q2c_live.py::test_cancelling_credits_the_unused_days PASSED [ 66%]
+integrations/quote_to_cash/test_q2c_live.py::test_the_whole_life_of_the_subscription_adds_up PASSED [ 73%]
+integrations/quote_to_cash/test_q2c_live.py::test_every_document_and_payment_is_booked_in_odoo PASSED [ 80%]
+integrations/quote_to_cash/test_q2c_live.py::test_billing_and_the_books_agree_to_the_paisa PASSED [ 86%]
+integrations/quote_to_cash/test_q2c_live.py::test_booking_again_creates_nothing PASSED [ 93%]
+integrations/quote_to_cash/test_q2c_live.py::test_salesforce_still_points_at_the_subscription_that_was_billed PASSED [100%]
+==================================== PASSES ====================================
+______ test_an_upgrade_mid_month_is_billed_for_the_rest_of_the_month_only ______
+----------------------------- Captured stdout call -----------------------------
+upgrade: term 1787270429..1789948829, travelled to 1788566400, took effect at 1788566404, unused share 0.51614 (exact 0.51613837)
+upgrade: charged 774210 (expected 774210), credited 619368 (expected 619368)
+___________________ test_cancelling_credits_the_unused_days ____________________
+----------------------------- Captured stdout call -----------------------------
+cancellation: term 1792540829..1795219229, travelled to 1793404829, took effect at 1793404833, unused share 0.67742 (exact 0.67741786)
+cancellation: charged 0, credited 1016130 (expected 1016130 net)
+- generated xml file: /builds/rationmart-group/rationmart/reports/py/quote_to_cash.xml -
+======================= 15 passed in 1897.70s (0:31:37) ========================

@@ -112,17 +112,27 @@ GitLab's business systems run Salesforce → Zuora (subscription billing) → Ne
 tests the same chain with free stand-ins: **Chargebee** (a test site) for billing and **Odoo
 Community** (started fresh inside the job, thrown away after) for the books.
 
+The chain starts at a **Salesforce Quote**. The deploy turns Quotes on
+(`integrations/salesforce/config/settings/Quote.settings`), and each plan is a product in the
+standard price book whose ProductCode is its Chargebee item price id. The quote has one line for the
+plan; it is accepted and synced to the deal, and only then is the deal won.
+
 `integrations/quote_to_cash/flow.py`: a won B2B deal for RationMart's monthly ration plan becomes a
-Chargebee subscription (keyed by the deal, written back to `Opportunity.Chargebee_Subscription__c`;
-a deal at a price with no plan is refused for a person to handle); every Chargebee invoice, credit
+Chargebee subscription on the plan its quote sells, not one guessed from the deal's amount (keyed by
+the deal, written back to `Opportunity.Chargebee_Subscription__c`). Refused and left for a person: a
+deal with no accepted, synced quote, a quote line whose price is not its plan's price, and a quote
+that is not for exactly one plan. Every Chargebee invoice, credit
 note and payment is booked in Odoo once (keyed by the Chargebee document id); `reconcile()` compares
 billing and the books to the paisa.
 
 `test_q2c_live.py` lives a subscription's whole life in one run with Chargebee's time machine, which
-cannot go past the real present, so the scenario starts four months ago: start on 12,000 a month,
+cannot go past the real present, so the scenario starts four months ago: a quote for 12,000 a month
+accepted and its deal won,
 upgrade on day 15 (billed for the days left only), two renewals at 15,000,
 cancel 10 days into a month (credited for the unused days), then book everything and reconcile.
-Expected amounts are worked out from the term dates, not read from Chargebee.
+Expected amounts are worked out from our prices and the term dates, not read from Chargebee, with the
+unused share of a month rounded to 5 decimals as Chargebee does. The job takes over half an hour, most
+of it waiting for Chargebee's lists to show new documents.
 
 Setup: a free Chargebee account (its test site), Time Machine turned on (Settings > Configure
 Chargebee > Time Machine), a full-access API key on the test site, and the GitLab variables

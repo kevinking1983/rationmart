@@ -161,7 +161,7 @@ workflows:
       - integrations.salesforce.test_config
 
   - id: HR-16
-    name: Quote to cash across CRM, billing and books (Salesforce, Chargebee, Odoo)
-    why: A won deal must be billed exactly as sold, upgrades and cancellations prorated right, and every invoice, credit and payment booked once in the accounts.
+    name: Quote to cash, from a Salesforce Quote to billing and the books (Salesforce, Chargebee, Odoo)
+    why: The chain starts at a Salesforce Quote. A deal won on an accepted, synced quote must be billed exactly as quoted (any other waits for a person), upgrades and cancellations prorated right, and every invoice, credit and payment booked once in the accounts.
     tests:
       - integrations.quote_to_cash.test_q2c_live
